@@ -45,14 +45,14 @@ object RejectionTelemetry {
         // Collapse common suffixes like ": 0.42 < 0.50" or " (mint=…)" into
         // their key. We keep the first 6 words max — enough to disambiguate
         // (e.g. "low fluid conf", "blacklisted by safety", "manip suspect").
-        val words = trimmed.split(Regex("[\\s|:=()\\[\\]]+"))
+        val words = trimmed.split(com.lifecyclebot.engine.Rx9764.of("[\\s|:=()\\[\\]]+"))
             .filter { it.isNotBlank() }
             .take(6)
         if (words.isEmpty()) return "unspecified"
         // If any word looks like a number, replace with "N" so
         // "score 23 < 50" and "score 47 < 50" merge.
         val key = words.joinToString("_") { w ->
-            if (w.matches(Regex("-?\\d+(\\.\\d+)?%?"))) "N" else w.lowercase()
+            if (w.matches(com.lifecyclebot.engine.Rx9764.of("-?\\d+(\\.\\d+)?%?"))) "N" else w.lowercase()
         }
         return key.take(60)
     }

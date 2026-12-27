@@ -152,7 +152,7 @@ object VoiceTextProcessor {
         }
 
         // 9) Whitespace tidy.
-        s = s.replace(Regex("\\s+"), " ").trim()
+        s = s.replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").trim()
 
         // 10) Live-alert word cap.
         if (liveAlertCap > 0) {

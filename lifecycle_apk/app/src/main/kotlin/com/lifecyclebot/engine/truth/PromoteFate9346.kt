@@ -14,12 +14,13 @@ object PromoteFate9346 {
 
     /** Pure: the end of a promotion that left no watch row. */
     // V5.0.9730 — a banned Mayhem coin says so (5.0.9729: 278 unexplained priced refusals beside 300 Mayhem intakes refused)
-    internal fun fateOf9346(hardReject: String?, pxSol: Double, liqUsd: Double, capUsd: Double, bannedMayhem: Boolean = false): String = when {
+    internal fun fateOf9346(hardReject: String?, pxSol: Double, liqUsd: Double, capUsd: Double, bannedMayhem: Boolean = false, inProbation9764: Boolean = false): String = when {
         bannedMayhem -> "MAYHEM_BANNED"
         !hardReject.isNullOrBlank() -> "HARD_REJECT:" + hardReject.substringBefore(':').take(28)
         !(pxSol > 0.0) -> "NO_PRICE"
         liqUsd.isNaN() -> "NON_PUMP_DEPTH_UNREAD"
         liqUsd < 1.0 && !(capUsd >= 10.0) -> "DUST_OR_UNREAD"
+        inProbation9764 -> "PROBATION_WATCHED_9764"   // V5.0.9764 — parked, and its own trades now wake it (ChartTurn9727)
         else -> "INTAKE_REFUSED_PRICED"
     }
 

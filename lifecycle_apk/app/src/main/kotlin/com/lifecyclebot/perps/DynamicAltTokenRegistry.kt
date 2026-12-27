@@ -1142,7 +1142,7 @@ object DynamicAltTokenRegistry {
         evaluationCompleted6615[identity] = generation
         val terminalKey = "$identity|$generation"
         if (!evaluationTerminalKeys6615.add(terminalKey)) return true
-        val key = reason.uppercase().replace(Regex("[^A-Z0-9_]+"), "_").take(72)
+        val key = reason.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]+"), "_").take(72)
         evaluationDisposition6567.computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
         try {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CRYPTO_EVAL_TERMINAL_6567|$key")
@@ -1238,7 +1238,7 @@ object DynamicAltTokenRegistry {
     }
     fun markEvaluationProgress6570(tok: DynToken?, state: String) {
         if (tok == null) return
-        val key = state.uppercase().replace(Regex("[^A-Z0-9_]+"), "_").take(72)
+        val key = state.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]+"), "_").take(72)
         evaluationProgress6570.computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
         val progressGenerationKey6615 = "${tok.canonicalIdentity6544}|${evaluationGeneration6615(tok)}|$key"
         val firstProgress6615 = evaluationProgressKeys6615.add(progressGenerationKey6615)
@@ -1361,7 +1361,7 @@ object DynamicAltTokenRegistry {
         evaluationInflight6615.remove(identity, generation)
         evaluationInflightStartedAt6692.remove(identity)
         evaluationCompleted6615[identity] = generation
-        val key = reason.uppercase().replace(Regex("[^A-Z0-9_]+"), "_").take(72)
+        val key = reason.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]+"), "_").take(72)
         evaluationDisposition6567.computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
         try {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CRYPTO_EVAL_TERMINAL_6567|$key")
@@ -1715,17 +1715,14 @@ object DynamicAltTokenRegistry {
             } catch (_: Throwable) { emptyMap() }
             var repaired = 0
             if (marks.isNotEmpty()) {
-                // One pass over the registry, not one per mark: the universe
-                // holds thousands of identities and this runs on the scan path.
-                val byAddress7167 = HashMap<String, DynToken>(marks.size * 2)
-                for (t in registry.values) {
-                    val a = t.tokenAddress.trim()
-                    if (a.isNotBlank() && marks.containsKey(a)) byAddress7167[a] = t
-                }
+                // Solana fanout cannot write a same-address row on another chain.
                 for ((mint, mark) in marks) {
+                    if (mint !in mints) continue
+                    val tok = registry[canonicalIdentity6544("solana", mint)] ?: continue
                     val px = mark.priceUsd
-                    if (!px.isFinite() || px <= 0.0) continue
-                    val tok = byAddress7167[mint] ?: continue
+                    if (!tok.chainId.equals("solana", true) || !CryptoEntryFlow9764.usable(mint,
+                            tok.tokenAddress, px, mark.observedAtMs8521, System.currentTimeMillis(), PRICE_TTL_MS,
+                            mark.sourceCount, mark.corroborated)) continue
                     // The fan-out has carried its observation clock since 8521. Dropping it here made a
                     // successful live read become an unobserved price at the canonical admission boundary.
                     if (observeHeldMarkAt8800(tok.canonicalIdentity6544, px, mark.observedAtMs8521)) repaired++

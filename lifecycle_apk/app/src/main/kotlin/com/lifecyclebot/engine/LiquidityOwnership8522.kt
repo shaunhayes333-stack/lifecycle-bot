@@ -119,7 +119,7 @@ object LiquidityOwnership8522 {
         val unlocked = risks != null && (0 until risks.length()).any { i ->
             val name = risks.optJSONObject(i)?.optString("name", "")
                 ?.lowercase(Locale.ROOT).orEmpty().replace('_', ' ').replace('-', ' ')
-            (Regex("\\blp\\b").containsMatchIn(name) || name.contains("liquidity")) &&
+            (com.lifecyclebot.engine.Rx9764.of("\\blp\\b").containsMatchIn(name) || name.contains("liquidity")) &&
                 (name.contains("unlock") || name.contains("not locked"))
         }
         val markets = report.optJSONArray("markets")

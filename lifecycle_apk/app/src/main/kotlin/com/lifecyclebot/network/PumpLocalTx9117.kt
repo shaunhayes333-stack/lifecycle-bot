@@ -321,7 +321,7 @@ object PumpLocalProof9117 {
      */
     fun balanceMiss9729(error: String?): Boolean {
         val e = error?.lowercase() ?: return false
-        return customCode9729(e) == 1 || Regex("0x1(?![0-9a-f])").containsMatchIn(e) || e.contains("insufficient funds") || e.contains("insufficient lamports")
+        return customCode9729(e) == 1 || com.lifecyclebot.engine.Rx9764.of("0x1(?![0-9a-f])").containsMatchIn(e) || e.contains("insufficient funds") || e.contains("insufficient lamports")
     }
 
     /** What a refused or failed local sell means for the route: a moved price or balance is asked again at once, a wrong build after a minute. */

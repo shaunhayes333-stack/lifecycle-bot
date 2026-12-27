@@ -52,7 +52,7 @@ object LifecycleHold8065 {
         var taken = initial.coerceIn(0, TAKES_8065.size)
             private set
         @Synchronized fun confirm(reason: String): Boolean {
-            val rung = Regex("^LIFECYCLE_PROFIT_TAKE([1-3])_8065_").find(reason)?.groupValues?.get(1)?.toIntOrNull() ?: return false
+            val rung = com.lifecyclebot.engine.Rx9764.of("^LIFECYCLE_PROFIT_TAKE([1-3])_8065_").find(reason)?.groupValues?.get(1)?.toIntOrNull() ?: return false
             // A verified partial can cover several tiers crossed in a single price print.
             if (rung <= taken || rung > TAKES_8065.size) return false
             taken = rung

@@ -2074,7 +2074,7 @@ object CanonicalPositionAuthority6441 {
             // robinhood|*, unresolved, ASSET_*) keeps its stored fill price.
             // Nothing is loosened for Solana tokens — the band is unchanged
             // for every identity the test was ever valid for.
-            val base58Solana6901 = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
+            val base58Solana6901 = com.lifecyclebot.engine.Rx9764.of("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
             fun replayFillPriceUnitOk6541(
                 fillPrice: Double, costSol: Double, qtyRaw: BigInteger, quantityScale: Int,
                 mint: String,

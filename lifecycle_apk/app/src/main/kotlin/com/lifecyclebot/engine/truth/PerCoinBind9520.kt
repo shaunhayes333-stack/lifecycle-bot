@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicLong
  * number it used, whether it bound) so the report names them one by one. No average is taken over the rows.
  */
 object PerCoinBind9520 {
+    private val PATTERN_9764 = Regex("\\s+")   // compiled once
     private const val RULE_9520 = "a pooled forecast cancels a coin's buy only as a recorded hard-safety fact or once its own graded calls " +
         "are PROVEN and not degenerate; otherwise it is advisory and the coin walks on to the checks that read the coin itself"
 
@@ -37,7 +38,7 @@ object PerCoinBind9520 {
     data class Facts9526(val priceUsd: Double = Double.NaN, val liquidityUsd: Double = Double.NaN, val mcapUsd: Double = Double.NaN,
                          val pool: String = "", val venue: String = "")
 
-    private fun word(s: String) = s.trim().replace(Regex("\\s+"), "_").ifBlank { "-" }
+    private fun word(s: String) = s.trim().replace(PATTERN_9764, "_").ifBlank { "-" }
     private fun price(v: Double) = if (v.isFinite() && v > 0.0) "%.12f".format(java.util.Locale.US, v).trimEnd('0').trimEnd('.') else "-"
     private fun usd(v: Double) = if (v.isFinite() && v > 0.0) "%.0f".format(java.util.Locale.US, v) else "-"
 

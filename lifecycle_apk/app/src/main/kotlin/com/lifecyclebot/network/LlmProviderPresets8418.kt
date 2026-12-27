@@ -47,7 +47,7 @@ object LlmProviderPresets8418 {
     fun parse8418(raw: String): Endpoint8418? {
         val parts = raw.trim().split('|').map { it.trim() }
         if (parts.isEmpty() || parts[0].isBlank()) return null
-        val name = parts[0].lowercase().replace(Regex("[^a-z0-9_]+"), "_").trim('_').take(24)
+        val name = parts[0].lowercase().replace(com.lifecyclebot.engine.Rx9764.of("[^a-z0-9_]+"), "_").trim('_').take(24)
         if (name.isBlank()) return null
         val preset = PRESETS_8418[name]
         val second = parts.getOrNull(1).orEmpty()

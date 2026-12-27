@@ -28,6 +28,9 @@ import com.lifecyclebot.v3.scoring.BehaviorAI
 import kotlinx.coroutines.*
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** V5.0.6724 — a Solana mint's letters and length; V5.0.9764 — compiled once for the stale-mark refresh. */
+private val base58Solana6724 = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
+
 class BotService : Service() {
 
     companion object {
@@ -1093,7 +1096,7 @@ class BotService : Service() {
                 com.lifecyclebot.engine.sell.ProtectiveExitClass7807.retryDelayMs(if (immediate) "MODE_EXIT_STOP_7744" else "MODE_EXIT_7744", 1, 20_000L)) return
             modeExitAttemptMs7744[ts.mint] = now
             if (modeExitAttemptMs7744.size > 1_000) modeExitAttemptMs7744.entries.removeIf { now - it.value > 3_600_000L }
-            val tag = rec.reason.uppercase().replace(Regex("[^A-Z0-9]+"), "_").trim('_').take(70)
+            val tag = rec.reason.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9]+"), "_").trim('_').take(70)
             // IMMEDIATE carries STOP so the live minimum hold does not delay a structural exit.
             val reason = if (immediate) "MODE_EXIT_STOP_7744_$tag" else "MODE_EXIT_7744_$tag"
             PipelineHealthCollector.labelInc(if (immediate) "MODE_EXIT_IMMEDIATE_ACTED_7744" else "MODE_EXIT_URGENT_ACTED_7744")
@@ -3933,7 +3936,7 @@ class BotService : Service() {
                 // Bound each synchronous init/start unit independently and name
                 // the exact offender in bootstrap telemetry.
                 val traderStep7447: suspend (String, Long, () -> Unit) -> Boolean = { name, timeoutMs, block ->
-                    val key = name.uppercase().replace(Regex("[^A-Z0-9_]+"), "_")
+                    val key = name.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]+"), "_")
                     bootstrapPhase6516("TRADER_${key}_STARTING")
                     try {
                         withTimeout(timeoutMs) {
@@ -11325,10 +11328,12 @@ class BotService : Service() {
             else com.lifecyclebot.engine.truth.CoinLife9603.retryHistory9746(mint, historyKey)
         }
         com.lifecyclebot.engine.truth.ChartTurn9727.dispatchGreen = { mint, wake ->
-            if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && status.tokens.containsKey(mint))
+            if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && status.tokens.containsKey(mint)) {
+                // V5.0.9764 (R239) — a coin that gave up its seat while flat takes one again when it moves
+                if (GlobalTradeRegistry.isInProbation(mint)) GlobalTradeRegistry.promoteFromProbation(mint, "OWN_TRIGGER_9764")
                 fastLaneEvaluate7277(mint, cfg, com.lifecyclebot.engine.truth.ChartTurn9727.ORIGIN, onceKey = wake.key,
                     chartWake = wake, evidenceCurrent9645 = { BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() })
-            else if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() &&
+            } else if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && RuntimeModeAuthority.isLive() &&
                 wake.claimProbation(GlobalTradeRegistry.isInProbation(mint) || com.lifecyclebot.engine.truth.EarlyProbation9751.parked(mint))) {
                 // Keep this reservation until protected intake answers or the fast lane takes ownership.
                 val handedToPromotion = AtomicBoolean(false)
@@ -11895,132 +11900,7 @@ class BotService : Service() {
                             // so a position that opened before the most recent price tick is never
                             // immediately considered stale. posAgeMs anchors correctly already but
                             // lastPriceAgeMs was using lastPriceUpdate which pre-dates the buy.
-                            val posAgeMs = System.currentTimeMillis() - ts.position.entryTime
-                            val priceRefMs = if (ts.lastPriceUpdate > 0)
-                                maxOf(ts.lastPriceUpdate, ts.position.entryTime)
-                                else ts.position.entryTime
-                            val lastPriceAgeMs = System.currentTimeMillis() - priceRefMs
-                            val staleThresholdMs = if (posAgeMs > 60_000L) 90_000L else 120_000L
-                            if (lastPriceAgeMs > staleThresholdMs && ts.position.isOpen && ts.position.entryPrice > 0) {
-                                // V5.9.1277 — FALLBACK-PRICE BEFORE FORCED DUMP. The WS feed
-                                // dying does NOT mean the token rugged — it usually means our
-                                // primary feed (Helius/PumpPortal) flaked. Before we assume rug
-                                // and eat a forced loss, ask the FREE off-chain oracles that are
-                                // already built but were only wired into the perps trader:
-                                // DexScreener (free, multi-DEX) → Birdeye (budget-gated). If ANY
-                                // returns a live price, treat the position as healthy, refresh
-                                // ts.lastPrice, and let normal PnL/exit logic run this cycle.
-                                val fbPrice = resolveStaleFallbackPrice(ts.mint)
-                                if (fbPrice != null && fbPrice > 0.0) {
-                                    TokenFacts.writePrice(ts, fbPrice, "ORACLE_FALLBACK", TokenFacts.Rank.PROVIDER, System.currentTimeMillis())  // V5.0.8552
-                                    try { com.lifecyclebot.engine.sell.StalePriceExitGuard.clearStale(ts.mint) } catch (_: Throwable) {}  // V5.9.1533
-                                    ErrorLogger.info("BotService",
-                                        "🛟 STALE_FALLBACK_RECOVERED: ${ts.symbol} primary feed dark ${lastPriceAgeMs/1000}s → oracle price \$$fbPrice (NO forced dump)")
-                                    addLog("🛟 PRICE RECOVERED via oracle: ${ts.symbol} = \$$fbPrice — skipping rug-escape", ts.mint)
-                                    continue  // re-evaluate with real price next monitor pass
-                                }
-                                // V5.0.6854 §STALE_PRICE_ALONE_MANUFACTURED_TERMINAL_LOSSES —
-                                // StalePriceExitGuard was written in V5.0.6825 for exactly this
-                                // site ("a stale or missing quote is not economic evidence of a
-                                // loss... it must not by itself manufacture a terminal sell or a
-                                // trainable losing outcome") and was then never connected:
-                                // armValidatedRugEscape() and armOnceRugEscape() had ZERO callers,
-                                // markStale() was never invoked, so anyActive() was permanently
-                                // false and clearStale() — wired in three places, including 12
-                                // lines above — only ever cleared a flag nothing set.
-                                //
-                                // Meanwhile this branch force-sold on "no price for 90s and the
-                                // oracles are dark", in BOTH modes. In LIVE that is self-
-                                // validating: the sell is a real swap, so a genuinely dead token
-                                // simply fails to route and nothing false is booked. In PAPER
-                                // there is no such check — the simulated fill prices off the very
-                                // stale ts.lastPrice we just proved we cannot trust, and books a
-                                // terminal loss into the book the learner trains on. The code
-                                // already knew this: the catastrophe cooldown below is live-gated
-                                // with "stale-price exits in paper mode are price-feed noise, not
-                                // real rugs" — but the sell that creates the loss was not.
-                                val routeDead6854 = try {
-                                    val rs = ts.tokenMap.routeStatus.uppercase()
-                                    rs == "NO_ROUTE" || rs.contains("DEAD") || rs.contains("UNROUTABLE")
-                                } catch (_: Throwable) { false }
-                                val balanceZero6854 = !cfg.paperMode && ts.position.qtyToken <= 0.0
-                                val armed6854 = try {
-                                    com.lifecyclebot.engine.sell.StalePriceExitGuard.armValidatedRugEscape(
-                                        mint = ts.mint,
-                                        symbol = ts.symbol,
-                                        balanceConfirmedZero = balanceZero6854,
-                                        // By construction we are here BECAUSE every oracle is dark.
-                                        freshPriceVerified = false,
-                                        routeConfirmedDead = routeDead6854,
-                                    )
-                                } catch (_: Throwable) { false }
-                                // LIVE escalation: a real swap validates itself, so after a long
-                                // dark window we still attempt the exit rather than hold a
-                                // possibly-rugged live position indefinitely. PAPER never
-                                // escalates — there is no capital at risk and nothing to learn
-                                // from a fabricated fill.
-                                val longDark6854 = !cfg.paperMode && lastPriceAgeMs > 900_000L
-                                if (!armed6854 && !longDark6854) {
-                                    try { com.lifecyclebot.engine.sell.StalePriceExitGuard.markStale(ts.mint) } catch (_: Throwable) {}
-                                    try { PipelineHealthCollector.labelInc("STALE_PRICE_TERMINAL_DEFERRED_6854") } catch (_: Throwable) {}
-                                    // Deferring is not the same as holding forever: a position with
-                                    // NO price at all can never reach the stale-live branch below,
-                                    // so paper would accumulate zombies (forcedOpen debt + endless
-                                    // EXIT evaluations) — the exact failure V5.0.3739 and
-                                    // V5.0.6829 were written to stop. Route paper through the SAME
-                                    // runner-protection authority that branch guards the
-                                    // stale-live scratch with: 5-min min hold, never scratch a
-                                    // winner, 6 refresh attempts, and the close is stamped
-                                    // non-trainable so it can never teach the learner a loss that
-                                    // only a dead feed produced.
-                                    val latchKey6854 = "${ts.mint}:${ts.position.entryTime}"
-                                    if (cfg.paperMode) try {
-                                        com.lifecyclebot.engine.truth.StaleMarkRunnerProtection6829.evaluate(
-                                            latchKey = latchKey6854,
-                                            positionId = ts.position.positionId.ifBlank { latchKey6854 },
-                                            heldMsSinceBuy = (System.currentTimeMillis() - ts.position.entryTime).coerceAtLeast(0L),
-                                            // No mark exists at all here, so there is no last-known
-                                            // PnL to evaluate — say so rather than pass a fake 0.0.
-                                            lastKnownPnlPct = 0.0,
-                                            lastKnownPnlOk = false,
-                                        )
-                                        PipelineHealthCollector.labelInc("HELD_NO_MARK_REFRESH_ONLY_7246")
-                                    } catch (_: Throwable) {}
-
-                                    ErrorLogger.warn("BotService",
-                                        "⏸️ STALE_PRICE_HOLD_6854: ${ts.symbol} — no price for ${lastPriceAgeMs/1000}s, oracles dark, but no independent terminal evidence (routeDead=$routeDead6854 balZero=$balanceZero6854 paper=${cfg.paperMode}) — holding, not manufacturing a loss")
-                                    addLog("⏸️ STALE PRICE HOLD: ${ts.symbol} | dark ${lastPriceAgeMs/1000}s, no rug proof — position held", ts.mint)
-                                    continue
-                                }
-                                ErrorLogger.warn("BotService",
-                                    "💀 STALE_PRICE_RUG_ESCAPE: ${ts.symbol} — no price for ${lastPriceAgeMs/1000}s (pos age ${posAgeMs/1000}s), all oracles dark, evidence(routeDead=$routeDead6854 balZero=$balanceZero6854 longDark=$longDark6854), force-exit")
-                                addLog("💀 STALE PRICE EXIT: ${ts.symbol} | no price ${lastPriceAgeMs/1000}s — oracles dark, rug evidence confirmed", ts.mint)
-                                // V5.0.8769 — code audit (exits F7): off the monitor thread, like the other rapid stops (8008).
-                                requestSellOffLoop7288(ts, "STALE_PRICE_RUG_ESCAPE", wallet, effectiveBalance)
-                                // V5.9.715-FIX: stale-price exits in paper mode are price-feed
-                                // noise, not real rugs. Catastrophe cooldown punished the same
-                                // mint for 30min, starving V3 via the loss_streak guard and
-                                // collapsing trading to near-zero. Only fire in live mode.
-                                // V5.0.6854 — only claim a total loss when the guard says we may.
-                                // StalePriceExitGuard.canAssertTotalLoss() had zero callers, so
-                                // this site reported a flat -100% off a dark feed. It is a log/
-                                // telemetry value, but it is the number an operator reads when
-                                // deciding whether the bot is rugging or its feed is broken, and
-                                // those are opposite diagnoses. Report -100 only with
-                                // balance-zero or a fresh verified mark; otherwise say
-                                // "unverified" and print the evidence that actually fired.
-                                if (!cfg.paperMode) {
-                                    val assertTotal6854 = try {
-                                        com.lifecyclebot.engine.sell.StalePriceExitGuard
-                                            .canAssertTotalLoss(balanceZero6854, false)
-                                    } catch (_: Throwable) { false }
-                                    val reportedPnl6854 = if (assertTotal6854) -100.0 else Double.NaN
-                                    TradeStateMachine.startCatastropheCooldown(
-                                        ts.mint, reportedPnl6854,
-                                        evidence = "stale=${lastPriceAgeMs / 1000}s routeDead=$routeDead6854 balZero=$balanceZero6854 longDark=$longDark6854",
-                                    )
-                                }
-                            }
+                            rapidNoMark9764(ts, cfg, wallet, effectiveBalance)
                             continue  // can't do pnl math without price
                         }
                         val currentPrice = rawPrice
@@ -12043,203 +11923,7 @@ class BotService : Service() {
                         // Correct semantics: "has a LIVE price tick arrived since entry?"
                         // Use max so that if a new price arrives after entry it still works,
                         // and if no post-entry tick has arrived, entryTime is the baseline.
-                        if (ts.lastPriceUpdate > 0) {
-                            val priceRefMs = maxOf(ts.lastPriceUpdate, ts.position.entryTime)
-                            val livePriceAgeMs = System.currentTimeMillis() - priceRefMs
-                            val posAgeForStale = System.currentTimeMillis() - ts.position.entryTime
-                            // V5.9.922 — TIGHTEN PAPER STALE THRESHOLD.
-                            // V5.9.788's 7.5min/10min paper window was meant to stop noise-
-                            // eviction, but operator V5.9.921 dump shows it lets REAL rugs
-                            // run free: UNPC -90.8%, Thumas -75.8%, COMPASS -70.6% — all
-                            // bled past every floor while ts.lastPrice stayed frozen because
-                            // DexScreener dropped the rugged tokens from its batch endpoint.
-                            //
-                            // Paper trains live (memory #87 doctrine). When paper holds a
-                            // rugged position 7.5min before exit, the brain learns a -90%
-                            // loss it would never have taken in live (live's 90s window
-                            // would have escaped at -30%).
-                            //
-                            // V5.9.1121 — paper stale-price is now an intelligent gate,
-                            // not a hair-trigger. Journal export showed 14 stale-live exits
-                            // averaging -14.4%, including -5.4%/-10.1% cuts. In paper,
-                            // feed darkness alone should not teach the bot fake rug losses.
-                            // Live remains aggressive; paper requires hard-floor-level
-                            // last-known damage before stale feed may force a sell.
-                            val staleLivePriceThreshMs = if (cfg.paperMode) {
-                                if (posAgeForStale > 60_000L) 120_000L else 180_000L      // 2min / 3min in paper
-                            } else {
-                                if (posAgeForStale > 60_000L) 90_000L else 120_000L       // 90s / 120s in LIVE (real money)
-                            }
-                            if (livePriceAgeMs > staleLivePriceThreshMs && ts.position.isOpen) {
-                                // V5.9.1023 — PNL CORROBORATION GATE.
-                                //
-                                // Operator V5.9.1022 snapshot: "first 60 trades are instant
-                                // death" — bot was force-exiting tokens at phantom -24% to
-                                // -74% losses purely because DexScreener/Birdeye/Helius hit
-                                // rate limits and the price feed went dark for 90-180s. A
-                                // dark feed alone is NOT a rug. The comment block at L5971
-                                // documented the intended TWO-condition rule but the
-                                // implementation only ever checked condition (a).
-                                //
-                                // Required gates:
-                                //   (a) livePriceAgeMs > staleLivePriceThreshMs  (already)
-                                //   (b) last-known PnL is NOT in profit  (NEW)
-                                //
-                                // Reasoning: a real rug happens AFTER the last price tick,
-                                // so lastKnown PnL is ~entry-flat or slightly negative when
-                                // the feed dies — that's still allowed to fire. But if we
-                                // were already up +20% before the feed went dark, the rug
-                                // hypothesis is much weaker than the "API rate-limited"
-                                // hypothesis and we should ride out the dark period rather
-                                // than nuke a winner. Operator words: "stale-feed AND
-                                // last-known PnL is already in the red".
-                                val lastKnownPnlVerdict = com.lifecyclebot.engine.OpenPnlSanity.inspect(
-                                    entryPrice = ts.position.entryPrice,
-                                    currentPrice = ts.lastPrice,
-                                    entrySource = ts.position.entryPriceSource,
-                                    currentSource = ts.lastPriceSource,
-                                    entryPool = ts.position.entryPoolAddress,
-                                    currentPool = ts.lastPricePoolAddr,
-                                    priceBasisRescaled = ts.position.priceBasisRescaled,
-                                    context = "BotService.staleLiveLastKnown/${ts.symbol}/${ts.mint.take(8)}",
-                                )
-                                val lastKnownPnlPct = if (lastKnownPnlVerdict.ok) lastKnownPnlVerdict.pnlPct else 0.0
-                                val stalePnlFloor = if (cfg.paperMode) -HARD_FLOOR_STOP_PCT else 0.0
-                                val pnlCorroborates = lastKnownPnlPct <= stalePnlFloor
-                                if (!pnlCorroborates) {
-                                    // V5.9.1352 troubleshoot — ZOMBIE FIX. Previously this
-                                    // branch logged and `continue`d, freezing the position
-                                    // at its last mark for the entire dark-feed window
-                                    // (9304 STALE_HOLD events/session, positions stuck
-                                    // 400-650s = undead capital + poisoned WR average).
-                                    // Before giving up, try the oracle for a REAL mark so
-                                    // the position resolves through normal exit logic
-                                    // instead of zombie-ing. Still NEVER fake-rugs: if the
-                                    // oracle is also dark we hold (unchanged behaviour).
-                                    val zombieFb = try { resolveStaleFallbackPrice(ts.mint) } catch (_: Throwable) { null }
-                                    if (zombieFb != null && zombieFb > 0.0) {
-                                        TokenFacts.writePrice(ts, zombieFb, "ORACLE_ZOMBIE_REFRESH", TokenFacts.Rank.PROVIDER, System.currentTimeMillis())  // V5.0.8552
-                                        try { com.lifecyclebot.engine.sell.StalePriceExitGuard.clearStale(ts.mint) } catch (_: Throwable) {}  // V5.9.1533
-                                        val zPnlVerdict = com.lifecyclebot.engine.OpenPnlSanity.inspect(
-                                            entryPrice = ts.position.entryPrice,
-                                            currentPrice = zombieFb,
-                                            entrySource = ts.position.entryPriceSource,
-                                            currentSource = "ORACLE_ZOMBIE_REFRESH",
-                                            entryPool = ts.position.entryPoolAddress,
-                                            currentPool = ts.lastPricePoolAddr,
-                                            priceBasisRescaled = ts.position.priceBasisRescaled,
-                                            context = "BotService.zombieOracle/${ts.symbol}/${ts.mint.take(8)}",
-                                        )
-                                        val zPnl = if (zPnlVerdict.ok) zPnlVerdict.pnlPct else 0.0
-                                        try {
-                                            ForensicLogger.lifecycle(
-                                                "STALE_ZOMBIE_REFRESHED_ORACLE",
-                                                "symbol=${ts.symbol} oraclePnl=${"%.1f".format(zPnl)}% wasStale=${livePriceAgeMs/1000}s — real mark restored, defer to exit logic"
-                                            )
-                                        } catch (_: Throwable) {}
-                                        // real price set; do NOT continue — let this tick's
-                                        // hard-floor / exit / pivot logic act on the true mark.
-                                    } else {
-                                        // V5.0.3739 — PAPER stale-zombie source fix.
-                                        // In PAPER there is no wallet capital to protect from a
-                                        // blind stale-feed dump. Holding forever here turns a dark
-                                        // Dex/GT/API window into forcedOpen debt + thousands of
-                                        // EXIT evaluations (`STALE_LIVE_PRICE_HOLD...`) and poisons
-                                        // rolling WR with undead positions. Live keeps the existing
-                                        // conservative hold. Paper gets a bounded scratch/timeout
-                                        // close after one extra stale grace window so training churn
-                                        // keeps moving without inventing a rug loss.
-                                        val paperStaleTimeoutMs = staleLivePriceThreshMs + 60_000L
-                                        if (cfg.paperMode && livePriceAgeMs > paperStaleTimeoutMs) {
-                                            val zombieLatchKey6504 = "${ts.mint}:${ts.position.entryTime}"
-                                            // V5.0.6829 §STALE_MARK_RUNNER_PROTECTION — consult the
-                                            //   V5.0.6829 gate before scratching. Guards:
-                                            //     A) 5-min minimum hold after buy
-                                            //     B) never scratch a winner (lastKnownPnlPct >= 0)
-                                            //     C) require >= 6 refresh attempts
-                                            //   When all guards clear, scratch is stamped
-                                            //   trainable=false so learners exclude it.
-                                            val heldMsSinceBuy6829 = (System.currentTimeMillis() - ts.position.entryTime)
-                                                .coerceAtLeast(0L)
-                                            val stalePositionId6829 = ts.position.positionId
-                                                .ifBlank { zombieLatchKey6504 }
-                                            val runnerVerdict6829 = try {
-                                                com.lifecyclebot.engine.truth.StaleMarkRunnerProtection6829.evaluate(
-                                                    latchKey = zombieLatchKey6504,
-                                                    positionId = stalePositionId6829,
-                                                    heldMsSinceBuy = heldMsSinceBuy6829,
-                                                    lastKnownPnlPct = lastKnownPnlPct,
-                                                    lastKnownPnlOk = lastKnownPnlVerdict.ok,
-                                                )
-                                            } catch (_: Throwable) {
-                                                com.lifecyclebot.engine.truth.StaleMarkRunnerProtection6829.Verdict.HOLD_REFRESH_BUDGET
-                                            }
-                                            try {
-                                                PipelineHealthCollector.labelInc("HELD_STALE_TIMEOUT_REFRESH_ONLY_7246")
-                                                ForensicLogger.lifecycle(
-                                                    "HELD_STALE_TIMEOUT_REFRESH_ONLY_7246",
-                                                    "symbol=${ts.symbol} lastPnlPct=${"%.1f".format(lastKnownPnlPct)} ageS=${livePriceAgeMs/1000} verdict=$runnerVerdict6829 action=preserve_open_refresh_only"
-                                                )
-                                            } catch (_: Throwable) {}
-                                            continue
-                                        }
-                                        try {
-                                            ForensicLogger.lifecycle(
-                                                if (cfg.paperMode) "STALE_LIVE_PRICE_HOLD_PAPER_NOT_HARDFLOOR" else "STALE_LIVE_PRICE_HOLD_WINNER",
-                                                "symbol=${ts.symbol} lastPnlPct=${"%.1f".format(lastKnownPnlPct)} floor=${"%.1f".format(stalePnlFloor)} ageS=${livePriceAgeMs/1000} — feed+oracle dark, hold (no blind dump)"
-                                            )
-                                        } catch (_: Throwable) {}
-                                        continue
-                                    }
-                                }
-                                // V5.9.1277 — one real-price check before dumping a
-                                // corroborated-stale position. A live oracle price either
-                                // confirms the rug (refresh → normal floor logic dumps it at
-                                // the true price, not a guess) or proves it's a feed glitch.
-                                val fbLivePrice = resolveStaleFallbackPrice(ts.mint)
-                                if (fbLivePrice != null && fbLivePrice > 0.0) {
-                                    TokenFacts.writePrice(ts, fbLivePrice, "ORACLE_FALLBACK", TokenFacts.Rank.PROVIDER, System.currentTimeMillis())  // V5.0.8552
-                                    try { com.lifecyclebot.engine.sell.StalePriceExitGuard.clearStale(ts.mint) } catch (_: Throwable) {}  // V5.9.1533
-                                    val fbPnlVerdict = com.lifecyclebot.engine.OpenPnlSanity.inspect(
-                                        entryPrice = ts.position.entryPrice,
-                                        currentPrice = fbLivePrice,
-                                        entrySource = ts.position.entryPriceSource,
-                                        currentSource = "ORACLE_FALLBACK",
-                                        entryPool = ts.position.entryPoolAddress,
-                                        currentPool = ts.lastPricePoolAddr,
-                                        priceBasisRescaled = ts.position.priceBasisRescaled,
-                                        context = "BotService.liveFallback/${ts.symbol}/${ts.mint.take(8)}",
-                                    )
-                                    val fbPnl = if (fbPnlVerdict.ok) fbPnlVerdict.pnlPct else 0.0
-                                    ErrorLogger.info("BotService",
-                                        "🛟 STALE_LIVE_FALLBACK: ${ts.symbol} feed frozen ${livePriceAgeMs/1000}s → oracle \$$fbLivePrice (pnl ${"%.1f".format(fbPnl)}%) — defer to floor logic")
-                                    addLog("🛟 LIVE PRICE RECOVERED via oracle: ${ts.symbol} @ ${"%.1f".format(fbPnl)}% — no blind dump", ts.mint)
-                                    continue  // real price now set; hard-floor/exit logic handles it correctly
-                                }
-                                // V5.9.1533 — spec item 4: emit EXACTLY ONE exit intent per
-                                // mint. Previously this fired every tick (stampede) and fed a
-                                // FAKE -100% into catastrophe cooldown + learning from a dark
-                                // price. Now: arm once; on later ticks skip cheaply. Never feed
-                                // catastrophe cooldown / learning from a stale/dark price — only
-                                // a confirmed on-chain zero or a verified fresh price may do that.
-                                val armedOnce = com.lifecyclebot.engine.sell.StalePriceExitGuard
-                                    .armOnceRugEscape(ts.mint, ts.symbol ?: "?")
-                                if (!armedOnce) {
-                                    // already armed within the window — do NOT re-fire / re-feed.
-                                    continue
-                                }
-                                ErrorLogger.warn("BotService",
-                                    "💀 STALE_LIVE_PRICE_RUG_ESCAPE: ${ts.symbol} — lastPrice stale ${livePriceAgeMs/1000}s (since max(priceUpd,entry)), lastPnl=${"%.1f".format(lastKnownPnlPct)}%, oracles dark, force-exit (ONE intent)")
-                                addLog("💀 STALE LIVE PRICE EXIT: ${ts.symbol} | price frozen ${livePriceAgeMs/1000}s @ ${"%.1f".format(lastKnownPnlPct)}% — oracles dark, one exit intent", ts.mint)
-                                // V5.0.8769 — code audit (exits F7): off the monitor thread, like the other rapid stops (8008).
-                                requestSellOffLoop7288(ts, "STALE_LIVE_PRICE_RUG_ESCAPE", wallet, effectiveBalance)
-                                // V5.9.1533 — do NOT seed catastrophe cooldown from a stale/dark
-                                // price (it is not a confirmed -100% loss). The controlled sell
-                                // drain + on-chain balance read will confirm the real outcome;
-                                // catastrophe cooldown is seeded only on a verified close.
-                                continue
-                            }
-                        }
+                        if (rapidFrozenMark9764(ts, cfg, wallet, effectiveBalance, HARD_FLOOR_STOP_PCT)) continue
 
                         val entryPrice = ts.position.entryPrice
                         if (entryPrice <= 0) continue
@@ -13044,6 +12728,338 @@ class BotService : Service() {
         }
         
         ErrorLogger.info("BotService", "🛡️ Rapid Stop-Loss Monitor STOPPED")
+    }
+
+    /** V5.0.9764 — [rapidStopLossMonitor]'s dark-feed branch, moved out as it stood: Android never compiles a method over 10,000 units. */
+    private suspend fun rapidNoMark9764(ts: TokenState, cfg: BotConfig, wallet: SolanaWallet?, effectiveBalance: Double) {
+        val posAgeMs = System.currentTimeMillis() - ts.position.entryTime
+        val priceRefMs = if (ts.lastPriceUpdate > 0)
+            maxOf(ts.lastPriceUpdate, ts.position.entryTime)
+            else ts.position.entryTime
+        val lastPriceAgeMs = System.currentTimeMillis() - priceRefMs
+        val staleThresholdMs = if (posAgeMs > 60_000L) 90_000L else 120_000L
+        if (lastPriceAgeMs > staleThresholdMs && ts.position.isOpen && ts.position.entryPrice > 0) {
+            // V5.9.1277 — FALLBACK-PRICE BEFORE FORCED DUMP. The WS feed
+            // dying does NOT mean the token rugged — it usually means our
+            // primary feed (Helius/PumpPortal) flaked. Before we assume rug
+            // and eat a forced loss, ask the FREE off-chain oracles that are
+            // already built but were only wired into the perps trader:
+            // DexScreener (free, multi-DEX) → Birdeye (budget-gated). If ANY
+            // returns a live price, treat the position as healthy, refresh
+            // ts.lastPrice, and let normal PnL/exit logic run this cycle.
+            val fbPrice = resolveStaleFallbackPrice(ts.mint)
+            if (fbPrice != null && fbPrice > 0.0) {
+                TokenFacts.writePrice(ts, fbPrice, "ORACLE_FALLBACK", TokenFacts.Rank.PROVIDER, System.currentTimeMillis())  // V5.0.8552
+                try { com.lifecyclebot.engine.sell.StalePriceExitGuard.clearStale(ts.mint) } catch (_: Throwable) {}  // V5.9.1533
+                ErrorLogger.info("BotService",
+                    "🛟 STALE_FALLBACK_RECOVERED: ${ts.symbol} primary feed dark ${lastPriceAgeMs/1000}s → oracle price \$$fbPrice (NO forced dump)")
+                addLog("🛟 PRICE RECOVERED via oracle: ${ts.symbol} = \$$fbPrice — skipping rug-escape", ts.mint)
+                return  // re-evaluate with real price next monitor pass
+            }
+            // V5.0.6854 §STALE_PRICE_ALONE_MANUFACTURED_TERMINAL_LOSSES —
+            // StalePriceExitGuard was written in V5.0.6825 for exactly this
+            // site ("a stale or missing quote is not economic evidence of a
+            // loss... it must not by itself manufacture a terminal sell or a
+            // trainable losing outcome") and was then never connected:
+            // armValidatedRugEscape() and armOnceRugEscape() had ZERO callers,
+            // markStale() was never invoked, so anyActive() was permanently
+            // false and clearStale() — wired in three places, including 12
+            // lines above — only ever cleared a flag nothing set.
+            //
+            // Meanwhile this branch force-sold on "no price for 90s and the
+            // oracles are dark", in BOTH modes. In LIVE that is self-
+            // validating: the sell is a real swap, so a genuinely dead token
+            // simply fails to route and nothing false is booked. In PAPER
+            // there is no such check — the simulated fill prices off the very
+            // stale ts.lastPrice we just proved we cannot trust, and books a
+            // terminal loss into the book the learner trains on. The code
+            // already knew this: the catastrophe cooldown below is live-gated
+            // with "stale-price exits in paper mode are price-feed noise, not
+            // real rugs" — but the sell that creates the loss was not.
+            val routeDead6854 = try {
+                val rs = ts.tokenMap.routeStatus.uppercase()
+                rs == "NO_ROUTE" || rs.contains("DEAD") || rs.contains("UNROUTABLE")
+            } catch (_: Throwable) { false }
+            val balanceZero6854 = !cfg.paperMode && ts.position.qtyToken <= 0.0
+            val armed6854 = try {
+                com.lifecyclebot.engine.sell.StalePriceExitGuard.armValidatedRugEscape(
+                    mint = ts.mint,
+                    symbol = ts.symbol,
+                    balanceConfirmedZero = balanceZero6854,
+                    // By construction we are here BECAUSE every oracle is dark.
+                    freshPriceVerified = false,
+                    routeConfirmedDead = routeDead6854,
+                )
+            } catch (_: Throwable) { false }
+            // LIVE escalation: a real swap validates itself, so after a long
+            // dark window we still attempt the exit rather than hold a
+            // possibly-rugged live position indefinitely. PAPER never
+            // escalates — there is no capital at risk and nothing to learn
+            // from a fabricated fill.
+            val longDark6854 = !cfg.paperMode && lastPriceAgeMs > 900_000L
+            if (!armed6854 && !longDark6854) {
+                try { com.lifecyclebot.engine.sell.StalePriceExitGuard.markStale(ts.mint) } catch (_: Throwable) {}
+                try { PipelineHealthCollector.labelInc("STALE_PRICE_TERMINAL_DEFERRED_6854") } catch (_: Throwable) {}
+                // Deferring is not the same as holding forever: a position with
+                // NO price at all can never reach the stale-live branch below,
+                // so paper would accumulate zombies (forcedOpen debt + endless
+                // EXIT evaluations) — the exact failure V5.0.3739 and
+                // V5.0.6829 were written to stop. Route paper through the SAME
+                // runner-protection authority that branch guards the
+                // stale-live scratch with: 5-min min hold, never scratch a
+                // winner, 6 refresh attempts, and the close is stamped
+                // non-trainable so it can never teach the learner a loss that
+                // only a dead feed produced.
+                val latchKey6854 = "${ts.mint}:${ts.position.entryTime}"
+                if (cfg.paperMode) try {
+                    com.lifecyclebot.engine.truth.StaleMarkRunnerProtection6829.evaluate(
+                        latchKey = latchKey6854,
+                        positionId = ts.position.positionId.ifBlank { latchKey6854 },
+                        heldMsSinceBuy = (System.currentTimeMillis() - ts.position.entryTime).coerceAtLeast(0L),
+                        // No mark exists at all here, so there is no last-known
+                        // PnL to evaluate — say so rather than pass a fake 0.0.
+                        lastKnownPnlPct = 0.0,
+                        lastKnownPnlOk = false,
+                    )
+                    PipelineHealthCollector.labelInc("HELD_NO_MARK_REFRESH_ONLY_7246")
+                } catch (_: Throwable) {}
+
+                ErrorLogger.warn("BotService",
+                    "⏸️ STALE_PRICE_HOLD_6854: ${ts.symbol} — no price for ${lastPriceAgeMs/1000}s, oracles dark, but no independent terminal evidence (routeDead=$routeDead6854 balZero=$balanceZero6854 paper=${cfg.paperMode}) — holding, not manufacturing a loss")
+                addLog("⏸️ STALE PRICE HOLD: ${ts.symbol} | dark ${lastPriceAgeMs/1000}s, no rug proof — position held", ts.mint)
+                return
+            }
+            ErrorLogger.warn("BotService",
+                "💀 STALE_PRICE_RUG_ESCAPE: ${ts.symbol} — no price for ${lastPriceAgeMs/1000}s (pos age ${posAgeMs/1000}s), all oracles dark, evidence(routeDead=$routeDead6854 balZero=$balanceZero6854 longDark=$longDark6854), force-exit")
+            addLog("💀 STALE PRICE EXIT: ${ts.symbol} | no price ${lastPriceAgeMs/1000}s — oracles dark, rug evidence confirmed", ts.mint)
+            // V5.0.8769 — code audit (exits F7): off the monitor thread, like the other rapid stops (8008).
+            requestSellOffLoop7288(ts, "STALE_PRICE_RUG_ESCAPE", wallet, effectiveBalance)
+            // V5.9.715-FIX: stale-price exits in paper mode are price-feed
+            // noise, not real rugs. Catastrophe cooldown punished the same
+            // mint for 30min, starving V3 via the loss_streak guard and
+            // collapsing trading to near-zero. Only fire in live mode.
+            // V5.0.6854 — only claim a total loss when the guard says we may.
+            // StalePriceExitGuard.canAssertTotalLoss() had zero callers, so
+            // this site reported a flat -100% off a dark feed. It is a log/
+            // telemetry value, but it is the number an operator reads when
+            // deciding whether the bot is rugging or its feed is broken, and
+            // those are opposite diagnoses. Report -100 only with
+            // balance-zero or a fresh verified mark; otherwise say
+            // "unverified" and print the evidence that actually fired.
+            if (!cfg.paperMode) {
+                val assertTotal6854 = try {
+                    com.lifecyclebot.engine.sell.StalePriceExitGuard
+                        .canAssertTotalLoss(balanceZero6854, false)
+                } catch (_: Throwable) { false }
+                val reportedPnl6854 = if (assertTotal6854) -100.0 else Double.NaN
+                TradeStateMachine.startCatastropheCooldown(
+                    ts.mint, reportedPnl6854,
+                    evidence = "stale=${lastPriceAgeMs / 1000}s routeDead=$routeDead6854 balZero=$balanceZero6854 longDark=$longDark6854",
+                )
+            }
+        }
+    }
+
+    /** V5.0.9764 — the same monitor's frozen-price branch, as it stood; true when this pass is done with the coin. */
+    private suspend fun rapidFrozenMark9764(ts: TokenState, cfg: BotConfig, wallet: SolanaWallet?, effectiveBalance: Double, HARD_FLOOR_STOP_PCT: Double): Boolean {
+        if (ts.lastPriceUpdate > 0) {
+            val priceRefMs = maxOf(ts.lastPriceUpdate, ts.position.entryTime)
+            val livePriceAgeMs = System.currentTimeMillis() - priceRefMs
+            val posAgeForStale = System.currentTimeMillis() - ts.position.entryTime
+            // V5.9.922 — TIGHTEN PAPER STALE THRESHOLD.
+            // V5.9.788's 7.5min/10min paper window was meant to stop noise-
+            // eviction, but operator V5.9.921 dump shows it lets REAL rugs
+            // run free: UNPC -90.8%, Thumas -75.8%, COMPASS -70.6% — all
+            // bled past every floor while ts.lastPrice stayed frozen because
+            // DexScreener dropped the rugged tokens from its batch endpoint.
+            //
+            // Paper trains live (memory #87 doctrine). When paper holds a
+            // rugged position 7.5min before exit, the brain learns a -90%
+            // loss it would never have taken in live (live's 90s window
+            // would have escaped at -30%).
+            //
+            // V5.9.1121 — paper stale-price is now an intelligent gate,
+            // not a hair-trigger. Journal export showed 14 stale-live exits
+            // averaging -14.4%, including -5.4%/-10.1% cuts. In paper,
+            // feed darkness alone should not teach the bot fake rug losses.
+            // Live remains aggressive; paper requires hard-floor-level
+            // last-known damage before stale feed may force a sell.
+            val staleLivePriceThreshMs = if (cfg.paperMode) {
+                if (posAgeForStale > 60_000L) 120_000L else 180_000L      // 2min / 3min in paper
+            } else {
+                if (posAgeForStale > 60_000L) 90_000L else 120_000L       // 90s / 120s in LIVE (real money)
+            }
+            if (livePriceAgeMs > staleLivePriceThreshMs && ts.position.isOpen) {
+                // V5.9.1023 — PNL CORROBORATION GATE.
+                //
+                // Operator V5.9.1022 snapshot: "first 60 trades are instant
+                // death" — bot was force-exiting tokens at phantom -24% to
+                // -74% losses purely because DexScreener/Birdeye/Helius hit
+                // rate limits and the price feed went dark for 90-180s. A
+                // dark feed alone is NOT a rug. The comment block at L5971
+                // documented the intended TWO-condition rule but the
+                // implementation only ever checked condition (a).
+                //
+                // Required gates:
+                //   (a) livePriceAgeMs > staleLivePriceThreshMs  (already)
+                //   (b) last-known PnL is NOT in profit  (NEW)
+                //
+                // Reasoning: a real rug happens AFTER the last price tick,
+                // so lastKnown PnL is ~entry-flat or slightly negative when
+                // the feed dies — that's still allowed to fire. But if we
+                // were already up +20% before the feed went dark, the rug
+                // hypothesis is much weaker than the "API rate-limited"
+                // hypothesis and we should ride out the dark period rather
+                // than nuke a winner. Operator words: "stale-feed AND
+                // last-known PnL is already in the red".
+                val lastKnownPnlVerdict = com.lifecyclebot.engine.OpenPnlSanity.inspect(
+                    entryPrice = ts.position.entryPrice,
+                    currentPrice = ts.lastPrice,
+                    entrySource = ts.position.entryPriceSource,
+                    currentSource = ts.lastPriceSource,
+                    entryPool = ts.position.entryPoolAddress,
+                    currentPool = ts.lastPricePoolAddr,
+                    priceBasisRescaled = ts.position.priceBasisRescaled,
+                    context = "BotService.staleLiveLastKnown/${ts.symbol}/${ts.mint.take(8)}",
+                )
+                val lastKnownPnlPct = if (lastKnownPnlVerdict.ok) lastKnownPnlVerdict.pnlPct else 0.0
+                val stalePnlFloor = if (cfg.paperMode) -HARD_FLOOR_STOP_PCT else 0.0
+                val pnlCorroborates = lastKnownPnlPct <= stalePnlFloor
+                if (!pnlCorroborates) {
+                    // V5.9.1352 troubleshoot — ZOMBIE FIX. Previously this
+                    // branch logged and `continue`d, freezing the position
+                    // at its last mark for the entire dark-feed window
+                    // (9304 STALE_HOLD events/session, positions stuck
+                    // 400-650s = undead capital + poisoned WR average).
+                    // Before giving up, try the oracle for a REAL mark so
+                    // the position resolves through normal exit logic
+                    // instead of zombie-ing. Still NEVER fake-rugs: if the
+                    // oracle is also dark we hold (unchanged behaviour).
+                    val zombieFb = try { resolveStaleFallbackPrice(ts.mint) } catch (_: Throwable) { null }
+                    if (zombieFb != null && zombieFb > 0.0) {
+                        TokenFacts.writePrice(ts, zombieFb, "ORACLE_ZOMBIE_REFRESH", TokenFacts.Rank.PROVIDER, System.currentTimeMillis())  // V5.0.8552
+                        try { com.lifecyclebot.engine.sell.StalePriceExitGuard.clearStale(ts.mint) } catch (_: Throwable) {}  // V5.9.1533
+                        val zPnlVerdict = com.lifecyclebot.engine.OpenPnlSanity.inspect(
+                            entryPrice = ts.position.entryPrice,
+                            currentPrice = zombieFb,
+                            entrySource = ts.position.entryPriceSource,
+                            currentSource = "ORACLE_ZOMBIE_REFRESH",
+                            entryPool = ts.position.entryPoolAddress,
+                            currentPool = ts.lastPricePoolAddr,
+                            priceBasisRescaled = ts.position.priceBasisRescaled,
+                            context = "BotService.zombieOracle/${ts.symbol}/${ts.mint.take(8)}",
+                        )
+                        val zPnl = if (zPnlVerdict.ok) zPnlVerdict.pnlPct else 0.0
+                        try {
+                            ForensicLogger.lifecycle(
+                                "STALE_ZOMBIE_REFRESHED_ORACLE",
+                                "symbol=${ts.symbol} oraclePnl=${"%.1f".format(zPnl)}% wasStale=${livePriceAgeMs/1000}s — real mark restored, defer to exit logic"
+                            )
+                        } catch (_: Throwable) {}
+                        // real price set; do NOT continue — let this tick's
+                        // hard-floor / exit / pivot logic act on the true mark.
+                    } else {
+                        // V5.0.3739 — PAPER stale-zombie source fix.
+                        // In PAPER there is no wallet capital to protect from a
+                        // blind stale-feed dump. Holding forever here turns a dark
+                        // Dex/GT/API window into forcedOpen debt + thousands of
+                        // EXIT evaluations (`STALE_LIVE_PRICE_HOLD...`) and poisons
+                        // rolling WR with undead positions. Live keeps the existing
+                        // conservative hold. Paper gets a bounded scratch/timeout
+                        // close after one extra stale grace window so training churn
+                        // keeps moving without inventing a rug loss.
+                        val paperStaleTimeoutMs = staleLivePriceThreshMs + 60_000L
+                        if (cfg.paperMode && livePriceAgeMs > paperStaleTimeoutMs) {
+                            val zombieLatchKey6504 = "${ts.mint}:${ts.position.entryTime}"
+                            // V5.0.6829 §STALE_MARK_RUNNER_PROTECTION — consult the
+                            //   V5.0.6829 gate before scratching. Guards:
+                            //     A) 5-min minimum hold after buy
+                            //     B) never scratch a winner (lastKnownPnlPct >= 0)
+                            //     C) require >= 6 refresh attempts
+                            //   When all guards clear, scratch is stamped
+                            //   trainable=false so learners exclude it.
+                            val heldMsSinceBuy6829 = (System.currentTimeMillis() - ts.position.entryTime)
+                                .coerceAtLeast(0L)
+                            val stalePositionId6829 = ts.position.positionId
+                                .ifBlank { zombieLatchKey6504 }
+                            val runnerVerdict6829 = try {
+                                com.lifecyclebot.engine.truth.StaleMarkRunnerProtection6829.evaluate(
+                                    latchKey = zombieLatchKey6504,
+                                    positionId = stalePositionId6829,
+                                    heldMsSinceBuy = heldMsSinceBuy6829,
+                                    lastKnownPnlPct = lastKnownPnlPct,
+                                    lastKnownPnlOk = lastKnownPnlVerdict.ok,
+                                )
+                            } catch (_: Throwable) {
+                                com.lifecyclebot.engine.truth.StaleMarkRunnerProtection6829.Verdict.HOLD_REFRESH_BUDGET
+                            }
+                            try {
+                                PipelineHealthCollector.labelInc("HELD_STALE_TIMEOUT_REFRESH_ONLY_7246")
+                                ForensicLogger.lifecycle(
+                                    "HELD_STALE_TIMEOUT_REFRESH_ONLY_7246",
+                                    "symbol=${ts.symbol} lastPnlPct=${"%.1f".format(lastKnownPnlPct)} ageS=${livePriceAgeMs/1000} verdict=$runnerVerdict6829 action=preserve_open_refresh_only"
+                                )
+                            } catch (_: Throwable) {}
+                            return true
+                        }
+                        try {
+                            ForensicLogger.lifecycle(
+                                if (cfg.paperMode) "STALE_LIVE_PRICE_HOLD_PAPER_NOT_HARDFLOOR" else "STALE_LIVE_PRICE_HOLD_WINNER",
+                                "symbol=${ts.symbol} lastPnlPct=${"%.1f".format(lastKnownPnlPct)} floor=${"%.1f".format(stalePnlFloor)} ageS=${livePriceAgeMs/1000} — feed+oracle dark, hold (no blind dump)"
+                            )
+                        } catch (_: Throwable) {}
+                        return true
+                    }
+                }
+                // V5.9.1277 — one real-price check before dumping a
+                // corroborated-stale position. A live oracle price either
+                // confirms the rug (refresh → normal floor logic dumps it at
+                // the true price, not a guess) or proves it's a feed glitch.
+                val fbLivePrice = resolveStaleFallbackPrice(ts.mint)
+                if (fbLivePrice != null && fbLivePrice > 0.0) {
+                    TokenFacts.writePrice(ts, fbLivePrice, "ORACLE_FALLBACK", TokenFacts.Rank.PROVIDER, System.currentTimeMillis())  // V5.0.8552
+                    try { com.lifecyclebot.engine.sell.StalePriceExitGuard.clearStale(ts.mint) } catch (_: Throwable) {}  // V5.9.1533
+                    val fbPnlVerdict = com.lifecyclebot.engine.OpenPnlSanity.inspect(
+                        entryPrice = ts.position.entryPrice,
+                        currentPrice = fbLivePrice,
+                        entrySource = ts.position.entryPriceSource,
+                        currentSource = "ORACLE_FALLBACK",
+                        entryPool = ts.position.entryPoolAddress,
+                        currentPool = ts.lastPricePoolAddr,
+                        priceBasisRescaled = ts.position.priceBasisRescaled,
+                        context = "BotService.liveFallback/${ts.symbol}/${ts.mint.take(8)}",
+                    )
+                    val fbPnl = if (fbPnlVerdict.ok) fbPnlVerdict.pnlPct else 0.0
+                    ErrorLogger.info("BotService",
+                        "🛟 STALE_LIVE_FALLBACK: ${ts.symbol} feed frozen ${livePriceAgeMs/1000}s → oracle \$$fbLivePrice (pnl ${"%.1f".format(fbPnl)}%) — defer to floor logic")
+                    addLog("🛟 LIVE PRICE RECOVERED via oracle: ${ts.symbol} @ ${"%.1f".format(fbPnl)}% — no blind dump", ts.mint)
+                    return true  // real price now set; hard-floor/exit logic handles it correctly
+                }
+                // V5.9.1533 — spec item 4: emit EXACTLY ONE exit intent per
+                // mint. Previously this fired every tick (stampede) and fed a
+                // FAKE -100% into catastrophe cooldown + learning from a dark
+                // price. Now: arm once; on later ticks skip cheaply. Never feed
+                // catastrophe cooldown / learning from a stale/dark price — only
+                // a confirmed on-chain zero or a verified fresh price may do that.
+                val armedOnce = com.lifecyclebot.engine.sell.StalePriceExitGuard
+                    .armOnceRugEscape(ts.mint, ts.symbol ?: "?")
+                if (!armedOnce) {
+                    // already armed within the window — do NOT re-fire / re-feed.
+                    return true
+                }
+                ErrorLogger.warn("BotService",
+                    "💀 STALE_LIVE_PRICE_RUG_ESCAPE: ${ts.symbol} — lastPrice stale ${livePriceAgeMs/1000}s (since max(priceUpd,entry)), lastPnl=${"%.1f".format(lastKnownPnlPct)}%, oracles dark, force-exit (ONE intent)")
+                addLog("💀 STALE LIVE PRICE EXIT: ${ts.symbol} | price frozen ${livePriceAgeMs/1000}s @ ${"%.1f".format(lastKnownPnlPct)}% — oracles dark, one exit intent", ts.mint)
+                // V5.0.8769 — code audit (exits F7): off the monitor thread, like the other rapid stops (8008).
+                requestSellOffLoop7288(ts, "STALE_LIVE_PRICE_RUG_ESCAPE", wallet, effectiveBalance)
+                // V5.9.1533 — do NOT seed catastrophe cooldown from a stale/dark
+                // price (it is not a confirmed -100% loss). The controlled sell
+                // drain + on-chain balance read will confirm the real outcome;
+                // catastrophe cooldown is seeded only on a verified close.
+                return true
+            }
+        }
+        return false
     }
 
     /**
@@ -14273,7 +14289,7 @@ class BotService : Service() {
     private fun normalizedSymbolBurstKey(symbol: String): String {
         val raw = symbol.trim().lowercase(java.util.Locale.US)
         if (raw.isBlank()) return ""
-        val alnum = raw.replace(Regex("[^a-z0-9]+"), "")
+        val alnum = raw.replace(com.lifecyclebot.engine.Rx9764.of("[^a-z0-9]+"), "")
         if (alnum.isBlank()) return ""
         // V5.9.1181 — pump.fun clone storms mutate symbols with prefixes/suffixes,
         // case changes, and numeric counters (TangTang/TANGTANG/ITSTANGTANG,
@@ -14287,8 +14303,8 @@ class BotService : Service() {
             .removePrefix("official")
             .removePrefix("real")
             .removePrefix("new")
-        root = root.replace(Regex("(coin|token|sol|cto|pump|fun|onsol|army|dao)$"), "")
-        root = root.replace(Regex("[0-9]+$"), "")
+        root = root.replace(com.lifecyclebot.engine.Rx9764.of("(coin|token|sol|cto|pump|fun|onsol|army|dao)$"), "")
+        root = root.replace(com.lifecyclebot.engine.Rx9764.of("[0-9]+$"), "")
         return if (root.length >= 3) root else alnum
     }
 
@@ -19332,6 +19348,12 @@ class BotService : Service() {
         val probationDemoted = mutableListOf<String>()
         preLaneFiltered.forEach { mint ->
             val entry = entriesByMint[mint]
+            // V5.0.9764 (R239) — flat on its own trades: probation listens for its next move, a live coin gets the seat
+            if (entry != null && mint !in forcedOpenMints && mint !in mustInclude && try {
+                com.lifecyclebot.engine.GlobalTradeRegistry.dropFlat9764(mint, "LIST", nowMs) } catch (_: Throwable) { false }) {
+                probationDemoted.add(mint)
+                return@forEach
+            }
             // V5.9.1226 — hot-watchlist probation demotion. This does not
             // shrink the protected scanner/intake universe; it moves repeatedly
             // processed dead weight to the slower probation lane so hot supervisor
@@ -23592,7 +23614,6 @@ if (hotExitHandledSweep) {
                             // succeed (no matching observation was ever
                             // published). Clamp the refresh to genuine
                             // Solana base58 mints.
-                            val base58Solana6724 = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
                             val allOpens6902 = HeldPositionSupervisor7246.solanaHeldPositions()
                                 .filter { base58Solana6724.matches(it.mint) }
                             // Bounded rotating slice — the same device the exit
@@ -26422,7 +26443,7 @@ if (hotExitHandledSweep) {
                 curveAnswer9327?.intakeParked()   // V5.0.9333 — the intake answered: not re-run on every later curve frame
                 fate9346 = com.lifecyclebot.engine.truth.PromoteFate9346.fateOf9346(
                     try { if (ScannerHardRejectStore.isRejected(mint)) ScannerHardRejectStore.reason(mint) else null } catch (_: Throwable) { null },
-                    px9346, liq9346, cap9346, com.lifecyclebot.network.MayhemMark9726.banned(mint))
+                    px9346, liq9346, cap9346, com.lifecyclebot.network.MayhemMark9726.banned(mint), GlobalTradeRegistry.isInProbation(mint))
                 return // do not consume the evaluation key for an unadmitted mint
             }
             fate9346 = "CLAIM_LAPSED_AFTER_INTAKE"

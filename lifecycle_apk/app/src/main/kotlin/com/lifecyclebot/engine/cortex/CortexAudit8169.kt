@@ -85,10 +85,10 @@ object CortexAudit8169 {
 
     /** Pure: the summed `resident=<n>` counts of a SpecialistCandidateBooks7803 status line. */
     fun residentSum(line: String): Long =
-        Regex("resident=(\\d+)").findAll(line).sumOf { it.groupValues[1].toLongOrNull() ?: 0L }
+        com.lifecyclebot.engine.Rx9764.of("resident=(\\d+)").findAll(line).sumOf { it.groupValues[1].toLongOrNull() ?: 0L }
 
     private fun excerpt(s: String?, max: Int = 170): String =
-        (s ?: "unavailable").replace('\n', ' ').replace(Regex("\\s+"), " ").trim().take(max)
+        (s ?: "unavailable").replace('\n', ' ').replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").trim().take(max)
 
     private fun safe(f: () -> String): String = try { f() } catch (t: Throwable) { "unavailable:${t.javaClass.simpleName}" }
 

@@ -1321,8 +1321,8 @@ object ChainLaunchFeed8179 {
 
     /** Pure: the status-line form of a failed handshake (no spaces). */
     fun handshakeText8191(code: Int, message: String, synthetic: Boolean, error: Throwable?): String {
-        val m = message.take(48).replace(Regex("\\s+"), "_")
-        val e = (error?.javaClass?.simpleName ?: "-") + ":" + (error?.message ?: "").take(60).replace(Regex("\\s+"), "_")
+        val m = message.take(48).replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), "_")
+        val e = (error?.javaClass?.simpleName ?: "-") + ":" + (error?.message ?: "").take(60).replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), "_")
         return "code=$code${if (synthetic) "_LOCAL" else ""}_msg=${m.ifBlank { "-" }}_ex=$e"
     }
 

@@ -797,7 +797,7 @@ object CryptoBridgeAdapter {
     }
 
     private fun enc(v: String) = URLEncoder.encode(v, "UTF-8")
-    private fun isEvmAddress(v: String?) = v?.matches(Regex("^0x[0-9a-fA-F]{40}$")) == true
+    private fun isEvmAddress(v: String?) = v?.matches(com.lifecyclebot.engine.Rx9764.of("^0x[0-9a-fA-F]{40}$")) == true
     private fun hexBig(v: String) = v.removePrefix("0x").ifBlank { "0" }.toBigInteger(16)
     private fun quantity6649(v: String): BigInteger =
         if (v.startsWith("0x", true)) hexBig(v) else v.ifBlank { "0" }.toBigInteger()

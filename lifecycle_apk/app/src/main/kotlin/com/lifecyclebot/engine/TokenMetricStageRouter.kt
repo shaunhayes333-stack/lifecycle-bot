@@ -42,7 +42,10 @@ object TokenMetricStageRouter {
         val lifeVsPeak: Double = Double.NaN,
         val lifePeakAgeMin: Double = Double.NaN,
     ) {
-        val compact: String get() =
+        /** V5.0.9764 — the text is built once: every field above is fixed, and one decision asked for it once a lane. */
+        private var compactText9764: String? = null
+        val compact: String get() = compactText9764 ?: compactUncached9764().also { compactText9764 = it }
+        private fun compactUncached9764(): String =
             "$VERSION stage=$stage age=${ageMin.takeIf { it.isFinite() }?.let { "${it.toInt()}m" } ?: "unresolved"} peakPos=${"%.2f".format(currentVsPeak)} dd=${drawdownFromPeakPct.toInt()}% runup=${runupFromLocalLowPct.toInt()}% bp=${buyPressurePct.toInt()} sp=${sellPressurePct.toInt()} liq=${liquidityUsd.toInt()} mcapLiq=${"%.1f".format(mcapToLiq)} top=${topHolderPct.toInt()} $reason"
     }
 

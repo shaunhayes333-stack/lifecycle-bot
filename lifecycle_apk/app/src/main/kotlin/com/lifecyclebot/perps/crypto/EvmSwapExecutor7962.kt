@@ -104,7 +104,7 @@ object EvmSwapExecutor7962 {
         return CHAINS_7962.firstOrNull { it.key == key }
     }
 
-    fun isEvmAddress7962(v: String?): Boolean = v?.matches(Regex("^0x[0-9a-fA-F]{40}$")) == true
+    fun isEvmAddress7962(v: String?): Boolean = v?.matches(com.lifecyclebot.engine.Rx9764.of("^0x[0-9a-fA-F]{40}$")) == true
 
     // ── pure parsers (unit-tested) ──────────────────────────────────────────
 

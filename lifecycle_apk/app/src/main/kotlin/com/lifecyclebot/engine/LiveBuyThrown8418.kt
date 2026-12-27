@@ -18,7 +18,7 @@ object LiveBuyThrown8418 {
 
     /** Pure: [message] with every whitespace run folded to one '_' and trimmed to [MESSAGE_CHARS_8418] chars. */
     fun compact8418(message: String?): String =
-        message.orEmpty().trim().replace(Regex("\\s+"), "_").take(MESSAGE_CHARS_8418).ifBlank { "unknown" }
+        message.orEmpty().trim().replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), "_").take(MESSAGE_CHARS_8418).ifBlank { "unknown" }
 
     /** Pure: the whitespace-free reason token for a live buy that threw [error] with the redacted message [safeMessage]. */
     fun reason8418(error: Throwable, safeMessage: String?): String =
