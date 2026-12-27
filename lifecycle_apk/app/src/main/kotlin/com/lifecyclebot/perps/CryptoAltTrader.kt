@@ -251,6 +251,7 @@ object CryptoAltTrader {
 
     // ─── State ────────────────────────────────────────────────────────────────
     private val positions        = ConcurrentHashMap<String, AltPosition>()
+    private val mintOccupancy9769 = CryptoMintOccupancy9769()
     private val spotPositions    = ConcurrentHashMap<String, AltPosition>()
     private val leveragePositions= ConcurrentHashMap<String, AltPosition>()
     /** V5.0.7264 — per-position two-strike flag for the tick hard floor (see the guard at the tick site). */
@@ -973,6 +974,7 @@ object CryptoAltTrader {
         val setupStop8910: Double = 0.0,
         val setupTarget8910: Double = 0.0,
         val setupHoldSec8910: Int = 0,
+        val scanEpoch9769: Long? = null,
     ) {
         /** Real coin symbol — dynamic value when present, else the enum symbol. */
         val marketSymbol: String get() = dynSymbol ?: market.symbol
@@ -1731,10 +1733,28 @@ object CryptoAltTrader {
     }
 
     private suspend fun runDynamicTokenScan() = withContext(Dispatchers.Default) {
+        val owner = dynScanJob.ticket() ?: return@withContext
+        val pass = CryptoScan9769(owner) { RuntimeModeAuthority.current().bookEpoch9553 }
+        val pending = HashMap<String, DynamicAltTokenRegistry.DynToken>()
+        try {
+            runDynamicBatch9769(pass, pending)
+        } finally {
+            // Only the exact observation we leased can be released. Handed-off orders
+            // belong to execution through confirmation, including pending signatures.
+            for (row in pending.values) {
+                DynamicAltTokenRegistry.releaseEvaluationForRetry7418(row, "CRYPTO_SCAN_UNDISPATCHED")
+            }
+        }
+    }
+
+    private suspend fun CoroutineScope.runDynamicBatch9769(
+        pass: CryptoScan9769,
+        pending: MutableMap<String, DynamicAltTokenRegistry.DynToken>,
+    ) {
         com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.markProducerStage6569(com.lifecyclebot.engine.truth.AssetClass.CRYPTO_ALT, "SCAN_TICK")
         runtimeDisabledReason()?.let { reason ->
             ErrorLogger.info(TAG, "CRYPTO_ALT_DYNSCAN_ABORTED reason=$reason")
-            return@withContext
+            return
         }
         ensureActive()
         // V5.0.7823 — consume the resident hunter/strategy books explicitly.
@@ -1750,7 +1770,7 @@ object CryptoAltTrader {
         // Neither channel authorizes a buy; all existing CryptoBrain, FDG,
         // sizing, route and finality gates remain downstream.
         val universe7823 = DynamicAltTokenRegistry.getBlendedOpportunityQueue6544()
-        if (universe7823.isEmpty()) { drop8135("EMPTY_UNIVERSE"); return@withContext }
+        if (universe7823.isEmpty()) { drop8135("EMPTY_UNIVERSE"); return }
         val residentEntries7823 = try {
             CryptoStrategyCandidateBooks7803.priorityAssets7823(1024)
         } catch (_: Throwable) { emptyList() }
@@ -1807,6 +1827,15 @@ object CryptoAltTrader {
         } catch (_: Throwable) {}
         ErrorLogger.debug(TAG, "🪙⚡ DynScan batch ${batchIdx + 1}/$totalBatches | size=${batch.size} resident=${residentSelected7823.size} generic=${genericBatch7823.size} | universe=${universe7823.size}")
 
+        evaluateDynamicRows9769(pass, pending, batch, universe7823.size)
+    }
+
+    private suspend fun CoroutineScope.evaluateDynamicRows9769(
+        pass: CryptoScan9769,
+        pending: MutableMap<String, DynamicAltTokenRegistry.DynToken>,
+        batch: List<DynamicAltTokenRegistry.DynToken>,
+        universeSize: Int,
+    ) {
         var scanned = 0
         var signals = 0  // legacy meme-specialist signals (diagnostic only)
         var cryptoBrainSignals7244 = 0
@@ -1817,6 +1846,7 @@ object CryptoAltTrader {
         val deferCold9764 = !authoritativePaperMode7425() && !cryptoToggleOff8043()
         for (tok in batch) {
             ensureActive()
+            if (!pass.current()) return
             // V5.0.7823 — scheduling fairness is based on actual consumption,
             // not discovery. Bound the map without affecting economic state.
             cryptoResidentLastScanAt7823[tok.canonicalIdentity6544] = System.currentTimeMillis()
@@ -1826,7 +1856,7 @@ object CryptoAltTrader {
             }
             runtimeDisabledReason()?.let { reason ->
                 ErrorLogger.info(TAG, "CRYPTO_ALT_DYNSCAN_ABORTED reason=$reason scanned=$scanned")
-                return@withContext
+                return
             }
             try {
                 // V5.0.7246 — once this asset is canonically held it leaves the
@@ -1867,6 +1897,7 @@ object CryptoAltTrader {
                     priceNow = withContext(Dispatchers.IO) {
                         DynamicAltTokenRegistry.refreshPriceForMintBlocking(tok.canonicalIdentity6544)
                     }
+                    if (!pass.current()) return
                     if (priceNow <= 0.0) {
                         PriceMissBackoff8717.noteMiss(tok.canonicalIdentity6544)
                         if (!DynamicAltTokenRegistry.markEvaluationStarted6567(tok)) continue
@@ -1938,7 +1969,9 @@ object CryptoAltTrader {
                         }
                     }
                 }
+                if (!pass.current()) return
                 if (!DynamicAltTokenRegistry.markEvaluationStarted6567(refreshed)) continue
+                pending[refreshed.canonicalIdentity6544] = refreshed
                 DynamicAltTokenRegistry.markEvaluation6544(refreshed)
                 com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.markProducerStage6569(com.lifecyclebot.engine.truth.AssetClass.CRYPTO_ALT, "MARKET_DATA_OK")
                 val executableSignalCountBefore6567 = dynExecutableSignals.size
@@ -2464,7 +2497,25 @@ object CryptoAltTrader {
 
         // V5.9.2: Execute top DynScan signals — previously these were logged but never acted on
         // Now we convert high-confidence DynToken signals into real AltSignal trades
+        if (!pass.current()) return
         warmColdRows9764(coldRows9764)
+        dispatchDynamicBatch9769(pass, pending, dynExecutableSignals)
+        if (!pass.current()) return
+
+        com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.completeProducerWindow6569(
+            com.lifecyclebot.engine.truth.AssetClass.CRYPTO_ALT, isEnabled.get(), isRunning.get(),
+            "batch=${batch.size} scanned=$scanned cryptoBrainSignals=$cryptoBrainSignals7244 specialistSignals=$signals sharedCandidates=${dynExecutableSignals.size} ${PriceMissBackoff8717.statusLine()}"
+        )
+        if (signals > 0 || cryptoBrainSignals7244 > 0 || scanned % 200 == 0) {
+            ErrorLogger.info(TAG, "🪙⚡ DynScan done: scanned=$scanned execSignals=${dynExecutableSignals.size} (universe=$universeSize)")
+        }
+    }
+
+    private suspend fun dispatchDynamicBatch9769(
+        pass: CryptoScan9769,
+        pending: MutableMap<String, DynamicAltTokenRegistry.DynToken>,
+        dynExecutableSignals: List<AltSignal>,
+    ) {
         if (dynExecutableSignals.isNotEmpty()) {
             // V5.9.1442 — Crypto isolated brain thresholds (was FluidLearningAI.getAltsXxx).
             // V5.0.7803 — strategy residency survives discovery. Every proposal
@@ -2525,8 +2576,10 @@ object CryptoAltTrader {
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CRYPTO_RANKED_OUT_RETAINED_7400") } catch (_: Throwable) {}
                 DynamicAltTokenRegistry.markEvaluationProgress6570(observedTok6569, "SHARED_INTELLIGENCE_BACKLOG_COALESCED")
             }
+            if (!pass.current()) return
             if (liveBatch9764 && !cryptoToggleOff8043()) refreshSelected9764(topDyn)
             for ((signalIndex6567, sig) in topDyn.withIndex()) {
+                if (!pass.current()) return
                 if (activeModePositions7256(positions.values).size >= MAX_POSITIONS) {
                     topDyn.drop(signalIndex6567).forEach { capped ->
                         val cappedTok6567 = capped.evaluationOwner8870 ?: capped.dynAssetKey?.let { DynamicAltTokenRegistry.getTokenByCanonicalIdentity6544(it) }
@@ -2573,7 +2626,9 @@ object CryptoAltTrader {
                 val terminalTok6567 = sig.evaluationOwner8870 ?: sig.dynAssetKey?.let { DynamicAltTokenRegistry.getTokenByCanonicalIdentity6544(it) }
                     ?: sig.dynMint?.let { DynamicAltTokenRegistry.getTokenByMint(it) }
                 try {
-                    executeSignal(sig.copy(leverage = dynLev), isSpot = dynSpot)
+                    if (!pass.current()) return
+                    sig.evaluationOwner8870?.let { pending.remove(it.canonicalIdentity6544) }
+                    executeSignal(sig.copy(leverage = dynLev, scanEpoch9769 = pass.epoch), isSpot = dynSpot)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -2588,17 +2643,11 @@ object CryptoAltTrader {
                 }
             }
         }
-
-        com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.completeProducerWindow6569(
-            com.lifecyclebot.engine.truth.AssetClass.CRYPTO_ALT, isEnabled.get(), isRunning.get(),
-            "batch=${batch.size} scanned=$scanned cryptoBrainSignals=$cryptoBrainSignals7244 specialistSignals=$signals sharedCandidates=${dynExecutableSignals.size} ${PriceMissBackoff8717.statusLine()}"
-        )
-        if (signals > 0 || cryptoBrainSignals7244 > 0 || scanned % 200 == 0) {
-            ErrorLogger.info(TAG, "🪙⚡ DynScan done: scanned=$scanned execSignals=${dynExecutableSignals.size} (universe=${universe7823.size})")
-        }
     }
 
     private suspend fun runScanCycle() {
+        val owner = engineJob.ticket() ?: return
+        val pass = CryptoScan9769(owner) { RuntimeModeAuthority.current().bookEpoch9553 }
         val scanPaper7803 = authoritativePaperMode7425()
         scanCount.incrementAndGet()
         val scanNum = scanCount.get()
@@ -2691,6 +2740,7 @@ object CryptoAltTrader {
         var skippedPrice = 0
 
         for (market in altMarkets) {
+            if (!pass.current()) return
             try {
                 if (hasPosition(market)) { skippedPos++; continue }
 
@@ -2727,7 +2777,7 @@ object CryptoAltTrader {
                     }
                 }
 
-                val data = PerpsMarketDataFetcher.getMarketData(market)
+                val data = pass.read { PerpsMarketDataFetcher.getMarketData(market) } ?: return
 
                 if (data.price <= 0) {
                     skippedPrice++
@@ -2749,6 +2799,7 @@ object CryptoAltTrader {
                 analyzed++
 
                 val signal = analyzeAlt(market, data)
+                if (!pass.current()) return
                 // V5.0.8910 — the majors playbook on the real hourly tape (MajorSetups8910): a fired setup is its own candidate,
                 // a named strategy with its own stop, target and hold, beside whatever the classic analyser found
                 try { setupSignal8910(market, data)?.let { signals.add(it) } } catch (_: Throwable) {}
@@ -2814,10 +2865,12 @@ object CryptoAltTrader {
         // wrapped Solana mints; SOL itself is the wallet's own coin and is not bought with SOL. The classic analyser is not run on them.
         try {
             for (market in PerpsMarket.values()) {
+                if (!pass.current()) return
                 if (!market.isCrypto || !perpsCovers9402(market.symbol) || market.symbol == "SOL" ||   // V5.0.9402 — only while that engine trades
                     market.symbol !in MajorTape8910.MAJORS_8910 || hasPosition(market)) continue
                 if (!scanPaper7803 && com.lifecyclebot.perps.crypto.CryptoWrappedAssetMapper.resolveWrappedMint(market.symbol) == null) continue
-                val data = try { PerpsMarketDataFetcher.getMarketData(market) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+                val data = try { pass.read { PerpsMarketDataFetcher.getMarketData(market) } ?: return }
+                    catch (e: CancellationException) { throw e } catch (_: Exception) { null }
                 if (data == null || !(data.price > 0.0)) continue
                 setupSignal8910(market, data)?.let { signals.add(it); PipelineHealthCollector.labelInc("MAJOR_SETUP_8910_PERPS_MAJOR_SIGNAL") }
             }
@@ -2845,6 +2898,7 @@ object CryptoAltTrader {
         // alt trader gets the SAME 41 AI layers + AITrustNetwork + 14 V5.9.123
         // layers + real accuracy loop + ReflexAI that the memetrader uses.
         val v3Filtered = topSignals.mapNotNull { sig ->
+            if (!pass.current()) return
             try {
                 ForensicLogger.lifecycle("CRYPTO_SIGNAL_SELECTED_6566", "symbol=${sig.marketSymbol} source=STATIC_ALT score=${sig.score} confidence=${sig.confidence} mode=${if (scanPaper7803) "PAPER" else "LIVE"}")
                 // V5.9.400 — pass realistic per-tier liquidity/mcap so V3
@@ -2887,6 +2941,15 @@ object CryptoAltTrader {
         ErrorLogger.info(TAG, "🪙 TOP ${v3Filtered.size} V3-filtered signals: ${v3Filtered.map { "${it.first.market.symbol}(${it.first.score}/${it.first.confidence})" }}")
 
         for ((signal, verdict) in v3Filtered) {
+            if (!pass.current()) return
+            // A dynamic holding has market DYN. Checking only the static enum can
+            // miss it on restart and even evict another lot for an occupied slot.
+            val mint9769 = DynamicAltTokenRegistry.solanaMintOf8866(cryptoAssetKey(signal, true))
+            if (mint9769 != null && (mintOccupancy9769.claimed(mint9769, scanPaper7803) ||
+                    spotOccupied9769(mint9769, scanPaper7803))) {
+                drop8135("POSITION_ALREADY_OPEN")
+                continue
+            }
             if (activeModePositions7256(positions.values).size >= MAX_POSITIONS) {
                 ErrorLogger.debug(TAG, "Max positions reached (hard cap)")
                 drop8135("STATIC_HARD_CAP")
@@ -2895,7 +2958,7 @@ object CryptoAltTrader {
             // V5.9.221: At soft cap, try to evict a weak/losing position to make room.
             // If nothing can be evicted (all winners), skip this signal.
             if (activeModePositions7256(positions.values).size >= SOFT_CAP_POSITIONS) {
-                val freed = evictWeakestForReplacement(signal.score)
+                val freed = evictWeakestForReplacement(signal.score, pass)
                 if (!freed) {
                     ErrorLogger.debug(TAG, "🪙 Soft cap: no weak slot to replace for ${signal.market.symbol} (score=${signal.score}) — all winners, skipping")
                     drop8135("STATIC_SOFT_CAP")
@@ -2981,7 +3044,8 @@ object CryptoAltTrader {
                 }
             }
             ErrorLogger.info(TAG, "🪙 EXECUTING: ${signal.market.symbol} ${signal.direction.symbol} @ ${"%.4f".format(signal.price)} | ${if (useSpot) "SPOT" else "${leverage.toInt()}x"}")
-            executeSignal(signal.copy(leverage = leverage), isSpot = useSpot)
+            if (!pass.current()) return
+            executeSignal(signal.copy(leverage = leverage, scanEpoch9769 = pass.epoch), isSpot = useSpot)
         }
     }
 
@@ -3835,7 +3899,10 @@ object CryptoAltTrader {
 
     /** A transient supply/capacity wait completes the pass, not the candidate's market thesis. */
     internal fun retryableEntryWait8870(reason: String): Boolean =
-        reason == "CRYPTO_LIVE_PRICE_REFRESH_WAIT_8870" ||
+        reason == "CRYPTO_STALE_WORKER_9764" ||
+            reason == "CRYPTO_STALE_PAPER_ENTRY_9764" ||
+            reason == "CRYPTO_STALE_LIVE_ENTRY_9764" ||
+            reason == "CRYPTO_LIVE_PRICE_REFRESH_WAIT_8870" ||
             reason == com.lifecyclebot.engine.CryptoLiveQuoteBoundary8870.WAIT_REASON ||
             com.lifecyclebot.engine.truth.DataWaitRecovery8957.retryableCanonical(reason) ||
             reason.startsWith("CANONICAL_DEFERRED:CRYPTO_PAPER_BACKING_CAPACITY_8870")
@@ -4022,12 +4089,32 @@ object CryptoAltTrader {
         )
     }
 
+    private fun spotOccupied9769(mint: String, paper: Boolean): Boolean {
+        if (holdsAsset8958(mint, paper, positions.values)) return true
+        val mode = if (paper) "PAPER" else "LIVE"
+        val entries = com.lifecyclebot.engine.truth.CanonicalEntryAuthority6551
+        return entries.findPending(mint, mode) != null || entries.findPending("solana|$mint", mode) != null
+    }
+
     private suspend fun executeSignal(signal: AltSignal, isSpot: Boolean) {
+        val mint = if (isSpot) DynamicAltTokenRegistry.solanaMintOf8866(cryptoAssetKey(signal, true)) else null
+        if (mint == null) return executeClaimedSignal9769(signal, isSpot)
+        val paper = authoritativePaperMode7425()
+        val entered = mintOccupancy9769.attempt(mint, paper, { spotOccupied9769(mint, paper) }) {
+            executeClaimedSignal9769(signal, isSpot)
+        }
+        if (!entered) {
+            DynamicAltTokenRegistry.releaseEvaluationForRetry7418(signal.evaluationOwner8870, "CRYPTO_SPOT_OCCUPIED_9769")
+            drop8135("CRYPTO_SPOT_OCCUPIED_9769")
+        }
+    }
+
+    private suspend fun executeClaimedSignal9769(signal: AltSignal, isSpot: Boolean) {
         com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.markProducerStage6569(
             com.lifecyclebot.engine.truth.AssetClass.CRYPTO_ALT, "EXECUTION_SELECTED",
         )
         val paper7803 = authoritativePaperMode7425()
-        val epoch9764 = RuntimeModeAuthority.current().bookEpoch9553
+        val epoch9764 = signal.scanEpoch9769 ?: RuntimeModeAuthority.current().bookEpoch9553
         val worker9764 = if (signal.isDynamic) dynScanJob.ticket() else engineJob.ticket()
         fun currentSignal9764(): Boolean {
             val mode = RuntimeModeAuthority.current()
@@ -5419,7 +5506,7 @@ object CryptoAltTrader {
      * incoming signal. Only evicts if the weakest is losing OR the incoming
      * signal significantly outscores it.
      */
-    private fun evictWeakestForReplacement(incomingScore: Int): Boolean {
+    private fun evictWeakestForReplacement(incomingScore: Int, pass: CryptoScan9769): Boolean {
         if (activeModePositions7256(positions.values).size < SOFT_CAP_POSITIONS) return true
 
         val now = System.currentTimeMillis()
@@ -5441,6 +5528,7 @@ object CryptoAltTrader {
             ErrorLogger.info(TAG, "🪙 🔄 ${candidate.market.symbol} $reason")
             if (!managesLot9764(candidate.isPaper) ||
                 (!candidate.isPaper && liveEntryRefusal9764() != null)) return false
+            if (!pass.current()) return false
             closePosition(candidate.id, reason)
             true
         } else false
@@ -6700,6 +6788,7 @@ object CryptoAltTrader {
                     reasons          = listOf("LLM chat: ${reason.take(80)}"),
                     layerVotes       = emptyMap(),
                     strategy7803     = "LLM_PROPOSED",
+                    scanEpoch9769    = book9764,
                     priceObservedAtMs8870 = priceData?.takeIf { it.price == price }?.lastUpdate
                         ?: PerpsMarketDataFetcher.getCachedPrice(market)?.takeIf { it.price == price }?.lastUpdate ?: 0L,
                     priceSource8870 = "PERPS_MARKET_FEED_8870",

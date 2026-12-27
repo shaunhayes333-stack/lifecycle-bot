@@ -85,8 +85,15 @@ internal object ForwardCheckpoint8401 {
      * Legacy plain rows and gzip8401 rows keep their existing field/epoch schema.
      */
     fun validatedPendingRows9313(raw: String, separator: Char): ((String) -> Unit) -> Int {
-        scanPendingRows9313(raw, separator, null)
-        return { consume -> scanPendingRows9313(raw, separator, consume) }
+        // Each visit reads the same immutable String. Validate its encoded form once, before
+        // the full CRC and row validation pass. Each reader still verifies the gzip trailer.
+        val packed = raw.startsWith(PREFIX)
+        require(raw.length <= if (packed) MAX_PENDING_PACKED_CHARS_9313 else MAX_PENDING_CHARS_9313) {
+            if (packed) "FORWARD_PENDING_PACKED_TOO_LARGE_9313" else "FORWARD_PENDING_BOOK_TOO_LARGE_9313"
+        }
+        if (packed) validatePendingBase649313(raw)
+        scanPendingRows9313(raw, packed, separator, null)
+        return { consume -> scanPendingRows9313(raw, packed, separator, consume) }
     }
 
     /** Same validated read for terminal cleanup. Null means the original bytes need no rewrite. */
@@ -115,14 +122,9 @@ internal object ForwardCheckpoint8401 {
         return if (keptCharacters == 0L) "" else packed
     }
 
-    private fun scanPendingRows9313(raw: String, separator: Char, consume: ((String) -> Unit)?): Int {
+    private fun scanPendingRows9313(raw: String, packed: Boolean, separator: Char, consume: ((String) -> Unit)?): Int {
         if (raw.isEmpty()) return 0
-        val packed = raw.startsWith(PREFIX)
-        require(raw.length <= if (packed) MAX_PENDING_PACKED_CHARS_9313 else MAX_PENDING_CHARS_9313) {
-            if (packed) "FORWARD_PENDING_PACKED_TOO_LARGE_9313" else "FORWARD_PENDING_BOOK_TOO_LARGE_9313"
-        }
         val reader: Reader = if (packed) {
-            validatePendingBase649313(raw)
             val ascii = PendingAsciiInput9313(raw, PREFIX.length)
             PendingGzipInput9313(PendingCountedInput9313(Base64.getDecoder().wrap(ascii)), ascii)
                 .bufferedReader(Charsets.UTF_8)
@@ -133,7 +135,6 @@ internal object ForwardCheckpoint8401 {
             var count = 0
             var characters = 0L
             var rowChars = 0
-            var any = false
             fun finishRow() {
                 require(++count <= MAX_PENDING_ROWS_9313) { "FORWARD_PENDING_TOO_MANY_ROWS_9313" }
                 if (consume != null) consume(row.toString())
@@ -145,16 +146,19 @@ internal object ForwardCheckpoint8401 {
                 if (n < 0) break
                 characters += n
                 require(characters <= MAX_PENDING_CHARS_9313) { "FORWARD_PENDING_BOOK_TOO_LARGE_9313" }
-                for (i in 0 until n) {
-                    any = true
-                    if (chunk[i] == separator) finishRow()
-                    else {
-                        require(++rowChars <= MAX_PENDING_ROW_CHARS_9313) { "FORWARD_PENDING_ROW_TOO_LARGE_9313" }
-                        row?.append(chunk[i])
-                    }
+                var start = 0
+                while (start < n) {
+                    var end = start
+                    while (end < n && chunk[end] != separator) end++
+                    val length = end - start
+                    rowChars += length
+                    require(rowChars <= MAX_PENDING_ROW_CHARS_9313) { "FORWARD_PENDING_ROW_TOO_LARGE_9313" }
+                    row?.append(chunk, start, length)
+                    if (end < n) finishRow()
+                    start = end + 1
                 }
             }
-            if (any) finishRow()
+            if (characters > 0L) finishRow()
             count
         }
     }

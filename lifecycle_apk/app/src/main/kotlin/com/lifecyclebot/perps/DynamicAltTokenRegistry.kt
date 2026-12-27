@@ -561,6 +561,13 @@ object DynamicAltTokenRegistry {
         "PAXG"     to "GGisdTfU4QFtUEbuvUsxH5iMaGhLdXM3GTFqRa3KZPGH",
     )
 
+    /** Legacy display aliases are not executable identities, even after a price refresh. */
+    internal fun pinnedStaticMint9771(symbol: String): String? {
+        if (symbol == "AAVE" || symbol == "SHIB") return null
+        val mint = KNOWN_SOLANA_MINTS[symbol] ?: return null
+        return mint.takeIf { solanaMintOf8866(it) == mint }
+    }
+
     /** Call once at startup — seeds the 56 static PerpsMarket tokens immediately */
     fun seedStaticTokens() {
         PerpsMarket.values()

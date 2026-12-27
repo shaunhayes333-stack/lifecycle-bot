@@ -123,4 +123,66 @@ class Aate9764CryptoWorkerTest {
         assertTrue(source.contains("if (!paper7803 || !currentSignal9764())"))
         assertTrue(source.contains("if (paper7803 || !currentSignal9764())"))
     }
+
+    @Test fun stoppingDuringPendleReadRetiresThePassBeforeAnotherFetchOrSlotReplacement() = runTest {
+        var generation = 1L
+        val worker = CryptoWorker9764(this) { generation }
+        val fetched = mutableListOf<String>()
+        val used = mutableListOf<String>()
+        val slowMark = CompletableDeferred<Double>()
+        worker.start(1) scan@{
+            val pass = CryptoScan9769(this) { 42L }
+            for (symbol in listOf("PENDLE", "WBTC")) {
+                pass.read {
+                    fetched += symbol
+                    slowMark.await()
+                } ?: return@scan
+                used += symbol
+            }
+        }
+        runCurrent()
+        worker.retire()
+        generation = 2L
+        worker.start(2) {
+            val pass = CryptoScan9769(this) { 42L }
+            pass.read { "next" }?.let { used += it }
+        }
+        slowMark.complete(1.0)
+        runCurrent()
+        assertEquals(listOf("PENDLE"), fetched)
+        assertEquals(listOf("next"), used)
+    }
+
+    @Test fun switchingBooksTwiceDoesNotReviveAScanEvenInTheSameService() = runTest {
+        var epoch = 17L
+        val worker = CryptoWorker9764(this) { 1L }
+        worker.start(1) {
+            val pass = CryptoScan9769(this) { epoch }
+            assertEquals(17L, pass.epoch)
+            assertNull(pass.read { epoch += 2L; 1.0 })
+            assertNull(pass.read<Double> { error("stale scan fetched another price") })
+            assertTrue(current())
+            assertFalse(pass.current())
+            assertTrue(CryptoScan9769(this) { epoch }.current())
+        }
+        runCurrent()
+    }
+
+    @Test fun scannerOwnsOnlyUnsubmittedRowsAndRechecksBeforeReplacement() {
+        val source = File("src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt").readText()
+        val dyn = source.substringAfter("private suspend fun runDynamicTokenScan()")
+            .substringBefore("private suspend fun runScanCycle()")
+        assertTrue(dyn.contains("DynamicAltTokenRegistry.releaseEvaluationForRetry7418(row,"))
+        val acquire = dyn.indexOf("pending[refreshed.canonicalIdentity6544] = refreshed")
+        val handoff = dyn.indexOf("pending.remove(it.canonicalIdentity6544)")
+        assertTrue(acquire >= 0 && handoff > acquire && handoff < dyn.indexOf("executeSignal(sig.copy"))
+        assertTrue(dyn.substringAfter("refreshSelected9764(topDyn)").substringBefore("executeSignal(sig.copy")
+            .contains("if (!pass.current()) return"))
+        val static = source.substringAfter("private suspend fun runScanCycle()").substringBefore("private suspend fun analyzeAlt(")
+        assertEquals(2, static.split("pass.read { PerpsMarketDataFetcher.getMarketData(market) }").size - 1)
+        assertTrue(static.contains("evictWeakestForReplacement(signal.score, pass)"))
+        val evict = source.substringAfter("private fun evictWeakestForReplacement")
+        assertTrue(evict.indexOf("if (!pass.current()) return false") in 0 until evict.indexOf("closePosition(candidate.id"))
+        assertTrue(source.contains("val epoch9764 = signal.scanEpoch9769 ?:"))
+    }
 }
