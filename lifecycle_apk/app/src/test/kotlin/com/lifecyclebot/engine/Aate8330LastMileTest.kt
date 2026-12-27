@@ -130,7 +130,9 @@ class Aate8330LastMileTest {
         assertTrue(ex.contains("try { MEME_LIVE_BUY_MUTEX.release() } catch (_: Throwable) {}\n        try { TicketRetry8327.onMutexReleased8330() } catch (_: Throwable) {}"))
         assertFalse(ex.contains("try { if (liveBuyMutexAcquired) MEME_LIVE_BUY_MUTEX.release() } catch (_: Throwable) {}"))
         // proof landing and route resolution
-        assertTrue(src("engine/TokenSafetyChecker.kt").contains("cache[mint] = report\n        try { TicketRetry8327.onProofLanded8330(mint) } catch (_: Throwable) {}"))
+        assertTrue(src("engine/TokenSafetyChecker.kt").contains("val report = publishSafety(cache, mint, observed, System.currentTimeMillis())\n        try { TicketRetry8327.onProofLanded8330(mint) } catch (_: Throwable) {}"))
+        assertTrue(src("engine/TokenSafetyChecker.kt").contains("ourLock.publish(report)"))
+        assertTrue(src("engine/TokenSafetyChecker.kt").contains("val selected = publishSafety(cache, mint, safeReport, System.currentTimeMillis())\n            ourLock.publish(selected)"))
         assertTrue(src("engine/TokenMapAuthority.kt").contains("tm.updatedAtMs = now\n        try { TicketRetry8327.onRouteResolved8330(target, tm.routeStatus) } catch (_: Throwable) {}"))
         // every lane wrapper registers its own re-run with the SAME attemptId before its liveBuy
         assertTrue(ex.contains("TicketRetry8327.registerResume8330(layerTag, preflight.attemptId, ts.mint) { blueChipBuy(ts, sizeSol, walletSol, takeProfitPct, stopLossPct, wallet, isPaper, layerTag, layerTagEmoji, true, preflight.attemptId) }"))

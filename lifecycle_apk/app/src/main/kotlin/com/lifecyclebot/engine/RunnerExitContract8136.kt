@@ -234,7 +234,7 @@ object RunnerExitContract8136 {
 
     /** Pure: the gross % a capture reason was decided at (its last `_<n>PCT` token), or NaN. */
     fun decisionGrossOf8136(reason: String): Double {
-        val m = Regex("_(-?\\d+)PCT").findAll(reason).lastOrNull() ?: return Double.NaN
+        val m = com.lifecyclebot.engine.Rx9764.of("_(-?\\d+)PCT").findAll(reason).lastOrNull() ?: return Double.NaN
         return m.groupValues[1].toDoubleOrNull() ?: Double.NaN
     }
 

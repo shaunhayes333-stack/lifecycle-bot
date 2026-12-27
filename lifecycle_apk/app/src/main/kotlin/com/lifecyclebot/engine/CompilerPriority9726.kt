@@ -5,10 +5,12 @@ package com.lifecyclebot.engine
  * thread this app runs. While the bot keeps the CPU busy that thread starves: hot code stays interpreted, which costs more CPU
  * again, and Android 11 queues the same method once more each time its counter fills (jit.cc, EnqueueCompilationFromNterp), a
  * global reference each. At 51,200 the system aborts the app: "global reference table overflow", the crash that ended
- * 5.0.9723's and 5.0.9725's device test. The app now lifts its own compiler thread above its workers at start, so the queue drains.
+ * 5.0.9723's, 5.0.9725's, 5.0.9750's and 5.0.9759's device test. The app now lifts its own compiler thread above its workers at start, so the queue drains.
  */
 object CompilerPriority9726 {
-    internal const val NICE_9726 = -4   // THREAD_PRIORITY_DISPLAY: above every worker, below the main thread of a visible app
+    // THREAD_PRIORITY_URGENT_DISPLAY: above every worker, below the main thread of a visible app. V5.0.9762 — was -4, and the
+    // queue still filled (5.0.9750, 5.0.9759): with about seven busy threads on four cores that left it little more than half a core.
+    internal const val NICE_9726 = -8
     private const val COMPILER_THREAD = "Jit thread pool"
     @Volatile private var last = "notRun"
 

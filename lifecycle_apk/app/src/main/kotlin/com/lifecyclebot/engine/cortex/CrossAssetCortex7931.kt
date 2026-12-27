@@ -364,7 +364,7 @@ object CrossAssetCortex7931 {
             sym in setOf("BTC", "ETH", "SOL", "BNB", "XRP", "ADA", "AVAX", "TRX", "DOT", "LINK", "TON", "LTC", "BCH", "SUI") -> "MAJOR"
             sec.contains("MEME") || com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || mint.endsWith("bonk", true) -> "MEME"
             sec.contains("DEFI") || sec.contains("DEX") || sec.contains("LEND") -> "DEFI"
-            sec.split(Regex("[^A-Z0-9]+")).any { it == "AI" } || sec.contains("ARTIFICIAL") || sec.contains("AGENT") -> "AI"
+            sec.split(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9]+")).any { it == "AI" } || sec.contains("ARTIFICIAL") || sec.contains("AGENT") -> "AI"
             sec.contains("GAM") || sec.contains("NFT") || sec.contains("META") -> "GAMING"
             sec.contains("L1") || sec.contains("L2") || sec.contains("LAYER") || sec.contains("CHAIN") -> "L1"
             sec.contains("INFRA") || sec.contains("ORACLE") || sec.contains("STORAGE") || sec.contains("DEPIN") -> "INFRA"

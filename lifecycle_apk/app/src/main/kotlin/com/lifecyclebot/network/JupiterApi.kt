@@ -150,8 +150,8 @@ class JupiterApi(
             if (error == null || !error.startsWith("Simulate failed:")) return false
             // Custom codes belong to the failing program, not to all routed DEXes.
             return error.contains("Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 failed:") &&
-                (Regex("(?i)\\b0x1771\\b").containsMatchIn(error) ||
-                    Regex("\\\"Custom\\\"\\s*:\\s*6001\\b").containsMatchIn(error))
+                (com.lifecyclebot.engine.Rx9764.of("(?i)\\b0x1771\\b").containsMatchIn(error) ||
+                    com.lifecyclebot.engine.Rx9764.of("\\\"Custom\\\"\\s*:\\s*6001\\b").containsMatchIn(error))
         }
 
         private const val TAG = "JupiterApi"
@@ -197,7 +197,7 @@ class JupiterApi(
         /** V5.0.8089 — a Jupiter POST failure that says nothing about the candidate (5xx / timeout / network / host). */
         fun isTransientPostFailure8089(msg: String?): Boolean {
             val m = msg ?: return false
-            return Regex("Jupiter POST (500|502|503|504|429)").containsMatchIn(m) || m.contains("Jupiter POST timeout") ||
+            return com.lifecyclebot.engine.Rx9764.of("Jupiter POST (500|502|503|504|429)").containsMatchIn(m) || m.contains("Jupiter POST timeout") ||
                 m.contains("Jupiter POST network error") || m.contains("Cannot resolve Jupiter host") || m.contains("Empty Jupiter POST response") ||
                 m.contains("Jupiter POST LOCAL_LOCKOUT")   // V5.0.8169 — our own refusal: pivot venue, the candidate is fine
         }
@@ -760,7 +760,7 @@ class JupiterApi(
         val message = e.message.orEmpty()
         val failure = when {
             "429" in message -> "429"
-            Regex("""GET 5[0-9]{2}""").containsMatchIn(message) -> "5xx"
+            com.lifecyclebot.engine.Rx9764.of("""GET 5[0-9]{2}""").containsMatchIn(message) -> "5xx"
             e is java.io.InterruptedIOException || message.contains("timeout", true) -> "timeout"
             else -> "buildOrCompile"
         }

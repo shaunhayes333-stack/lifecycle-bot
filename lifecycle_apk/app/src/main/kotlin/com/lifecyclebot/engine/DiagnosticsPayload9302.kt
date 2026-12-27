@@ -25,7 +25,7 @@ internal object DiagnosticsPayload9302 {
 
     /** Consent is pinned to a complete HTTPS origin; changing DB host/port revokes it. No userinfo, query or path. */
     fun endpoint(raw: String): String? = try {
-        val u = URI(raw.trim().replaceFirst(Regex("^libsql://"), "https://"))
+        val u = URI(raw.trim().replaceFirst(com.lifecyclebot.engine.Rx9764.of("^libsql://"), "https://"))
         if (u.scheme != "https" || u.host.isNullOrBlank() || u.rawUserInfo != null || u.rawQuery != null ||
             u.rawFragment != null || u.rawPath.orEmpty() !in setOf("", "/") || u.port !in setOf(-1, 443)) null
         else "https://${u.host.lowercase()}"

@@ -2471,11 +2471,12 @@ object CandidateAdmission8136 {
 
     /** Pure: the bounded ledger key — source, terminal and the reason without its lane / numeric tail. */
     fun ledgerKey8136(source: String, terminal: Terminal8136, reason: String): String {
-        val r = reason.substringBefore(':').substringBefore(' ').replace(Regex("_-?\\d+(\\.\\d+)?PCT.*\$"), "")
+        val r = reason.substringBefore(':').substringBefore(' ')
+            .let { if ("PCT" in it) it.replace(com.lifecyclebot.engine.Rx9764.of("_-?\\d+(\\.\\d+)?PCT.*\$"), "") else it }
         // Cut after the first version tag that ends a named reason (drops the lane / setup tail), e.g.
         // PLAYBOOK_SETUP_PROVEN_LOSING_7907_MOONSHOT_X -> PLAYBOOK_SETUP_PROVEN_LOSING_7907.
-        val m = Regex("_\\d{4}").findAll(r).firstOrNull { it.range.last >= 11 }
-        val stem = if (m != null) r.substring(0, m.range.last + 1) else r
+        val end = com.lifecyclebot.engine.Rx9764.tagEndingFrom(r, 11)
+        val stem = if (end > 0) r.substring(0, end) else r
         return "$source|${terminal.name}:${stem.take(44)}"
     }
 
@@ -3046,8 +3047,8 @@ object CandidateAdmission8136 {
             freshTopFading9606 = if (live8290 && !lane.equals("DIP_HUNTER", ignoreCase = true))
                 (try { CoinLife9603.fading9606(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9606
             flatHour9724 = if (live8290) (try { CoinLife9603.flatHour9724(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9724
-            chartWait9607 = chart9607?.reason,
-            answersFlow9746 = live8290 && chart9607?.reason == null && (entry?.second == "FLOW_UNOBSERVED" || entry?.second == "STAGE_UNRESOLVED") &&
+            chartWait9607 = chart9607?.wait,
+            answersFlow9746 = live8290 && chart9607?.wait == null && (entry?.second == "FLOW_UNOBSERVED" || entry?.second == "STAGE_UNRESOLVED") &&
                 (try { LiveEdgeGate7877.answersFlow9746(ts, lane, nowMs) } catch (_: Throwable) { false }),
             capUsd9612 = ts.lastMcap,   // V5.0.9612
             liqUsd9612 = try { LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd },   // V5.0.9612

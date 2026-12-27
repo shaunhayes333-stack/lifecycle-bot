@@ -986,3 +986,31 @@ Changed only with a backtest and the owner's word.
 **9758 addition.** Owner, 27 December 2026: "thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen" and "not test fixes"; standing word: "you can modify anyrule that is costing money and good trades". R180: Since 5.0.9758 a live buy stopped by the entry zone gives its reason to its ticket. What the zone refuses is unchanged. R170: Since 5.0.9758 a quote's own price impact explains only a price above the decision, up to that rise. A quote at or under the decision is measured as it is: within 2 % it is sent, beyond 2 % below it is not.
 
 Downside: a coin quoted just under its decision is now bought, whether it then rises or falls; Hu7o93 fell. Nothing here shows a profit; that needs the phone.
+
+**9760 addition.** Owner, 27 December 2026: "dude wtf it doesnt trade at all anymore ... here's a complete data set. fix the issues push it to main asap. do not skip data"; standing word: "you can modify anyrule that is costing money and good trades". R198: Since 5.0.9760 the stream is never switched off for being late. A link that answers but stays short for 30 s (doubling to 2 minutes while it stays short) has its connection ended, which drops the backlog, and one fresh one opened in the same tick; it never holds a second full stream meanwhile. Its late trades are filed as before, and the per-coin streams and PumpPortal run beside it. R235: Since 5.0.9760 the read goes first to the coin's own pool or curve history on Helius: one 100-credit page, 10 a minute, 3 at once, one per coin per 90 s, 5 minutes after a pool with no swap in half an hour, paid from the swap-candle share and then the stage half of the decision reserve. GeckoTerminal's 6 a minute serve a coin that reader cannot take. The trades are filed as history. A coin whose polled price moved 1 % or more in a minute while its own tape heard nothing is read too. A coin whose trades were read and show no buyers still waits (R227).
+
+Downside: a stream that stays on uses the link the phone has, so a slow phone is busier than under 5.0.9757's rests; bytes stay counted. Up to 1,000 Helius credits a minute more, inside the day's pace. Coins refused for want of data can now be bought, winners and losers alike. A read that lands late can miss the move. Nothing here shows a profit; that needs the phone.
+
+## R237. The chart gate is removed (5.0.9762)
+
+Owner, 27 December 2026, on the 5.0.9759 report: "new pipeline. it no longer trades at all. thete a green chart gate that will never work it needs to be removed." Standing word: "you can modify anyrule that is costing money and good trades".
+
+No reading of a coin's chart refuses or holds a LIVE buy: not a red or stalled chart, not too few buyers or sellers ahead, not a place at its high, not a late run, and not a chart or tape that was never read. That holds at approval and again before signing. The chart is still read and written on the buy's row and in the report, and rising coins are still looked at first (R177). One wait stays, the owner's own: a new launch sits in probation until its money comes (R233). Safety, the $2,000 floor, lane zones, the three-buyer read under $10,000 (R180), life and stage reads, economics and the send's checks are unchanged.
+
+Supersedes the refusals of R177, R207, R227 and R235; their readings stay. Downside: more of the coins named above fell than rose, so live buys resume and some will be stopped out. This makes the bot trade; it does not show a profit. That needs the phone, coin by coin.
+
+## R238. A probation coin is checked when its own trades move (5.0.9764)
+
+Owner, 27 December 2026: "a probation coin gets checked when the metrics trigger a move". Same day: "need more changes like this that will boost the mechanicals. and work on the trading logic tied to the drag".
+
+A LIVE coin in probation gets one full check at once when its own trades move: a pump.fun launch under an hour old when its money comes (R233, 2 SOL more bought than sold after its first seconds), any other coin when at least three buyers turn its tape green. It does not wait for a timer, a second scanner or a price poll. At most six checks in its window. The check approves nothing by itself: every gate stands, the $2,000 floor included.
+
+Downside: coins that fell are checked sooner as well, and more checks run. The replay shows when a check would come, not that the gates would approve the coin or that a buy would profit.
+
+## R239. Longer lists, and a flat coin gives up its seat (5.0.9764)
+
+Owner, 27 December 2026: "the watchlist needs to be bigger obviously same as probation. shit coins flat etc get dropped faster".
+
+The watchlist holds 400 coins (was 220) and probation 1,500 (was 500). A LIVE pump.fun curve coin, seated at least a minute, gives up its seat when its own tape has had no trade for 90 s or its trades stayed inside 3 % for 3 minutes, and a full list drops such a coin before it turns a new one away. It waits in probation, where its next move wakes it and seats it again (R238); the 90 s probation timer does not seat a coin that is still flat. After 30 minutes without a trade it leaves probation too, unless the re-look follows it. A held coin, a coin holding above the floor after crossing it, a base being watched, a graduated coin, a coin with no trade of its own on the tape, and any coin while the trade feed itself is silent are not judged flat.
+
+Downside: three named risers would not have been woken by the approximation, and a longer list costs memory and pass time if its coins all move at once; in 5.0.6286 a list of 331 without a flat rule averaged 25 s a cycle.

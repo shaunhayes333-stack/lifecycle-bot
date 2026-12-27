@@ -509,7 +509,7 @@ object ReportingHub {
             // Drawdown from RWCG statusLine is parsed loosely; if unavailable fall back to 0.
             val ddPct = try {
                 val sl = RealizedWalletCompoundingGovernor.statusLine()
-                val match = Regex("ddHigh=(-?[0-9]+\\.[0-9]+)%").find(sl)
+                val match = com.lifecyclebot.engine.Rx9764.of("ddHigh=(-?[0-9]+\\.[0-9]+)%").find(sl)
                 kotlin.math.abs(match?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0)
             } catch (_: Throwable) { 0.0 }
             val streakL = 0 // consecutive-loss stream not directly exposed here; mentality is robust to defaulting

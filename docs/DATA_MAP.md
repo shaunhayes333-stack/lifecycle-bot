@@ -12097,3 +12097,98 @@ Looked at and left alone. (1) The falling-stage wait after approval (NO_RECLAIM,
 - Ticket reason: `lastLiveBuyStop8252`, printed as `drops=[LIVE_BUY_NOT_OPENED_7948:ENTRY_ZONE_...]` on `ticketExec8304`.
 
 Downside: a coin quoted just under its decision is now bought, whether it then rises or falls; Hu7o93 fell. Nothing here shows a profit; that needs the phone.
+
+## 5.0.9760. A late trade stream stays on, and a waiting coin is read from its own pool (R198, R235)
+
+Owner, 27 December 2026: "dude wtf it doesnt trade at all anymore ... here's a complete data set. fix the issues push it to main asap. do not skip data"; standing word: "you can modify anyrule that is costing money and good trades".
+
+Since 5.0.9760 the stream is never switched off for being late. A link that answers but stays short for 30 s (doubling to 2 minutes while it stays short) has its connection ended, which drops the backlog, and one fresh one opened in the same tick; it never holds a second full stream meanwhile. Its late trades are filed as before, and the per-coin streams and PumpPortal run beside it.
+
+Since 5.0.9760 the read goes first to the coin's own pool or curve history on Helius: one 100-credit page, 10 a minute, 3 at once, one per coin per 90 s, 5 minutes after a pool with no swap in half an hour, paid from the swap-candle share and then the stage half of the decision reserve. GeckoTerminal's 6 a minute serve a coin that reader cannot take. The trades are filed as history. A coin whose polled price moved 1 % or more in a minute while its own tape heard nothing is read too. A coin whose trades were read and show no buyers still waits (R227).
+
+Phone, 5.0.9759, 27 December 21:39 to 21:57 (Brisbane), 1,095 s, no buy. Every record of the eight files was read.
+
+**The stream.** Trades of launches on file by chain minute (`aate_launch_hour`, 10 s and 60 s bars). The run before, 19:24 to 21:08: 142 to 1,297 a minute, but for 25 at 20:58. 5.0.9759: 21:40 577, 21:41 720, 21:42 882, 21:43 817, 21:44 172, 21:45 157, 21:46 120, 21:47 10, 21:48 175, 21:49 and 21:50 none, 21:51 3, 21:52 4, 21:53 203, 21:54 1,093, 21:55 405, 21:56 82. The report: `freeTape9725[carries=false overloaded9757=true onTime30s=5/30 rests=4]`, `lastEnd=REST`, `fallback=LINK_OVERLOADED_9757`. Of the 17,852 trades that did arrive 13,899 were under 8 s old. Which build ran before 21:37 is not on file (the last stamp is 5.0.9756 at 18:28, and the bot restarted at 19:22), so this is not a comparison of two builds: the silent minutes are tied to the rests by the status line and by the replay below. The run before also bought nothing from 19:55 to 21:09 with its trades heard; the feed is not the only reason the bot buys rarely.
+
+The same slow link (60 % of what is traded, 18 minutes) through the class: the parent hears 5,760 trades with minutes of 0 and this build 19,800 with none (`Aate9760HeardAgainTest`). A link that fits the stream is not touched by either.
+
+**The coins.** 11,234 chart reads, 6,884 answered NO_BUYERS over 244 waiting coins; GeckoTerminal had read 10 pools (933 trades). Price since each coin's first wait, from the report's own rows, NO_TAPE refusals in brackets. It is a price, not a trade of ours, before costs, and the reads that would have decided are not known.
+Up: 6oC6iD +99.7 % (469), 9oijxK +64.7 % (2), BdebE1 +63.8 % (1), 96gQGy +39.0 % (128), C2A448 +15.4 % (254), VbaR7y +10.9 % (229), HRgXGX +10.3 % (4), 5UPruf +9.7 % (135), 3yLqbH +8.3 % (0), HuAXPy +6.3 % (30), 3ysfn4 +4.0 % (1), 38FtKx +1.2 % (2), METvsv +0.7 % (24), TiMSdJ +0.4 % (6), 7SqL35 +0.2 % (44).
+Flat or down: 3oocjc 0 % (0), DL5ArT 0 % (4), 7tbuLD 0 % (4), FmfvfV -0.1 % (26), FDbYvM -0.1 % (8), 7n5JXL -2.5 % (0), CEoAH7 -6.8 % (60), 7wMZFw -9.5 % (40), RxDNn7 -18.5 % (0).
+The other 220 waiting coins are counted in the report but not listed there.
+
+**What was admitted and not bought.** 16 coins. JOB (9Pq7aL): the route price stood 3.2 % over the decision and was refused. Hedwig (Hu7o93): no route quote. 7H7iy9: admitted from 21:45:42, a ticket stopped by ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE while the stream rested; its trades ran +22 % and then -21 % from the first admission. A QUALITY ticket ended on SAFETY_PROOF_PENDING. After their first admission, of those with trades on file: 59EDQP -12 % at worst and +2 % last, 9Ly15r -19 %, FckiHM +11 % then -38 %, CP2kMm +1 %. The three-buyers check, the spike wait and every other gate are unchanged.
+
+- Stream: `FreeTape9725.Relay.renewIfOverloaded`, `overloaded`, `onTrade`.
+- Reads: `ChartDirection9607.liveWait9607`, `unheardMove9760`; `DataOrchestrator` (`askTrades9757`); `HeliusSwapCandles7819.requestTrades9760`, `readTrades9760`; turns in `BuyTradeReads9760`.
+- After a read that found trades: `ChartTurn9727.onTrade`, one ordinary full pass.
+- Report: `renewed9760=` on `freeTape9725[...]`, `buyReads9760{...}` on the Helius swap line.
+
+Downside: a stream that stays on uses the link the phone has, so a slow phone is busier than under 5.0.9757's rests; bytes stay counted. Up to 1,000 Helius credits a minute more, inside the day's pace. Coins refused for want of data can now be bought, winners and losers alike. A read that lands late can miss the move. Nothing here shows a profit; that needs the phone.
+
+## 5.0.9762. The green chart gate is removed (R237), and a start no longer studies old charts
+
+Owner, 27 December 2026, on the 5.0.9759 report: "new pipeline. it no longer trades at all. thete a green chart gate that will never work it needs to be removed." Standing word: "you can modify anyrule that is costing money and good trades".
+
+No reading of a coin's chart refuses or holds a LIVE buy: not a red or stalled chart, not too few buyers or sellers ahead, not a place at its high, not a late run, and not a chart or tape that was never read. That holds at approval and again before signing. The chart is still read and written on the buy's row and in the report, and rising coins are still looked at first (R177). One wait stays, the owner's own: a new launch sits in probation until its money comes (R233). Safety, the $2,000 floor, lane zones, the three-buyer read under $10,000 (R180), life and stage reads, economics and the send's checks are unchanged.
+
+5.0.9759, 18 minutes: 115 coins judged and none approved, 94 stopped for no buyers. 6oC6iD rose 99.7 % and read GREEN while it was refused 469 times for having no trades on the tape; 96gQGy rose 39 % (128 times), C2A448 15.4 % (254), HRgXGX 10.3 % (37 times under three buys).
+
+Coins the gate refused in the 5.0.9755 to 5.0.9756 reports, each replayed on its own minute candles from the minute after its first refusal (15 % stop, 20 % trail once 25 % up, up to 4 hours, before costs; other gates might also have refused it):
+
+AT_TOP_NO_PULLBACK_9735 | up: Cvwx6r+55(pk+116) 4q5Go3+31(pk+67) FWi8E8+29(pk+113) 6fC9oF+26(pk+64) GWtr9j+19(pk+48) 2mQbnQ+9(pk+36)
+   down: 4wwqyA-9 7JH9x5-15 GXGgox-15 CNMmxv-15 AQZyM4-15 A5TArn-15 9drpQV-15 9HzRnn-15 8nvb91-15 84caJn-15 6nbokM-15 5Ubfnw-15 5HX8bY-15 2L6Zx6-15
+   flat (under 5 either way): 1
+NO_BUYERS_9735 | up: HK1MGt+453(pk+592) 2XBwY3+166(pk+1468) MPfRCf+156(pk+252) DEmiRu+127(pk+183) 6KP5Fy+46(pk+82) 85CXWi+42(pk+78) 2tCcEZ+31(pk+168) V87jrq+30(pk+289) 5UPruf+27(pk+31) 3nYpJ7+26(pk+57) aqQRs3+20(pk+20) 3yYxV7+18(pk+47) 8XEwD3+18(pk+29) 7V97mt+17(pk+18) 6LqgMn+17(pk+169) FntxLN+16(pk+33) 9tVxVh+14(pk+43) 7NoU8D+14(pk+43) 3umHFk+12(pk+40) D6rn9J+12(pk+40) F1GWmp+11(pk+14) 2nB8hR+11(pk+39) 27zU3g+11(pk+39) 2c6vrL+11(pk+11) 2s9ycN+11(pk+12) 8sQjjL+10(pk+12) L9B9aP+10(pk+10) 4xiJeo+9(pk+49) B3WDZn+9(pk+68) 6nHt6P+9(pk+36) 9GC5eq+8(pk+36) 6uhpRe+8(pk+15) Bwwc9n+8(pk+17) 4jD4Sr+7(pk+34) CEoAH7+7(pk+34) Ain8W5+6(pk+73) 4eidqp+6(pk+25) BxrVt9+6(pk+22) 2KMKKT+6(pk+7) 4fLuSi+6(pk+19) J7Zw7B+6(pk+7) 5wsjHx+5(pk+5) 55QRhw+5(pk+109)
+   down: 4a1Wde-5 2j5SaS-5 2u6j2H-6 EGaDff-7 2GtbAq-7 2KBoDm-7 9Pq7aL-8 H9RWDT-9 ngwxpG-10 9VY2rD-10 BxhRFA-10 9Cdtd4-11 DUoGiZ-12 Gav85i-12 HmCxqp-13 7eMVZw-13 BKHBqj-15 rRwu79-15 mamZzm-15 TBnddt-15 LugqJP-15 HEU3Gb-15 H2PGKd-15 GnZSDG-15 GcaJTU-15 GRLjYt-15 GHichs-15 FrGoTH-15 Fgr7Q4-15 FTm1bf-15 FThrNp-15 F4qNi7-15 EbbzMs-15 EPtvcF-15 E3VtA5-15 DyZ2xa-15 DspwqY-15 Dpat5E-15 DUMRVq-15 DKTPwb-15 DKFj4a-15 D2EHj2-15 Cras9L-15 CkEznD-15 C2A448-15 BMvdYX-15 BK9AJo-15 BJL6Ug-15 ATJwBr-15 AD32X2-15 A4tsbR-15 9pxxZh-15 9LyFrn-15 923HNS-15 8vr16d-15 8vNF7p-15 8Lb4r1-15 7aNcSg-15 7WHBEq-15 7SqL35-15 7GwzRc-15 75di7C-15 6tnF34-15 6hSipV-15 6eU2KG-15 6JzYqB-15 699K4k-15 63jDWW-15 5qDY8A-15 5cYrC4-15 5b5prU-15 5BFe4b-15 56GLyL-15 4FZcoZ-15 434VSE-15 3yUVSd-15 3r5cMY-15 2dSSA3-15 2DJHA6-15 2CRkQy-15 14nWwa-15
+   flat (under 5 either way): 77
+RED | up: 85iwpM+31(pk+77)
+   down: BdZwdG-7 EXJUjp-7 G8as6Y-15 67Wboo-15 4CZzk2-15
+   flat (under 5 either way): 2
+SAME_RUN_LATE_9744 | up: 
+   down: RSHK8t-15 6zAtX6-15
+   flat (under 5 either way): 0
+SELLERS_AHEAD_9735 | up: 5Jv8q8+10(pk+172)
+   down: Hu7o93-15 4txJYG-15
+   flat (under 5 either way): 1
+STALLED_AT_HIGH | up: 21vKPv+20(pk+47)
+   down: 3fEhGJ-8 3sBWZv-15
+   flat (under 5 either way): 0
+Not graded: 28 without candles at the refusal, and broken candles on 2scEft, JAtws8.
+
+- Reading and wait: `ChartDirection9607.Note.reason` and `Note.wait` (`bindingWait9762`); the approval passes `wait`.
+- Report: `signed{...}` in CHART DIRECTION counts the reading of each coin at its signing.
+
+The 5.0.9759 device test ended when Android 11's compiler queue filled its table of 51,200 references. The saved 5.0.9750 dump of the same end, 95 s after a restart, names what was queueing: ChartMotif7950 and CandleColors7968, the learner that read every live chart 90 s after the start, while the bulk download of old charts also ran. Both now begin 4 minutes after the start; the library is loaded from disk as before and the charts of held and candidate coins are fetched as before. The compiler thread runs at nice -8 (was -4), and a paper close asks the ledger for its own coin instead of walking every position ever held. Whether this ends the overflow is for the device test to show. Not repaired: BotService.processTokenCycle (59,566 instructions) and FinalDecisionGate.evaluate (39,214) are over Android's 10,000 limit, so they always run interpreted.
+
+Downside: more of the coins named above fell than rose, so live buys resume and some will be stopped out. This makes the bot trade; it does not show a profit. That needs the phone, coin by coin.
+
+## 5.0.9763. Two test failures of 5.0.9761 and 5.0.9762 repaired
+
+5.0.9761 rewrote the line that counts a pool-history trade put on the tape and broke Aate9572FeedFaultsTest's pin on it; the count is written on that line again and does the same. 5.0.9762's probation test gave its launch a pool creation time, which is no proof of birth here, so the launch read as unknown and was not in probation; it now uses the create event. No trading rule or behaviour changes from 5.0.9762.
+
+## 5.0.9764. A coin in probation is checked when its own trades move (R238); fixed patterns are compiled once
+
+Owner, 27 December 2026: "a probation coin gets checked when the metrics trigger a move". Same day: "need more changes like this that will boost the mechanicals. and work on the trading logic tied to the drag".
+
+A LIVE coin in probation gets one full check at once when its own trades move: a pump.fun launch under an hour old when its money comes (R233, 2 SOL more bought than sold after its first seconds), any other coin when at least three buyers turn its tape green. It does not wait for a timer, a second scanner or a price poll. At most six checks in its window. The check approves nothing by itself: every gate stands, the $2,000 floor included.
+
+Phone, 5.0.9756, 52 minutes: 377 of 571 launch promotions ended as INTAKE_REFUSED_PRICED, and a full watchlist sent coins to probation 956 times. Such a coin had no listener: only a pass that had already refused it left one. Its later trades met the intake's already-seen filter and did nothing.
+
+Every launch of that report whose recorded trades reached 2 SOL net above the $2,000 floor while the bot was deciding, replayed from the next ten-second bar (15 % stop, 20 % trail once 25 % up, before costs), the coin's own result in per cent. Never judged: JCiMtZ +108, FTeCMt +35, 3zBSm8 +31, J2911X +9 (refused by the chart gate since removed), EWvpWm +8, GXnHPz +1, AoHFcL -15, 9Ly15r -15, By3JRR -15. Judged late: 9Batgs +50 (137 s late), GnZSDG +24 (52 s), 59EDQP +4 (181 s), RSHK8t -15 (103 s), FWi8E8 -15 (56 s), FckiHM -15 (921 s), 923HNS -15 (59 s), A3SQvD -15 (12 s). Judged on time: 6fC9oF +69, 5qDY8A +45, A5TArn +1, Jdyiuq -2, 6zAtX6 -3, 7JH9x5 -15, 9HzRnn -15, 4CZzk2 -15, WVwpTa -15.
+
+Owner, 27 December 2026: "the watchlist needs to be bigger obviously same as probation. shit coins flat etc get dropped faster".
+
+The watchlist holds 400 coins (was 220) and probation 1,500 (was 500). A LIVE pump.fun curve coin, seated at least a minute, gives up its seat when its own tape has had no trade for 90 s or its trades stayed inside 3 % for 3 minutes, and a full list drops such a coin before it turns a new one away. It waits in probation, where its next move wakes it and seats it again (R238); the 90 s probation timer does not seat a coin that is still flat. After 30 minutes without a trade it leaves probation too, unless the re-look follows it. A held coin, a coin holding above the floor after crossing it, a base being watched, a graduated coin, a coin with no trade of its own on the tape, and any coin while the trade feed itself is silent are not judged flat.
+
+Phone, 5.0.9756: the full list routed 956 arrivals to probation and evicted 57, and WATCHLIST_HARDCAP_OVERRUN stood at 54. The 320 launches of that report, each on its own ten-second bars: with the 90 s and 3 % readings 318 went quiet or flat inside their first hour; those that later rose 50 % or more from that price were Eyf5Vn +414, GXGgox +365, 7dq9JY +336, CXi2fV +101, A5TArn +88, FTeCMt +82, 5qDY8A +73, 6fC9oF +69, FWi8E8 +66, 9HzRnn +58. An approximation of the wake brought seven of them back (GXGgox with +279 left, 5qDY8A +149, FWi8E8 +111, 9HzRnn +78, A5TArn +44, 7dq9JY +23, 6fC9oF +16) and not Eyf5Vn, CXi2fV or FTeCMt. After 30 silent minutes one coin of 287 later rose that far (A5TArn +88); after 20 minutes three of 310 (5qDY8A +149, A5TArn +88, 9HzRnn +80).
+
+Downside: three named risers would not have been woken by the approximation, and a longer list costs memory and pass time if its coins all move at once; in 5.0.6286 a list of 331 without a flat rule averaged 25 s a cycle.
+
+- Flat reading: `FlatSeat9764`; report line `flatSeat9764{...}`.
+- Listener: `ChartTurn9727.watchProbation9764`, called where a probation row is made (`GlobalTradeRegistry.addToProbation`).
+- Report: `chartTurn9727{... watchedFromProbation9764=n}`; promotions that end in probation read `PROBATION_WATCHED_9764`.
+
+Downside: coins that fell are checked sooner as well, and more checks run. The replay shows when a check would come, not that the gates would approve the coin or that a buy would profit.
+
+Mechanical: 185 places in 91 files compiled a fixed text pattern on every call; each is now compiled once (Rx9764). The names of a refused gate, a ledger row and a feed are built by plain character reads, checked against the old patterns on 8,000 generated texts. BotService.rapidStopLossMonitor and Executor.runManageOnly, which watch held coins, were over Android's 10,000-instruction limit and could never be compiled; they are split and now under it, with the same steps in the same order. TensorFlow Lite and libsql, which no code used, and the 32-bit x86 libraries are out of the APK. How much time or memory this saves on the phone is not measured. BotService.processTokenCycle, FinalDecisionGate.evaluate and Executor.liveBuyBody9574 are still over the limit; on the test bench the limit made no measurable difference to approval time.

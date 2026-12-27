@@ -50,7 +50,7 @@ object StopSlip8756 {
         val p = pendingLive[key] ?: return
         if (exitAtMs < p.atMs - 1_000L) return
         pendingLive.remove(key)
-        add(live, p.reason.replace(Regex("[-0-9.]+"), "").trim('_').take(32).ifBlank { "STOP" }, p.levelPct, p.trigPct, fillPct, false)
+        add(live, p.reason.replace(com.lifecyclebot.engine.Rx9764.of("[-0-9.]+"), "").trim('_').take(32).ifBlank { "STOP" }, p.levelPct, p.trigPct, fillPct, false)
     }
 
     private fun lineOf(map: ConcurrentHashMap<String, Acc>): String = map.entries.sortedByDescending { it.value.n }.take(8).joinToString(" ") { (k, a) ->

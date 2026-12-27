@@ -105,7 +105,7 @@ object HeapLog8618 {
         to.map { (k, v) -> k to (v - (from[k] ?: 0L)) }.sortedByDescending { it.second }.take(n)
 
     /** Pure: a thread name folded to its family ("mark-background-8527-3" -> "mark-background-#"). */
-    fun family8622(name: String): String = name.trim().replace(Regex("[-_#]?\\d+$"), "").replace(Regex("\\d+"), "#").take(32).ifBlank { "?" }
+    fun family8622(name: String): String = name.trim().replace(com.lifecyclebot.engine.Rx9764.of("[-_#]?\\d+$"), "").replace(com.lifecyclebot.engine.Rx9764.of("\\d+"), "#").take(32).ifBlank { "?" }
 
     /** Pure: CPU ms per family from /proc/self/task/<tid>/stat lines (comm in parens; utime, stime = fields 14, 15 in ticks). */
     fun cpuByFamily8622(stats: List<String>, msPerTick: Double = 10.0): Map<String, Double> {

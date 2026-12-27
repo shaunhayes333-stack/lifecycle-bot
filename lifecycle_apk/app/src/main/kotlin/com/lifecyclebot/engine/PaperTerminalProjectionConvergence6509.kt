@@ -12,9 +12,8 @@ object PaperTerminalProjectionConvergence6509 {
     data class Result(val closeId: String, val failed: Set<String>) { val complete: Boolean get() = failed.isEmpty() }
 
     fun canonicalClosedNoActive(mint: String): Boolean {
-        val closed = try { com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.closedPositions().any { it.mode == "paper" && it.mint == mint } } catch (_: Throwable) { false }
-        val active = try { com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions().any { it.mode == "paper" && it.mint == mint } } catch (_: Throwable) { false }
-        return closed && !active
+        // V5.0.9762 — asks the ledger for this coin's own rows (MintIndexed9036). It walked every position ever held, twice.
+        return try { com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.closedNoActive9762(mint, "paper") } catch (_: Throwable) { false }
     }
 
     fun converge(mint: String, symbol: String, reason: String, pnlPct: Int, ops: Ops = productionOps(mint, symbol, reason, pnlPct)): Result {

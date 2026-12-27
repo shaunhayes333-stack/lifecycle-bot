@@ -113,15 +113,15 @@ class XScraper {
             RegexOption.DOT_MATCHES_ALL
         )
         // Extract timestamps from <span class="tweet-date"> ... title="..." >
-        val timeRegex = Regex("title=\"([^\"]+)\"")
+        val timeRegex = com.lifecyclebot.engine.Rx9764.of("title=\"([^\"]+)\"")
 
         val tweetMatches = tweetRegex.findAll(html).toList()
 
         for (match in tweetMatches.take(30)) {
             // Strip HTML tags from tweet content
             val rawText = match.groupValues[1]
-                .replace(Regex("<[^>]+>"), " ")
-                .replace(Regex("\\s+"), " ")
+                .replace(com.lifecyclebot.engine.Rx9764.of("<[^>]+>"), " ")
+                .replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ")
                 .trim()
 
             if (rawText.length < 10) continue
@@ -170,7 +170,7 @@ class XScraper {
         val now    = System.currentTimeMillis()
         try {
             // Syndication response embeds JSON in a script tag
-            val jsonMatch = Regex("""window\.__INITIAL_STATE__\s*=\s*(\{.+?\});""",
+            val jsonMatch = com.lifecyclebot.engine.Rx9764.of("""window\.__INITIAL_STATE__\s*=\s*(\{.+?\});""",
                 setOf(RegexOption.DOT_MATCHES_ALL)).find(body)
             val jsonStr = jsonMatch?.groupValues?.get(1) ?: return emptyList()
             val json    = JSONObject(jsonStr)

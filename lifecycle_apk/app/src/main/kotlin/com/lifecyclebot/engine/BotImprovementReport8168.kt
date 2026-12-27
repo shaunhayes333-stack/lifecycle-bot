@@ -98,7 +98,7 @@ object BotImprovementReport8168 {
             sb.append("    firstSeenMs=${t.firstSeenMs} source=${t.source} birth=${t.birthKind}/${t.birthSource} birthAgeMs=${t.birthAgeMs} liqUsd=${t.liquidityUsd}\n")
             sb.append("    nativeAtMs=${t.nativeAtMs} natives=${t.natives} qualified=${t.qualified} setup=${t.setup} admission=${t.admission}\n")
             sb.append("    fdg=${t.fdgLane}/${t.fdgVerdict} handoff=${t.handoff} binding=${t.binding} evidence=${t.bindingEvidence} identity=${t.identity}\n")
-            sb.append("    labelRefusal=${t.refusedBy} downstream=${t.downstream} mark=${t.markPx} windowAtMs=${t.windowAtMs} costPct=${t.windowCostPct} measured=${t.windowCostMeasured} route=${t.route}\n")
+            sb.append("    labelRefusal=${t.refusedBy} downstream=${t.downstream} mark=${t.markPx} windowAtMs=${t.windowAtMs} costPct=${t.windowCostPct} laneDefaultTicketHistory=${t.windowCostMeasured} mintCostReceipt=UNKNOWN route=${t.route}\n")
         }
         sb.append("Interpretation: selected != native-qualified != FDG-allowed != filled. Forward returns != banked SOL. Compare actual whole-position outcomes and paid fees separately from observed peaks.\n")
     }

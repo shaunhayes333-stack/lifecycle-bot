@@ -1767,6 +1767,12 @@ object CanonicalPositionAuthority6441 {
 
     fun closedPositions(): List<Position> = positionViews7496().closed
 
+    /** V5.0.9762 — [mint] has a CLOSED row in [mode] and no open one ([openPositions]' own test), read from the coin's own rows. */
+    fun closedNoActive9762(mint: String, mode: String): Boolean {
+        val rows = positions.ofMint9036(mint).filter { it.mode == mode }
+        return rows.any { it.lifecycle == Lifecycle.CLOSED } && rows.none { isOpenLifecycleWithQty6743(it) }
+    }
+
     /**
      * V5.0.7018 — position ids this authority has QUARANTINED.
      *
@@ -2068,7 +2074,7 @@ object CanonicalPositionAuthority6441 {
             // robinhood|*, unresolved, ASSET_*) keeps its stored fill price.
             // Nothing is loosened for Solana tokens — the band is unchanged
             // for every identity the test was ever valid for.
-            val base58Solana6901 = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
+            val base58Solana6901 = com.lifecyclebot.engine.Rx9764.of("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
             fun replayFillPriceUnitOk6541(
                 fillPrice: Double, costSol: Double, qtyRaw: BigInteger, quantityScale: Int,
                 mint: String,

@@ -106,9 +106,8 @@ object TradePath9074 {
         // V5.0.9598 — the data cap is named first when it is what stopped the reads (17 Dec: the queue blamed RugCheck).
         try { com.lifecyclebot.network.DataBudget9369.capFix9598(nowMs)?.let { fixes += DiagnosisBrief8438.Fix8438(9_900.0, "FAULT", it) } } catch (_: Throwable) {}
         if (RugcheckScore8399.silent9074(rc)) fixes += DiagnosisBrief8438.Fix8438(9_500.0, "FAULT",
-            "RugCheck is not answering (${rc.entries.sortedByDescending { it.value }.joinToString(",") { "${it.key}=${it.value}" }}): " +
-                "it is a critical live proof, so every live buy waits on RUGCHECK_PENDING_OR_UNKNOWN until it expires -> the RugCheck API " +
-                "(429 = rate limited: the back-off 9074 waits it out; AUTH = it now needs a key; TRANSPORT = the phone cannot reach it)")
+            "RugCheck is not answering full report requests successfully (${rc.entries.sortedByDescending { it.value }.joinToString(",") { "${it.key}=${it.value}" }}). " +
+                "Check summary9111 and safetyOpinion9112 separately. Verify RUGCHECK_PENDING_OR_UNKNOWN on each mint and decision before attributing a blocked buy.")
         try { com.lifecyclebot.engine.truth.FilterLedger9078.fixes9078(fixes) } catch (_: Throwable) {}   // V5.0.9078
         try { com.lifecyclebot.engine.truth.LaneGrade9077.fixes9080(fixes) } catch (_: Throwable) {}   // V5.0.9080
         if (admittedNotBought9074(steps)) fixes += DiagnosisBrief8438.Fix8438(8_000.0, "FAULT",
@@ -150,6 +149,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.OpportunityFirst9457.line9457() },
         { ModeLearning.status9465() },   // V5.0.9465 — entry-recipe coverage, separate LIVE/PAPER; existing lazy report only.
         { com.lifecyclebot.engine.truth.NetEdge8030.curveOwnCostLine9459() },   // V5.0.9459 — curve coins charged their own trip   // V5.0.9457 — the locked data-interpretation standard   // V5.0.9455 — one verdict per metric: later checks held vs still bound
+        { com.lifecyclebot.engine.truth.FlatSeat9764.line() },   // V5.0.9764 — seats flat coins gave up
         { com.lifecyclebot.engine.truth.ChartTurn9727.line() },   // V5.0.9727 — coins judged again when their chart turned
         { com.lifecyclebot.engine.truth.ProofLanded9409.line9409() },   // V5.0.9409 — landed proofs that re-ran a deferred coin
         { com.lifecyclebot.engine.truth.FullHolderRead9410.line9410() },   // V5.0.9410 — the buy door's whole-holder-list reads

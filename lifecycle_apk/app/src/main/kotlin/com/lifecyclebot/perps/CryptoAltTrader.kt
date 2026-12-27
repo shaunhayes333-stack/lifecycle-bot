@@ -4564,7 +4564,7 @@ object CryptoAltTrader {
                 return
             }
             if (!canonicalOpen6486.applied) {
-                val rejectionBucket6647 = canonicalOpen6486.reason.uppercase().replace(Regex("[^A-Z0-9_]+"), "_").trim('_')
+                val rejectionBucket6647 = canonicalOpen6486.reason.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]+"), "_").trim('_')
                 ErrorLogger.warn(TAG, "CRYPTO_CANONICAL_OPEN_REJECT[$rejectionBucket6647]: symbol=$mktSym positionId=${position.id} reason=${canonicalOpen6486.reason}")
                 try {
                     PipelineHealthCollector.labelInc("CRYPTO_CANONICAL_OPEN_REJECT_$rejectionBucket6647")

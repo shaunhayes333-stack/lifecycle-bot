@@ -210,7 +210,7 @@ object LpStateRecord8725 {
 
     /** Pure: the class of an unread LP proof's [detail] (addresses and figures dropped). */
     internal fun waitWhy9355(detail: String): String =
-        detail.substringBefore(';').substringBefore("pool=").trim().uppercase().replace(Regex("[^A-Z]+"), "_").take(40).trim('_').ifBlank { "UNNAMED" }
+        detail.substringBefore(';').substringBefore("pool=").trim().uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z]+"), "_").take(40).trim('_').ifBlank { "UNNAMED" }
 
     fun noteLpWait9355(mint: String, migrated: Boolean, detail: String, nowMs: Long = System.currentTimeMillis()) {
         val last = lpWaitAt9355[mint]
@@ -287,7 +287,7 @@ object LpStateRecord8725 {
         for (r in hardReasons) {
             val b = when {
                 r.startsWith("LP unlocked with low liquidity") -> "UNLOCKED_FLAG"
-                r.startsWith("LP only ") -> Regex("^LP only (\\d+)% locked").find(r)?.groupValues?.get(1)?.toIntOrNull()
+                r.startsWith("LP only ") -> com.lifecyclebot.engine.Rx9764.of("^LP only (\\d+)% locked").find(r)?.groupValues?.get(1)?.toIntOrNull()
                     ?.let { if (it < 30) "LT30" else if (it < 70) "30_70" else null }
                 else -> null
             } ?: return null

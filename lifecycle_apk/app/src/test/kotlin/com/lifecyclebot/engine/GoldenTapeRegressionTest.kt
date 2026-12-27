@@ -7917,7 +7917,8 @@ class GoldenTapeRegressionTest {
         val registry = java.io.File("src/main/kotlin/com/lifecyclebot/engine/GlobalTradeRegistry.kt").readText()
         val service = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val config = java.io.File("src/main/kotlin/com/lifecyclebot/data/BotConfig.kt").readText()
-        assertTrue("V5.0.6480: registry must expose one canonical 220 cap", registry.contains("const val MAX_WATCHLIST_SIZE = 220"))
+        // V5.0.9764 (R239) — owner, 27 Dec 2026: "the watchlist needs to be bigger obviously same as probation" (was 220)
+        assertTrue("V5.0.6480: registry must expose one canonical cap", registry.contains("const val MAX_WATCHLIST_SIZE = 400"))
         assertTrue("V5.0.6480: admission size-check eviction insertion must be serialized", registry.contains("@Synchronized" + "\n" + "    fun addToWatchlist") && registry.contains("WatchlistHardCapInvariant6473.assertSize(watchlist.size, MAX_WATCHLIST_SIZE"))
         assertTrue("V5.0.6480: selector and audit must read registry source facts", service.contains("MAX_ACTIVE_WATCHLIST = com.lifecyclebot.engine.GlobalTradeRegistry.MAX_WATCHLIST_SIZE") && service.contains("val currentWatchlist = com.lifecyclebot.engine.GlobalTradeRegistry.size()") && service.contains("val configuredCap = com.lifecyclebot.engine.GlobalTradeRegistry.MAX_WATCHLIST_SIZE"))
         assertFalse("V5.0.6480: audit must not treat a label counter as physical size", service.contains("labelCountSnapshot(" + "\"" + "HOT_WATCHLIST_SIZE_OBSERVED_6473" + "\""))
@@ -11850,7 +11851,9 @@ class GoldenTapeRegressionTest {
     @Test
     fun V5_0_7333_a_position_is_judged_on_its_whole_result() {
         val st = java.io.File("src/main/kotlin/com/lifecyclebot/engine/StrategyTruthLedger.kt").readText()
-        assertTrue(st.contains("out += foldPartialLegs7333(normalizedStrategyRow(row), partialsByPosition7333)"))
+        assertTrue(st.contains("out += foldPartialLegs7333(normalizedStrategyRow(row), partialsByPosition7333, generationKey)"))
+        assertTrue(st.contains("val generationKey = forensicReject.generationKey"))
+        assertTrue(st.contains("val l = legs[generation] ?: return t"))
         assertTrue(st.contains("pnlPct = positionPnl * 100.0 / positionCost,"))
         val th = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
         assertFalse(th.contains("getRecentValidClosedTradesRaw(limit = (limit * 4).coerceAtLeast(limit), includePartials = false),"))

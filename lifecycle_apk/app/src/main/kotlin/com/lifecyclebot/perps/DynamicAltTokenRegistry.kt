@@ -1142,7 +1142,7 @@ object DynamicAltTokenRegistry {
         evaluationCompleted6615[identity] = generation
         val terminalKey = "$identity|$generation"
         if (!evaluationTerminalKeys6615.add(terminalKey)) return true
-        val key = reason.uppercase().replace(Regex("[^A-Z0-9_]+"), "_").take(72)
+        val key = reason.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]+"), "_").take(72)
         evaluationDisposition6567.computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
         try {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CRYPTO_EVAL_TERMINAL_6567|$key")
@@ -1238,7 +1238,7 @@ object DynamicAltTokenRegistry {
     }
     fun markEvaluationProgress6570(tok: DynToken?, state: String) {
         if (tok == null) return
-        val key = state.uppercase().replace(Regex("[^A-Z0-9_]+"), "_").take(72)
+        val key = state.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]+"), "_").take(72)
         evaluationProgress6570.computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
         val progressGenerationKey6615 = "${tok.canonicalIdentity6544}|${evaluationGeneration6615(tok)}|$key"
         val firstProgress6615 = evaluationProgressKeys6615.add(progressGenerationKey6615)
@@ -1361,7 +1361,7 @@ object DynamicAltTokenRegistry {
         evaluationInflight6615.remove(identity, generation)
         evaluationInflightStartedAt6692.remove(identity)
         evaluationCompleted6615[identity] = generation
-        val key = reason.uppercase().replace(Regex("[^A-Z0-9_]+"), "_").take(72)
+        val key = reason.uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]+"), "_").take(72)
         evaluationDisposition6567.computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
         try {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CRYPTO_EVAL_TERMINAL_6567|$key")

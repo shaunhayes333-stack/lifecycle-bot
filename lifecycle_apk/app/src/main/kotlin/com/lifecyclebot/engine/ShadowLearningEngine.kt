@@ -660,7 +660,7 @@ object ShadowLearningEngine {
                 val modeFromReason = shadow.blockReason
                     .split("_")
                     .filter { it.length >= 4 && it !in internalLabels && it.uppercase() !in internalLabels }
-                    .firstOrNull { it.matches(Regex("[A-Z_]+")) }
+                    .firstOrNull { it.matches(com.lifecyclebot.engine.Rx9764.of("[A-Z_]+")) }
                 
                 modeFromReason ?: shadow.blockLevel
                     .split("|", "_")

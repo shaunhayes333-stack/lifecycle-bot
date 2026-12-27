@@ -268,7 +268,7 @@ object CryptoTwin8883 {
 
     /** Pure: the record key of [lane]'s [strategy] (upper-cased; ':' '|' '@' and spaces become '_'); null for a blank strategy. */
     fun strategyKey8910(lane: String, strategy: String): String? {
-        val st = strategy.trim().uppercase().replace(Regex("[:|@ ]"), "_").take(48)
+        val st = strategy.trim().uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[:|@ ]"), "_").take(48)
         return if (st.isBlank() || lane.isBlank()) null else lane.trim().uppercase() + STRATEGY_MARK_8910 + st
     }
 

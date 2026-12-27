@@ -75,13 +75,13 @@ object NewsHeadlinePool8418 {
     /** Pure: the item titles of an RSS 2.0 / Atom document (CDATA and entities unwrapped), channel title excluded. */
     fun parseTitles8418(xml: String): List<String> {
         val out = ArrayList<String>()
-        val item = Regex("<(item|entry)\\b[\\s\\S]*?</(item|entry)>", RegexOption.IGNORE_CASE)
-        val title = Regex("<title[^>]*>([\\s\\S]*?)</title>", RegexOption.IGNORE_CASE)
+        val item = com.lifecyclebot.engine.Rx9764.of("<(item|entry)\\b[\\s\\S]*?</(item|entry)>", RegexOption.IGNORE_CASE)
+        val title = com.lifecyclebot.engine.Rx9764.of("<title[^>]*>([\\s\\S]*?)</title>", RegexOption.IGNORE_CASE)
         for (m in item.findAll(xml)) {
             val raw = title.find(m.value)?.groupValues?.getOrNull(1) ?: continue
             val t = raw.replace("<![CDATA[", "").replace("]]>", "")
                 .replace("&amp;", "&").replace("&#39;", "'").replace("&apos;", "'").replace("&quot;", "\"")
-                .replace("&lt;", "<").replace("&gt;", ">").replace(Regex("\\s+"), " ").trim()
+                .replace("&lt;", "<").replace("&gt;", ">").replace(com.lifecyclebot.engine.Rx9764.of("\\s+"), " ").trim()
             if (t.isNotEmpty()) out.add(t)
         }
         return out
@@ -98,7 +98,7 @@ object NewsHeadlinePool8418 {
             val r = BEAR_8418.containsMatchIn(low)
             if (b && !r) bull++
             if (r && !b) bear++
-            if (low.contains("solana") || Regex("\\bsol\\b").containsMatchIn(low)) sol++
+            if (low.contains("solana") || com.lifecyclebot.engine.Rx9764.of("\\bsol\\b").containsMatchIn(low)) sol++
         }
         val scored = bull + bear
         val mood = when {

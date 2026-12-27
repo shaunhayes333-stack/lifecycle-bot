@@ -424,7 +424,7 @@ class SecurityGuard(
      */
     fun sanitiseForLog(input: String): String {
         return input.replace(
-            Regex("""[1-9A-HJ-NP-Za-km-z]{44,88}"""),
+            com.lifecyclebot.engine.Rx9764.of("""[1-9A-HJ-NP-Za-km-z]{44,88}"""),
             "[REDACTED]"
         )
     }

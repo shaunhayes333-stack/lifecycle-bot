@@ -102,6 +102,8 @@ android {
             isDebuggable = false  // IMPORTANT: Prevents Play Protect security warnings
             isMinifyEnabled = true
             isShrinkResources = true  // Remove unused resources
+            // V5.0.9764 — phones are ARM; x86_64 stays for the release start-up test. 32-bit x86 was carried for nobody.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
             signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -216,7 +218,7 @@ dependencies {
         // web3j supplies the single Android-compatible Bouncy Castle line.
         // Keep one provider version to avoid duplicate classes in APK packaging.
         exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
-        // Turso already supplies protobuf-java; avoid duplicate full/lite classes.
+        // protobuf-java is declared above; avoid duplicate full/lite classes.
         exclude(group = "com.google.protobuf", module = "protobuf-javalite")
     }
 
@@ -235,12 +237,8 @@ dependencies {
     // Coil for image loading (token logos)
     implementation("io.coil-kt:coil:2.6.0")
     
-    // V5.6: TensorFlow Lite for on-device ML predictions
-    implementation("org.tensorflow:tensorflow-lite:2.14.0")
-    implementation("org.tensorflow:tensorflow-lite-support:0.4.4")
-    
-    // V5.6.10: Turso LibSQL native Android SDK for collective learning
-    implementation("tech.turso.libsql:libsql:0.1.1")
+    // V5.0.9764 — TensorFlow Lite and the Turso LibSQL native SDK are gone: no code ever called either (OnDeviceMLEngine has no
+    // model runner, TursoClient speaks HTTP), and both shipped native code for every processor.
 
     // V5.9.83: Sherpa ONNX on-device TTS (offline voice for Sentient Chat)
     //   - Ships Kotlin API under `com.k2fsa.sherpa.onnx.*` + native .so libs

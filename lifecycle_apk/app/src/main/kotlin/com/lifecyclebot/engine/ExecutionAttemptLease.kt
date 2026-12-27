@@ -391,7 +391,7 @@ object ExecutionAttemptLease {
 
     /** Pure: a failure reason's family — its first two ':' segments, without the per-coin detail after them. */
     internal fun reasonFamily8702(reason: String): String =
-        reason.trim().split(':').take(2).joinToString(":").replace(Regex("[^A-Za-z0-9_:]"), "_").take(64).ifBlank { "UNNAMED" }
+        reason.trim().split(':').take(2).joinToString(":").replace(com.lifecyclebot.engine.Rx9764.of("[^A-Za-z0-9_:]"), "_").take(64).ifBlank { "UNNAMED" }
 
     private fun count8702(into: ConcurrentHashMap<String, AtomicLong>, reason: String) {
         if (into.size > 200) return

@@ -1391,7 +1391,7 @@ object LiveCanonicalRecovery6686 {
             // Basis lookup may have waited on providers; recheck the same observation before ownership mutation.
             if (!recoveryHoldingCurrent8527(mint, amount, holdingProofs8527[mint],
                     onRejected9466 = onOutcome9466?.let { report -> { reason -> report(mint, "RECOVER_$reason") } })) continue
-            val safeIdentity = basis.identity.replace(Regex("[^A-Za-z0-9]"), "").takeLast(14).ifBlank { "basis" }
+            val safeIdentity = basis.identity.replace(com.lifecyclebot.engine.Rx9764.of("[^A-Za-z0-9]"), "").takeLast(14).ifBlank { "basis" }
             // V5.0.9727 — a lot rebuilt from its own saved buy event is that lot: under a new id its sale could never find its buy.
             val positionId = runtimePos?.positionId?.takeIf { it.isNotBlank() }
                 ?: savedLotId9727(basis.source, basis.identity)

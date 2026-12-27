@@ -295,7 +295,7 @@ object StrategyTruthLedger {
             if (seenTerminalKeysLifetime.add(terminalKey)) {
                 inc("STRATEGY_CLEAN_TERMINAL_ROWS")
             }
-            out += foldPartialLegs7333(normalizedStrategyRow(row), partialsByPosition7333)
+            out += foldPartialLegs7333(normalizedStrategyRow(row), partialsByPosition7333, generationKey)
         }
         val result = Result(out, Audit(out.size, deduped, recovery, partial, badEntry, forensic))
         return result
@@ -640,9 +640,9 @@ object StrategyTruthLedger {
         return out
     }
 
-    private fun foldPartialLegs7333(t: Trade, legs: Map<String, PartialLegs7333>): Trade {
+    private fun foldPartialLegs7333(t: Trade, legs: Map<String, PartialLegs7333>, generation: String): Trade {
         if (legs.isEmpty() || t.positionId.isBlank()) return t
-        val l = legs[generationKey(t)] ?: return t
+        val l = legs[generation] ?: return t
         val runner = TradeSliceEconomics8527.read(t)
         val runnerCost = runner.costBasisSol ?: return t
         val positionCost = runnerCost + l.costSol

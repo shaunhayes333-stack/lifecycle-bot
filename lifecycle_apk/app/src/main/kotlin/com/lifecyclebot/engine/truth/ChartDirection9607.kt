@@ -39,6 +39,8 @@ import java.util.concurrent.atomic.AtomicLong
  *   RED    down [MOVE_PCT_9607] % or more against both
  *   MIXED  anything else
  *   UNREAD no reference price
+ * V5.0.9762 — the owner removed the gate: the waits described below are read and recorded, and only the launch probation
+ *   ([bindingWait9762]) still holds a live buy.
  * What the read does:
  *   priority  the bot's pass puts coins whose tape reads GREEN ahead of the other watched coins (BotService
  *             selectOrderedMintsForCycle, up to half the pass), and CORE takes a GREEN coin no specialist qualified on (R178).
@@ -193,8 +195,9 @@ object ChartDirection9607 {
             TradeTape8100.onTape9737(ts.mint) {
                 wait = signingWait9750(it, nowMs, older, launch, share, clearedAgo)
             }
-        } catch (_: Throwable) { return NO_BUYERS_REASON_9735 }
-        return wait
+        } catch (_: Throwable) {}
+        signedReading9762.getOrPut(wait ?: "NONE") { AtomicLong(0L) }.incrementAndGet()
+        return try { earlyOf9751(ts, nowMs) } catch (_: Throwable) { null }
     }
 
     // ── V5.0.9744 §A_COIN_IS_BOUGHT_IN_ITS_FIRST_WAVE_OR_AFTER_ITS_RUN_HAS_RESET — owner, 26 Dec 23:46: "it still doesn't
@@ -411,6 +414,12 @@ object ChartDirection9607 {
             CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs)?.let { it in 0L..LAUNCH_HOUR_MS_9744 } == true
     } catch (_: Throwable) { false }
 
+    /** V5.0.9764 — the same launch hour for a coin intake parked in probation, which has no [TokenState] yet. Unknown is no. */
+    internal fun launchHourOf9764(mint: String, nowMs: Long): Boolean = try {
+        com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) &&
+            CanonicalTokenBirthTime7440.resolve(mint, nowMs)?.let { nowMs - it.birthMs in 0L..LAUNCH_HOUR_MS_9744 } == true
+    } catch (_: Throwable) { false }
+
     private val sameRunWaits9744 = AtomicLong(0L)
     private val firstWavePasses9744 = AtomicLong(0L)
     private val resetPasses9744 = AtomicLong(0L)
@@ -436,6 +445,13 @@ object ChartDirection9607 {
     // from a successful observation with fewer than three qualifying buys.
     /** V5.0.9757 — a buy waits only because no trade of the coin was ever read: ask for them (DataOrchestrator). Never blocks. */
     @Volatile internal var askTrades9757: ((String) -> Unit)? = null
+
+    /**
+     * Pure (V5.0.9760): the coin's polled price moved in the last minute while its own tape has nothing that recent ([tapeRead9609]
+     * gave no read, so the polled one stands). Somebody traded it and it was not heard: HRgXGX +10.6 % in 60 s, 37 times "no buyers".
+     */
+    internal fun unheardMove9760(read: Read9607): Boolean = read.source == MARKS_SOURCE_9609 && read.state != State9607.UNREAD &&
+        kotlin.math.abs(read.shortPct) >= MOVE_PCT_9607
 
     private val absentTape = Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
     private val failedTape = absentTape.copy()
@@ -641,7 +657,20 @@ object ChartDirection9607 {
     }
 
     // ── what the admission asked, kept for the buy leg's row and the report ──
-    internal class Note(val atMs: Long, val compact: String, val reason: String?)
+    /** [reason]: what the coin's chart read; [wait]: what a LIVE buy waits on ([bindingWait9762]). */
+    internal class Note(val atMs: Long, val compact: String, val reason: String?) {
+        val wait: String? get() = bindingWait9762(reason)
+    }
+
+    // V5.0.9762 §THE_GREEN_CHART_GATE_IS_REMOVED — owner, 27 Dec 22:17, on 5.0.9759: "it no longer trades at all. thete a green
+    //    chart gate that will never work it needs to be removed." 115 coins judged in 18 minutes, none approved, 94 of them
+    //    stopped here for no buyers, most with no trade read at all while their price rose (6oC6iD, +99.7 %). The chart is
+    //    still read: rising coins are looked at first, and every buy's row keeps what its chart said. It refuses nothing. The
+    //    one wait left is the owner's own of the same day: a new launch stays in probation until real money comes (R233).
+    internal fun bindingWait9762(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 }
+
+    /** What the chart read when a live buy was signed, by word: the coins the removed gate would have stopped at the send. */
+    private val signedReading9762 = ConcurrentHashMap<String, AtomicLong>()
     private class Waited(@Volatile var lane: String, val firstRead: String, val px: Double, val firstAtMs: Long) {
         @Volatile var lastAtMs = firstAtMs
         @Volatile var lastRead = firstRead
@@ -710,10 +739,11 @@ object ChartDirection9607 {
             (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
             (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
-            (if (reason != null) " waited=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason)
+            (if (reason != null) " ${if (bindingWait9762(reason) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason)
         notes[ts.mint] = note
         if (reason != null) {
             if (wave === absentTape) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
+            else if (reason == NO_BUYERS_REASON_9735 && unheardMove9760(read)) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
             waits.getOrPut(reason) { AtomicLong(0L) }.incrementAndGet()
             if (waited.size >= CAP_9607) waited.clear()
             val w = waited.getOrPut(ts.mint) { Waited(lane.uppercase(), read.compact, ts.lastPrice, nowMs) }
@@ -763,10 +793,11 @@ object ChartDirection9607 {
         appendLine("CHART DIRECTION (§9607, R177 as rewritten in 9609): the coin's own trade history is read before every LIVE buy")
         appendLine("  green = up ${MOVE_PCT_9607}%+ against the price 60 s ago and not below the price 5 min ago; red = down ${MOVE_PCT_9607}%+ against both.")
         appendLine("  prices: the lanes' trade tape (the coin's full witnessed history; a coin younger than a window uses its first trade); polled candles only when the tape has under 2 prints or none in ${TAPE_FRESH_MS_9609 / 1000} s.")
-        appendLine("  direction: a buy waits on a tape read of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): while red, and at ${HIGH_SHARE_9607}+ of the coin's own high unless green. Launch fires and launch door passes (R20) are not stopped for holding at the high while buyers are there (9742).")
-        appendLine("  wave (9735): every LIVE buy, launches included, also waits with under $MIN_BUYS_9735 buys or no more SOL bought than sold in ${LAUNCH_FLOW_MS_9735 / 1000} s (${OLDER_FLOW_MS_9735 / 60_000} min past the first hour), and within 5 % of its high with no 10 % pullback. No trades on the tape waits too.")
+        appendLine("  GATE REMOVED (9762, owner): the chart refuses no buy; only a new launch's probation (9751) still waits. Below, what each coin's chart read. signed{${signedReading9762.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} = the reading when a buy was signed.")
+        appendLine("  direction: read on a tape of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): red, or at ${HIGH_SHARE_9607}+ of the coin's own high and not green.")
+        appendLine("  wave (9735): read as weak with under $MIN_BUYS_9735 buys or no more SOL bought than sold in ${LAUNCH_FLOW_MS_9735 / 1000} s (${OLDER_FLOW_MS_9735 / 60_000} min past the first hour), within 5 % of its high with no 10 % pullback, or with no trades on the tape.")
         appendLine("  reads=${reads.get()} green=${greens.get()} source{tape=${tapeReads.get()} polled=${polledReads.get()} unread=${unreadReads.get()}} waits{${waits.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} heldAfterClear=${heldClear.get()} coinsWaited=${waited.size}")
-        appendLine("  run (9744): a LIVE buy of a pump.fun coin under an hour old, past ${FIRST_WAVE_MS_9744 / 1000} s from its third buy, waits unless its run has reset (no ${(SWING_9744 * 100).toInt()} % swing high completed yet, or its last swing high under the one before). firstWave=${firstWavePasses9744.get()} reset=${resetPasses9744.get()} sameRunWaits=${sameRunWaits9744.get()}")
+        appendLine("  run (9744): a pump.fun coin under an hour old, past ${FIRST_WAVE_MS_9744 / 1000} s from its third buy, reads late unless its run has reset (no ${(SWING_9744 * 100).toInt()} % swing high completed yet, or its last swing high under the one before). firstWave=${firstWavePasses9744.get()} reset=${resetPasses9744.get()} sameRunWaits=${sameRunWaits9744.get()}")
         appendLine("  " + EarlyProbation9751.line())
         appendLine("  greenFirst9609: passes=${greenFirstPasses9609.get()} coinsPutFirst=${greenFirstCoins9609.get()} (green coins go ahead of the other watched coins, up to half a pass)")
         appendLine("  coreGreen9608=${coreGreens9608.get()} (R178: CORE takes a GREEN coin no specialist lane qualified on; setup $GREEN_SETUP_9608)")
@@ -781,7 +812,7 @@ object ChartDirection9607 {
     }
 
     internal fun resetForTest9607() {
-        cleared.clear(); notes.clear(); waited.clear(); waits.clear(); reads.set(0L); greens.set(0L); coreGreens9608.set(0L)
+        cleared.clear(); notes.clear(); waited.clear(); waits.clear(); signedReading9762.clear(); reads.set(0L); greens.set(0L); coreGreens9608.set(0L)
         tapeReads.set(0L); polledReads.set(0L); unreadReads.set(0L); heldClear.set(0L); sameRunWaits9744.set(0L); firstWavePasses9744.set(0L); resetPasses9744.set(0L); greenFirstPasses9609.set(0L); greenFirstCoins9609.set(0L)
     }
 }

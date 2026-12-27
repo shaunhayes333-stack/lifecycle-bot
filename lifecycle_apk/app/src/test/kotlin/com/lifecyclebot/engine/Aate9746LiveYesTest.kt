@@ -61,7 +61,7 @@ class Aate9746LiveYesTest {
         assertTrue(no > 0 && no < g.indexOf("when (if (liveMeme9746) admission8136?.terminal else RunnerDefer8297.terminalFor8297("))
         assertTrue(g.contains("val liveMeme9746 = !paper && MemePaperTrader8544.memeLane8544(l8059)"))
         val a = src("engine/truth/CandidateAdmission8136.kt")
-        assertTrue("read only for a coin whose chart lets it through", a.contains("answersFlow9746 = live8290 && chart9607?.reason == null &&"))
+        assertTrue("read only for a coin whose chart lets it through", a.contains("answersFlow9746 = live8290 && chart9607?.wait == null &&"))
     }
 
     @Test fun aCoinThatWaitedForItsHistoryIsJudgedWhenItLandsOnce() {

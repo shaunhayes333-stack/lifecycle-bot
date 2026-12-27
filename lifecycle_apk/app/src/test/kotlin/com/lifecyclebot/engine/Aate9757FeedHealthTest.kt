@@ -40,7 +40,7 @@ class Aate9757FeedHealthTest {
     @Test fun the_good_session_is_left_exactly_as_it_was() {          // 5.0.9748: 80,168 trades in 934 s, most under 2 s
         val net = Net(); val r = started(net)
         run(r, net, 0, 900, 85, { 700L + it % 5 * 400L }) { s, now -> assertTrue("second $s", r.delivering(now)); assertFalse(r.overloaded(now)) }
-        assertEquals(listOf(1L), net.everOpened); assertEquals(0L, r.rests.get())
+        assertEquals(listOf(1L), net.everOpened); assertEquals(0L, r.renewals.get())
     }
 
     @Test fun the_bad_session_no_longer_reads_as_carrying() {         // 5.0.9755: 3 trades a second, most 12 to 20 s late
@@ -51,23 +51,29 @@ class Aate9757FeedHealthTest {
         assertFalse(true in said)
     }
 
-    @Test fun an_overloaded_link_is_given_a_rest_not_more_streams() {
+    /** V5.0.9760 — it was given a rest, and the phone heard nothing for up to four minutes at a time. */
+    @Test fun an_overloaded_link_is_given_one_fresh_stream_never_two_and_never_none() {
         val net = Net(); val r = started(net)
         run(r, net, 0, 12, 3, { 1_500L })
-        run(r, net, 12, 110, 3, { 14_000L })
-        assertTrue(r.rests.get() >= 1L); assertTrue("nothing stays open while it rests", net.open.isEmpty())
-        assertTrue(r.overloaded(t0 + 124_000L))
-        assertTrue("two streams at most, then none", net.most <= 2 && net.everOpened.size <= 3)
+        run(r, net, 12, 40, 3, { 14_000L })
+        net.most = 0
+        run(r, net, 40, 400, 3, { 14_000L }) { s, _ -> if (s > 60) assertEquals("second $s", 1, net.open.size) }
+        assertTrue(r.renewals.get() >= 2L); assertEquals(1, net.most)
+        assertTrue(r.overloaded(t0 + 414_000L))
     }
 
-    @Test fun each_rest_in_a_row_is_longer_and_a_good_minute_clears_it() {
+    @Test fun each_renewal_in_a_row_waits_longer_and_a_good_minute_clears_it() {
         val net = Net(); val r = started(net)
-        val ends = ArrayList<Int>()
-        var open = true
+        val at = ArrayList<Int>(); var seen = 0L
+        fun count(s: Int) { if (r.renewals.get() != seen) { seen = r.renewals.get(); at.add(s) } }
         run(r, net, 0, 12, 3, { 1_500L })
-        run(r, net, 12, 700, 3, { 14_000L }) { s, _ -> if (net.open.isEmpty() == open) { open = !open; ends.add(s) } }
-        val rests = ends.chunked(2).filter { it.size == 2 }.map { it[1] - it[0] }
-        assertTrue("$rests", rests.size >= 2 && rests[1] > rests[0])
+        run(r, net, 12, 500, 3, { 14_000L }) { s, _ -> count(s) }
+        val gaps = at.zipWithNext { a, b -> b - a }
+        assertTrue("$at", gaps.size >= 2 && gaps[1] > gaps[0] && gaps.max() <= 150)
+        run(r, net, 520, 700, 40, { 1_500L })
+        val from = at.size
+        run(r, net, 700, 800, 3, { 14_000L }) { s, _ -> count(s) }
+        assertTrue("quick again after a good spell: $at", at.size > from && at[from] - 700 <= 80)
     }
 
     @Test fun a_stream_with_holes_does_not_carry() {                  // 5.0.9754 fresh install: on time, but 5 s in every 25

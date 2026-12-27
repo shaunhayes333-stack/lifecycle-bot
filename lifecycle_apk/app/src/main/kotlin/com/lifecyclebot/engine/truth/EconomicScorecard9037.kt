@@ -271,7 +271,7 @@ object EconomicScorecard9037 {
                     GrowthLadder9578.stakeOf9578(it.sol, it.pct), it.sol) }).forEach { sb.append("               money9578 ").append(it).append('\n') }
             } catch (_: Exception) { sb.append("               money9578 ladder rows UNAVAILABLE (read failed)\n") }
         }
-        val missed = try { Regex("funnel8297\\{[^}]*\\}").find(RunnerCapture8017.statusLine())?.value } catch (_: Throwable) { null }
+        val missed = try { com.lifecyclebot.engine.Rx9764.of("funnel8297\\{[^}]*\\}").find(RunnerCapture8017.statusLine())?.value } catch (_: Throwable) { null }
         sb.append("               money9037 missed runners by the stage that lost them: ").append(missed ?: "-").append('\n')
         return sb.toString()
     }

@@ -49,7 +49,7 @@ object LaneDispatch8418 {
      */
     fun primarySpineWhy8418(primaryLane: String, positionOpen: Boolean, finalSignal: String?, canPropose: Boolean): String? {
         if (positionOpen || primaryLane.trim().uppercase() !in BLOCKLESS_LANES_8418) return null
-        val sig = finalSignal.orEmpty().trim().uppercase().replace(Regex("[^A-Z0-9_]"), "_").take(24).ifBlank { "NONE" }
+        val sig = finalSignal.orEmpty().trim().uppercase().replace(com.lifecyclebot.engine.Rx9764.of("[^A-Z0-9_]"), "_").take(24).ifBlank { "NONE" }
         return when {
             sig != "BUY" -> "PRIMARY_SIGNAL_${sig}_8418"
             !canPropose -> "PRIMARY_CANNOT_PROPOSE_8418"

@@ -306,7 +306,7 @@ object MissingMarkExitVeto6835 {
         try {
             PipelineHealthCollector.labelInc("EXIT_DEFERRED_MISSING_MARK_6835")
             PipelineHealthCollector.labelInc("EXIT_DEFERRED_MISSING_MARK_6835_${
-                exitReason.take(48).replace("[^A-Za-z0-9_]".toRegex(), "_")
+                exitReason.take(48).replace(com.lifecyclebot.engine.Rx9764.of("[^A-Za-z0-9_]"), "_")
             }")
             ForensicLogger.lifecycle(
                 "EXIT_DEFERRED_MISSING_MARK_6835",
