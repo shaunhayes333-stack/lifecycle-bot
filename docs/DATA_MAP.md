@@ -12097,3 +12097,31 @@ Looked at and left alone. (1) The falling-stage wait after approval (NO_RECLAIM,
 - Ticket reason: `lastLiveBuyStop8252`, printed as `drops=[LIVE_BUY_NOT_OPENED_7948:ENTRY_ZONE_...]` on `ticketExec8304`.
 
 Downside: a coin quoted just under its decision is now bought, whether it then rises or falls; Hu7o93 fell. Nothing here shows a profit; that needs the phone.
+
+## 5.0.9760. A late trade stream stays on, and a waiting coin is read from its own pool (R198, R235)
+
+Owner, 27 December 2026: "dude wtf it doesnt trade at all anymore ... here's a complete data set. fix the issues push it to main asap. do not skip data"; standing word: "you can modify anyrule that is costing money and good trades".
+
+Since 5.0.9760 the stream is never switched off for being late. A link that answers but stays short for 30 s (doubling to 2 minutes while it stays short) has its connection ended, which drops the backlog, and one fresh one opened in the same tick; it never holds a second full stream meanwhile. Its late trades are filed as before, and the per-coin streams and PumpPortal run beside it.
+
+Since 5.0.9760 the read goes first to the coin's own pool or curve history on Helius: one 100-credit page, 10 a minute, 3 at once, one per coin per 90 s, 5 minutes after a pool with no swap in half an hour, paid from the swap-candle share and then the stage half of the decision reserve. GeckoTerminal's 6 a minute serve a coin that reader cannot take. The trades are filed as history. A coin whose polled price moved 1 % or more in a minute while its own tape heard nothing is read too. A coin whose trades were read and show no buyers still waits (R227).
+
+Phone, 5.0.9759, 27 December 21:39 to 21:57 (Brisbane), 1,095 s, no buy. Every record of the eight files was read.
+
+**The stream.** Trades of launches on file by chain minute (`aate_launch_hour`, 10 s and 60 s bars). The run before, 19:24 to 21:08: 142 to 1,297 a minute, but for 25 at 20:58. 5.0.9759: 21:40 577, 21:41 720, 21:42 882, 21:43 817, 21:44 172, 21:45 157, 21:46 120, 21:47 10, 21:48 175, 21:49 and 21:50 none, 21:51 3, 21:52 4, 21:53 203, 21:54 1,093, 21:55 405, 21:56 82. The report: `freeTape9725[carries=false overloaded9757=true onTime30s=5/30 rests=4]`, `lastEnd=REST`, `fallback=LINK_OVERLOADED_9757`. Of the 17,852 trades that did arrive 13,899 were under 8 s old. Which build ran before 21:37 is not on file (the last stamp is 5.0.9756 at 18:28, and the bot restarted at 19:22), so this is not a comparison of two builds: the silent minutes are tied to the rests by the status line and by the replay below. The run before also bought nothing from 19:55 to 21:09 with its trades heard; the feed is not the only reason the bot buys rarely.
+
+The same slow link (60 % of what is traded, 18 minutes) through the class: the parent hears 5,760 trades with minutes of 0 and this build 19,800 with none (`Aate9760HeardAgainTest`). A link that fits the stream is not touched by either.
+
+**The coins.** 11,234 chart reads, 6,884 answered NO_BUYERS over 244 waiting coins; GeckoTerminal had read 10 pools (933 trades). Price since each coin's first wait, from the report's own rows, NO_TAPE refusals in brackets. It is a price, not a trade of ours, before costs, and the reads that would have decided are not known.
+Up: 6oC6iD +99.7 % (469), 9oijxK +64.7 % (2), BdebE1 +63.8 % (1), 96gQGy +39.0 % (128), C2A448 +15.4 % (254), VbaR7y +10.9 % (229), HRgXGX +10.3 % (4), 5UPruf +9.7 % (135), 3yLqbH +8.3 % (0), HuAXPy +6.3 % (30), 3ysfn4 +4.0 % (1), 38FtKx +1.2 % (2), METvsv +0.7 % (24), TiMSdJ +0.4 % (6), 7SqL35 +0.2 % (44).
+Flat or down: 3oocjc 0 % (0), DL5ArT 0 % (4), 7tbuLD 0 % (4), FmfvfV -0.1 % (26), FDbYvM -0.1 % (8), 7n5JXL -2.5 % (0), CEoAH7 -6.8 % (60), 7wMZFw -9.5 % (40), RxDNn7 -18.5 % (0).
+The other 220 waiting coins are counted in the report but not listed there.
+
+**What was admitted and not bought.** 16 coins. JOB (9Pq7aL): the route price stood 3.2 % over the decision and was refused. Hedwig (Hu7o93): no route quote. 7H7iy9: admitted from 21:45:42, a ticket stopped by ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE while the stream rested; its trades ran +22 % and then -21 % from the first admission. A QUALITY ticket ended on SAFETY_PROOF_PENDING. After their first admission, of those with trades on file: 59EDQP -12 % at worst and +2 % last, 9Ly15r -19 %, FckiHM +11 % then -38 %, CP2kMm +1 %. The three-buyers check, the spike wait and every other gate are unchanged.
+
+- Stream: `FreeTape9725.Relay.renewIfOverloaded`, `overloaded`, `onTrade`.
+- Reads: `ChartDirection9607.liveWait9607`, `unheardMove9760`; `DataOrchestrator` (`askTrades9757`); `HeliusSwapCandles7819.requestTrades9760`, `readTrades9760`; turns in `BuyTradeReads9760`.
+- After a read that found trades: `ChartTurn9727.onTrade`, one ordinary full pass.
+- Report: `renewed9760=` on `freeTape9725[...]`, `buyReads9760{...}` on the Helius swap line.
+
+Downside: a stream that stays on uses the link the phone has, so a slow phone is busier than under 5.0.9757's rests; bytes stay counted. Up to 1,000 Helius credits a minute more, inside the day's pace. Coins refused for want of data can now be bought, winners and losers alike. A read that lands late can miss the move. Nothing here shows a profit; that needs the phone.

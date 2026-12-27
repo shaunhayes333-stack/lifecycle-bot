@@ -230,6 +230,55 @@ object HeliusSwapCandles7819 {
         }
     }
 
+    private val buyReads9760 = BuyTradeReads9760()
+
+    /**
+     * V5.0.9760 — [ts]'s live buy waits only because its trades were not heard: one page (100 credits) of its own pool's swaps goes
+     * onto the trade tape, whatever its candle coverage says. True when this reader has the coin in hand (reading, or read a
+     * moment ago); false when it cannot take it, and the caller asks elsewhere. Never blocks. Paid from SWAP_CANDLES' paced share,
+     * then the half of the decision reserve that stage reads may use; never from a held coin's.
+     */
+    fun requestTrades9760(ts: TokenState, nowMs: Long): Boolean {
+        val mint = ts.mint
+        if (!com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint)) return false
+        val market = activeMarketAddress8269(ts) ?: return false
+        when (buyReads9760.ask(mint, nowMs)) {
+            BuyTradeReads9760.Turn.WAITING -> return true
+            BuyTradeReads9760.Turn.FULL -> return false
+            BuyTradeReads9760.Turn.START -> {}
+        }
+        val credits = HeliusCreditEconomy7881.reserveStage9727(HeliusCreditEconomy7881.Consumer.SWAP_CANDLES, 100.0, nowMs)
+        if (credits == null) { buyReads9760.release(mint); refusal8386("buy_read_pacing_9760"); return false }
+        return try {
+            Thread({
+                var trades = -1
+                try { trades = readTrades9760(mint, market, credits) } catch (_: Exception) {}
+                finally {
+                    HeliusCreditEconomy7881.finish8386(credits)
+                    buyReads9760.finish(mint, System.currentTimeMillis(), trades)
+                }
+                // The trades it waited for are here: the coin is checked again on them, every gate as it stands.
+                if (trades > 0) try { ChartTurn9727.onTrade(mint, System.currentTimeMillis()) } catch (_: Exception) {}
+            }, "buy-trades-9760").apply { isDaemon = true }.start()
+            true
+        } catch (_: Throwable) {
+            HeliusCreditEconomy7881.finish8386(credits); buyReads9760.release(mint)
+            false
+        }
+    }
+
+    /** The coin's swaps of the last half hour from one history page, onto the tape as history (9515). -1 = not answered. */
+    private fun readTrades9760(mint: String, market: String, credits: HeliusCreditEconomy7881.Reservation8386): Int {
+        val at = System.currentTimeMillis()
+        val key = apiKey(at)
+        if (key.isBlank()) { noKey.incrementAndGet(); return -1 }
+        val body = get("$BASE/$market/transactions?api-key=$key&limit=$PAGE_LIMIT&gte-time=${(at - WINDOW_MS) / 1000L}", credits, doorRead = true) ?: return -1
+        val page = try { JSONArray(body.trim()) } catch (_: Exception) { return -1 }
+        val prints = parseSwapPrints7819(page, mint)
+        tapeBackfill8307(mint, prints, market)
+        return prints.size
+    }
+
     /**
      * V5.0.8418 — the free pass every request runs before any credit is reserved: the mint's own local tape, its observed
      * price bars and (curve coins) the cached keyless pump.fun candles. True only when HeliusCandleGate8418 leaves Helius
@@ -709,7 +758,7 @@ object HeliusSwapCandles7819 {
         "requests=${requests.get()} jobs=${jobs.get()} pages=${pages.get()} prints=${printsParsed.get()} " +
             "served=${served.get()} barsDelivered=${barsDelivered.get()} merged=${barsMerged.get()} " +
             "empty=${empty.get()} unanswered9727=${unansweredJobs9727.get()} httpErr=${httpErrors.get()} budgetSkips=${budgetSkips.get()} noKey=${noKey.get()} noMarket8269=${noMarketAddress8269.get()} " +
-            "admission8386=$refused8386 inFlight=${inFlight.size} budget=${MAX_JOBS_PER_MIN}/min,${MAX_JOBS_PER_HOUR}/h,x${MAX_PAGES}pages backfillTaped8307=${backfillTaped8307.get()}"
+            "admission8386=$refused8386 inFlight=${inFlight.size} budget=${MAX_JOBS_PER_MIN}/min,${MAX_JOBS_PER_HOUR}/h,x${MAX_PAGES}pages backfillTaped8307=${backfillTaped8307.get()} ${buyReads9760.line()}"
 
     /** V5.0.8284 — Helius candles returned vs merged vs replaced vs kept, the local-tape path and coverage / time-to-feature. */
     fun statusLine8284(): String =

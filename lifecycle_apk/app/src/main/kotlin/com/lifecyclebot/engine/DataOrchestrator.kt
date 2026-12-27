@@ -68,7 +68,10 @@ class DataOrchestrator(
         }
         // V5.0.9757 — a buy waiting only on trades nobody read asks for them ahead of the other pool-trade reads
         com.lifecyclebot.engine.truth.ChartDirection9607.askTrades9757 = { mint ->
-            if (com.lifecyclebot.network.SolanaOhlcvFeed6916.tradesDue9757(mint, System.currentTimeMillis()) &&
+            // V5.0.9760 — from its own pool on chain first; GeckoTerminal's six a minute for a coin that reader cannot take
+            val now = System.currentTimeMillis()
+            val inHand = status.tokens[mint]?.let { com.lifecyclebot.engine.truth.HeliusSwapCandles7819.requestTrades9760(it, now) } == true
+            if (!inHand && com.lifecyclebot.network.SolanaOhlcvFeed6916.tradesDue9757(mint, now) &&
                 com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint)) geckoTradesFallback8285(mint, buyWaits9757 = true)
         }
         val c = cfg()

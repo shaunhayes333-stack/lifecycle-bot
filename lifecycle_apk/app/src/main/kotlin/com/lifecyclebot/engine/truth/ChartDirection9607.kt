@@ -437,6 +437,13 @@ object ChartDirection9607 {
     /** V5.0.9757 — a buy waits only because no trade of the coin was ever read: ask for them (DataOrchestrator). Never blocks. */
     @Volatile internal var askTrades9757: ((String) -> Unit)? = null
 
+    /**
+     * Pure (V5.0.9760): the coin's polled price moved in the last minute while its own tape has nothing that recent ([tapeRead9609]
+     * gave no read, so the polled one stands). Somebody traded it and it was not heard: HRgXGX +10.6 % in 60 s, 37 times "no buyers".
+     */
+    internal fun unheardMove9760(read: Read9607): Boolean = read.source == MARKS_SOURCE_9609 && read.state != State9607.UNREAD &&
+        kotlin.math.abs(read.shortPct) >= MOVE_PCT_9607
+
     private val absentTape = Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
     private val failedTape = absentTape.copy()
     private fun waveOfCoin9735(mint: String, nowMs: Long, older: Boolean, lifeShare: Double): Wave9735 =
@@ -714,6 +721,7 @@ object ChartDirection9607 {
         notes[ts.mint] = note
         if (reason != null) {
             if (wave === absentTape) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
+            else if (reason == NO_BUYERS_REASON_9735 && unheardMove9760(read)) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
             waits.getOrPut(reason) { AtomicLong(0L) }.incrementAndGet()
             if (waited.size >= CAP_9607) waited.clear()
             val w = waited.getOrPut(ts.mint) { Waited(lane.uppercase(), read.compact, ts.lastPrice, nowMs) }

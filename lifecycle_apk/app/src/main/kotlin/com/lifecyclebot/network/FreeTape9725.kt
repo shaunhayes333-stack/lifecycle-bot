@@ -34,7 +34,12 @@ import java.util.concurrent.atomic.AtomicLongArray
  * V5.0.9757 — "delivers" was one trade of any age in 15 s. Phone, 27 Dec: 753 trades in 235 s, most of them 12 to 20 s late, read
  * as carrying, so the coins under decision were refused their own streams as second copies and every buy waited for buyers the phone
  * could not see. It now means on time and without holes ([Coverage]). A link too slow for the whole stream (about 24 MB a minute)
- * is not given a second one: the stream rests ([Relay.tick]) and the per-coin streams carry the coins being decided.
+ * is not given a second one, and the per-coin streams carry the coins being decided.
+ *
+ * V5.0.9760 — and it is never switched off for being late. 9757 closed it for 1 to 4 minutes at a time. Phone, 27 Dec, trades of
+ * launches on file by chain minute: 142 to 1,297 in nearly every minute of 19:24 to 21:08; then, with four such rests in 18 minutes, 10
+ * at 21:47, none at 21:49 and 21:50, 3 and 4 at 21:51 and 21:52, and every buy waited for buyers nobody could hear. A late trade is still a trade: it is taped whichever
+ * stream carries. A connection that stays late is swapped for one fresh one, which drops its backlog ([Relay.tick]).
  */
 object FreeTape9725 {
     private const val TAG = "FreeTape9725"
@@ -153,11 +158,10 @@ object FreeTape9725 {
         val opened = AtomicLong(); val lost = AtomicLong(); val handovers = AtomicLong(); val gaps = AtomicLong(); val quiet = AtomicLong()
         @Volatile var lastEnd = "-"; private set
         val coverage = Coverage()
-        @Volatile private var restUntilMs = 0L
         private var shortSinceMs = 0L
         private var goodSinceMs = 0L
-        private var restsInARow = 0
-        val rests = AtomicLong()
+        private var renewalsInARow = 0
+        val renewals = AtomicLong()
 
         @Synchronized fun start() { wanted = true }
 
@@ -168,35 +172,36 @@ object FreeTape9725 {
             wanted = false
             links.toList().forEach { end(it) }
             lastTradeMs = 0L
-            coverage.reset(); restUntilMs = 0L; shortSinceMs = 0L; goodSinceMs = 0L; restsInARow = 0
+            coverage.reset(); shortSinceMs = 0L; goodSinceMs = 0L; renewalsInARow = 0
         }
 
         /** A trade inside [QUIET_MS] from whichever connection, and the last half minute on time without holes (V5.0.9757). */
         fun delivering(nowMs: Long): Boolean = lastTradeMs > 0L && nowMs - lastTradeMs in 0L..QUIET_MS && coverage.onTime(nowMs)
 
-        /** V5.0.9757 — trades still come, late or with holes, or the stream rests: this link cannot carry the whole program's trades. */
-        fun overloaded(nowMs: Long): Boolean = !delivering(nowMs) &&
-            (nowMs < restUntilMs || lastTradeMs > 0L && nowMs - lastTradeMs in 0L..TRICKLE_MS)
+        /** V5.0.9757 — trades still come, late or with holes: this link cannot carry the whole program's trades on time. */
+        fun overloaded(nowMs: Long): Boolean = !delivering(nowMs) && lastTradeMs > 0L && nowMs - lastTradeMs in 0L..TRICKLE_MS
 
-        @Synchronized fun openIfNone(nowMs: Long) { if (wanted && links.isEmpty() && nowMs >= maxOf(notBeforeMs, restUntilMs)) open(nowMs) }
+        @Synchronized fun openIfNone(nowMs: Long) { if (wanted && links.isEmpty() && nowMs >= notBeforeMs) open(nowMs) }
 
-        /** Overloaded for [REST_AFTER_MS]: every connection ends and the stream rests, one minute doubling to four. */
-        private fun restIfOverloaded(nowMs: Long) {
+        /**
+         * V5.0.9760 — overloaded for [RENEW_AFTER_MS] (doubling to four times that while it stays so): the connection ends, its backlog
+         * with it, and [openIfNone] opens one fresh one in the same tick. The stream is never off for being late.
+         */
+        private fun renewIfOverloaded(nowMs: Long) {
             if (delivering(nowMs)) {
                 shortSinceMs = 0L
                 if (goodSinceMs == 0L) goodSinceMs = nowMs
-                if (nowMs - goodSinceMs >= REST_BASE_MS) restsInARow = 0
+                if (nowMs - goodSinceMs >= GOOD_FOR_MS) renewalsInARow = 0
                 return
             }
             goodSinceMs = 0L
-            if (nowMs < restUntilMs || !overloaded(nowMs) || coverage.recovering(nowMs)) { shortSinceMs = 0L; return }
+            if (!overloaded(nowMs) || coverage.recovering(nowMs)) { shortSinceMs = 0L; return }
             if (shortSinceMs == 0L) shortSinceMs = nowMs
-            if (nowMs - shortSinceMs < REST_AFTER_MS) return
+            if (nowMs - shortSinceMs < (RENEW_AFTER_MS shl renewalsInARow.coerceAtMost(2))) return
             shortSinceMs = 0L
-            restUntilMs = nowMs + (REST_BASE_MS shl restsInARow.coerceAtMost(2))
-            restsInARow++
-            rests.incrementAndGet()
-            lastEnd = "REST"
+            renewalsInARow++
+            renewals.incrementAndGet()
+            lastEnd = "RENEWED"
             links.toList().forEach { end(it) }
             missed()
         }
@@ -206,7 +211,7 @@ object FreeTape9725 {
                 if (l.endByMs in 1L..nowMs) { end(l); missed() }   // it never caught up with its successor's start
                 else if (nowMs - maxOf(l.openedMs, l.lastTradeMs) > 2 * QUIET_MS) { quiet.incrementAndGet(); wire.close(l.id); onLost(l.id, "QUIET", nowMs) }
             }
-            restIfOverloaded(nowMs)
+            renewIfOverloaded(nowMs)
             openIfNone(nowMs)
         }
 
@@ -226,6 +231,7 @@ object FreeTape9725 {
             lastTradeMs = nowMs
             coverage.note(chainSec, arrivedMs, nowMs)
             if (l.endAfterSec > 0L) { if (chainSec > l.endAfterSec) end(l); return }
+            if (shortSinceMs > 0L) return   // V5.0.9760 — a short link is renewed by [tick], never given a second full stream
             if (l.slip.note(arrivedMs - chainSec * 1_000L, arrivedMs, coverage.bestMs) && links.size == 1 && nowMs - lastOpenMs >= BETWEEN_MS) open(nowMs)
         }
 
@@ -264,8 +270,8 @@ object FreeTape9725 {
             const val AGAIN_MS = 200L
             /** Trades seen this recently mean the node answers and the link is short, not that the stream is down. */
             const val TRICKLE_MS = 60_000L
-            const val REST_AFTER_MS = 30_000L
-            const val REST_BASE_MS = 60_000L
+            const val RENEW_AFTER_MS = 30_000L
+            const val GOOD_FOR_MS = 60_000L
         }
     }
 
@@ -396,11 +402,11 @@ object FreeTape9725 {
         EDGES_S.indices.joinToString(" ") { "<${EDGES_S[it]}s=${h.get(it)}" } + " >=${EDGES_S.last()}s=${h.get(EDGES_S.size)}"
 
     fun statusLine(nowMs: Long = System.currentTimeMillis()): String =
-        "freeTape9725[carries=${carries(nowMs)} overloaded9757=${overloaded(nowMs)} onTime30s=${relay.coverage.read(nowMs).let { "${it.first}/${it.second}" }} rests=${relay.rests.get()} frames=${frames.get()} trades=${trades.get()} wireMB=${WireSockets9391.inBytes9725(WIRE_ROW) / 1_048_576L} " +
+        "freeTape9725[carries=${carries(nowMs)} overloaded9757=${overloaded(nowMs)} onTime30s=${relay.coverage.read(nowMs).let { "${it.first}/${it.second}" }} renewed9760=${relay.renewals.get()} frames=${frames.get()} trades=${trades.get()} wireMB=${WireSockets9391.inBytes9725(WIRE_ROW) / 1_048_576L} " +
             "opened=${relay.opened.get()} handovers=${relay.handovers.get()} lost=${relay.lost.get()} quiet=${relay.quiet.get()} gaps=${relay.gaps.get()} " +
             "lastEnd=${relay.lastEnd} arrival{free: ${line(arrivalFree)} | helius: ${line(arrivalHelius)}} " +
             "rule=every pump.fun trade from the free node, compressed; a slipping connection gets a successor and ends when it has " +
-            "caught up with it; gaps = times trades were missed; it carries only while the last half minute came on time without holes; while overloaded it rests " +
-            "and per-coin streams carry the tape; Helius carries it while the node does not answer; " +
+            "caught up with it; gaps = times trades were missed; it carries only while the last half minute came on time without holes; while late its trades are still filed, " +
+            "per-coin streams run beside it and a fresh connection drops the backlog (9760); Helius carries it while the node does not answer; " +
             "arrival = chain second to the phone's socket, before any wait inside the app]"
 }
