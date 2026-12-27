@@ -83,6 +83,25 @@ class Aate9526SpentMoveTest {
     }
 
     @Test
+    fun a_mint_in_three_lanes_counts_once_per_verdict_across_the_full_snapshot() {
+        fun note(lane: String, bound: Boolean) =
+            SpentMove9526.note9526("same", "S", lane, 50.0, 1.0, 30.0, 1.0, 6.2, bound, 1L)
+        note("EXPRESS", true)
+        note("STANDARD", true)
+        note("MOONSHOT", true)
+        val allBound = SpentMove9526.line9526()
+        assertTrue(allBound, allBound.contains("advisoryCoins=0 boundCoins=1 rows=3/240"))
+        assertTrue(allBound, allBound.contains("rowUnit=LANE_MINT distinctCoins=1 bothVerdicts=0"))
+        note("STANDARD", false)
+        repeat(60) { i ->
+            SpentMove9526.note9526("other$i", "S", "EXPRESS", 50.0, 1.0, 30.0, 1.0, 6.2, true, 2L)
+        }
+        val mixed = SpentMove9526.line9526()
+        assertTrue(mixed, mixed.contains("advisoryCoins=1 boundCoins=61 rows=63/240 printed=60"))
+        assertTrue(mixed, mixed.contains("rowUnit=LANE_MINT distinctCoins=61 bothVerdicts=1"))
+    }
+
+    @Test
     fun the_book_is_bounded_and_a_blank_mint_is_ignored() {
         SpentMove9526.note9526("", "X", "EXPRESS", 1.0, 1.0, 30.0, 0.0, 5.0, bound = false, atMs = 1L)
         assertEquals(0, SpentMove9526.rows9526().size)

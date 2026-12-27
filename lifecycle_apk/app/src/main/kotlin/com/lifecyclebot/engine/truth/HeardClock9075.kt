@@ -388,20 +388,29 @@ object HeardClock9075 {
     }
 
     /** Pure: the [p] quantile of [v] (NEVER_9075 sorts last); -1 when empty. */
-    internal fun quantile9075(v: List<Long>, p: Double): Long = if (v.isEmpty()) -1L else v.sorted()[((v.size - 1) * p).toInt()]
+    internal fun quantile9075(v: List<Long>, p: Double): Long = sortedQuantile9075(v.sorted(), p)
+
+    private fun sortedQuantile9075(sorted: List<Long>, p: Double): Long =
+        if (sorted.isEmpty()) -1L else sorted[((sorted.size - 1) * p).toInt()]
+
+    private data class FiveSecondFigures9075(val line: String, val count: Int, val p90Ms: Long)
 
     /** Pure: one source's figures from its resolved [done] latencies and the ages of its coins still [waiting]. */
-    internal fun figures9075(done: List<Long>, waiting: List<Long>): String {
+    internal fun figures9075(done: List<Long>, waiting: List<Long>): String = fiveSecondFigures9075(done, waiting).line
+
+    private fun fiveSecondFigures9075(done: List<Long>, waiting: List<Long>): FiveSecondFigures9075 {
         val late = waiting.filter { it > TARGET_MS_9075 }   // already past the target: at least this late
         val all = done + late
-        if (all.isEmpty()) return "n=0"
-        val measurable = all.filter { it >= 0L }
+        if (all.isEmpty()) return FiveSecondFigures9075("n=0", 0, -1L)
+        val measurable = all.filter { it >= 0L }.sorted()
         val inside = measurable.count { it <= TARGET_MS_9075 }
         val unknown = all.size - measurable.size
+        val p90 = sortedQuantile9075(measurable, 0.9)
         fun s(ms: Long) = when { ms < 0L -> "-"; ms == NEVER_9075 -> "never"; else -> "%.1fs".format(java.util.Locale.US, ms / 1000.0) }
-        return "n=${all.size} within5s=${100 * inside / all.size}% p50=${s(quantile9075(measurable, 0.5))} p90=${s(quantile9075(measurable, 0.9))} " +
+        val line = "n=${all.size} within5s=${100 * inside / all.size}% p50=${s(sortedQuantile9075(measurable, 0.5))} p90=${s(p90)} " +
             "never=${done.count { it == NEVER_9075 }} waitingPast5s=${late.size}" +
             if (unknown > 0) " unknownClock=$unknown" else ""
+        return FiveSecondFigures9075(line, all.size, p90)
     }
 
     /** Strict owner target, alongside the unchanged five-second view. Pending coins cannot count as successes. */
@@ -443,20 +452,28 @@ object HeardClock9075 {
     fun heardTotal9075(): Long = heardN.values.sumOf { it.get() }
     fun decidedTotal9075(): Long = decidedN.get()
 
+    internal data class AcceptanceReport9075(val line: String, val count: Int, val p90Ms: Long)
+
     /** Brief (TradePath9074's acceptance line): every source together, then each one. */
-    fun line9075(nowMs: Long = System.currentTimeMillis()): String {
+    fun line9075(nowMs: Long = System.currentTimeMillis()): String = acceptanceReport9075(nowMs).line
+
+    /** The headline and its diagnosis use this one sampled cohort even as decisions continue. */
+    internal fun acceptanceReport9075(nowMs: Long): AcceptanceReport9075 {
         sweep9075(nowMs)
         val s = snapshot9075(nowMs)
-        val all = figures9075(s.values.flatMap { it.first }, s.values.flatMap { it.second })
+        val done = s.values.flatMap { it.first }
+        val waiting = s.values.flatMap { it.second }
+        val all = fiveSecondFigures9075(done, waiting)
+        val dropped = overflow.get()
         val per = s.entries.filter { it.value.first.isNotEmpty() || it.value.second.isNotEmpty() }
             .joinToString(" ") { (k, v) -> "$k{${figures9075(v.first, v.second)} heard=${heardN[k]?.get() ?: 0}}" }
-        val ten = figures9508(s.values.flatMap { it.first }, s.values.flatMap { it.second })
+        val ten = figures9508(done, waiting)
         val handoffs9533 = nudges9079.get()
         val finished9533 = fullPassNudges9533.get() + noFullPassNudges9533.get() + noSlotReleased9644.get() + obsoleteRelease9645.get()
-        return "heardToDecision9075{ALL $all · ${per.ifBlank { "-" }} open=${open.size} overflow=${overflow.get()} nudged9079=${nudges9079.get()}} " +
+        val line = "heardToDecision9075{ALL ${all.line} · ${per.ifBlank { "-" }} open=${waiting.size} overflow=$dropped nudged9079=${nudges9079.get()}} " +
             "target=p90<=5s rule=from the first create frame, live print or watchlist entry to the first lane decision, per coin; " +
             "undecided ${EXPIRE_MS_9075 / 60_000} min after = never " +
-            "heardUnder10s9508{$ten overflowUnknown=${overflow.get()} target=each<10s scope=retained_decisions_plus_all_waiting} " +
+            "heardUnder10s9508{$ten overflowUnknown=$dropped target=each<10s scope=retained_decisions_plus_all_waiting} " +
             "heardRetry9533{handoffs=$handoffs9533 first=${firstNudges9533.get()} retry=${retryNudges9533.get()} " +
             "fullPass=${fullPassNudges9533.get()} noFullPass=${noFullPassNudges9533.get()} inFlight=${(handoffs9533 - finished9533).coerceAtLeast(0L)} " +
             "noSlotReleased9644=${noSlotReleased9644.get()} alreadyResolved9645=${obsoleteRelease9645.get()} " +
@@ -464,6 +481,7 @@ object HeardClock9075 {
             "fallbackCap9640=1 fallbackFromHeardMs=$FALLBACK_FROM_HEARD_MS_9640 minAfterFirstMs=$MIN_AFTER_FIRST_MS_9640 " +
             "scope=original_heard_episode} noFullPassWhy9727{" + ends9727.entries.sortedByDescending { it.value.get() }.take(16)
                 .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} mayhemClosed9726=${bannedN9726.get()}"
+        return AcceptanceReport9075(line, all.count, all.p90Ms)
     }
 
     // ── V5.0.9080 §FROM_THE_DECISION_TO_THE_FILL — the spec's entry build: the 5 s acceptance is heard -> decision; what the

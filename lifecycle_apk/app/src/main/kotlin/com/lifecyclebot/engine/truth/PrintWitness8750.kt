@@ -121,7 +121,7 @@ object PrintWitness8750 {
         return false
     }
 
-    // ── V5.0.9753 §A_TRADE_PROVES_ITS_OWN_MOVE — one buy of 64.2 SOL took 5oyBbw's curve from 17 to 82 SOL at 130 s: 5.6x in
+    // ── V5.0.9754 §A_TRADE_PROVES_ITS_OWN_MOVE — one buy of 64.2 SOL took 5oyBbw's curve from 17 to 82 SOL at 130 s: 5.6x in
     //    one trade. The 3x band above called it a phantom and dropped it with the next two trades; a dump of the same size is
     //    dropped the same way, so a crash reached no stop until three more traders had sold under it. On the recorded tapes
     //    1,008 of 8,628 coins fell more than 3x between two neighbouring trades and 788 rose as much.
@@ -132,21 +132,21 @@ object PrintWitness8750 {
     //    foreign pool or a stuck quote is off at the start as well, and is refused as before. ──
 
     /** The price a trade started from and the price it left, SOL per token. */
-    class Moved9753(val before: Double, val after: Double)
+    class Moved9754(val before: Double, val after: Double)
 
     /** Pure: a reserves-priced print's own move, read from its executed SOL and tokens; null without both. */
-    internal fun curveMove9753(priceAfter: Double, sol: Double, tokens: Double): Moved9753? {
+    internal fun curveMove9754(priceAfter: Double, sol: Double, tokens: Double): Moved9754? {
         if (!(priceAfter > 0.0 && sol > 0.0 && tokens > 0.0)) return null
         val executed = sol / tokens
         val before = executed * executed / priceAfter
-        return if (before.isFinite() && before > 0.0) Moved9753(before, priceAfter) else null
+        return if (before.isFinite() && before > 0.0) Moved9754(before, priceAfter) else null
     }
 
     /**
      * Pure: is this trade the reason the price left the coin's band? True only while the coin has a consensus, the trade is
      * not older than its newest accepted print, the price it started from is in band, and its own price or the one it left is not.
      */
-    internal fun ownMove9753(c: Consensus8800, priceSol: Double, moved: Moved9753, atMs: Long): Boolean {
+    internal fun ownMove9754(c: Consensus8800, priceSol: Double, moved: Moved9754, atMs: Long): Boolean {
         val med = median8800(c.accepted, atMs) ?: return false
         if (c.accepted.any { it.second > atMs }) return false
         if (!(moved.after > 0.0 && moved.after.isFinite()) || !inBand8800(moved.before, med, CONSENSUS_BAND)) return false
@@ -156,25 +156,25 @@ object PrintWitness8750 {
     }
 
     /** The coin's consensus restarts at the price a proven trade left, at full strength: the next stray print is still judged. */
-    internal fun restart9753(c: Consensus8800, after: Double, atMs: Long) {
+    internal fun restart9754(c: Consensus8800, after: Double, atMs: Long) {
         c.accepted.clear(); c.outliers.clear()
         repeat(CONSENSUS_MIN) { c.accepted.addLast(after to atMs) }
     }
 
     /** mint -> its last proven move: when it arrived, its chain time, the price it left. A reading taken before it does not price the coin after it. */
-    private class Proven9753(val recvMs: Long, val atMs: Long, val after: Double)
-    private val moved9753 = ConcurrentHashMap<String, Proven9753>()
-    private val ownMoves9753 = AtomicLong()
+    private class Proven9754(val recvMs: Long, val atMs: Long, val after: Double)
+    private val moved9754 = ConcurrentHashMap<String, Proven9754>()
+    private val ownMoves9754 = AtomicLong()
 
     /** The live check: true when [moved] explains this print; the consensus is restarted. */
-    private fun provesOwnMove9753(mint: String, priceSol: Double, moved: Moved9753?, atMs: Long, nowMs: Long): Boolean {
+    private fun provesOwnMove9754(mint: String, priceSol: Double, moved: Moved9754?, atMs: Long, nowMs: Long): Boolean {
         val c = consensus[mint] ?: return false
         if (moved == null) return false
-        val own = synchronized(c) { ownMove9753(c, priceSol, moved, atMs).also { if (it) restart9753(c, moved.after, atMs) } }
+        val own = synchronized(c) { ownMove9754(c, priceSol, moved, atMs).also { if (it) restart9754(c, moved.after, atMs) } }
         if (!own) return false
-        if (moved9753.size > MAX_TRACKED) moved9753.entries.removeIf { nowMs - it.value.recvMs > REF_MAX_AGE_MS }
-        moved9753[mint] = Proven9753(nowMs, atMs, moved.after)
-        ownMoves9753.incrementAndGet()
+        if (moved9754.size > MAX_TRACKED) moved9754.entries.removeIf { nowMs - it.value.recvMs > REF_MAX_AGE_MS }
+        moved9754[mint] = Proven9754(nowMs, atMs, moved.after)
+        ownMoves9754.incrementAndGet()
         return true
     }
 
@@ -333,7 +333,7 @@ object PrintWitness8750 {
         // V5.0.9515 — a paired curve that agrees with its own live curve is not held to the SOL cap band
         val band9515 = onCurve && !pairedCurve9515(mint, priceSol, curveSol9076, curveSupply ?: Double.NaN)
         val anchor = TokenFacts.anchorMcap8801(mint, nowMs, ANCHOR_MAX_AGE_MS)
-            ?.takeIf { it.observedAtMs > (moved9753[mint]?.recvMs ?: 0L) }   // V5.0.9753 — a cap reported before the coin's proven move
+            ?.takeIf { it.observedAtMs > (moved9754[mint]?.recvMs ?: 0L) }   // V5.0.9754 — a cap reported before the coin's proven move
             ?: return physicsRefusal8801(priceSol, band9515, Double.NaN, 0.0, null, curveSupplyWhole = curveSupply ?: Double.NaN)
                 .also { if (it == "CURVE_PHYSICS") notePhysics9076(src, mint, priceSol, curveSol9076, curveSupply ?: Double.NaN) }
         // the anchor is one-sided (too HIGH only), so for a pump coin of unread supply 1e9 is the safe side: a 2e9 mayhem
@@ -419,7 +419,7 @@ object PrintWitness8750 {
             val p = CurveReserves7951.priceSol7951(o.virtualSol, o.virtualTokens)
             if (p > 0.0 && p.isFinite()) return p
         }
-        val proven = moved9753[mint]
+        val proven = moved9754[mint]
         try {
             OnChainDepth8038.freshRead8198(mint, REF_MAX_AGE_MS, nowMs)?.takeIf { it.atMs > (proven?.recvMs ?: 0L) }?.let { r ->
                 val p = OnChainDepth8038.priceUsd8038(r.quoteSol, r.baseTokens, 1.0)
@@ -437,9 +437,9 @@ object PrintWitness8750 {
      * stays in the in-memory tape (flow, candles) and asks for the coin's pool vaults. Never throws.
      */
     fun check8750(mint: String, priceSol: Double, sol: Double, tokens: Double, atMs: Long, nowMs: Long, basis: Basis = Basis.TRADE_RATIO,
-                  src: String = "", sig: String = "", wallet: String = "", moved9753: Moved9753? = null): Verdict = try {
-        // V5.0.9753 — a trade whose own size explains the move is judged by where it started, never by the prices it left behind
-        val own = provesOwnMove9753(mint, priceSol, if (basis == Basis.RESERVES) curveMove9753(priceSol, sol, tokens) else moved9753, atMs, nowMs)
+                  src: String = "", sig: String = "", wallet: String = "", moved9754: Moved9754? = null): Verdict = try {
+        // V5.0.9754 — a trade whose own size explains the move is judged by where it started, never by the prices it left behind
+        val own = provesOwnMove9754(mint, priceSol, if (basis == Basis.RESERVES) curveMove9754(priceSol, sol, tokens) else moved9754, atMs, nowMs)
         val v00 = if (own) verdict8750(priceSol, sol, tokens, null, basis).let { if (it == Verdict.UNWITNESSED) Verdict.WITNESSED else it }
             else verdict8750(priceSol, sol, tokens, reference8750(mint, nowMs), basis)
         if (v00 == Verdict.OUT_OF_BAND) refused8801(src, "WITNESS_8X")
@@ -490,7 +490,7 @@ object PrintWitness8750 {
 
     fun statusLine8750(): String = "printWitness8750[" + Verdict.values().joinToString(" ") { "${it.name.lowercase()}=${counts[it]?.get() ?: 0}" } +
         " vaultAsks=${vaultAsks.get()} tracked=${lastWitnessed.size} refusedBy8801{${refusedBy8801.entries.sortedByDescending { it.value.get() }.take(14).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} consensus8800[outliers=${outliers8800.get()} shifts=${shifts8800.get()} mints=${consensus.size}] ${physicsLine9076()} " +
-        "pairedCurveAccepted9515=${pairedCurveAccepted9515.get()} ownMoves9753=${ownMoves9753.get()} " +
+        "pairedCurveAccepted9515=${pairedCurveAccepted9515.get()} ownMoves9754=${ownMoves9754.get()} " +
         "rule=a print enters the tape only when an independent reading of the coin agrees within ${BAND.toInt()}x and the coin's own last prints agree within ${CONSENSUS_BAND.toInt()}x " +
         "(a trade that proves its own move is taken at once; any other re-pricing on $SHIFT_N agreeing, independent, witnessed prints inside ${SHIFT_WINDOW_MS / 1000}s; only witnessed prints build the baseline)]"
 }

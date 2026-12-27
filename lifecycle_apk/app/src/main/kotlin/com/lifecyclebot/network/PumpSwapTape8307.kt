@@ -429,7 +429,7 @@ object PumpSwapTape8307 {
                         com.lifecyclebot.engine.truth.TradeTape8100.SRC_HELIUS_8169,
                         pool = pool, signature = p.sig, eventMs = eventMs8307(ev.tsSec, p.receivedMs),
                         recvMs = p.receivedMs, wallet = ev.user, historyOnly8751 = true,
-                        moved9753 = ev.moved9753,
+                        moved9754 = ev.moved9754,
                     )) unknownReplayed8751.incrementAndGet()
             } catch (_: Throwable) { /* a bad historical print cannot block new swaps */ }
         }
@@ -454,7 +454,7 @@ object PumpSwapTape8307 {
                     mint, priced.sol / priced.tokens, priced.sol, priced.tokens, ev.isBuy, com.lifecyclebot.engine.truth.TradeTape8100.SRC_HELIUS_8169,
                     pool = ev.pool, signature = signature, eventMs = eventMs8307(ev.tsSec, nowMs), recvMs = nowMs,
                     wallet = ev.user,
-                    moved9753 = priced.moved9753,
+                    moved9754 = priced.moved9754,
                 )) { n++; programTaped.incrementAndGet() }
         }
         n
@@ -637,7 +637,7 @@ object PumpSwapTape8307 {
                             mint, priced.sol / priced.tokens, priced.sol, priced.tokens, ev.isBuy, com.lifecyclebot.engine.truth.TradeTape8100.SRC_HELIUS_8169,
                             pool = ev.pool, signature = sig, eventMs = eventMs8307(ev.tsSec, nowMs), recvMs = nowMs,
                             wallet = ev.user,
-                            moved9753 = priced.moved9753,
+                            moved9754 = priced.moved9754,
                         )) { n++; enhancedAmmPrints.incrementAndGet() }
                 }
             }

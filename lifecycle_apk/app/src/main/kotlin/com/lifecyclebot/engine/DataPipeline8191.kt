@@ -179,7 +179,7 @@ object DataPipeline8191 {
  *    and evidence already cached or streamed, stay usable. A 401 / 402 / 403 disables a provider for the session.
  */
 object ProviderLanes8285 {
-    enum class Prio8285 { HELD, NEAR_DECISION, HANDOFF, BULK }
+    enum class Prio8285 { HELD, BUY_WAITS, NEAR_DECISION, HANDOFF, BULK }   // V5.0.9757 — BUY_WAITS: only this read stands between a coin and its check
 
     const val DEX_8285 = "dexscreener"
     const val GECKO_8285 = "geckoterminal"

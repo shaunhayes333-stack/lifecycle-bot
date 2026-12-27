@@ -6943,7 +6943,7 @@
     },
     {
       "id": "R198_FREE_TAPE_FIRST_REPLACED_WHEN_BEHIND_9725",
-      "rule": "Every pump.fun trade is read from the free node on its own compressed socket, spending no Helius credits; while it has delivered a trade within 15 s, Helius is not asked for the same stream. A connection whose trades arrive more than 4 s later than it began, for 3 s, gets a successor, and is closed only after it has delivered every trade up to the successor's first one; a trade both brought is read once. When it does not deliver, Helius, PumpPortal and the per-coin streams carry the tape as before.",
+      "rule": "Every pump.fun trade is read from the free node on its own compressed socket, spending no Helius credits; while it has delivered a trade within 15 s, Helius is not asked for the same stream. A connection whose trades arrive more than 4 s later than it began, for 3 s, gets a successor, and is closed only after it has delivered every trade up to the successor's first one; a trade both brought is read once. When it does not deliver, Helius, PumpPortal and the per-coin streams carry the tape as before. Since 5.0.9757 delivering means on time and without holes: of the last 30 chain seconds, three quarters must each have brought a trade within 8 s of the best delay seen, and it stops when under half did. A link that answers but stays short for 30 s is given a rest (1 minute, doubling to 4) instead of a second full stream; meanwhile the per-coin streams and PumpPortal carry the tape and Helius's uncompressed copy is not opened. A silent node is still replaced by Helius.",
       "owner": "Owner, 24 December 2026: \"keep working on the late picks while it builds\"; \"build our own free data streams\"; \"don't delete the old streams use the new ones and keep all functional\"; \"use them in combination to reduce costs to users\".",
       "evidence": "Phone reports 23 and 24 December: median trade 15, 30 and 30 s behind the chain on the runs with 13, 15 and 10 connections dropped for a missed pong, under 5 s on the run with none; Helius sends the stream uncompressed (wireDeflate=off). This class with OkHttp 4.12 on the free node from a Linux client, 24 December, 8 minutes: 27,090 trades, first copy 1.9 s behind the chain at the median and 6.3 s at the 95th percentile, 54 over 15 s; none of the 20,977 trades an independent two-connection reference saw was missing; 121 MB on the wire. Not measured on the phone. Aate9725FreeTapeTest.",
       "datamap": "## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)",
@@ -6958,7 +6958,15 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
-          "contains": "if (l.slip.note(arrivedMs - chainSec * 1_000L, arrivedMs) && links.size == 1 && nowMs - lastOpenMs >= BETWEEN_MS) open(nowMs)"
+          "contains": "if (l.slip.note(arrivedMs - chainSec * 1_000L, arrivedMs, coverage.bestMs) && links.size == 1 && nowMs - lastOpenMs >= BETWEEN_MS) open(nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
+          "contains": "nowMs - lastTradeMs in 0L..QUIET_MS && coverage.onTime(nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "if (FreeTape9725.overloaded(nowMs)) {"
         }
       ],
       "history": [
@@ -6967,6 +6975,12 @@
           "change": "New.",
           "datamap": "## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)",
           "approval": "Owner, 24 December 2026: \"keep working on the late picks while it builds\"; \"build our own free data streams\"; \"don't delete the old streams use the new ones and keep all functional\"; \"use them in combination to reduce costs to users\"."
+        },
+        {
+          "version": "5.0.9757",
+          "change": "Since 5.0.9757 delivering means on time and without holes: of the last 30 chain seconds, three quarters must each have brought a trade within 8 s of the best delay seen, and it stops when under half did. A link that answers but stays short for 30 s is given a rest (1 minute, doubling to 4) instead of a second full stream; meanwhile the per-coin streams and PumpPortal carry the tape and Helius's uncompressed copy is not opened. A silent node is still replaced by Helius.",
+          "datamap": "## 5.0.9757. A late trade stream does not carry, and a waiting coin's trades are read (R198, R235)",
+          "approval": "Owner, 27 December 2026: \"yes build the feed fix and push it when green. thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen\"."
         }
       ]
     },
@@ -8035,7 +8049,7 @@
     },
     {
       "id": "R233_EARLY_LAUNCH_WAITS_IN_PROBATION_9751",
-      "rule": "A LIVE pump.fun launch of known birth under an hour old is not bought until its own tape holds 2 SOL more bought than sold after its opener's first 3 seconds (CHART_NOT_GREEN_9607_EARLY_PROBATION_9751). Until then it leaves the watchlist for the probation lane, where its trades are still heard. No timer, second scanner, price tick or other engine's fire brings it back: the trade that completes the trigger does, as one ordinary full re-look with every gate standing. The same-run clock of R227 then starts at that money, not at the third dust buy. A held coin, paper, a coin of unknown birth and a coin with no tape are not moved by this rule. Since 5.0.9753 one buy that more than triples the price is not counted.",
+      "rule": "A LIVE pump.fun launch of known birth under an hour old is not bought until its own tape holds 2 SOL more bought than sold after its opener's first 3 seconds (CHART_NOT_GREEN_9607_EARLY_PROBATION_9751). Until then it leaves the watchlist for the probation lane, where its trades are still heard. No timer, second scanner, price tick or other engine's fire brings it back: the trade that completes the trigger does, as one ordinary full re-look with every gate standing. The same-run clock of R227 then starts at that money, not at the third dust buy. A held coin, paper, a coin of unknown birth and a coin with no tape are not moved by this rule. Since 5.0.9754 one buy that more than triples the price is not counted.",
       "owner": "Owner, 27 December 2026: \"they can go to probation and be watched. we dont use the relook or probation lane features enough.\"; \"scratch the candles just probate early launches until they show a quality trigger\".",
       "evidence": "Each launch of the recorded trades replayed on its own tape against 5.0.9750's rules, with a 3 s fill delay and the same exit. No longer bought: JDm5xe -64 %, ApFvSg -57 %, 42cLrq -73 %, 9y4rKL -53 %, 72aDMz -53 %, fBfUB4 -79 %, 2BbbBx -60 %. Better: 13tWAN -76 to +2 %, GcQXoJ -73 to +25 %, EGyNbG not bought to +1282 %, kjAxFy not bought to +455 %, Frb5uZ +3 to +361 %. Given up: AhkqDU, 5oyBbw, 84CcPq, 6ejNms, GBJzKB, DR7DZE, AzZssi. Of his live buys of 26 December with almost only the opener's money in: DkTQGi -53 %, DrguLM -50 %, 26tw7K -53 %, E55wwj -53 %, 7H9uoa -28 %, D4wKoM -44 %; B8oaW9 +16 % and E93x78 +12 % also wait. Not separated: Frdrpr -50 % and 9vSCAK -32 % had their money and are still bought. Aate9751EarlyProbationTest.",
       "datamap": "## 5.0.9751. An early launch waits in probation for its money (R233)",
@@ -8066,7 +8080,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "val buyout = buy && px > close * BUYOUT_X_9753"
+          "contains": "val buyout = buy && px > close * BUYOUT_X_9754"
         }
       ],
       "history": [
@@ -8077,19 +8091,19 @@
           "approval": "Owner, 27 December 2026: \"they can go to probation and be watched. we dont use the relook or probation lane features enough.\"; \"scratch the candles just probate early launches until they show a quality trigger\"."
         },
         {
-          "version": "5.0.9753",
+          "version": "5.0.9754",
           "change": "One buy that more than triples the price is one wallet taking the curve, not buyers arriving: its SOL is not counted towards the 2 SOL. A sale of any size is.",
-          "datamap": "## 5.0.9753. A trade proves its own price move (R234)",
+          "datamap": "## 5.0.9754. A trade proves its own price move (R234)",
           "approval": "Owner: \"moving forward you find thrm you fux thrm - hard rule.\"; 27 December 2026: \"keep working on the discovery changes while it builds.\""
         }
       ]
     },
     {
-      "id": "R234_A_TRADE_PROVES_ITS_OWN_MOVE_9753",
+      "id": "R234_A_TRADE_PROVES_ITS_OWN_MOVE_9754",
       "rule": "A trade whose own size explains a price move is taped at once, up or down. A constant-product venue prices a trade at the geometric mean of the price before and after it, so a pump.fun curve trade states the price it started from (executed squared / price after), and a PumpSwap event names its pool's reserves before the swap. When that starting price is within 3x of the coin's own recent trades, the print is accepted and the coin's price consensus restarts from the price the trade left. A price that is wrong at the start as well is refused as before.",
       "owner": "Owner: \"moving forward you find thrm you fux thrm - hard rule.\"; 27 December 2026: \"keep working on the discovery changes while it builds.\"",
       "evidence": "5oyBbw, 130 s after birth: one buy of 64.2 SOL took the curve from 17 to 82 SOL (read from the chain; its event was ordinary and complete). The 3x price band dropped it and the next two trades. On the recorded tapes 1,008 of 8,628 coins fell more than 3x between two neighbouring trades and 788 rose as much. Five live PumpSwap events named reserves equal to the vaults' balances before the swap; the decoder compared a swap's price only with those, so one that moved it more than 25 % was refused as unreadable. 5.0.9751's entry rule replayed on each launch's own tape with the dropped trades put back and a buy-out not counted as outside money. No longer bought: 43UHrA -6 %, 3vkx9C -59 %, 8wdRnT -57 %, 4dG6nX -35 %, 22ZGWQ -13 %, Bmkmy9 -5 %. Better: 2NDFoa -54 to +3 %. Given up: 1MBLMp +15 %. No other launch changed.",
-      "datamap": "## 5.0.9753. A trade proves its own price move (R234)",
+      "datamap": "## 5.0.9754. A trade proves its own price move (R234)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt",
@@ -8097,7 +8111,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PrintWitness8750.kt",
-          "contains": "val own = provesOwnMove9753(mint, priceSol, if (basis == Basis.RESERVES) curveMove9753(priceSol, sol, tokens) else moved9753, atMs, nowMs)"
+          "contains": "val own = provesOwnMove9754(mint, priceSol, if (basis == Basis.RESERVES) curveMove9754(priceSol, sol, tokens) else moved9754, atMs, nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
@@ -8105,15 +8119,77 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
-          "contains": "moved9753 = priced.moved9753,"
+          "contains": "moved9754 = priced.moved9754,"
         }
       ],
       "history": [
         {
-          "version": "5.0.9753",
+          "version": "5.0.9754",
           "change": "locked",
-          "datamap": "## 5.0.9753. A trade proves its own price move (R234)",
+          "datamap": "## 5.0.9754. A trade proves its own price move (R234)",
           "approval": "Owner: \"moving forward you find thrm you fux thrm - hard rule.\"; 27 December 2026: \"keep working on the discovery changes while it builds.\""
+        }
+      ]
+    },
+    {
+      "id": "R235_A_WAITING_BUY_GETS_ITS_TRADES_READ_9757",
+      "rule": "A coin whose LIVE buy waits only because no trade of it was ever read has its pool's trades read: the request goes ahead of other pool-trade reads except a held coin's, waits up to 15 s for its GeckoTerminal slot instead of being dropped, and candle reads give up every other slot while it waits. When the trades land the coin is checked again with every gate standing. The limits stay at 6 trade reads a minute and one per coin per 90 s. A coin whose trades were read and show no buyers still waits (R227).",
+      "owner": "Owner, 27 December 2026: \"yes build the feed fix and push it when green. thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen\".",
+      "evidence": "Phone, 27 December. 5.0.9755, 235 s: 753 stream trades, most 12 to 20 s late, reported as carrying. 5.0.9754 after a clean install, 278 s: 19 lost connections in 668 s and 0 buys at first; in both, the coins under decision were refused their own streams while the app believed the free stream carried them. Pool-trade reads of the same sessions: 25 wanted and 0 sent, then 157 skipped and 0 sent, because a declined slot dropped the read while candle reads took the slots. One such read made by hand for GnZSDG, refused 24 times for having no buyers, returned 261 trades, 196 of them buys. Aate9757FeedHealthTest plays the phone's patterns through the class second by second: the good 5.0.9748 pattern keeps one connection and carries every second, as before; the late pattern and a pattern with 5 good seconds in every 25 no longer read as carrying; a silent node still hands over to Helius; a phone clock 25 s wrong changes nothing. What coins refused for no buyers with no trade read did in the 2 h after the first refusal, from pool candles, high and low against that price. Ran: Ef1rad +55 % (-8 % low), 2is7Hz +43 % (-1 %), 4xiJeo +29 % (-10 %), 84caJn +48 % and then -100 %. Middling: Bc7KjE +15 % (-14 %), ZEZr9G +15 % (0 %), mamZzm +17 % (-2 %), 6uhpRe +3 % (-5 %), 412ECW +1 % (-1 %). Fell: 6mfUBP +8 % then -17 %, Hu7o93 -16 % (minutes only). GnZSDG +14 % (minutes only). Many others had no trades after, or no pool or full address to read. Whether the entry checks would have bought any of them on its real trades is not shown: the trades before each refusal were not kept.",
+      "datamap": "## 5.0.9757. A late trade stream does not carry, and a waiting coin's trades are read (R198, R235)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "if (wave === absentTape) try { askTrades9757?.invoke(ts.mint) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaOhlcvFeed6916.kt",
+          "contains": "if (!trades && tradesTurn9757(tradesWaitingAt9757, lastSlotTrades9757, started)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt",
+          "contains": "geckoTradesFallback8285(mint, buyWaits9757 = true)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9757",
+          "change": "locked",
+          "datamap": "## 5.0.9757. A late trade stream does not carry, and a waiting coin's trades are read (R198, R235)",
+          "approval": "Owner, 27 December 2026: \"yes build the feed fix and push it when green. thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen\"."
+        }
+      ]
+    },
+    {
+      "id": "R236_A_TRADE_NEVER_WAITS_ON_ONE_HUNG_SERVER_9757",
+      "rule": "A live trade never waits on one hung server. Once the signed copies are out to every endpoint, the Sender and ladder copies run beside the confirmation instead of before it: their answers could never end the transaction. The confirmation takes a signature's status from the first of three RPCs that has seen it, an unread status is a pause and not the end of the wait, and a signature is called expired only when its blockhash is proven dead and every RPC that answers has not seen it (no answer counts as seen). A trial simulation asks the next RPC after 600 ms instead of after a timeout; no answer is still not a pass.",
+      "owner": "Owner, 27 December 2026: \"yes build the feed fix and push it when green. thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen\".",
+      "evidence": "Happyfeet (HhAzD3), 27 December, the only live buy of the clean install: built 2.2 s after its decision, broadcast at 8.3 s, on chain at about 10 s by block time, known to the app at 30.1 s. For about 20 s the coin was held without the app knowing. In the same report all four hedged trade reads were answered by the second RPC, not the first.",
+      "datamap": "## 5.0.9757. A late trade stream does not carry, and a waiting coin's trades are read (R198, R235)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "alsoSend9757.execute {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "val value = statusFromAny9757(signature)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "blockhashValid8085(bh)) && !maybeSeen9757(signature)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt",
+          "contains": "if (lastErr == null) lastErr = \"RPC error: simulate timeout: unavailable\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9757",
+          "change": "locked",
+          "datamap": "## 5.0.9757. A late trade stream does not carry, and a waiting coin's trades are read (R198, R235)",
+          "approval": "Owner, 27 December 2026: \"yes build the feed fix and push it when green. thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen\"."
         }
       ]
     }

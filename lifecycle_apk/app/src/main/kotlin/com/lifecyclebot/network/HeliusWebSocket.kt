@@ -1326,8 +1326,8 @@ internal class PumpSwapEvent8191(
     val isBuy: Boolean, val sol: Double, val tokens: Double, val user: String,
     /** V5.0.8307 — the pool the swap executed on and the event's own block timestamp (seconds; 0 = unstated). */
     val pool: String = "", val tsSec: Long = 0L,
-    /** V5.0.9753 — the pool's own price before and after this swap, from the reserves the event states; null when unstated. */
-    val moved9753: com.lifecyclebot.engine.truth.PrintWitness8750.Moved9753? = null,
+    /** V5.0.9754 — the pool's own price before and after this swap, from the reserves the event states; null when unstated. */
+    val moved9754: com.lifecyclebot.engine.truth.PrintWitness8750.Moved9754? = null,
 ) {
     fun inSol9100(baseDecimals: Int, quoteDecimals: Int, quoteSol: Double): PumpSwapEvent8191? {
         if (baseDecimals !in 0..18 || quoteDecimals !in 0..18 || !quoteSol.isFinite() || quoteSol <= 0.0) return null
@@ -1336,7 +1336,7 @@ internal class PumpSwapEvent8191(
         if (!valueSol.isFinite() || valueSol <= 0 || !quantity.isFinite() || quantity <= 0) return null
         val k = (valueSol / quantity) / (sol / tokens)
         return PumpSwapEvent8191(isBuy, valueSol, quantity, user, pool, tsSec,
-            moved9753?.let { com.lifecyclebot.engine.truth.PrintWitness8750.Moved9753(it.before * k, it.after * k) })
+            moved9754?.let { com.lifecyclebot.engine.truth.PrintWitness8750.Moved9754(it.before * k, it.after * k) })
     }
 }
 
@@ -1396,7 +1396,7 @@ internal object PumpSwapEvents8191 {
      * quote u64, user base / quote reserves u64 x2, pool base / quote reserves u64 x2, quote amount u64, lp fee bps, lp fee,
      * protocol fee bps, protocol fee, quote with/without lp fee, user quote amount (u64 each), pool(32), user(32). Null for
      * any other event, a short buffer, or a swap whose own price is more than 25% from the effective pool reserves' price
-     * and (V5.0.9753) from the price a swap of its size gets from those reserves: they are the reserves BEFORE the swap (five
+     * and (V5.0.9754) from the price a swap of its size gets from those reserves: they are the reserves BEFORE the swap (five
      * live events matched the vaults' pre-balances exactly), so a sale that took half the pool was refused as unreadable.
      * Unit conversion is only for the existing verified wSOL/pump.fun pool domain. Callers must prove the pool's
      * base/quote mapping before publishing; decoding alone does not prove either mint or its decimals.
@@ -1416,7 +1416,7 @@ internal object PumpSwapEvents8191 {
         if (!(px.isFinite() && poolPx.isFinite()) || px <= 0.0) return null
         val baseAfter = if (buy) poolBase - baseRaw else poolBase + baseRaw
         val quoteAfter = if (buy) poolQuote + quoteRaw else poolQuote - quoteRaw
-        val sized = baseAfter > 0.0 && quoteAfter > 0.0 && kotlin.math.abs(px / (poolQuote / baseAfter) - 1.0) <= 0.25   // V5.0.9753
+        val sized = baseAfter > 0.0 && quoteAfter > 0.0 && kotlin.math.abs(px / (poolQuote / baseAfter) - 1.0) <= 0.25   // V5.0.9754
         if (kotlin.math.abs(px / poolPx - 1.0) > 0.25 && !sized) return null
         val user = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 152) } catch (_: Throwable) { "" }
         val pool = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 120) } catch (_: Throwable) { "" }   // V5.0.8307
@@ -1425,7 +1425,7 @@ internal object PumpSwapEvents8191 {
         // V5.0.8952 — the pool's virtual quote reserves as of this swap: the vault-balance price reads it (OnChainDepth8038)
         try { virtualQuoteReserves8870(b, buy)?.let { PoolVirtualQuote8952.note8952(pool, it.toDouble()) } } catch (_: Throwable) {}
         return PumpSwapEvent8191(buy, quoteRaw / 1e9, baseRaw / 1e6, user, pool, if (ts > 0L) ts else 0L,
-            if (sized) com.lifecyclebot.engine.truth.PrintWitness8750.Moved9753(poolPx / 1e3, quoteAfter / baseAfter / 1e3) else null)
+            if (sized) com.lifecyclebot.engine.truth.PrintWitness8750.Moved9754(poolPx / 1e3, quoteAfter / baseAfter / 1e3) else null)
     }
 }
 

@@ -154,10 +154,8 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
     // on a free-tier wallet that's already trying to be careful with
     // every request.
     //
-    // inFlight: mint → Object (lock). First caller for a mint installs
-    //   a lock object; subsequent callers wait on the same object until
-    //   the first finishes and populates `cache`, then they return the
-    //   cached result. Bounded wait so a hung HTTP call can't deadlock.
+    // The key isolates mint, mode and pool. A late follower must observe completion even
+    // if it was descheduled between finding an owner and entering its wait.
     //
     // deferred: mint → expiry-epoch-ms. When live-mode RC_PENDING fires
     //   for a token that doesn't meet the high-score override, instead
@@ -169,10 +167,46 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
     //   a real score. After RC_DEFER_TTL_MS without resolution we let
     //   the hard-block stand permanently so genuinely-broken tokens
     //   don't sit in the deferred set forever.
-    private val inFlight = ConcurrentHashMap<String, Any>()
+    internal class PendingSafety9755 {
+        private val done = java.util.concurrent.CountDownLatch(1)
+        @Volatile private var answer: SafetyReport? = null
+
+        fun publish(report: SafetyReport) {
+            answer = report
+            done.countDown()
+        }
+
+        fun finish() { done.countDown() }
+
+        fun await(timeoutMs: Long): SafetyReport? = try {
+            if (done.await(timeoutMs, TimeUnit.MILLISECONDS)) answer else null
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            null
+        }
+    }
+    private val inFlight = ConcurrentHashMap<String, PendingSafety9755>()
     private val deferred = ConcurrentHashMap<String, Long>()
 
     companion object {
+
+        // Only a more recent observation of the same pool and mode may supersede
+        // this read. In particular, an older benign answer must not erase a hard stop.
+        internal fun newerSafety9755(current: SafetyReport?, incoming: SafetyReport?, paper: Boolean,
+                                     pool: String, nowMs: Long): SafetyReport? {
+            val matching = current?.takeIf { it.evaluatedForPaper8522 == paper && it.evaluatedPool8522 == pool }
+            val owner = incoming?.takeIf { it.evaluatedForPaper8522 == paper && it.evaluatedPool8522 == pool }
+            if (matching == null) return owner
+            if (owner == null) return matching
+            if (owner.isBlocked != matching.isBlocked) return if (owner.isBlocked) owner else matching
+            return if (owner.checkedAt > matching.checkedAt && owner.checkedAt <= nowMs) owner else matching
+        }
+
+        internal fun superseded9755(current: SafetyReport, incoming: SafetyReport, nowMs: Long): Boolean {
+            val paper = incoming.evaluatedForPaper8522 ?: return false
+            if (incoming.evaluatedPool8522.isBlank() || incoming.isBlocked || current.checkedAt <= incoming.checkedAt) return false
+            return cacheUsable8522(current, paper, 120_000L, nowMs, incoming.evaluatedPool8522)
+        }
 
         internal fun cacheUsable8522(report: SafetyReport, isPaper: Boolean, maxAgeMs: Long, nowMs: Long,
                                     selectedPoolAddress: String? = null): Boolean =
@@ -441,20 +475,20 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                     // Past pending TTL — do NOT accept a hard block for pending RC.
                     // Drop stale pending cache and re-evaluate as timeout/penalty.
                     deferred.remove(policyKey8522)
-                    cache.remove(mint)
+                    cache.remove(mint, cached)
                 }
                 ErrorLogger.info(TAG, "⏳ RC_DEFER_RECHECK: $symbol — re-evaluating after ${deferAgeMs / 1000}s")
-                cache.remove(mint)
+                cache.remove(mint, cached)
                 // Re-stamp defer expiry so we don't busy-loop the recheck.
                 deferred[policyKey8522] = now + RC_DEFER_RECHECK_MS
             } else if (!(cachedLiquidityBlock && currentLiquidityUsd >= 2_000.0)) {
                 val withLiquidity = withLiquidityObservation8522(cached, currentLiquidityUsd, liquidityObservedAtMs8522,
                     selectedPoolAddress8522, System.currentTimeMillis())
-                cache[mint] = withLiquidity
+                cache.replace(mint, cached, withLiquidity)
                 return withLiquidity
             } else {
                 ErrorLogger.info(TAG, "🩹 Rechecking $symbol: cached liquidity block but fresh liq=\$${currentLiquidityUsd.toInt()}")
-                cache.remove(mint)
+                cache.remove(mint, cached)
             }
         }
 
@@ -463,19 +497,13 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         // 2-3 concurrent paths), wait on its lock object instead of running
         // our own duplicate Rugcheck + RPC calls. Bounded by INFLIGHT_WAIT_MS
         // so a hung HTTP request can't deadlock the whole pipeline.
-        val ourLock = Any()
+        val ourLock = PendingSafety9755()
         val installed = inFlight.putIfAbsent(policyKey8522, ourLock)
         if (installed != null) {
-            // Someone else is doing the work. Wait on THEIR lock object.
-            synchronized(installed) {
-                try {
-                    (installed as Object).wait(INFLIGHT_WAIT_MS)
-                } catch (_: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                }
-            }
-            // First caller should have populated `cache`. If they did, return it.
-            val populated = cache[mint]?.takeIf {
+            val direct = installed.await(INFLIGHT_WAIT_MS)
+            // Background intake can publish a different pool while we wait. Its report
+            // cannot replace this owner's answer or be overwritten by a liquidity update.
+            val populated = newerSafety9755(cache[mint], direct, isPaperMode, selectedPoolAddress8522, System.currentTimeMillis())?.takeIf {
                 if (maxCacheAgeMs <= 0L) completedRefreshUsable8522(it, previousAtRequest8522, requestedAtMs8522,
                     isPaperMode, selectedPoolAddress8522, System.currentTimeMillis())
                 else cacheUsable8522(it, isPaperMode, maxCacheAgeMs, System.currentTimeMillis(), selectedPoolAddress8522)
@@ -483,7 +511,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
             if (populated != null) {
                 val withLiquidity = withLiquidityObservation8522(populated, currentLiquidityUsd, liquidityObservedAtMs8522,
                     selectedPoolAddress8522, System.currentTimeMillis())
-                cache[mint] = withLiquidity
+                cache.replace(mint, populated, withLiquidity)
                 return withLiquidity
             }
             // Otherwise fall through — first caller timed out or errored.
@@ -511,6 +539,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                 liquidityObservedPool8522 = selectedPoolAddress8522,
             ), holder8522, System.currentTimeMillis(), holderMaxAge8522)
             cache[mint] = safeReport
+            ourLock.publish(safeReport)
             try { TicketRetry8327.onProofLanded8330(mint) } catch (_: Throwable) {}
             return safeReport
         }
@@ -1249,6 +1278,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
 
         cache[mint] = report
         try { TicketRetry8327.onProofLanded8330(mint) } catch (_: Throwable) {}  // V5.0.8330 — a proof-held ticket resumes now
+        ourLock.publish(report)
         recordLpLockPct(mint, lpLockPct, report.checkedAt)
         // V5.9.651 — forensic gate result for SafetyChecker. Operator can grep
         // "🧬[SAFETY]" to see every safety verdict in one place: which symbol,
@@ -1265,20 +1295,9 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         return report
 
         } finally {
-            // V5.9.736 — release the in-flight lock and wake any waiters so they
-            // can pick up the cached result we just wrote. Always runs even on
-            // exception so a thrown check() can never strand callers waiting.
-            // CRITICAL: only remove if `ourLock` is the lock currently registered
-            // for this mint. In the rare path where our first putIfAbsent saw an
-            // existing installer, we waited but didn't get a cached result, and
-            // then a second putIfAbsent ALSO saw an installer (yet a third caller
-            // beat us), we don't own any lock and must not remove someone else's.
-            val released = inFlight.remove(policyKey8522, ourLock)
-            if (released) {
-                synchronized(ourLock) {
-                    (ourLock as Object).notifyAll()
-                }
-            }
+            // A timeout fallback cannot remove another owner's registration.
+            inFlight.remove(policyKey8522, ourLock)
+            ourLock.finish()
         }
     }
 

@@ -2,13 +2,13 @@ package com.lifecyclebot.network
 
 import com.lifecyclebot.engine.truth.ChartDirection9607
 import com.lifecyclebot.engine.truth.PrintWitness8750
-import com.lifecyclebot.engine.truth.PrintWitness8750.Moved9753
+import com.lifecyclebot.engine.truth.PrintWitness8750.Moved9754
 import com.lifecyclebot.engine.truth.TradeTape8100
 import org.junit.Assert.*
 import org.junit.Test
 
-/** V5.0.9753 (R234) — a trade that proves its own move is taped at once, up or down; a wrong price still is not. */
-class Aate9753OwnMoveTest {
+/** V5.0.9754 (R234) — a trade that proves its own move is taped at once, up or down; a wrong price still is not. */
+class Aate9754OwnMoveTest {
     private val pw = PrintWitness8750
     private val k = 30.0 * 1.073e9
     private val t0 = 1_797_496_860_000L
@@ -25,10 +25,10 @@ class Aate9753OwnMoveTest {
         // 5oyBbw, 130 s after birth: 64.2 SOL in one buy, 46.9 -> 111.1 virtual SOL
         val c = based(46.9); val at = t0 + 6_000L
         val (p, sol, tokens) = curve(46.9, 111.1)
-        val m = pw.curveMove9753(p, sol, tokens)!!
+        val m = pw.curveMove9754(p, sol, tokens)!!
         assertEquals("it states the price it started from", price(46.9), m.before, price(46.9) * 1e-9)
-        assertTrue(pw.ownMove9753(c, p, m, at))
-        pw.restart9753(c, m.after, at)
+        assertTrue(pw.ownMove9754(c, p, m, at))
+        pw.restart9754(c, m.after, at)
         assertTrue("the next small trade fits", pw.consensus8800(c, price(110.9), at + 1_000L, sig = "n", wallet = "n"))
         assertFalse("and the old price is now the stray one", pw.consensus8800(c, price(46.9), at + 2_000L, sig = "o", wallet = "o"))
     }
@@ -36,24 +36,24 @@ class Aate9753OwnMoveTest {
     @Test fun oneSaleThatEmptiesTheCurveIsReadAtOnce() {
         val c = based(97.0); val (p, sol, tokens) = curve(97.0, 34.0)
         assertTrue(p / price(97.0) < 1.0 / 3.0)
-        assertTrue(pw.ownMove9753(c, p, pw.curveMove9753(p, sol, tokens)!!, t0 + 6_000L))
+        assertTrue(pw.ownMove9754(c, p, pw.curveMove9754(p, sol, tokens)!!, t0 + 6_000L))
     }
 
     @Test fun aWrongPriceProvesNothing() {
         val c = based(46.9); val at = t0 + 6_000L; val now = price(47.0)
-        fun own(p: Double, sol: Double, tokens: Double, atMs: Long = at) = pw.curveMove9753(p, sol, tokens)?.let { pw.ownMove9753(c, p, it, atMs) } == true
+        fun own(p: Double, sol: Double, tokens: Double, atMs: Long = at) = pw.curveMove9754(p, sol, tokens)?.let { pw.ownMove9754(c, p, it, atMs) } == true
         assertFalse("a decimal error is off at the start too", own(now * 1_000, 0.05, 0.05 / (now * 1_000)))
         assertFalse("a stuck quote beside a real trade", own(now / 7, 0.05, 0.05 / now))
         assertFalse("a high quote beside a real trade", own(now * 7, 0.05, 0.05 / now))
         assertFalse("an ordinary trade restarts nothing", own(now, 0.05, 0.05 / now))
-        assertNull(pw.curveMove9753(now, 0.0, 10.0))
+        assertNull(pw.curveMove9754(now, 0.0, 10.0))
         val (p, sol, tokens) = curve(46.9, 111.1)
         assertFalse("a late replay is not news", own(p, sol, tokens, t0 + 2_000L))
-        assertFalse("no consensus, nothing to prove", pw.ownMove9753(PrintWitness8750.Consensus8800(), p, pw.curveMove9753(p, sol, tokens)!!, at))
+        assertFalse("no consensus, nothing to prove", pw.ownMove9754(PrintWitness8750.Consensus8800(), p, pw.curveMove9754(p, sol, tokens)!!, at))
     }
 
     @Test fun theLiveCheckTapesItAndTheTradesAfterIt() {
-        val mint = "Own9753LiveCheckMint1111111111111111111pump"; val B = PrintWitness8750.Basis.RESERVES
+        val mint = "Own9754LiveCheckMint1111111111111111111pump"; val B = PrintWitness8750.Basis.RESERVES
         fun check(v0: Double, v1: Double, i: Int): PrintWitness8750.Verdict {
             val (p, sol, tokens) = curve(v0, v1); return pw.check8750(mint, p, sol, tokens, t0 + i * 1_000L, t0 + i * 1_000L, B, "T", "s$i", "w$i")
         }
@@ -78,16 +78,16 @@ class Aate9753OwnMoveTest {
         // 85 SOL against 200M tokens; 400M sold in one go pays 56.7 SOL and leaves the price at a ninth
         val q = 85e9; val b = 200e12; val s = 400e12; val out = q * s / (b + s)
         val ev = PumpSwapEvents8191.decode8191(event(false, s.toLong(), out.toLong(), b.toLong(), q.toLong()))
-        assertNotNull("refused before 9753: its price is a third of the reserves before it", ev)
+        assertNotNull("refused before 9754: its price is a third of the reserves before it", ev)
         assertEquals(out / 1e9, ev!!.sol, 1e-6)
         val before = 85.0 / 200e6
-        assertEquals(before, ev.moved9753!!.before, before * 1e-6); assertEquals(before / 9.0, ev.moved9753!!.after, before * 1e-6)
+        assertEquals(before, ev.moved9754!!.before, before * 1e-6); assertEquals(before / 9.0, ev.moved9754!!.after, before * 1e-6)
         val c = PrintWitness8750.Consensus8800()
         for (i in 0 until 5) pw.consensus8800(c, before, t0 + i * 1_000L, sig = "p$i", wallet = "p$i")
-        assertTrue(pw.ownMove9753(c, ev.sol / ev.tokens, ev.moved9753!!, t0 + 6_000L))
+        assertTrue(pw.ownMove9754(c, ev.sol / ev.tokens, ev.moved9754!!, t0 + 6_000L))
         val usdc = ev.inSol9100(6, 6, 0.01)!!
-        assertEquals("the pool's price keeps the swap's units", ev.moved9753!!.before / (ev.sol / ev.tokens),
-            usdc.moved9753!!.before / (usdc.sol / usdc.tokens), 1e-9)
+        assertEquals("the pool's price keeps the swap's units", ev.moved9754!!.before / (ev.sol / ev.tokens),
+            usdc.moved9754!!.before / (usdc.sol / usdc.tokens), 1e-9)
     }
 
     @Test fun aPoolEventThatFitsNeitherPriceIsStillRefused() {

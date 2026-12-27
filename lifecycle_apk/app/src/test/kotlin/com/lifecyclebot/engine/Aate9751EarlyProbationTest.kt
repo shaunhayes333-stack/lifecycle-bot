@@ -52,6 +52,27 @@ class Aate9751EarlyProbationTest {
         assertNull(cd.earlyWait9751(ChartDirection9607.Run9744(0L, 0, false)))
     }
 
+    @Test fun anUnreadPrefixDoesNotReleaseAnAlreadyParkedCoin() {
+        val q = tape(Triple(0.0, 5.0, true), Triple(5.0, 0.1, true), Triple(6.0, 0.1, true))
+        q.removeFirst()
+        q.removeFirst()
+        q.insertOrdered(born + 1_000L, 3e-8, 0.1, true, false, 0, 0, born + 7_000L, 0.0, false, false)
+        val unread = read(q, 8)
+        assertTrue(unread.outsideSol9751.isNaN())
+        assertNull(cd.earlyWait9751(unread))
+        assertFalse(cd.hasOutsideMoney9751(null))
+        assertFalse(cd.hasOutsideMoney9751(unread))
+        assertFalse(cd.hasOutsideMoney9751(unread.also { it.outsideSol9751 = Double.POSITIVE_INFINITY }))
+
+        EarlyProbation9751.hold("A", born, born + 8_000L)
+        val below = read(tape(Triple(0.0, 7.0, true), Triple(5.0, 1.5, true)), 9)
+        assertTrue(EarlyProbation9751.holds("A", born + 9_000L) { _, _ -> cd.hasOutsideMoney9751(below) })
+        assertTrue(EarlyProbation9751.holds("A", born + 10_000L) { _, _ -> cd.hasOutsideMoney9751(null) })
+        val crossing = read(tape(Triple(0.0, 7.0, true), Triple(5.0, 2.0, true)), 11)
+        assertFalse(EarlyProbation9751.holds("A", born + 11_000L) { _, _ -> cd.hasOutsideMoney9751(crossing) })
+        assertFalse(EarlyProbation9751.parked("A"))
+    }
+
     @Test fun theSumSurvivesTheRing() {
         val trades = Array(60) { Triple(if (it == 0) 0.0 else 4.0 + it, if (it == 0) 9.0 else 0.1, true) }
         val whole = read(tape(*trades), 70); val ring = read(tape(*trades, cap = 16), 70)
@@ -87,6 +108,22 @@ class Aate9751EarlyProbationTest {
         assertEquals(0, fired)
         val w = ChartTurn9727.Wait(born, true, born, 0)
         assertFalse(ChartTurn9727.due(w, born + 3_300_000L)); w.needsMoney = true; assertTrue(ChartTurn9727.due(w, born + 3_300_000L))
+    }
+
+    @Test fun probationDispatchConservesTheWakeUntilAReLookOwnsIt() {
+        val bot = src("engine/BotService.kt")
+        val promoteDispatch = bot.substringAfter("val (symbol, name) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)")
+            .substringBefore("// V5.0.8957 — a coin whose missing inputs")
+        assertTrue(promoteDispatch.contains("onceKey8945 = wake.key, chartWake = wake"))
+        // 5.0.9756: every end of the job that did not hand the wake on gives it back, a cancelled job included
+        assertTrue(promoteDispatch.contains("job.invokeOnCompletion { if (!handedToPromotion.get()) wake.retry() }"))
+        assertTrue(promoteDispatch.indexOf("handedToPromotion.set(true)") in 1 until promoteDispatch.indexOf("onceKey8945 = wake.key, chartWake = wake"))
+        assertFalse(promoteDispatch.contains("wake.taken()"))
+        val promotion = bot.substringAfter("private fun promoteHotLaunchNow7921(")
+            .substringBefore("private fun catastrophicConfirmed7927(")
+        assertTrue(promotion.contains("RuntimeModeAuthority.isLive() && chartWake.current()"))
+        assertTrue(promotion.contains("curveAnswer9327 = curveAnswer9327, chartWake = chartWake"))
+        assertTrue(promotion.substringAfter("if (!handedToFastLane9321)").contains("chartWake?.retry()"))
     }
 
     @Test fun theLiveReadThePassAndProbationAllUseIt() {

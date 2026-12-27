@@ -283,16 +283,8 @@ object ErrorLogger {
         if (batch.isEmpty()) return
         try {
             for (p in batch) {
-                val tag = "AATE.${p.component}"
-                try {
-                    when (p.level) {
-                        Level.DEBUG -> android.util.Log.d(tag, p.msg)
-                        Level.INFO -> android.util.Log.i(tag, p.msg)
-                        Level.WARN -> android.util.Log.w(tag, p.msg)
-                        Level.ERROR -> android.util.Log.e(tag, p.msg, p.throwable)
-                        Level.CRASH -> android.util.Log.e(tag, "CRASH: ${p.msg}", p.throwable)
-                    }
-                } catch (_: Throwable) {}
+                // Give both sinks the same bounded stack. Passing a Throwable to logcat
+                // would let that sink traverse it again without the SQLite prefix limit.
                 try {
                     p.stack = p.throwable?.let(Diagnostics9644::stackPrefix)
                 } catch (ex: Exception) {
@@ -303,6 +295,18 @@ object ErrorLogger {
                 } finally {
                     p.throwable = null
                 }
+                val tag = "AATE.${p.component}"
+                try {
+                    when (p.level) {
+                        Level.DEBUG -> android.util.Log.d(tag, p.msg)
+                        Level.INFO -> android.util.Log.i(tag, p.msg)
+                        Level.WARN -> android.util.Log.w(tag, p.msg)
+                        Level.ERROR, Level.CRASH -> {
+                            val message = if (p.level == Level.CRASH) "CRASH: ${p.msg}" else p.msg
+                            android.util.Log.e(tag, p.stack?.let { "$message\n$it" } ?: message)
+                        }
+                    }
+                } catch (_: Throwable) {}
             }
             try {
                 database.beginTransaction()

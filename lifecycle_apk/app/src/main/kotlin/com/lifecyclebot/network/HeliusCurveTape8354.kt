@@ -294,7 +294,9 @@ object HeliusCurveTape8354 {
     private fun needsFallback8751(nowMs: Long): Boolean {
         val ack = when (transport) {
             Transport8354.ENHANCED -> try { HeliusEnhancedWS.curveSubState8354() == "ACK" } catch (_: Throwable) { false }
-            Transport8354.LOGS -> logsSubId >= 0L || eaSubId9513 >= 0L   // V5.0.9513 — either mention carries the tape
+            // V5.0.9513 — either mention carries the tape; V5.0.9757 — past its start it must also be on time without holes
+            Transport8354.LOGS -> (logsSubId >= 0L || eaSubId9513 >= 0L) &&
+                (nowMs - transportSelectedAt8751 < 3 * PROGRAM_ACK_GRACE_MS_8751 || FreeTape9725.heliusOnTime(nowMs))
             Transport8354.FREE_NODE -> FreeTape9725.carries(nowMs)
             Transport8354.NONE -> false
         }
@@ -391,6 +393,14 @@ object HeliusCurveTape8354 {
             if (FreeTape9725.carries(nowMs)) {
                 why = "-"
                 apply(Source8354.HELIUS_PROGRAM, Transport8354.FREE_NODE, nowMs)
+                rehomePending8751(nowMs)
+                return
+            }
+            // V5.0.9757 — a link that cannot carry the compressed stream cannot carry Helius's uncompressed copy of it: the coins being
+            // decided keep their own streams and PumpPortal's trades stay as they are.
+            if (FreeTape9725.overloaded(nowMs)) {
+                why = "LINK_OVERLOADED_9757"
+                apply(Source8354.HELIUS_PER_MINT, Transport8354.NONE, nowMs)
                 rehomePending8751(nowMs)
                 return
             }

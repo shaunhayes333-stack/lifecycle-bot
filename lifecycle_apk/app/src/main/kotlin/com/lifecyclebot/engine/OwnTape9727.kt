@@ -1,5 +1,10 @@
 package com.lifecyclebot.engine
 
+import com.lifecyclebot.engine.truth.ChartDirection9607
+import com.lifecyclebot.engine.truth.CurveReserves7951
+import com.lifecyclebot.engine.truth.TokenFacts
+import com.lifecyclebot.engine.truth.TradeTape8100
+
 /** V5.0.9727 — whether a coin's own trade tape is its whole history, read from held fields only. */
 internal object OwnTape9727 {
     private const val WITHIN_MS = 120_000L
@@ -15,4 +20,59 @@ internal object OwnTape9727 {
             complete(FreshLaunchIntake8303.createBirthMs8303(ts.mint), ChainFedMarks8418.chainFed8418(ts.mint, nowMs),
                 com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(ts.mint), ts.lastPrice, ts.lastPriceUpdate, nowMs)
     } catch (_: Throwable) { false }
+}
+
+/** Discovery only. A local chart can cover the current decision after the full-birth
+ * shortcut expires. It cannot establish safety, the all-time peak or a trade approval. */
+internal object LocalCurveChart9756 {
+    private const val FRESH_MS = 5_000L
+
+    internal fun covers(q: TradeTape8100.TapeBuf9652, now: Long): Boolean {
+        var newest = 0L
+        var prints = 0
+        for (i in q.size - 1 downTo 0) {
+            val at = q.atMsAt(i)
+            if (now - at > ChartDirection9607.TAPE_FRESH_MS_9609) break
+            if (at <= 0L || at > now || q.recvMsAt(i) !in 1L..now || q.isPriceOnlyAt(i)) continue
+            if (q.poolStrAt(i) != TradeTape8100.VENUE_CURVE_8285) return false
+            if (q.isInferredAt(i) || !q.isSourceTimeKnownAt(i) ||
+                !q.solAt(i).isFinite() || q.solAt(i) <= 0.0 || !q.tokenQtyAt(i).isFinite() || q.tokenQtyAt(i) <= 0.0 ||
+                !q.priceSolAt(i).isFinite() || q.priceSolAt(i) <= 0.0) continue
+            if (newest == 0L) {
+                if (now - at > FRESH_MS || now - q.recvMsAt(i) > FRESH_MS) return false
+                newest = at
+            }
+            if (++prints >= ChartDirection9607.REAL_MIN_PRINTS_9609 &&
+                newest - at >= ChartDirection9607.TAPE_MIN_SPAN_MS_9609) return true
+        }
+        return false
+    }
+
+    // The rank alone also covers unrelated vaults. Require one producer for both facts.
+    internal fun curvePair(priceSource: String, capSource: String): Boolean = when (priceSource) {
+        com.lifecyclebot.engine.truth.ChainPrice8963.CURVE_SOURCE_8963 -> capSource == priceSource
+        com.lifecyclebot.network.HeliusCurveTape8354.SRC_HELIUS_CURVE_8354,
+        "PUMP_PORTAL_TRADE_WS_7278" -> capSource == "CHAIN_PRINT_X_SUPPLY"
+        else -> false
+    }
+
+    fun ready(ts: com.lifecyclebot.data.TokenState?, now: Long): Boolean {
+        if (ts == null || ts.position.isOpen || !ChainFedMarks8418.chainFed8418(ts.mint, now)) return false
+        return try {
+            val birth = FreshLaunchIntake8303.createBirthMs8303(ts.mint) ?: return false
+            if (birth <= 0L || now - birth !in 0L..3_600_000L) return false
+            val facts = TokenFacts
+            val price = facts.fact(ts, TokenFacts.Field.PRICE_USD) ?: return false
+            val cap = facts.fact(ts, TokenFacts.Field.MCAP_USD) ?: return false
+            if (!curvePair(price.source, cap.source) || price.rank != TokenFacts.Rank.CHAIN ||
+                cap.rank != TokenFacts.Rank.CHAIN ||
+                !facts.isReading(price.value) || !facts.isReading(cap.value) ||
+                price.value != ts.lastPrice || price.observedAtMs != ts.lastPriceUpdate ||
+                cap.value != ts.lastMcap || cap.observedAtMs != price.observedAtMs ||
+                now - price.observedAtMs !in 0L..FRESH_MS) return false
+            val curve = CurveReserves7951.activeExitObservation(ts.mint, now, FRESH_MS) ?: return false
+            if (curve.realSol <= 0.0 || now - curve.observedAtMs !in 0L..FRESH_MS) return false
+            TradeTape8100.onTape9737(ts.mint) { covers(it, now) } == true
+        } catch (_: Exception) { false }
+    }
 }

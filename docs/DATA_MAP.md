@@ -12016,7 +12016,7 @@ Each launch of the recorded trades replayed on its own tape against 5.0.9750's r
 
 Downside: the fastest runs move before any outside money can be counted and are missed (AhkqDU, 5oyBbw, 6ejNms). Most ordinary launches that pass the trigger still lost in the replay. After an app restart a launch needs 2 SOL of new money. It limits losses; it does not show a profit.
 
-## 5.0.9753. A trade proves its own price move (R234)
+## 5.0.9754. A trade proves its own price move (R234)
 
 Owner: "moving forward you find thrm you fux thrm - hard rule."; 27 December 2026: "keep working on the discovery changes while it builds."
 
@@ -12028,11 +12028,51 @@ A trade whose own size explains a price move is taped at once, up or down. A con
 
 5.0.9751 called AhkqDU, 5oyBbw, 84CcPq and GBJzKB runs that move in their first seconds. They did not: their tapes were quiet until one wallet bought most of the curve (AhkqDU 25 to 79 SOL, 84CcPq 13 to 72). Buying behind such a buy-out was replayed and dropped: of nine ordinary launches with one, EaQF4c +50 % and AJhxDM +4 % won; 5cZZfU -20, FFQzBy -4, 7tHb1x -6, AcCBof -19, mxQ5MW -7, 72aDMz -6 and 4mjpaY -88 % lost.
 
-- Judged in `PrintWitness8750.check8750` (`provesOwnMove9753`), the one route onto the tape. Not for a trade older than the coin's newest accepted one, nor for a coin with fewer than five recent prints.
-- Pool swaps: `PumpSwapEvents8191.decode8191` accepts a swap priced as its size implies from the reserves the event states, and hands over the pool's price before and after (`moved9753`).
+- Judged in `PrintWitness8750.check8750` (`provesOwnMove9754`), the one route onto the tape. Not for a trade older than the coin's newest accepted one, nor for a coin with fewer than five recent prints.
+- Pool swaps: `PumpSwapEvents8191.decode8191` accepts a swap priced as its size implies from the reserves the event states, and hands over the pool's price before and after (`moved9754`).
 - A market cap or a pool reading taken before a proven move no longer judges the prices after it.
 - Early launches (R233): `ChartDirection9607.Swings9744.observe`. One buy that more than triples the price is one wallet taking the curve, not buyers arriving: its SOL is not counted towards the 2 SOL. A sale of any size is.
 - Tested and not built: counting money from the coin's own low (JDm5xe -64 %, 13tWAN -76 %, GcQXoJ -71 % come back); reading money from the curve alone (42cLrq -73 %, GcQXoJ -71 % come back); the age of the creator's wallet (84CcPq +4438 % and the losers 296on6, 7EU65h and 5zSFVr all came from new wallets).
-- Report: `ownMoves9753=` on the `printWitness8750[...]` line.
+- Report: `ownMoves9754=` on the `printWitness8750[...]` line.
 
 Downside: charts, buyer flow, holder shares, the hunter and the learner now see trades they never saw, so their readings of these coins change. A coin that falls to nothing in one trade is seen at once but cannot be sold ahead of it. The replay is not a live result.
+
+## 5.0.9755. Return a watched launch to the same decision path
+
+The owner requested repairs that preserve working behaviour, use existing signals and improve entry timing. R233 still counts two SOL of net external money after the opening three seconds. R234 still excludes a single buy that more than triples the price from that sum. The buyer check, same-wave expiry, six-attempt cap, signing checks and risk limits stand.
+
+* ChartTurn9727 rechecks an incomplete launch trigger on each new eligible trade, including two distinct trades received in the same millisecond. A dispatched review still pays its retry interval. A normal chart review keeps its existing delay. BotService carries the pending reservation through probation, protected intake and the existing fast lane. A failed intake consumes one attempt. A missing worker slot returns the reservation. A supervisor refusal clears permission to resume an interrupted return.
+* TokenBirthHydrator7441 workers read the current purpose of the queued ticket. A request for a missing creation event can promote an existing age read in place. Each worker can scan up to the existing 256 queued jobs. Age-only reads can take longer during launch bursts. No extra provider worker is created.
+* LaunchWindow9292 retains the verified creation transaction's contribution for at most 128 mints. It carries the slot, supply and non-creator opening buys, with the original identity and chain time. Reuse requires the same mint, creator, signature, birth, matching slot in the bracket and an active launch hour. A missing or conflicting slot leaves the window unread. Other transactions must still answer under the same bracket, refusal shortcut and budget. The original RPC path remains available on a cache miss.
+* A fresh holder read can resume after an older cached empty list only when a later execution invalidates that list. The list itself must have aged through the retry interval. A transport miss and an unread owner still wait. TokenSafetyChecker retains an in-flight answer through a late wait and applies the existing freshness, mode and pool checks. A stale liquidity copy cannot overwrite another writer. A delayed benign answer cannot undo a newer current block on the same pool.
+
+Controlled comparison against 6f9d211c includes the final qualifying trade immediately after probation, consecutive buys, a 180-job queue, a repeat transaction outage at 7% and 11% opening ownership, a mismatched slot, an unknown owner, a rejected worker slot and a held position. The next phone report must distinguish a review from a final verdict, a signed buy and a settled position. No measured live outcome follows from these controls.
+
+## 5.0.9757. A late trade stream does not carry, and a waiting coin's trades are read (R198, R235)
+
+Owner, 27 December 2026: "yes build the feed fix and push it when green. thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen".
+
+Since 5.0.9757 delivering means on time and without holes: of the last 30 chain seconds, three quarters must each have brought a trade within 8 s of the best delay seen, and it stops when under half did. A link that answers but stays short for 30 s is given a rest (1 minute, doubling to 4) instead of a second full stream; meanwhile the per-coin streams and PumpPortal carry the tape and Helius's uncompressed copy is not opened. A silent node is still replaced by Helius.
+
+A coin whose LIVE buy waits only because no trade of it was ever read has its pool's trades read: the request goes ahead of other pool-trade reads except a held coin's, waits up to 15 s for its GeckoTerminal slot instead of being dropped, and candle reads give up every other slot while it waits. When the trades land the coin is checked again with every gate standing. The limits stay at 6 trade reads a minute and one per coin per 90 s. A coin whose trades were read and show no buyers still waits (R227).
+
+Phone, 27 December. 5.0.9755, 235 s: 753 stream trades, most 12 to 20 s late, reported as carrying. 5.0.9754 after a clean install, 278 s: 19 lost connections in 668 s and 0 buys at first; in both, the coins under decision were refused their own streams while the app believed the free stream carried them. Pool-trade reads of the same sessions: 25 wanted and 0 sent, then 157 skipped and 0 sent, because a declined slot dropped the read while candle reads took the slots. One such read made by hand for GnZSDG, refused 24 times for having no buyers, returned 261 trades, 196 of them buys.
+
+Aate9757FeedHealthTest plays the phone's patterns through the class second by second: the good 5.0.9748 pattern keeps one connection and carries every second, as before; the late pattern and a pattern with 5 good seconds in every 25 no longer read as carrying; a silent node still hands over to Helius; a phone clock 25 s wrong changes nothing.
+
+What coins refused for no buyers with no trade read did in the 2 h after the first refusal, from pool candles, high and low against that price. Ran: Ef1rad +55 % (-8 % low), 2is7Hz +43 % (-1 %), 4xiJeo +29 % (-10 %), 84caJn +48 % and then -100 %. Middling: Bc7KjE +15 % (-14 %), ZEZr9G +15 % (0 %), mamZzm +17 % (-2 %), 6uhpRe +3 % (-5 %), 412ECW +1 % (-1 %). Fell: 6mfUBP +8 % then -17 %, Hu7o93 -16 % (minutes only). GnZSDG +14 % (minutes only). Many others had no trades after, or no pool or full address to read. Whether the entry checks would have bought any of them on its real trades is not shown: the trades before each refusal were not kept.
+
+### Send and confirm (R236)
+
+A live trade never waits on one hung server. Once the signed copies are out to every endpoint, the Sender and ladder copies run beside the confirmation instead of before it: their answers could never end the transaction. The confirmation takes a signature's status from the first of three RPCs that has seen it, an unread status is a pause and not the end of the wait, and a signature is called expired only when its blockhash is proven dead and every RPC that answers has not seen it (no answer counts as seen). A trial simulation asks the next RPC after 600 ms instead of after a timeout; no answer is still not a pass.
+
+Happyfeet (HhAzD3), 27 December, the only live buy of the clean install: built 2.2 s after its decision, broadcast at 8.3 s, on chain at about 10 s by block time, known to the app at 30.1 s. For about 20 s the coin was held without the app knowing. In the same report all four hedged trade reads were answered by the second RPC, not the first.
+
+- Stream health: `FreeTape9725.Coverage`, read by `FreeTape9725.carries` and `overloaded`; acted on in `HeliusCurveTape8354.sync8354` and `needsFallback8751`. Helius's own program stream is held to the same test after its start.
+- Lost trades also void the quiet-curve proof (`QuietCurve8750.streamRestarted9725`).
+- Trade reads: asked by `ChartDirection9607.liveWait9607` when a coin has no tape, queued as `BUY_WAITS` in `ProviderLanes8285`, read by `SolanaOhlcvFeed6916.fetchPoolTrades8285`.
+- Trades that arrive after a read waited are stamped with the answer's time, so the newest are not refused as from the future.
+- Send and confirm: `SolanaWallet.signAndSend`, `alsoSubmit9757`, `statusFromAny9757`, `maybeSeen9757`; `JupiterApi.simulateSwap`. Buys and sells share them.
+- Report: `overloaded9757= onTime30s= rests=` on `freeTape9725[...]`, `candlesYielded9757=` in `trades{...}`.
+
+Downside: while the stream rests, launches are heard only from PumpPortal and coins not under decision have thinner tapes. A coin whose own trades show buyers can now be bought where it was refused, winners and losers alike. The link itself is not made faster: a send over a slow link still takes what the link takes. Whether the cause is the phone's connection is not proven. Not yet run on the phone.

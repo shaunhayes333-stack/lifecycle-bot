@@ -262,6 +262,9 @@ object CoinLife9603 {
         var lastAt = 0L
         var seed = SEED_NONE
         var askedAt = 0L
+        // Synchronized on this record. All lanes share the same history answer.
+        var waiting9746 = false
+        var claim9746: String? = null
         fun position(current: Double, nowMs: Long): Position9603 {
             val p = peak.peakPx
             if (!p.isFinite() || p <= 0.0 || current <= 0.0) return Position9603(Double.NaN, Double.NaN, seed == SEED_DONE)
@@ -353,6 +356,8 @@ object CoinLife9603 {
         val queued = if (urgent) queue.offerFirst(mint) else queue.offerLast(mint)
         if (!queued) { seedsDropped.incrementAndGet(); return }
         rec.seed = SEED_ASKED; rec.askedAt = nowMs
+        rec.waiting9746 = false
+        rec.claim9746 = null
         if (background9603 && seeder.get() == null) startSeeder()
     }
 
@@ -419,20 +424,48 @@ object CoinLife9603 {
 
     fun notePending9603(mint: String) {
         pendings.incrementAndGet()
-        if (waiting9746.size >= NOTES_9603) waiting9746.clear()
-        waiting9746.add(mint)
-        // The answer may have landed while this decision was being made.
-        val rec = recs[mint]
-        if (rec != null && synchronized(rec) { rec.seed != SEED_ASKED }) judgeAgain9746(mint)
+        val rec = recs[mint] ?: return
+        synchronized(rec) {
+            if (rec.seed == SEED_NONE || rec.claim9746 != null) return
+            rec.waiting9746 = true
+        }
+        // The answer may already have landed while this decision was being made.
+        judgeAgain9746(mint)
     }
 
-    /**
-     * V5.0.9746 — a live coin told to wait for its history is judged on the answer, not on the next scheduled pass. The history is
-     * asked once a coin, so this runs it once. Nothing is bought here: the pass reads the coin afresh and every check stands.
-     */
-    private val waiting9746: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val attempts9746 = AtomicLong()
+
+    /** Every lane waiting on this history read shares one callback. Never dispatch under the coin lock. */
     private fun judgeAgain9746(mint: String) {
-        if (waiting9746.remove(mint)) try { ChartTurn9727.rerun?.invoke(mint, "$mint|9746") } catch (_: Throwable) {}
+        val rec = recs[mint] ?: return
+        val dispatch = ChartTurn9727.rerun ?: return
+        val key = synchronized(rec) {
+            if (recs[mint] !== rec || !rec.waiting9746 || rec.claim9746 != null ||
+                (rec.seed != SEED_DONE && rec.seed != SEED_EMPTY)) return
+            "$mint|9746|${attempts9746.incrementAndGet()}".also { rec.claim9746 = it }
+        }
+        try { dispatch(mint, key) } catch (_: Throwable) { retryHistory9746(mint, key) }
+    }
+
+    /** A stale completion cannot release a new request or undo a retained replay. */
+    internal fun retryHistory9746(mint: String, key: String) {
+        val rec = recs[mint] ?: return
+        synchronized(rec) {
+            if (rec.waiting9746 && rec.claim9746 == key) {
+                rec.waiting9746 = false
+                rec.claim9746 = null
+            }
+        }
+    }
+
+    internal fun takenHistory9746(mint: String, key: String) {
+        val rec = recs[mint] ?: return
+        synchronized(rec) { if (rec.claim9746 == key) rec.waiting9746 = false }
+    }
+
+    internal fun currentHistory9746(mint: String, key: String): Boolean {
+        val rec = recs[mint] ?: return false
+        return synchronized(rec) { recs[mint] === rec && rec.claim9746 == key }
     }
 
     /** A live admission, by coin and lane: the door that said yes, the stage it read and the coin's life at that moment. */
@@ -471,7 +504,7 @@ object CoinLife9603 {
 
     internal fun resetForTest9603() {
         stopSeeder()
-        recs.clear(); admits.clear(); queue.clear(); waiting9746.clear(); synchronized(refused) { refused.clear(); refusedCount = 0 }
+        recs.clear(); admits.clear(); queue.clear(); synchronized(refused) { refused.clear(); refusedCount = 0 }
         fades.set(0L); flats.set(0L); flowSource9606 = { mint, now -> com.lifecyclebot.engine.market.BuyerFlow8666.read(mint, now)?.let { Flow9606(it.buySharePct, it.txPerMin, it.atMs) } }
         refusals.set(0L); pendings.set(0L); seedsDone.set(0L); seedsEmpty.set(0L); seedsUnanchored.set(0L); seedsDropped.set(0L); seedsFailed.set(0L)
     }

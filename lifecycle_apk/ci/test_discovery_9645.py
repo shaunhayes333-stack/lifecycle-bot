@@ -26,6 +26,7 @@ classes = [
 ] + [main / "network/OhlcvRequestQueue8401.kt", eng / "DecisionCycleQueue9302.kt"]
 tests = [
     "Aate8527BirthHydrationRetryTest", "Aate8527DowntimeRecoveryTest", "Aate8430DowntimeRecoveryTest",
+    "Aate9755BirthPriorityTest",
     "Aate9641EntryHydrationWakeTest", "Aate9628OneCheckPerCoinTest", "AateLaunchBreadthTest",
 ]
 
@@ -44,7 +45,7 @@ def run(deps, wd, parent):
     # predates that dependency and keeps its own source set.
     demand = [] if parent else [
         eng / "DecisionSnapshot9302.kt", eng / "market/BuyerFlow8666.kt",
-        eng / "market/BuyerFlowEvidence9056.kt",
+        eng / "market/BuyerFlowEvidence9056.kt", eng / "truth/LaunchWindow9292.kt",
     ]
     for path in classes + demand:
         K(path.name, sp.check_output(
@@ -80,8 +81,17 @@ def run(deps, wd, parent):
    val body=n.toByteArray().dropWhile{it==0.toByte()}.toByteArray();val out=ByteArray(s.takeWhile{it=='1'}.length)+body;return out.takeIf{it.size==32}}
   fun findProgramAddress7392(seeds:List<ByteArray>,programId:String):String? =throw AssertionError("fixture mint became a real key")}
  object KeylessRpc8359 {var syntheticFailures=0;fun beforeCall8359(s:String)=true;fun afterCall8359(s:String,i:Int,n:Int=0){if(i==599)syntheticFailures++};fun label8359(s:String)=s;fun noteRpcError8441(s:String,n:String,i:Int,r:String){}}
- object HeliusCurveTape8354 {fun pumpEmitted9105(logs:List<String>):List<Int> =emptyList()}
- object ChainLaunchFeed8179 {const val MARKET_TX_VERSION_9101=0;class Data(val mint:String,val creator:String);fun decodeCreateEventLine8840(s:String):Data?=null}
+ // Malformed discovery fixtures contain no signed creation events. Compile the actual window
+ // reader and reject accidental network use. Aate9755OpeningTest covers signed openings.
+ object HeliusCurveTape8354 {const val PUMP_PROGRAM_8354="fixture";fun pumpEmitted9105(logs:List<String>):List<Int> =emptyList()}
+ object PumpRoute9118 {fun curveOf9118(m:String):String = error("No curve read in offline discovery")}
+ object ChainLaunchFeed8179 {
+  const val MARKET_TX_VERSION_9101=1
+  class Data(val mint:String,val creator:String)
+  class OpeningTrade(val mint:String,val user:String,val isBuy:Boolean,val tokens:Double)
+  fun decodeCreateEventLine8840(s:String):Data?=null
+  fun openingTrade(s:String):OpeningTrade?=error("Unexpected trade in malformed fixture")
+ }
  internal object SolanaOhlcvFeed6916 {
   data class Wait(val cooldown:Boolean=true,val waitMs:Long=12_000)
   fun providerSlotWait7809(n:Long)=Wait()
@@ -93,6 +103,10 @@ def run(deps, wd, parent):
  import com.lifecyclebot.data.TokenState
  import org.json.JSONObject
  import okhttp3.Response
+ object WalletManager {
+  fun getWallet():WalletManager? = error("No wallet in offline discovery")
+  fun boundedTradeRead9292(method:String,params:org.json.JSONArray,ms:Long):JSONObject? = error("No wire permitted")
+ }
  object PipelineHealthCollector {fun labelSnapshotByPrefix6607(p:String):Map<String,Long> = emptyMap();fun labelInc(s:String){}}
  object BotRuntimeController {fun currentGeneration()=1L;fun isLiveGeneration(n:Long)=true}
  object TokenMetaCache {fun get(a:Any)=this;fun register(mint:String,creationTimeMs:Long,birthProven8418:Boolean=false){}}
@@ -119,6 +133,7 @@ def run(deps, wd, parent):
     K('StubTruth.kt','''package com.lifecyclebot.engine.truth
  object FeatureRevision8283 {fun revision8283(m:String)=0L}
  object ChainHistoryMark8541 {fun statusLine8541()=""}
+ object LaunchEdge9275 {const val MAX_SNIPER_PCT_9275=10.0}
  object LaunchFacts8840 {fun needsCreateRecovery9310(m:String)=false;fun recoveredCreate9289(m:String,c:String,s:String,t:Long){}}
  object ChainConfirm8950 {fun rerun8957(m:String,t:Long,g:Long){}}
  object StoredBirth8418 {fun statusLine8418()=""}

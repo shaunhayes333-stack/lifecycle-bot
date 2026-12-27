@@ -57,7 +57,11 @@ object Queue9644 {
             println("saturated queue job constructions = " + (constructed - 36))
             check(constructed - 36 == 1) // the 13,771 repeats of a waiting pool allocate nothing
             check(queueDropped9408.get() == 1L && exec.queue.size == 32 && inFlight.size == 36)
-            check("now" in inFlight && "p4" !in inFlight && !lastAsk.containsKey("p4"))
+            check(inFlight.containsKey("now") && !inFlight.containsKey("p4") && !lastAsk.containsKey("p4"))
+            val owners = inFlight.toMap()
+            requestRead9408("b", "report", 1001L, reportOnly = true)
+            check(queueDropped9408.get() == 2L && exec.queue.size == 32)
+            check(inFlight == owners && !lastAsk.containsKey("report"))
             // poolSize includes workers that have not entered read8895 yet. Make the first four
             // observable before releasing one, so index 4 really is the first queued job.
             check(initialReads.await(10, TimeUnit.SECONDS))
@@ -84,7 +88,7 @@ object Queue9644 {
     }
 }
 """
-    marker = "val askedAt: Long) : Runnable {"
+    marker = "val askedAt: Long, var reportOnly: Boolean) : Runnable {"
     if fixture_body.count(marker) != 1:
         raise ValueError("Expected exactly one lock request constructor")
     return fixture_body.replace(marker, marker + "\n        init { constructed++ }")

@@ -107,6 +107,48 @@ object TradeTape8100 {
         fun poolStrAt(i: Int): String = MintInterner9650.resolve(poolId[slot(i)])
         fun sourceStrAt(i: Int): String = MintInterner9650.resolve(sourceId[slot(i)])
 
+        /** Same reverse scan as venueLocked9211, with optional receipt-time cutoff for causal decisions.
+         * An untagged tape can require every row. Wrap the physical cursor once, not once per field. */
+        internal fun venueIdLocked(execOnly: Boolean, asOf: Long, observedByCutoff: Boolean): Int {
+            var fallback = 0
+            var p = head + size
+            if (p >= atMs.size) p -= atMs.size
+            for (i in 0 until size) {
+                if (p == 0) p = atMs.size
+                p--
+                if (atMs[p] > asOf || (observedByCutoff && recvMs[p] > asOf)) continue
+                val pool = poolId[p]
+                if (pool == 0) continue
+                if ((flags[p].toInt() and 2) == 0) return pool
+                if (!execOnly && fallback == 0) fallback = pool
+            }
+            return fallback
+        }
+
+        /** Same execution window as printsOf9211, in insertion order for time ties. Caller holds the tape lock.
+         * Walk the ring once. Flow additionally excludes inferred and unsized rows. Bars only need times and prices. */
+        internal inline fun forEachExecution(nowMs: Long, windowMs: Long, includeInferred: Boolean,
+            visit: (atMs: Long, priceSol: Double, sol: Double, buyCount: Int) -> Unit) {
+            val excluded = if (includeInferred) 2 else 2 or 4 // price-only, plus inferred for entry flow
+            val venue = venueIdLocked9652(this, true, nowMs)
+            val times = atMs; val pools = poolId; val bits = flags; val prices = priceSol; val amounts = sol
+            val stop = head + size
+            val split = minOf(stop, times.size)
+            for (part in 0..1) {
+                val start = if (part == 0) head else 0
+                val end = if (part == 0) split else stop - split
+                for (p in start until end) {
+                    val at = times[p]
+                    if (nowMs - at !in 0L..windowMs) continue
+                    val f = bits[p].toInt()
+                    if ((f and excluded) != 0) continue
+                    val pool = pools[p]
+                    if (venue != 0 && pool != 0 && pool != venue) continue
+                    visit(at, prices[p], amounts[p], f and 1)
+                }
+            }
+        }
+
         fun materialize(i: Int): Trade {
             val s = slot(i)
             val f = flags[s].toInt()
@@ -323,12 +365,12 @@ object TradeTape8100 {
      */
     fun launchEvidence8750(mint: String, priceSol: Double, sol: Double, tokenQty: Double, isBuy: Boolean, src: String, sig: String,
                            eventMs: Long, recvMs: Long, basis: PrintWitness8750.Basis, wallet: String = "", venue: String = "",
-                           backfill9515: Boolean = false, moved9753: PrintWitness8750.Moved9753? = null): PrintWitness8750.Verdict {
+                           backfill9515: Boolean = false, moved9754: PrintWitness8750.Moved9754? = null): PrintWitness8750.Verdict {
         // V5.0.9515 — a print stamped ahead of this clock by no more than FUTURE_STAMP_TOL_MS_9515 is taken at its receipt
         if (recvMs > 0L && eventMs > recvMs) {
             val at9515 = admitStamp9515(eventMs, recvMs)
             if (at9515 < 0L) return PrintWitness8750.Verdict.OUT_OF_BAND
-            return launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, at9515, recvMs, basis, wallet, venue, backfill9515, moved9753)
+            return launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, at9515, recvMs, basis, wallet, venue, backfill9515, moved9754)
         }
         // A future event is not a recent trade and must never seed the witness or launch path.
         if (recvMs <= 0L || eventMs < 0L || eventMs > recvMs) return PrintWitness8750.Verdict.OUT_OF_BAND
@@ -338,7 +380,7 @@ object TradeTape8100 {
         var fresh8841 = key8841 == null
         var v = PrintWitness8750.Verdict.UNWITNESSED
         if (key8841 == null) {
-            v = PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, basis, src, sig, wallet, moved9753)
+            v = PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, basis, src, sig, wallet, moved9754)
         } else {
             synchronized(launchStripe8841(key8841)) {
                 val prior = launchPublished8841[key8841]
@@ -346,7 +388,7 @@ object TradeTape8100 {
                     v = if (sameSignedPrice8841(priceSol, prior)) prior.verdict else PrintWitness8750.Verdict.OUT_OF_BAND
                     countDuplicate8841(priceSol, prior)
                 } else {
-                    v = PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, basis, src, sig, wallet, moved9753)
+                    v = PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, basis, src, sig, wallet, moved9754)
                     if ((v == PrintWitness8750.Verdict.RESERVES || v == PrintWitness8750.Verdict.WITNESSED) && eventMs in 1L..recvMs) {
                         launchPublished8841[key8841] = Published8841(priceSol, v)
                         fresh8841 = true
@@ -430,12 +472,12 @@ object TradeTape8100 {
         witness8750: PrintWitness8750.Verdict? = null,
         historyOnly8751: Boolean = false,
         backfill9515: Boolean = false,
-        moved9753: PrintWitness8750.Moved9753? = null,
+        moved9754: PrintWitness8750.Moved9754? = null,
     ): Boolean {
         if (mint.isBlank() || !priceSol.isFinite() || priceSol <= 0.0) return false
         if (recvMs > 0L && eventMs > recvMs)   // V5.0.9515 — the same future-stamp tolerance as the witnessed route
             return admitStamp9515(eventMs, recvMs).let { at -> at >= 0L && note8285(mint, priceSol, sol, tokenQty, isBuy, source, pool, signature,
-                at, recvMs, wallet, priceBasis8750, witness8750, historyOnly8751, backfill9515, moved9753) }
+                at, recvMs, wallet, priceBasis8750, witness8750, historyOnly8751, backfill9515, moved9754) }
         if (recvMs <= 0L || eventMs < 0L || eventMs > recvMs || (historyOnly8751 && eventMs == 0L)) return false
         val src = MemoryBounds8289.intern8289(source.ifBlank { "other" })
         val sig = signature.trim()
@@ -446,10 +488,10 @@ object TradeTape8100 {
         val resolvedPool = MemoryBounds8289.intern8289(poolKey8285(src, pool))
         var reusedKey9652: SigKey9652? = null
         val verdict8750 = witness8750 ?: if (historyOnly8751)
-            PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, priceBasis8750, src, sig, wallet, moved9753)
+            PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, priceBasis8750, src, sig, wallet, moved9754)
         else {
             try {
-                launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, eventMs, recvMs, priceBasis8750, wallet, resolvedPool, backfill9515, moved9753)
+                launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, eventMs, recvMs, priceBasis8750, wallet, resolvedPool, backfill9515, moved9754)
             } finally {
                 reusedKey9652 = lastSigKey9652.get()
                 lastSigKey9652.remove()
@@ -912,30 +954,26 @@ object TradeTape8100 {
 
     internal fun entryFlow8506(mint: String, nowMs: Long, afterMs: Long): com.lifecyclebot.engine.market.EntryFlow8506? {
         val q = tapes[mint] ?: return null
-        synchronized(q) {
-            val venueId = venueIdLocked9652(q, true, nowMs)
-            var firstAt = Long.MAX_VALUE; var firstPx = 0.0
-            var lastAt = Long.MIN_VALUE; var lastPx = 0.0
-            var buys = 0; var sells = 0; var volume = 0.0
-            for (i in 0 until q.size) {
-                val s = q.solAt(i)
-                if (q.isPriceOnlyAt(i) || q.isInferredAt(i) || !s.isFinite() || s <= 0.0) continue
-                if (venueId != 0) {
-                    val pid = q.poolIdAt(i)
-                    if (pid != 0 && pid != venueId) continue
-                }
-                val t = q.atMsAt(i)
-                if (nowMs - t !in 0L..BP_WINDOW_MS) continue
-                val px = q.priceSolAt(i)
-                if (t < firstAt) { firstAt = t; firstPx = px }
-                if (t >= lastAt) { lastAt = t; lastPx = px }
-                if (q.isBuyAt(i)) buys++ else sells++
-                volume += s
-            }
-            if (buys + sells < 3 || firstAt == Long.MAX_VALUE || lastAt == Long.MIN_VALUE || lastAt <= maxOf(firstAt, afterMs)) return null
-            return com.lifecyclebot.engine.market.EntryFlow8506(lastAt, buys, sells, volume,
-                (lastPx / firstPx - 1.0) * 100.0).takeIf { it.usable(nowMs) }
+        return synchronized(q) { entryFlowOf8506(q, nowMs, afterMs) }
+    }
+
+    internal fun entryFlowOf8506(q: TapeBuf9652, nowMs: Long, afterMs: Long): com.lifecyclebot.engine.market.EntryFlow8506? {
+        var firstAt = Long.MAX_VALUE; var firstPx = 0.0
+        var lastAt = Long.MIN_VALUE; var lastPx = 0.0
+        var buys = 0; var count = 0; var volume = 0.0
+        q.forEachExecution(nowMs, BP_WINDOW_MS, includeInferred = false) { t, px, s, buyCount ->
+            if (!s.isFinite() || s <= 0.0) return@forEachExecution
+            // insertOrdered preserves time order and insertion order for ties.
+            if (count == 0) { firstAt = t; firstPx = px }
+            lastAt = t; lastPx = px
+            count++
+            buys += buyCount
+            volume += s
         }
+        val sells = count - buys
+        if (buys + sells < 3 || firstAt == Long.MAX_VALUE || lastAt == Long.MIN_VALUE || lastAt <= maxOf(firstAt, afterMs)) return null
+        return com.lifecyclebot.engine.market.EntryFlow8506(lastAt, buys, sells, volume,
+            (lastPx / firstPx - 1.0) * 100.0).takeIf { it.usable(nowMs) }
     }
 
     /** V5.0.8128 — one executed curve print (SOL per token, SOL size), read by the chart backfill's keyless local rung. */
@@ -962,20 +1000,8 @@ object TradeTape8100 {
      * return. Same venue rule ([venueOf8285] / [sameVenue8285]), same window, same order, same values.
      */
     /** Pure (V5.0.9652): [venueLocked9211] returning interned venue ID directly over [TapeBuf9652]. */
-    internal fun venueIdLocked9652(q: TapeBuf9652, execOnly: Boolean, asOf: Long = Long.MAX_VALUE): Int {
-        var anyPoolId = 0
-        var i = q.size - 1
-        while (i >= 0) {
-            if (q.atMsAt(i) > asOf) { i--; continue }
-            val pid = q.poolIdAt(i)
-            if (pid != 0) {
-                if (!q.isPriceOnlyAt(i)) return pid
-                if (!execOnly && anyPoolId == 0) anyPoolId = pid
-            }
-            i--
-        }
-        return anyPoolId
-    }
+    internal fun venueIdLocked9652(q: TapeBuf9652, execOnly: Boolean, asOf: Long = Long.MAX_VALUE,
+        observedByCutoff: Boolean = false): Int = q.venueIdLocked(execOnly, asOf, observedByCutoff)
 
     /** Pure: [venueOf8285] read on the tape itself, newest first; [execOnly] = over its executed prints alone. */
     internal fun venueLocked9211(q: ArrayDeque<Trade>, execOnly: Boolean, asOf: Long = Long.MAX_VALUE): String {
@@ -1260,7 +1286,7 @@ object TradeTape8100 {
     /** Pure (V5.0.9652): [chartMarksOf9609] directly over [TapeBuf9652]. */
     internal fun chartMarksOf9609(q: TapeBuf9652, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long,
                                   longMaxAgeMs: Long, minSpanMs: Long): ChartMarks9609? {
-        val venueId = venueIdLocked9652(q, false, nowMs)
+        val venueId = venueIdLocked9652(q, false, nowMs, observedByCutoff = true)
         var n = 0
         var firstAt = 0L; var newestAt = 0L; var newestPx = Double.NaN
         var sOldAt = 0L; var sOldPx = Double.NaN; var sInAt = 0L; var sInPx = Double.NaN
@@ -1273,7 +1299,7 @@ object TradeTape8100 {
             val at = q.atMsAt(i)
             val px = q.priceSolAt(i)
             val age = nowMs - at
-            if (at <= 0L || age < 0L || age > longMaxAgeMs || !px.isFinite() || px <= 0.0) continue
+            if (at <= 0L || age < 0L || q.recvMsAt(i) > nowMs || age > longMaxAgeMs || !px.isFinite() || px <= 0.0) continue
             n++
             if (firstAt == 0L || at < firstAt) firstAt = at
             if (at >= newestAt) { newestAt = at; newestPx = px }

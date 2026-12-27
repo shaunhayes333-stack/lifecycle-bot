@@ -255,10 +255,44 @@ object TradePlan7739 {
             }
     }
 
+    /** TapeBuf9652 is already time ordered. Fold the same traded buckets without copying every
+     * print, resolving source strings, sorting, grouping or boxing prices under load. */
+    internal fun tapeBars15s8317(q: TradeTape8100.TapeBuf9652, nowMs: Long): ArrayList<Bar> {
+        val out = ArrayList<Bar>()
+        var bucket = -1L
+        var open = 0.0; var high = 0.0; var low = 0.0; var close = 0.0
+        q.forEachExecution(nowMs, WINDOW_MS_7739, includeInferred = true) { at, px, _, _ ->
+            if (at <= 0L || !px.isFinite() || px <= 0.0) return@forEachExecution
+            val b = at / YOUNG_BAR_MS_8317
+            if (b != bucket) {
+                if (bucket >= 0L) out.add(Bar(bucket * YOUNG_BAR_MS_8317, open, high, low, close))
+                bucket = b; open = px; high = px; low = px
+            } else {
+                if (px > high) high = px
+                if (px < low) low = px
+            }
+            close = px
+        }
+        if (bucket >= 0L) out.add(Bar(bucket * YOUNG_BAR_MS_8317, open, high, low, close))
+        return out
+    }
+
+    /** Convert only the four prices in each private bucket. A positive USD rate preserves the extrema.
+     * As before, read the quote after releasing the tape lock. */
+    internal fun usdBars15s8317(raw: ArrayList<Bar>?, solUsd: Double): List<Bar> {
+        if (raw == null || !solUsd.isFinite() || solUsd <= 0.0) return emptyList()
+        for (i in raw.indices) {
+            val b = raw[i]
+            raw[i] = Bar(b.startMs, b.open * solUsd, b.high * solUsd, b.low * solUsd, b.close * solUsd)
+        }
+        return raw
+    }
+
     /** A launch-window coin's 15 s bars from its own tape when at least MIN_BARS_7739 + 1 buckets traded; else null. */
     private fun youngBars8317(mint: String, nowMs: Long, ageMin: Double): List<Bar>? = try {
         if (LifecycleData8283.lifecycleOf8283(ageMin) != Lifecycle8283.NEW) null else {
-            val bars = bars15s8317(TradeTape8100.prints8128(mint, nowMs, WINDOW_MS_7739), PriceShapeBars8287.solUsd8287(nowMs))
+            val raw = TradeTape8100.onTape9737(mint) { tapeBars15s8317(it, nowMs) }
+            val bars = usdBars15s8317(raw, PriceShapeBars8287.solUsd8287(nowMs))
             if (bars.size < MIN_BARS_7739 + 1) null else {
                 try { PipelineHealthCollector.labelInc("PLAN_BARS_15S_FROM_PRINTS_8317") } catch (_: Throwable) {}
                 bars
