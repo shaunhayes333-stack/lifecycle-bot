@@ -10671,6 +10671,39 @@
           "approval": "Owner 28 Dec 2026: \"ensure tbe already built trading tools are actually put to use\" and \"great fi dings. fix everything you find along the way\"; the research worker's wallet-grading method relayed by the coordinator."
         }
       ]
+    },
+    {
+      "id": "R400_JUPITER_TOKENS_EVERY_3S_PER_COIN_9855",
+      "rule": "Each 3 s Jupiter /tokens/v2/search request carries up to 100 watched coins, stalest first, at api.jup.ag; each coin's holders, organic score, top-holder share and 5-minute flow are kept at their own time; a missing field stays missing.",
+      "owner": "Owner 28 Dec 2026: \"fix everything you find along the way\"; research top 10 item 8 relayed 29 Dec",
+      "evidence": "Jupiter docs (tokens.md): search takes up to 100 comma-separated mints; the client asked one mint per 3 s request and each mint at most once per 10 minutes.",
+      "datamap": "## 5.0.9855 — Every watched coin's Jupiter token read every 3 s in one request (R400)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/JupiterHolders8128.kt",
+          "contains": "private const val SEARCH_URL_8128 = \"https://api.jup.ag/tokens/v2/search?query=\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/JupiterHolders8128.kt",
+          "contains": "val reads = parseAll9854(get8128(SEARCH_URL_8128 + mints.joinToString(\",\")), at)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/JupiterHolders8128.kt",
+          "contains": "internal const val BATCH_9854 = 100"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/JupiterHolders8128.kt",
+          "contains": ".sortedBy { readAt(it) ?: Long.MIN_VALUE }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9855",
+          "change": "added",
+          "datamap": "## 5.0.9855 — Every watched coin's Jupiter token read every 3 s in one request (R400)",
+          "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; research top 10 item 8 relayed 29 Dec"
+        }
+      ]
     }
   ]
 }

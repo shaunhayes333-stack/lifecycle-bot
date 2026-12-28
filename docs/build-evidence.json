@@ -1,16 +1,12 @@
 {
   "version": "5.0.9855",
-  "baseline": "52450e2f696e2125bfd7164015550cfa5f1522fd",
+  "baseline": "d2e4f3c3d81021af5f11cb30a77dc71cfe7ed9aa",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The wallet grader can arm only by running, and the budget rule let it run only on a charger, so it never graded a wallet on the phone. Making it a live learner gives every decision its graded-wallet read (smartBuyers5m, FOLLOW_SIZE, WALLET_CLUSTER, FlowRead8546) once a pass has run, and leaving bump bots out keeps volume tricks out of a wallet's grade.",
-  "authority": {
-    "entry": "No change to what an armed grade may do; the grade now exists, so the readers that count proven buyers (FlowRead8546, MemeStrategies8546, LearnerColumns8798, CandidateAdmission8136 when armed) get a value.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "Jupiter's token search takes 100 mints per call; carrying every watched coin in each 3 s request refreshes each coin's holders, organic score, top-holder share and 5-minute flow every 3 s at the same request rate, where one mint per request left most coins 10 minutes stale.",
+  "authority": "Owner 28 Dec 2026: fix everything you find along the way; research top 10 item 8. Jupiter Tokens docs read 29 Dec.",
   "regression_risks": [
-    "The grader runs on every replay pass on battery: more background CPU and memory every 30 minutes (held back under HARD or CRITICAL pressure)",
-    "Once a held-out test record clears the bar the grade arms, and an armed proven buy adds a coin to the watchlist and to admission evidence, as built in 5.0.8756"
+    "A larger response body per request (up to 100 tokens) on mobile data",
+    "api.jup.ag keyless is 0.5 requests a second; one request in 3 s stays under it"
   ],
   "metrics": {
     "discovery": {
@@ -57,9 +53,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WalletLedger8860.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterHolders8128.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -72,23 +67,21 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9855WalletGraderRunsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854JupiterBatchTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094ClosedPositionAndPretradeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9855WalletGraderRunsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9855WalletGraderRunsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WalletLedger8860.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9855WalletGraderRunsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterHolders8128.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854JupiterBatchTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854JupiterBatchTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c28544260be24ce1542a6d7bfacd7df66446537f14ae312064e3d15e1d2936be",
+    "tested_change": "10ba4b8814d0928c032ad9a0bcc6e47e5c90355971431157affd2423ad38a90f",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "29 Dec 01:16 report: smartMoney8756 not-run, liveWallets=0, smartBuyers5m 0 %.",
-    "No phone run of 5.0.9855 exists."
-  ]
+  "controlled_comparison": "Aate9854JupiterBatchTest: one body yields each coin's own fields and nulls for fields left out; a batch takes the stalest 100 watched coins and drops coins unasked for 2 minutes; the request goes to api.jup.ag with the key. Aate8094 holder tests unchanged."
 }
