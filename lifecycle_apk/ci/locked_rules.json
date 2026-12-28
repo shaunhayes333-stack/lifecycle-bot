@@ -8359,7 +8359,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
-          "contains": "blockhashValid8085(bh)) && !maybeSeen9757(signature)) {"
+          "contains": "validity9852(bh, row9852?.signedB64.orEmpty())) && !maybeSeen9757(signature)) {"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt",
@@ -8372,6 +8372,12 @@
           "change": "locked",
           "datamap": "## 5.0.9757. A late trade stream does not carry, and a waiting coin's trades are read (R198, R235)",
           "approval": "Owner, 27 December 2026: \"yes build the feed fix and push it when green. thete has to be more to this tho. this is just another stack of stupid fucking regressions that should never ever happen\"."
+        },
+        {
+          "version": "5.0.9854",
+          "change": "A sell signed on the durable nonce is called expired only when the nonce account's finalized value has moved on and every RPC that answers has not seen it (R500); every other signature keeps its blockhash proof.",
+          "approval": "Owner 29 Dec 2026 03:45 (Brisbane): \"yes\" to the two-route sell race and its nonce account.",
+          "datamap": "## 5.0.9854. Two sell routes race on one durable nonce, and one at most lands (R500)"
         }
       ]
     },
@@ -10593,6 +10599,47 @@
           "change": "Before: a fixed 3 SOL bought and 1.5x the SOL sold at the high. After: the coin's own pace and its own whole-tape buyer share (SPEED still waits, 613w3AVZ still bought).",
           "datamap": "## 5.0.9853 — At its own high, a buy keeps the coin's own pace and buyer balance, no fixed numbers (R311 amended)",
           "approval": "Owner, relayed 29 Dec 2026: lines move fluidly with each coin, not fixed numbers"
+        }
+      ]
+    },
+    {
+      "id": "R500_SELL_ROUTES_RACE_ON_ONE_DURABLE_NONCE_9854",
+      "rule": "A live sell is signed on the wallet's one durable nonce (System AdvanceNonceAccount first, the nonce's stored value in the blockhash field) whenever its transaction is a one-signer v0 transaction that fits the packet limit (DurableNonce9852.forSell9852 in SolanaWallet.signTracked8085; Jupiter Ultra's own transaction is never rewritten). Two sells for the same coin may be in flight together only when both carry the same nonce account and the same stored value (SolanaWallet.guardDuplicate8085), so one at most can land. When the pump-first sell is sent and unconfirmed on the nonce, the Jupiter sell goes out at once on the same value (Executor.tryPumpPortalSell returns null and the pump signature joins the reconcile queue). A nonce-signed sell is dead exactly when the account's finalized value is no longer its own and no RPC has seen it (validity9852 in SolanaWallet and SellRouteProbe8144, in place of isBlockhashValid). The account is created once with CreateAccountWithSeed from the wallet (seed aate-sell-nonce, owner the System Program, authority the wallet), rent read from the chain and refused above 1,600,000 lamports, at most 3 create sends, a second only after the chain shows the first unresolved no longer; live only.",
+      "owner": "Owner 29 Dec 2026 03:45 (Brisbane), answering \"Should it build the race and open the account from your wallet?\": \"yes\".",
+      "evidence": "Sell paths before: a pump-first sell sent but unconfirmed blocked every other route (TX_DUPLICATE_ORDER_PREVENTED_8085) until its signature was seen or its blockhash proven dead, up to 65 s (R292). A durable nonce lets a second route go at once with no double sale, because the chain lands a nonce transaction only while its stored value matches and landing moves the value. Replay test (Aate9854NonceRaceTest): two sells on one value land once in either order; a third on the old value never lands.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "DurableNonce9852.forSell9852(this, txBase64) else txBase64"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "DurableNonce9852.sameNonce9852(prev.signedB64, tx9852)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "if (signedB64.isNotBlank() && DurableNonce9852.nonceOf9852(signedB64) != null) DurableNonce9852.stillValid9852(this, signedB64)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteProbe8144.kt",
+          "contains": "w.validity9852(blockhash8153, signed9852)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "if (nonceRace9852(e.signature)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DurableNonceTx9852.kt",
+          "contains": "const val MAX_RENT_LAMPORTS_9852 = 1_600_000L"
+        }
+      ],
+      "datamap": "## 5.0.9854. Two sell routes race on one durable nonce, and one at most lands (R500)",
+      "history": [
+        {
+          "version": "5.0.9854",
+          "change": "Added.",
+          "approval": "Owner 29 Dec 2026 03:45 (Brisbane): \"yes\" to the two-route sell race and its nonce account.",
+          "datamap": "## 5.0.9854. Two sell routes race on one durable nonce, and one at most lands (R500)"
         }
       ]
     }

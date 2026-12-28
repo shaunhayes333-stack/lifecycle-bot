@@ -1,12 +1,16 @@
 {
-  "version": "5.0.9853",
-  "baseline": "bdfa16fafac119a0dc47e577ff242897b2e94d4e",
+  "version": "5.0.9854",
+  "baseline": "a3acbfccc726c748bd0168c972f5dc1c2fdf87de",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "SPEED and UMBERFINCH were bought at their own highs on thin buying that passed R276's buyers-arriving read; at the high, requiring the coin's own pace and buyer balance in the current wave stops those buys and leaves dips untouched.",
-  "authority": "Owner 28 Dec 2026: fix everything you find along the way; 22:54 all now (buy a high only with buyers arriving). Exits worker's coin-by-coin read, 29 Dec.",
+  "hypothesis": "Stuck pump sells cost exits up to 65 s; racing the Jupiter route at once on one durable nonce lands the sale on whichever route is faster, and the chain's nonce rule stops a double sale.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "An unconfirmed pump-first live sell is raced by the Jupiter sell at once on the same nonce value; a nonce-signed sell's expiry is read from the nonce account.",
+    "accounting": "The raced pump signature joins the reconcile queue; whichever lands is booked from its own receipt."
+  },
   "regression_risks": [
-    "A coin at its high with modest real buying under 3 SOL a wave waits; CM8HcX49-type small wins at the high already waited on one buy",
-    "At signing the same read can hold a buy admitted a moment earlier"
+    "The account opens from the wallet on the first live held coin: one create transaction, rent 1,447,680 lamports at today's chain price plus the fee.",
+    "A nonce-signed sell stays able to land until the value moves; only a sell on the same value may go beside it."
   ],
   "metrics": {
     "discovery": {
@@ -53,7 +57,12 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteProbe8144.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DurableNonce9852.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DurableNonceTx9852.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,26 +73,26 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9850LearnerBudgetRunsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9263JobAllocTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8031DecisionReasonsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7809LearningAttributionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7565ExitStaleLedgerAndHelperTruthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847SameLegTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9852ThinAtTopTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9852ThinAtTopTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DurableNonceTx9852.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DurableNonce9852.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteProbe8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4e34bfd4add13cef3bb5f2eaee7063a7640b2ae4087eb71d8673d1252f8cc142",
+    "tested_change": "2391b8eec1f118e8c464b31fe6c895b8db5ba93ee7a415ba956c24e53484f91a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Aate9852ThinAtTopTest: SPEED's and UMBERFINCH's waves at their highs wait; real buying at the high passes; 613w3AVZ's dip and thin buying below the high are unchanged. Aate9805ProtectedReplayTest keeps every protected winner's and loser's verdict."
+  "controlled_comparison": [
+    "Replay of the chain's durable nonce rule over the signed bytes: two routes on one value land once in either order.",
+    "No phone run of 5.0.9854 exists."
+  ]
 }

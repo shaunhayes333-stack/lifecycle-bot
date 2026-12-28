@@ -2760,6 +2760,14 @@ class Executor(
         if (sent != null && !sent.confirmed) onLog("⏳ RAYDIUM sell ${sent.state}: ${sent.signature.take(16)}… (chain + wallet decide)", mint)
     }
 
+    /** V5.0.9854 (R500) — was this unconfirmed sell signed on the durable nonce? Then a second route may race it. */
+    private fun nonceRace9852(sig: String): Boolean {
+        val signed = try { com.lifecyclebot.network.SignedTxLedger8085.get(sig)?.signedB64.orEmpty() } catch (_: Throwable) { "" }
+        if (signed.isBlank() || com.lifecyclebot.network.DurableNonce9852.nonceOf9852(signed) == null) return false
+        try { PipelineHealthCollector.labelInc("NONCE_RACE_PUMP_UNCONFIRMED_TO_JUPITER_9852") } catch (_: Throwable) {}
+        return true
+    }
+
     private fun adoptSellUnknown8085(mint: String, sig: String, route: String, tradeKey: String, why: String): com.lifecyclebot.engine.sell.TxResult8087 {
         try {
             PipelineHealthCollector.labelInc("TX_SELL_UNKNOWN_ADOPTED_8085")
@@ -15664,6 +15672,7 @@ class Executor(
         val p = ts.position
         if (p.isPaperPosition || !p.isOpen || p.qtyToken <= 0.0 || currentPrice <= 0.0) return false
         if (wallet != null) PumpLanding8288.keepWarm9742(wallet)   // V5.0.9742 — this pass sees every held live coin: its sale has a blockhash at hand
+        if (wallet != null) com.lifecyclebot.network.DurableNonce9852.keepWarm9852(wallet)   // V5.0.9854 (R500) — and its sell race a nonce (opened once)
         if (opportunityRotation8098(ts, wallet, walletSol)) return true  // V5.0.8098 — a full lane, a better trade waiting
         val solUsd = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
         if (!solUsd.isFinite() || solUsd <= 0.0) return false
@@ -33152,7 +33161,15 @@ class Executor(
                     senderCompatible = pumpEnv7311 != null,
                 ), ts.mint, "SELL", "PUMPPORTAL", tokenUnits ?: 0L)
             } catch (e: SolanaWallet.SentButUnconfirmed7733) {
-                adoptSellUnknown8085(ts.mint, e.signature, "PUMPPORTAL", sellTradeKey, "SENT_UNCONFIRMED")
+                val adopted9852 = adoptSellUnknown8085(ts.mint, e.signature, "PUMPPORTAL", sellTradeKey, "SENT_UNCONFIRMED")
+                // V5.0.9854 (R500) — signed on the durable nonce: the next route (Jupiter) goes out now on the same stored value;
+                // whichever lands first ends the other, and this signature stays in the ledger for the chain to decide
+                if (nonceRace9852(e.signature)) {
+                    // if this one lands instead, the reconcile queue books it from its own receipt (deduplicated by signature)
+                    try { PendingReconcileQueue.registerSell(sig = e.signature, mint = ts.mint, symbol = ts.symbol, tradeKey = sellTradeKey, traderTag = traderTag, wallet = wallet) } catch (_: Throwable) {}
+                    return null
+                }
+                adopted9852
             } catch (e: SolanaWallet.DuplicateOrderPrevented8085) {
                 adoptSellUnknown8085(ts.mint, e.existingSignature, "PUMPPORTAL", sellTradeKey, "DUPLICATE_PREVENTED")
             }

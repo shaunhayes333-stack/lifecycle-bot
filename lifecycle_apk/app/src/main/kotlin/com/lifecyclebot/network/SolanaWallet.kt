@@ -497,7 +497,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         awaitFinality: Boolean = true,
     ): String {
         // V5.0.8085 — the transaction id is derived from the signed bytes here and persisted before any send.
-        val local8085 = signTracked8085(txBase64, SignedTxLedger8085.consumeIntent())
+        val local8085 = signTracked8085(txBase64, SignedTxLedger8085.consumeIntent(), nonce9852 = true)
         val signedB64   = local8085.signedBase64
         val localSig8085 = local8085.signature
         fun finalized(signature: String): String {
@@ -640,9 +640,12 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         RuntimeException("TX_DUPLICATE_ORDER_PREVENTED_8085 side=$side pending=${existingSignature.take(16)}")
 
     /** Sign, derive the id from the signed bytes, refuse a competing order, persist — all before any network call. */
-    private fun signTracked8085(txBase64: String, intent: SignedTxLedger8085.Intent?): SignedSerializedTransaction6649 {
+    private fun signTracked8085(txBase64: String, intent: SignedTxLedger8085.Intent?, nonce9852: Boolean = false): SignedSerializedTransaction6649 {
         ensureLedgerDurable8085()
-        if (intent != null) guardDuplicate8085(intent)
+        // V5.0.9854 (R500) — a live sell signs on the wallet's durable nonce when it can (DurableNonce9852): every route signed on
+        // the same stored value may be out at once, and one at most lands. Ultra's /execute keeps Jupiter's own transaction.
+        val tx9852 = if (nonce9852 && intent?.side.equals("SELL", true)) DurableNonce9852.forSell9852(this, txBase64) else txBase64
+        if (intent != null) guardDuplicate8085(intent, tx9852)
         // V5.0.9304 — duplicate resolution can perform RPC after the route's earlier check. Every resumed BUY
         // keeps its registered runtime through this last unsigned boundary; SELL and ordinary sends are unchanged.
         if (intent?.side.equals("BUY", true)) {
@@ -650,15 +653,22 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                 throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it)
             }
         }
-        val signed = signSerializedTransaction6649(txBase64)
+        val signed = signSerializedTransaction6649(tx9852)
         SignedTxLedger8085.record(signed.signature, signed.signedBase64, signed.blockhash8085, intent, requireDurable = true)
+        if (tx9852 !== txBase64) DurableNonce9852.noteSent9852(this)
         return signed
     }
 
-    private fun guardDuplicate8085(intent: SignedTxLedger8085.Intent) {
+    private fun guardDuplicate8085(intent: SignedTxLedger8085.Intent, tx9852: String = "") {
         val prev = SignedTxLedger8085.unresolvedFor(intent.mint, intent.side) ?: return
         try { resolveOnce8085(prev) } catch (_: Throwable) {}
         if (!prev.unresolved) return
+        // V5.0.9854 (R500) — the second route of a sell race: both on this account and this stored value, so one at most lands
+        if (intent.side.equals("SELL", true) && tx9852.isNotBlank() && DurableNonce9852.sameNonce9852(prev.signedB64, tx9852)) {
+            DurableNonce9852.noteRace9852()
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("NONCE_RACE_SECOND_ROUTE_9852") } catch (_: Throwable) {}
+            return
+        }
         // V5.0.8094 — elapsed time is not chain evidence: a previous signature stays UNKNOWN (and blocks a second
         // order) until signature status or blockhash expiry proves it. The status / blockhash reads walk the RPC
         // ladder (an exhausted Helius fails over to Alchemy / public nodes), and scheduleResolve8085 keeps retrying.
@@ -679,7 +689,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
             status.first.isNotBlank() && confirmedEnough7980(status.second) -> SignedTxLedger8085.transition(e.signature, SignedTxLedger8085.State.FAILED_ON_CHAIN, status.first.take(120))
             confirmedEnough7980(status.second) -> SignedTxLedger8085.transition(e.signature, SignedTxLedger8085.State.CONFIRMED, "status=${status.second}")
         }
-        if (status == null && SignedTxLedger8085.expiredProven(false, blockhashValid8085(e.blockhash)) && !maybeSeen9757(e.signature))
+        if (status == null && SignedTxLedger8085.expiredProven(false, validity9852(e.blockhash, e.signedB64)) && !maybeSeen9757(e.signature))
             SignedTxLedger8085.transition(e.signature, SignedTxLedger8085.State.EXPIRED_PROVEN, "blockhash_invalid_signature_unseen")
         return e.state
     }
@@ -720,6 +730,15 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         check(values.length() == 1) { "SIGNATURE_STATUS_MALFORMED" }
         return if (values.isNull(0)) null else values.getJSONObject(0)
     }
+
+    /**
+     * V5.0.9854 (R500) — can a signed transaction still land? One signed on the durable nonce: while the account's finalized value
+     * is its own (isBlockhashValid calls a nonce value invalid at once, which would let another sell be signed while it can land).
+     * Any other: its blockhash, as before.
+     */
+    internal fun validity9852(blockhash: String, signedB64: String): Boolean? =
+        if (signedB64.isNotBlank() && DurableNonce9852.nonceOf9852(signedB64) != null) DurableNonce9852.stillValid9852(this, signedB64)
+        else blockhashValid8085(blockhash)
 
     /** isBlockhashValid at finalized commitment: true / false, or null when unknown (no proof either way). */
     private fun blockhashValid8085(blockhash: String): Boolean? {
@@ -806,7 +825,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                         resolveOnce8085(e)
                         if (e.state == SignedTxLedger8085.State.CONFIRMED && before != e.state)
                             onFinalityRecovered8085(e, recovered)
-                        if (SignedTxLedger8085.mayRebroadcast9043(e) && e.signedB64.isNotBlank() && blockhashValid8085(e.blockhash) == true)
+                        if (SignedTxLedger8085.mayRebroadcast9043(e) && e.signedB64.isNotBlank() && validity9852(e.blockhash, e.signedB64) == true)
                             echoSend8009(sig, e.signedB64, viaSender = false)
                     } catch (_: Exception) {
                         // A failed read is UNKNOWN, not expiry. Preserve identity and try again.
@@ -971,8 +990,9 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                         // the wait runs to its deadline and the outcome stays unknown under this signature.
                         if (UnlandedSend9727.askExpiry(elapsed, System.currentTimeMillis() - lastExpiryCheck8085)) {
                             lastExpiryCheck8085 = System.currentTimeMillis()
-                            val bh = SignedTxLedger8085.get(signature)?.blockhash.orEmpty()
-                            if (SignedTxLedger8085.expiredProven(false, blockhashValid8085(bh)) && !maybeSeen9757(signature)) {
+                            val row9852 = SignedTxLedger8085.get(signature)
+                            val bh = row9852?.blockhash.orEmpty()
+                            if (SignedTxLedger8085.expiredProven(false, validity9852(bh, row9852?.signedB64.orEmpty())) && !maybeSeen9757(signature)) {
                                 SignedTxLedger8085.transition(signature, SignedTxLedger8085.State.EXPIRED_PROVEN, "await_unseen_blockhash_invalid")
                                 throw TxExpiredProven8085(signature, elapsed / 1000)
                             }

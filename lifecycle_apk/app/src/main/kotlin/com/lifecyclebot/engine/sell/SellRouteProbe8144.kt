@@ -75,10 +75,13 @@ object SellRouteProbe8144 {
         // wallet resolver's 15 s cadence: the signature's own blockhash is read FIRST (finalized), then its status; unseen
         // after a blockhash the chain already calls invalid is EXPIRED_PROVEN (SignedTxLedger8085.expiredProven), and the
         // ledger row moves with it. Unknown / valid blockhash: the signature is still waited on, never re-signed.
-        val blockhash8153 = try { SignedTxLedger8085.get(sig)?.blockhash.orEmpty() } catch (_: Throwable) { "" }
+        val row8153 = try { SignedTxLedger8085.get(sig) } catch (_: Throwable) { null }
+        val blockhash8153 = row8153?.blockhash.orEmpty()
+        val signed9852 = row8153?.signedB64.orEmpty()
         val fut = try {
             pool8144.submit(java.util.concurrent.Callable {
-                val valid8153 = if (blockhash8153.isBlank()) null else blockhashValid8153(w, blockhash8153)
+                // V5.0.9854 (R500) — a sell signed on the durable nonce is alive while the account's finalized value is its own
+                val valid8153 = if (blockhash8153.isBlank()) null else w.validity9852(blockhash8153, signed9852)
                 val params = JSONArray().put(JSONArray().put(sig)).put(JSONObject().put("searchTransactionHistory", true))
                 val resp = w.rpcCall("getSignatureStatuses", params)
                 if (resp.has("error")) ChainStatus8144.RPC_FAILED
@@ -100,12 +103,6 @@ object SellRouteProbe8144 {
             ChainStatus8144.RPC_FAILED
         }
     }
-
-    /** V5.0.8153 — isBlockhashValid at finalized commitment: true / false, or null (no proof either way). */
-    private fun blockhashValid8153(w: SolanaWallet, blockhash: String): Boolean? = try {
-        val r = w.rpcCall("isBlockhashValid", JSONArray().put(blockhash).put(JSONObject().put("commitment", "finalized")))
-        if (r.has("error")) null else (r.optJSONObject("result")?.opt("value") as? Boolean)
-    } catch (_: Throwable) { null }
 
     /** V5.0.8153 — a proven expiry moves the ledger row too (same transition the wallet resolver makes). */
     private fun expiry8153(sig: String, status: ChainStatus8144): ChainStatus8144 {

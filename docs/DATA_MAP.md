@@ -12846,3 +12846,9 @@ Replaced code. The guard keeps one slice per job name on the thread that runs it
 - engine/truth/ChartDirection9607.kt: Wave9735 carries the coin's own whole-tape lifeBuySol, lifeSellSol and lifeSpanMs (read only at 95 %+ of its own high, one extra pass over its tape) and the wave's flowMs. thinAtTop9852: the wave must buy at least the coin's own pace (whole-tape SOL bought scaled to the wave's length; all of it when the tape is younger than the wave) and with a buyer share of the wave's SOL at least its own whole-tape buyer share. With no tape read it decides nothing.
 - Coin by coin: SPEED at +64 s: own pace ~80 SOL a minute (the creator's 85.01 SOL), the wave bought 0.29: waits. 613w3AVZ: 11 % under its high, not read by this: still bought.
 - Test: Aate9852ThinAtTopTest (rewritten: own pace, own balance, a small and a big coin on the same wave).
+
+## 5.0.9854. Two sell routes race on one durable nonce, and one at most lands (R500)
+
+Owner 29 Dec 2026 03:45 (Brisbane): "yes".
+
+New code: network/DurableNonceTx9852 (pure: seeded address, account data, open transaction, AdvanceNonceAccount rewrite, same-nonce check), network/DurableNonce9852 (the account, its value, the one open, the sell rewrite). Changed: SolanaWallet (signTracked8085 signs a live sell on the nonce; guardDuplicate8085 lets a second route through only on the same account and value; validity9852 replaces isBlockhashValid for nonce-signed rows in the finality read, the confirmation wait and the rebroadcast), SellRouteProbe8144 (blockhashValid8153 removed; validity9852), Executor (tryPumpPortalSell: an unconfirmed nonce-signed pump sell hands over to Jupiter and joins the reconcile queue; capitalRotation7948 keeps the nonce warm and opens it once), ExecTrace9087 (durableNonce9852 line: account, rent, open signature). No phone run exists; the account opens on the first live held coin.

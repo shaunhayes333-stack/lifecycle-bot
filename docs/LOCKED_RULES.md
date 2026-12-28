@@ -1418,3 +1418,9 @@ At 95 % or more of a coin's own whole-life high, a buy (paper and live, admissio
 
 ### R311 amended (5.0.9853): no fixed numbers
 At 95 % or more of its own whole-life high, the current wave must buy at least at the coin's own pace (its whole tape's SOL bought, scaled to the wave's length) and with a buyer share at least its own whole-tape buyer share. The fixed 3 SOL and 1.5x of 5.0.9852 are gone. Owner (relayed 29 Dec): lines move fluidly with each coin.
+
+## R500. Two sell routes race on one durable nonce, and one at most lands (5.0.9854)
+
+Owner 29 Dec 2026 03:45 (Brisbane): "yes" to the two-route sell race and to opening its nonce account from his wallet once (about 0.0015 SOL rent, refundable if closed).
+
+Before: a pump-first sell sent but unconfirmed blocked every other route until its signature was seen or its blockhash proven dead, up to 65 s. After: every live sell signs on the wallet's durable nonce; when the pump-first sell is unconfirmed, the Jupiter sell goes out at once on the same stored value, and the chain lands one at most (landing moves the value; the other carries the old one). A nonce-signed sell is dead when the account's finalized value has moved on and no RPC has seen it. The account is the wallet's own seeded address (seed aate-sell-nonce), created once, authority the wallet, rent the chain's minimum for 80 bytes (refused above 1,600,000 lamports). Downside: a nonce-signed sell does not expire on its own; it stays able to land until the value moves, so the only other sell allowed beside it is one on the same value. R236 amended: its expiry proof reads the nonce for such a sell.
