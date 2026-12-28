@@ -1152,3 +1152,9 @@ Before: R254 held every threshold at its starting value and nothing learned. Aft
 Owner, 28 December 2026: "those CPU heavy processes need to be flipped to rust asap"; "ok go".
 
 Before: TokenSafetyChecker.check read the top-holder list itself, 23 reads holding the decision pass 97.4 s in his 16:20 sample. After: it uses the cached read or asks for one behind the check; a report made before the read landed is redone once it lands. A live buy still waits for the chain read at the pre-trade gate. Downside: a coin's first safety report can show its holders unknown for the few seconds until the read lands.
+
+## R259. A paired coin with a fresh chain price does not wait on the pair host in the decision pass (5.0.9797)
+
+Owner, 28 December 2026: "ok go".
+
+Before: only a fresh curve coin skipped the Dexscreener pair read; every other coin waited on it in the pass (18 reads, 27.6 s in his 16:20 sample). After: a coin paired once whose price is a chain reading under 5 s old uses its cached pair or asks for one behind the pass. Open positions, never-paired coins and provider-priced coins are unchanged. Downside: such a coin's liquidity and pair metadata can be up to one batch-lane round old.

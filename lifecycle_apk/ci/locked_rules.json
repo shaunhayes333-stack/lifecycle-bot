@@ -8914,6 +8914,31 @@
           "approval": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\" (plan step 3: network calls out of the decision pass)."
         }
       ]
+    },
+    {
+      "id": "R259_CHAIN_PRICED_COIN_NO_PAIR_WAIT_9797",
+      "rule": "In processTokenCycle a coin paired once whose price is a chain reading under 5 s old that it holds does not read the Dexscreener pair on the decision thread: it takes the cached pair while fresh, else asks the batch lane and goes on with the chain price. Open positions, never-paired coins and provider-priced coins still read it.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"ok go\" (plan step 3: network calls out of the decision pass).",
+      "evidence": "His 16:20 CPU sample (5.0.9785): 18 pair reads in processTokenCycle held the decision pass 27.6 s of wall time.",
+      "datamap": "## 5.0.9797. A paired coin with a fresh chain price does not wait on the pair host (R259)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val pair = (if (fromBirth9756 || curve9797 || chain9797) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/OwnTape9727.kt",
+          "contains": "if (ts == null || ts.position.isOpen || ts.pairAddress.isBlank()) return false"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9797",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9797. A paired coin with a fresh chain price does not wait on the pair host (R259)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"ok go\" (plan step 3: network calls out of the decision pass)."
+        }
+      ]
     }
   ]
 }

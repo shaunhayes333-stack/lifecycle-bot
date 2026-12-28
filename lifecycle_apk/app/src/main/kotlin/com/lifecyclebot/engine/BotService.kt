@@ -27355,8 +27355,10 @@ if (hotExitHandledSweep) {
             val onBoardAt9756 = System.currentTimeMillis()
             val onBoardToken9756 = status.tokens[mint]
             val fromBirth9756 = OwnTape9727.fromBirth(onBoardToken9756, onBoardAt9756)
-            val pair = (if (fromBirth9756 || LocalCurveChart9756.ready(onBoardToken9756, onBoardAt9756)) {
-                PipelineHealthCollector.labelInc(if (fromBirth9756) "ONBOARD_FROM_BIRTH_9756" else "ONBOARD_CURVE_REVIEW_9756")
+            val curve9797 = !fromBirth9756 && LocalCurveChart9756.ready(onBoardToken9756, onBoardAt9756)
+            val chain9797 = !fromBirth9756 && !curve9797 && LocalCurveChart9756.chainPriced9797(onBoardToken9756, onBoardAt9756)   // V5.0.9797 (R259)
+            val pair = (if (fromBirth9756 || curve9797 || chain9797) {
+                PipelineHealthCollector.labelInc(if (fromBirth9756) "ONBOARD_FROM_BIRTH_9756" else if (curve9797) "ONBOARD_CURVE_REVIEW_9756" else "ONBOARD_CHAIN_PRICED_9797")
                 dex.knownPairElseAsk9727(mint, onBoardToken9756?.lastPriceUpdate ?: 0L)
             }
                 else CycleClock9238.timed9238("DEX_PAIR_READ") { dex.getBestPair(mint) }) ?: run {

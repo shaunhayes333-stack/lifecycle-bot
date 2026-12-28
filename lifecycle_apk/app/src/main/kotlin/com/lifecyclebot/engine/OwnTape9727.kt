@@ -75,4 +75,23 @@ internal object LocalCurveChart9756 {
             TradeTape8100.onTape9737(ts.mint) { covers(it, now) } == true
         } catch (_: Exception) { false }
     }
+
+    /**
+     * V5.0.9797 §A_CHAIN_PRICED_COIN_DOES_NOT_WAIT_ON_THE_PAIR_HOST (R259) — owner, 28 Dec 2026: "ok go" (network calls out of the
+     * decision pass). His 16:20 CPU sample: 18 pair reads on the decision thread (BotService.processTokenCycle -> getBestPair)
+     * held the pass 27.6 s. A coin already paired once ([TokenState.pairAddress]) whose price is a chain reading under
+     * [FRESH_MS] old (rank CHAIN, the very value and time the coin holds) is priced on device: its pair is the cached one while
+     * fresh, else asked for in the batch lane, as a curve coin's already is ([ready]). An open position, a coin never paired and
+     * a coin priced only by a provider still read the pair on the pass.
+     */
+    fun chainPriced9797(ts: com.lifecyclebot.data.TokenState?, now: Long): Boolean {
+        if (ts == null || ts.position.isOpen || ts.pairAddress.isBlank()) return false
+        val price = try { TokenFacts.fact(ts, TokenFacts.Field.PRICE_USD) } catch (_: Exception) { null } ?: return false
+        return chainPriceFresh9797(price.rank == TokenFacts.Rank.CHAIN, price.value == ts.lastPrice && price.observedAtMs == ts.lastPriceUpdate,
+            now - price.observedAtMs)
+    }
+
+    /** Pure (V5.0.9797). */
+    internal fun chainPriceFresh9797(chainRank: Boolean, heldByCoin: Boolean, ageMs: Long): Boolean =
+        chainRank && heldByCoin && ageMs in 0L..FRESH_MS
 }

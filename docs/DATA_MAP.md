@@ -12448,3 +12448,13 @@ Owner, 28 December 2026 (phone time): "those CPU heavy processes need to be flip
 His 16:20 CPU sample (5.0.9785): TokenSafetyChecker.check read the holder list on the decision thread (OnChainHolderConcentration7379.observation8522, three call sites), 23 reads holding the pass 97.4 s of wall time. Change: the check takes the holder read from the cache (peek8522) and, when there is none, asks for it on the holder read's own worker (requestFresh) and goes on with the holders unknown. A cached report made with the holders unknown is redone once the read is in. A live buy is unchanged: PreTradeHardGate.holderProof8960 reads the same cache and defers HOLDER_DATA_PENDING / HOLDER_DATA_UNKNOWN until it lands, and the landed read re-runs the deferred coin (ProofLanded9409). The report's safetyHolderAsync9796 line counts reads asked behind the check and reports redone on landing.
 
 Replaced code: TokenSafetyChecker.chainHoldersRead9358, the whitelisted-major holder read and the rugcheck-missing holder read (all three observation8522 calls). No phone run of 5.0.9796 exists.
+
+## 5.0.9797. A paired coin with a fresh chain price does not wait on the pair host (R259)
+
+Owner, 28 December 2026 (phone time): "ok go" to the plan whose third step takes the network calls out of the decision pass.
+
+His 16:20 CPU sample (5.0.9785): 18 Dexscreener pair reads on the decision thread (BotService.processTokenCycle -> DexscreenerApi.getBestPair, the DEX_PAIR_READ path) held the pass 27.6 s of wall time. A curve coin with a fresh chain chart already skipped this read (LocalCurveChart9756.ready, 5.0.9756). Change: so does a coin that has been paired before and whose price is a chain reading under 5 s old that the coin itself holds (TokenFacts PRICE_USD rank CHAIN, same value and time as ts.lastPrice / lastPriceUpdate): its pair is the cached one while fresh (45 s), else it is asked for in the batch lane, and the pass goes on with the chain price (synthesizeFallbackPair). An open position, a coin never paired and a coin whose price came only from a provider still read the pair on the pass. Counted as ONBOARD_CHAIN_PRICED_9797.
+
+The sample does not show how many of the 18 had a fresh chain price, so the saving on a phone run is not known yet.
+
+Replaced code: the DEX_PAIR_READ condition in BotService.processTokenCycle; OwnTape9727.kt gains LocalCurveChart9756.chainPriced9797. No phone run of 5.0.9797 exists.
