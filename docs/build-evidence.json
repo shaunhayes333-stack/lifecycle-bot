@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9861",
-  "baseline": "87ee7ac07860143c434074e02f368d906da26f3f",
+  "version": "5.0.9862",
+  "baseline": "1b4ac4f479ff1589e04d9c9e41eefb75c3db71c9",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "R278 guessed a fixed 5-minute boost window; PumpSwap logs each boost buy-and-burn with the vault left, so each coin's own window can be read from its chain events, and boost buys kept out of the tape.",
-  "authority": "Owner 28 Dec 2026: fix everything you find along the way. Coordinator 29 Dec: option 1 on Wi-Fi and with the mobile switch on, option 2 otherwise.",
+  "hypothesis": "R174 refused 6n4ev4Eu for the rest of its life once it sat under its old x37.8 peak, though it built a base at x9-x13 with buyers ahead and ran to x187; a new base after the tape's high with the coin's own buyers is a new leg.",
+  "authority": "Owner 28 Dec 2026: any locked rule in conflict needs to be changed; fix everything you find along the way. His 29 Dec 04:46 report.",
   "regression_risks": [
-    "A whole transaction read per boost buy with no event line on Wi-Fi or switch on (one small getTransaction each, only during that coin's boost)",
-    "A boost transaction's buy is dropped from the per-mint and PumpSwap program streams"
+    "A coin under an old peak that holds a base with buyers can now be bought; R276 at signing, the stage read and safety still bind",
+    "Dead-cat bounces that hold a low for 2 minutes with buyers pass this read"
   ],
   "metrics": {
     "discovery": {
@@ -53,11 +53,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/BoostEvents9857.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -70,22 +67,20 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9304TicketRetryContinuityTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ProtectiveSellTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9862PastPeakNewLegTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/BoostEvents9857.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9862PastPeakNewLegTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9862PastPeakNewLegTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d27101c3c2294b81b918556201c5a0cdd6639dfe93ef2bc7910a5b78d51cd4e8",
+    "tested_change": "e3cdaef15cea9491db3092315701c3639845d57a2327b8a2a95d9b4e5598b33f",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "BoostEvents9857Test: a built 200-byte body decodes the same in log and inner-instruction form; a short body is not read; a boost transaction yields no swap print; the window runs, ends on an empty vault or a quiet minute, and answers before the fixed 5 minutes."
+  "controlled_comparison": "Aate9862PastPeakNewLegTest: a pullback that held its low and closes above it is a base; a coin still making new lows, at its top or never pulling back is not; the admission yields only to a new leg with own buyers."
 }

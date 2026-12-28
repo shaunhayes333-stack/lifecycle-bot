@@ -6196,6 +6196,12 @@
           "change": "New.",
           "datamap": "## 5.0.9603. The coin's whole life times the buy, and every live buy shows its prices (report 19:38, 5.0.9601, LIVE)",
           "approval": "Owner 17 December: “this is another stupid fucking regression. it has the ability to read the tokens way fucking better than that and has bought at the right time in the token life cycles successfully before”; “I want it all fixed and on main”"
+        },
+        {
+          "version": "5.0.9862",
+          "change": "Before: PAST_PEAK refused a live buy for the rest of the coin's life under the band. After: a new base after its tape's high with its own buyers arriving is a new leg (R403).",
+          "datamap": "## 5.0.9862 — A coin past its peak that built a new base with its own buyers is a new leg (R403, amends R174)",
+          "approval": "Owner 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"; \"fix everything you find along the way\""
         }
       ]
     },
@@ -10776,6 +10782,35 @@
           "change": "added",
           "datamap": "## 5.0.9861 — Each graduated coin's own boost window from its chain events, and boost buys are never buyers (R402)",
           "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; R274 (his mobile stream switch) decides whole transaction reads"
+        }
+      ]
+    },
+    {
+      "id": "R403_PAST_PEAK_NEW_BASE_IS_A_NEW_LEG_9862",
+      "rule": "A coin staged PAST_PEAK is not refused LIFE_SPENT_9603 when its own trades show a new base after the highest price its tape holds and its own buyers are arriving now.",
+      "owner": "Owner 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"; \"fix everything you find along the way\"",
+      "evidence": "His 29 Dec 04:46 report: 6n4ev4Eu refused LIFE_SPENT at x9-x13 after a x37.8 peak, with 113.5 SOL bought vs 93.0 in its 8 h bucket, then x187.",
+      "datamap": "## 5.0.9862 — A coin past its peak that built a new base with its own buyers is a new leg (R403, amends R174)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "!(try { SameLeg9847.newLegNow9862(ts, nowMs) } catch (_: Throwable) { false }))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
+          "contains": "return after.size - 1 - lowAt >= BASE_WINDOWS_9847 && last.closePx.isFinite() && last.closePx > low"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
+          "contains": "if (!baseAfterHigh9862(w)) return false"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9862",
+          "change": "added",
+          "datamap": "## 5.0.9862 — A coin past its peak that built a new base with its own buyers is a new leg (R403, amends R174)",
+          "approval": "Owner 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"; \"fix everything you find along the way\""
         }
       ]
     }

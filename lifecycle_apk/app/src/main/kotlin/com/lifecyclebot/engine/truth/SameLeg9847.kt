@@ -100,5 +100,39 @@ object SameLeg9847 {
             trace = d.trace + "sameLeg9847=$leg")
     }
 
-    fun line9847(): String = "sameLeg9847[sameLeg=${refusedSame.get()} newBaseNoBuyers=${refusedNoBuyers.get()} newBasePassed=${newBase.get()}]"
+    /**
+     * V5.0.9862 §A_COIN_PAST_ITS_PEAK_THAT_BUILT_A_NEW_BASE_IS_A_NEW_LEG (R403, amends R174) — his 29 Dec 04:46 report (5.0.9842):
+     * 6n4ev4Eu (+2,459 % from first sight) was refused LIFE_SPENT_9603: it peaked x37.8 in its first 10 minutes, sat at x9 to
+     * x13 from 4 to 8 h with 113.5 SOL bought against 93.0 sold in its 8 h bucket, then ran to x187 at 16 h 30 min. R174 reads
+     * only where the price sits under its old peak, so a coin that built a new base after its top was refused for the rest of
+     * its life. On the coin's own trades in R291's closed 30 s windows: after the highest price its tape holds, it pulled back
+     * below that window's close, made its low and held above it for [BASE_WINDOWS_9847] closed windows (the same base R310
+     * reads), and closes above that low now.
+     */
+    fun baseAfterHigh9862(w: List<DistributionExit9835.Window9835>): Boolean {
+        if (w.size < 2) return false
+        var h = 0
+        for (i in w.indices) if (w[i].highPx.isFinite() && w[i].highPx > w[h].highPx) h = i
+        val top = w[h]
+        val after = w.subList(h + 1, w.size)
+        if (after.isEmpty()) return false
+        var lowAt = -1
+        var low = Double.POSITIVE_INFINITY
+        for (i in after.indices) if (after[i].lowPx.isFinite() && after[i].lowPx < low) { low = after[i].lowPx; lowAt = i }
+        if (lowAt < 0 || !(low < top.closePx)) return false
+        val last = after.last()
+        return after.size - 1 - lowAt >= BASE_WINDOWS_9847 && last.closePx.isFinite() && last.closePx > low
+    }
+
+    /** V5.0.9862 (R403): this coin, past its own peak, built a new base and its own buyers are arriving now (R276's read). */
+    fun newLegNow9862(ts: TokenState, nowMs: Long): Boolean {
+        val w = try { windowsOf(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return false
+        if (!baseAfterHigh9862(w)) return false
+        val own = try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }
+        if (own) newLegs9862.incrementAndGet()
+        return own
+    }
+    private val newLegs9862 = AtomicLong(0L)
+
+    fun line9847(): String = "sameLeg9847[sameLeg=${refusedSame.get()} newBaseNoBuyers=${refusedNoBuyers.get()} newBasePassed=${newBase.get()} pastPeakNewLegs9862=${newLegs9862.get()}]"
 }

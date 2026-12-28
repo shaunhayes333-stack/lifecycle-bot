@@ -3047,7 +3047,9 @@ object CandidateAdmission8136 {
             regime = try { com.lifecyclebot.engine.RegimeDetector.currentRegime().name } catch (_: Throwable) { "" },
             stage = fit?.stage?.name.orEmpty(),
             entryWait8506 = entry?.second,
-            pastPeak9603 = if (fit != null && fit.stage == com.lifecyclebot.engine.TokenMetricStageRouter.Stage.PAST_PEAK && !fit.allowed)
+            // V5.0.9862 (R403): a coin past its peak that built a new base with its own buyers arriving is a new leg, not a spent life
+            pastPeak9603 = if (fit != null && fit.stage == com.lifecyclebot.engine.TokenMetricStageRouter.Stage.PAST_PEAK && !fit.allowed &&
+                !(try { SameLeg9847.newLegNow9862(ts, nowMs) } catch (_: Throwable) { false }))
                 (try { CoinLife9603.position9603(ts.mint, nowMs).compact } catch (_: Throwable) { "unread" }) else null,
             lifePending9603 = live8290 && fit != null && fit.stage != com.lifecyclebot.engine.TokenMetricStageRouter.Stage.PAST_PEAK &&
                 (try { CoinLife9603.pending9603(ts.mint, CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) ?: Double.NaN, nowMs) } catch (_: Throwable) { false }),

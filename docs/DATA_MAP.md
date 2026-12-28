@@ -12897,3 +12897,9 @@ GitHub runs read: 5.0.9844 and 9845 (unit suite: the wiring, majors and fee pins
 - engine/truth/ChartDirection9607.kt: boostless9819 asks the coin's chain window first (boostNow9857); a coin with no boost record keeps R278's 5 minutes.
 - Still: while a coin's boost runs, the wave's buys are blanked as before (a boost buy can reach the tape first from a feed that does not mark it); the window now starts and ends on the coin's own chain record.
 - Test: BoostEvents9857Test.
+
+## 5.0.9862 — A coin past its peak that built a new base with its own buyers is a new leg (R403, amends R174)
+- Source: his 29 Dec 04:46 report (5.0.9842). 6n4ev4Eu (+2,459 % from first sight) refused CANDIDATE_ADMISSION_8136_LIFE_SPENT_9603: x37.8 in its first 10 minutes, x9 to x13 from 4 to 8 h with 113.5 SOL bought against 93.0 sold in its 8 h bucket, then x187 at 16 h 30 min. R174 reads only where the price sits under its old peak.
+- engine/truth/SameLeg9847.kt: baseAfterHigh9862 on the coin's own closed 30 s windows: after the highest price its tape holds it pulled back below that window's close, made its low, held above it for 4 closed windows, and closes above the low now. newLegNow9862 adds the coin's own buyers arriving now (ChartDirection9607.runNow9840). Counted pastPeakNewLegs9862 on the sameLeg9847 report line.
+- engine/truth/CandidateAdmission8136.kt: a PAST_PEAK coin is not LIFE_SPENT when newLegNow9862 holds; every other R174 case stays.
+- Test: Aate9862PastPeakNewLegTest.
