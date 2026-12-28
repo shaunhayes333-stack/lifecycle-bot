@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9813",
-  "baseline": "faf5c72b70da24ee1905f1d860fa735667c65470",
+  "version": "5.0.9814",
+  "baseline": "138ed547e6b1941cd0e7d17a5358e9139d0d0a8f",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Mobile data: the whole pump.fun trade stream (~24 MB/min) runs on mobile only with the owner's Settings switch on; launches stay heard on the create-signer socket (R274). Smoke test on API 35 (Android 11 ART JIT global-ref overflow).",
+  "hypothesis": "BuyerFlow8666's per-read wallet HashMap and objects move to Rust (flow.rs) on reused arrays; same numbers to the bit (R275).",
   "authority": {
-    "entry": "No change.",
+    "entry": "No change in verdicts.",
     "exit": "No change.",
     "accounting": "No change.",
-    "data": "HeliusCurveTape8354.sync8354 per-coin streams on mobile with the switch off."
+    "data": "BuyerFlow8666.read native."
   },
   "regression_risks": [
-    "Switch off on mobile: coins not yet followed are not taped from their first trade."
+    "A native difference reverts to Kotlin for good."
   ],
   "metrics": {
     "discovery": {
@@ -57,11 +57,11 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/BotConfig.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/SettingsBottomSheet.kt",
-    "lifecycle_apk/app/src/main/res/layout/dialog_settings.xml"
+    "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so",
+    "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so",
+    "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -219,25 +219,26 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9812CortexExitsPerCoinTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9813WholeStreamMobileTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9813WholeStreamMobileTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/BotConfig.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9813WholeStreamMobileTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9813WholeStreamMobileTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9813WholeStreamMobileTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/SettingsBottomSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9813WholeStreamMobileTest.kt",
-      "lifecycle_apk/app/src/main/res/layout/dialog_settings.xml": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9813WholeStreamMobileTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "1017bcf9644f31b4192dfb3ab0ce89bdf633f6c8e08b9e98bb178bc556b9d059",
+    "tested_change": "eb506fa47d9e568eac129b600279f742112cb934ea61d606b9a743b0b4085974",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "23:04 report: create-signer socket 718 launches on ~0.15 MB vs 23 MB whole stream.",
-    "No phone run of 5.0.9813 exists."
+    "Rust vs Kotlin port: 20,000 random books x 2 clocks, 0 bit differences.",
+    "No phone run of 5.0.9814 exists."
   ]
 }

@@ -1254,3 +1254,9 @@ Before: CortexExit7897 held and sold positions on a lane's pooled forecast recor
 Owner, 28 December 2026: "its fine extremely mobile data heavy again. over 50 gig in 48 hours"; asked whether the whole stream should run on mobile, he answered "A switch in Settings".
 
 Before: the free node's whole pump.fun trade stream (about 24 MB a minute) ran on every link, with Helius's copy behind it. After: Wi-Fi always runs it; on mobile data it runs only with the switch on (default on). Off on mobile, the held and near-decision coins keep their own streams and launches are still heard on the create-signer socket. R06 and R198 amended. Downside: off on mobile, a coin the bot is not already following is not taped from its first trade. Test: Aate9813WholeStreamMobileTest.
+
+## R275. Each coin's last-minute buyer flow is read in Rust (5.0.9814)
+
+Owner, 28 December 2026: "rust work first then changes after"; "work thru the full list".
+
+Before: BuyerFlow8666.calculate built a HashMap of wallet objects for each read. After: the same numbers come from native/aate_core flow.rs on reused arrays, checked against the Kotlin every 16th answer; one difference puts the Kotlin back for good. Downside: none in the verdicts (identical to the bit on 20,000 books). Test: Aate9814BuyerFlowNativeTest.

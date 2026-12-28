@@ -5,7 +5,7 @@ import java.nio.ByteOrder
 
 /** V5.0.9765 — native/aate_core (Rust, about 6 KB, no libc): the entry points. It makes no Java object: every buffer is the caller's and is reused where it can be. */
 object NativeCore9765 {
-    const val ABI = 9811   // V5.0.9811: caseNearest added (9792: slimRows; was 9765)
+    const val ABI = 9814   // V5.0.9814: buyerFlow added (9811: caseNearest; 9792: slimRows; was 9765)
     external fun abi(): Int
     external fun hunterScore(model: ByteBuffer, work: ByteBuffer, n: Int, thrIdx: Int, lnCap: Double): Double
     /** The key as four little-endian longs: 1 on the ed25519 curve, 0 off it. */
@@ -16,6 +16,9 @@ object NativeCore9765 {
     external fun slimRows(input: ByteArray, len: Int, out: ByteArray): Long
     /** V5.0.9811 (R272) — the case book's [k] nearest packed rows to [q] closed by [now] (CaseBook9794): the count in [out], or negative. */
     external fun caseNearest(q: DoubleArray, rows: DoubleArray, n: Int, now: Double, k: Int, out: IntArray): Int
+    /** V5.0.9814 — BuyerFlow8666's last-minute view over packed rows: 1 with [out] filled, 0 for no fresh view, negative on bad input. */
+    external fun buyerFlow(at: LongArray, sol: DoubleArray, widx: IntArray, flags: ByteArray, n: Int, identified: ByteArray, k: Int,
+                           scratch: DoubleArray, now: Long, minAge: Long, out: DoubleArray): Int
     /** One tree of TreeRanker8737, grown in the caller's buffers; the node count, or -1. */
     external fun growTree(d: ByteBuffer, ix: ByteBuffer, bins: ByteBuffer): Int
 

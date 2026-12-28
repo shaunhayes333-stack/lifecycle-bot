@@ -313,7 +313,7 @@ object BuyerFlow8666 {
             val q = prints[mint]
             // V5.0.9727 — a book without one fresh print has no view ([calculate] answers null): it is not copied to learn that
             val rows = if (q == null) null else synchronized(q) { if (q.prints.any { freshPrint9727(it, nowMs) }) q.prints.toList() else null }
-            Read9302(if (rows == null) null else calculate(rows, nowMs, allowFutureSkew = true))
+            Read9302(if (rows == null) null else calculateNow9814(rows, nowMs))   // V5.0.9814 — in Rust once proven
         }.view
         if (view == null) emptyReads8790.incrementAndGet() else freshReads8790.incrementAndGet()
         return view
@@ -454,6 +454,68 @@ object BuyerFlow8666 {
             sustainedDemand = newBuyers >= 2 && priorCount >= 2 && priorNet > 0.0 && recentNet > 0.0 &&
                 largestRecentBuyer <= recentBought * 0.5,
         )
+    }
+
+    // ── V5.0.9814 — the data core's first piece in Rust (native/aate_core flow.rs). Owner, 28 Dec 2026: "rust work first then changes
+    //    after"; "work thru the full list". The rows are packed into one reused set of arrays per thread, wallets made dense per call
+    //    with an open-addressed table on the same arrays: no list copy and no per-wallet object. [calculate] stays the reference:
+    //    every [CHECK_EVERY_9814]th answer is compared, and one difference puts the Kotlin back for good. ──
+    private const val CHECK_EVERY_9814 = 16
+    private val served9814 = AtomicLong(0L)
+    @Volatile private var mismatch9814 = 0L
+
+    private class Pack9814 {
+        var at = LongArray(64); var sol = DoubleArray(64); var widx = IntArray(64); var flags = ByteArray(64)
+        var ident = ByteArray(64); var scratch = DoubleArray(192); var table = IntArray(128); val out = DoubleArray(13)
+        fun fit(n: Int) {
+            if (at.size < n) { val c = Integer.highestOneBit(n) shl 1; at = LongArray(c); sol = DoubleArray(c); widx = IntArray(c); flags = ByteArray(c)
+                ident = ByteArray(c); scratch = DoubleArray(3 * c) }
+            val t = Integer.highestOneBit(maxOf(2 * n, 16)) shl 1
+            if (table.size < t) table = IntArray(t)
+        }
+    }
+    private val packs9814 = ThreadLocal.withInitial { Pack9814() }
+
+    /** The view by Rust from [rows], or null when the library is absent or answered a code (the caller then reads Kotlin's). */
+    internal fun calculateNative9814(rows: List<Print>, nowMs: Long, allowFutureSkew: Boolean = true): Result<View?>? {
+        if (!com.lifecyclebot.engine.truth.NativeCore9765.loaded()) return null
+        val n = rows.size
+        val p = packs9814.get(); p.fit(n)
+        val mask = p.table.size - 1
+        java.util.Arrays.fill(p.table, 0, p.table.size, -1)
+        var k = 0
+        for ((i, r) in rows.withIndex()) {
+            p.at[i] = r.atMs; p.sol[i] = r.sol
+            p.flags[i] = ((if (r.buy) 1 else 0) or (if (r.firstSeenBuyer) 2 else 0)).toByte()
+            var h = r.wallet.hashCode() and mask
+            while (true) {
+                val e = p.table[h]
+                if (e < 0) { p.table[h] = i; p.widx[i] = k; p.ident[k] = if (r.wallet.isNotBlank()) 1 else 0; k++; break }
+                if (rows[e].wallet == r.wallet) { p.widx[i] = p.widx[e]; break }
+                h = (h + 1) and mask
+            }
+        }
+        val code = try {
+            com.lifecyclebot.engine.truth.NativeCore9765.buyerFlow(p.at, p.sol, p.widx, p.flags, n, p.ident, k, p.scratch, nowMs,
+                if (allowFutureSkew) -MAX_FUTURE_SKEW_MS_9650 else 0L, p.out)
+        } catch (_: Throwable) { -9 }
+        if (code < 0) return null
+        if (code == 0) return Result.success(null)
+        val o = p.out
+        return Result.success(View(atMs = o[0].toLong(), distinctBuyers60s = o[1].toInt(), newBuyers15s = o[2].toInt(), buyersPerMin = o[3],
+            buySharePct = o[4], netSol60s = o[5], buyTx15s = o[6].toInt(), buyTxPrev15s = o[7].toInt(), repeatBuyers60s = o[8].toInt(),
+            txPerMin = o[9], volumeAccelScore = o[10], sustainedDemand = o[11] != 0.0))
+    }
+
+    private fun calculateNow9814(rows: List<Print>, nowMs: Long): View? {
+        if (mismatch9814 == 0L) calculateNative9814(rows, nowMs)?.let { r ->
+            val n = r.getOrNull()
+            if (served9814.incrementAndGet() % CHECK_EVERY_9814 != 0L) return n
+            val k = calculate(rows, nowMs, allowFutureSkew = true)
+            if (k != n) mismatch9814++
+            return k
+        }
+        return calculate(rows, nowMs, allowFutureSkew = true)
     }
 
     internal fun clearForTest() {

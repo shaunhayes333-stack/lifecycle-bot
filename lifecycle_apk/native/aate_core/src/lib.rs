@@ -7,6 +7,7 @@ use core::ffi::c_void;
 
 mod cases;
 mod curve;
+mod flow;
 mod mem;
 mod rows;
 mod slim;
@@ -193,7 +194,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9811 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9814 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -218,5 +219,23 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_caseNea
         let r = match Pinned::<f64>::open(env, rows) { Some(v) => v, None => return -2 };
         let o = match Pinned::<i32>::open(env, out) { Some(v) => v, None => return -2 };
         cases::nearest(q.all(), r.all(), n as usize, now, k as usize, o.all())
+    }
+}
+
+/// V5.0.9814 — the coin's last-minute buyer flow (flow.rs): 1 with `out` filled, 0 for no fresh view, negative on bad input.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_buyerFlow(
+    env: Env, _c: *mut c_void, at: *mut c_void, sol: *mut c_void, widx: *mut c_void, flags: *mut c_void, n: i32,
+    identified: *mut c_void, k: i32, scratch: *mut c_void, now: i64, min_age: i64, out: *mut c_void) -> i32 {
+    if n < 0 || k < 0 { return -1; }
+    unsafe {
+        let a = match Pinned::<i64>::open(env, at) { Some(v) => v, None => return -2 };
+        let s = match Pinned::<f64>::open(env, sol) { Some(v) => v, None => return -2 };
+        let w = match Pinned::<i32>::open(env, widx) { Some(v) => v, None => return -2 };
+        let f = match Pinned::<u8>::open(env, flags) { Some(v) => v, None => return -2 };
+        let id = match Pinned::<u8>::open(env, identified) { Some(v) => v, None => return -2 };
+        let sc = match Pinned::<f64>::open(env, scratch) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<f64>::open(env, out) { Some(v) => v, None => return -2 };
+        flow::calculate(a.all(), s.all(), w.all(), f.all(), n as usize, id.all(), k as usize, sc.all(), now, min_age, o.all())
     }
 }

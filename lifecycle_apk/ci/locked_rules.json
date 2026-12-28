@@ -9427,6 +9427,31 @@
           "approval": "Owner 28 Dec 2026 00:24 (Brisbane): \"A switch in Settings\" (answering: the whole pump.fun trade stream on mobile data); 28 Dec: \"its fine extremely mobile data heavy again. over 50 gig in 48 hours\"."
         }
       ]
+    },
+    {
+      "id": "R275_BUYER_FLOW_IN_RUST_9814",
+      "rule": "BuyerFlow8666.read computes a coin's last-minute view in native/aate_core flow.rs (buyerFlow, ABI 9814) from rows packed into one reused set of arrays per thread, with wallets made dense per call: no list of prints is built per decision beyond the existing snapshot, and no per-wallet object. BuyerFlow8666.calculate stays the reference: every 16th answer is compared and one difference puts the Kotlin back for good.",
+      "owner": "Owner 28 Dec 2026: \"rust work first then changes after\"; \"bundle them as they make sense\"; \"work thru the full list\".",
+      "evidence": "Rust flow.rs against a field-for-field port of the Kotlin: 20,000 random books x 2 clocks, 0 differences to the bit; Aate9814BuyerFlowNativeTest compares the real Kotlin and the library on 3,000 books.",
+      "datamap": "## 5.0.9814. The data core's first piece in Rust: each coin's last-minute buyer flow (R275)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+          "contains": "Read9302(if (rows == null) null else calculateNow9814(rows, nowMs))   // V5.0.9814 — in Rust once proven"
+        },
+        {
+          "file": "native/aate_core/src/flow.rs",
+          "contains": "pub fn calculate(at: &[i64], sol: &[f64], widx: &[i32], flags: &[u8], n: usize, identified: &[u8], k: usize,"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9814",
+          "change": "Added.",
+          "datamap": "## 5.0.9814. The data core's first piece in Rust: each coin's last-minute buyer flow (R275)",
+          "approval": "Owner 28 Dec 2026: \"rust work first then changes after\"; \"bundle them as they make sense\"; \"work thru the full list\"."
+        }
+      ]
     }
   ]
 }
