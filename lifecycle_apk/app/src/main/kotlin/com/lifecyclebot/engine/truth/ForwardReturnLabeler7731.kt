@@ -3995,7 +3995,7 @@ object ForwardReturnLabeler7731 {
     private val cleanupRewrites9789 = AtomicLong(0)
 
     /** Pure: the acknowledged terminals the newest committed book already leaves out, or null when that book is too old to lean on. */
-    internal fun coveredByBookOf9789(acknowledged: List<String>, covered: Set<String>, committedAtMs: Long, nowMs: Long): List<String>? =
+    internal fun coveredByBookOf9789(acknowledged: Collection<String>, covered: Set<String>, committedAtMs: Long, nowMs: Long): List<String>? =
         if (committedAtMs <= 0L || nowMs - committedAtMs !in 0L until BOOK_STALE_MS_9789) null else acknowledged.filter { it in covered }
 
     internal fun cleanupLine9789(): String = "bookCleanupNoRewrite9789=${cleanupsWithoutRewrite9789.get()} rewrites=${cleanupRewrites9789.get()}"

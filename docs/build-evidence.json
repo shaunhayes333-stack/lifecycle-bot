@@ -1,18 +1,15 @@
 {
-  "version": "5.0.9790",
-  "baseline": "c7d0eee3ce5045d6239d5eefab028bc58773f086",
+  "version": "5.0.9791",
+  "baseline": "93778e80d14d0dafeb4fcdcb0a8d26b740fec9cb",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "No closed-trade count, pooled win rate or outcome streak moves a threshold (R254). On the 16:20 report live thresholds sat within about 1 % of bootstrap, so live entries move little; the drift with run length is removed. No profit is claimed.",
+  "hypothesis": "Compile fix for R253's cleanup (List to Collection). No behaviour change from 5.0.9790. No profit is claimed.",
   "authority": {
     "entry": "R254: every FluidLearningAI threshold sits on its bootstrap value, moved only by the owner's dial; the bootstrap assist reads only the coin's own inputs.",
     "exit": "Thresholds read through FluidLearningAI lerps (exit floors, trail widths) sit on their bootstrap values.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "Thresholds move to bootstrap by about 1 % of their range on live (progress 0.0105 to 0).",
-    "The outcome-streak shift is gone; its live value was not reported.",
-    "Paper thresholds may move more: the paper book's count is not in the reports.",
-    "The app's learning bar shows 0 %."
+    "None beyond 5.0.9790's."
   ],
   "metrics": {
     "discovery": {
@@ -59,7 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/FluidLearningAI.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -196,17 +193,17 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/FluidLearningAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9790NoCountMovesAThresholdTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9789BookCleanupTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "5632d47ab260d2bddbb464ce854f18960643cb9a531d96801ea3014ec7d3689a",
+    "tested_change": "ae2e327ea57404f39c6501ffa2b5b7d7118ddfcb349e0ad14f1c0751158dfbef",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "28 Dec 16:20 report: live=105 closes, progress about 0.0105.",
-    "No phone run of 5.0.9790 exists. No profit is claimed."
+    "5.0.9789 smoke compile: ForwardReturnLabeler7731.kt:4012 Type mismatch: Set<String> but List<String> expected.",
+    "No phone run of 5.0.9791 exists. No profit is claimed."
   ]
 }

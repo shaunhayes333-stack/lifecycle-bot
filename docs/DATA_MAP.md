@@ -12385,3 +12385,7 @@ Change: the progress is a fixed 0.0 (NO_AVERAGE_PROGRESS_9790) for meme, Markets
 Replaced code: FluidLearningAI.getLearningProgress, getMarketsLearningProgress, getAltsLearningProgress (count and win-rate bodies and their caches removed), lerp, lerpRaw, lerpInverse, getBootstrapConfidenceBoost, getAdjustedConfidence, shouldForceBootstrapEntry (count and progress checks), shouldBlockBootstrapTrade (count checks). ci/no_average_decides_9787.py no longer counts reads of the progress (now a fixed value); it fails if the progress functions read anything again. Pooled reads left: 37 in 28 file-kinds (was 143).
 
 No phone run of 5.0.9790 exists. No profit is claimed.
+
+## 5.0.9791. 5.0.9789's book cleanup compiles
+
+5.0.9789's device test did not compile: ForwardReturnLabeler7731.coveredByBookOf9789 took a List of acknowledged terminals and TerminalOutbox8419.cleanupBatch8419 returns a Set (line 4012, type mismatch). It now takes any Collection; what it decides is unchanged (R253). 5.0.9789 and 5.0.9790 carry the error; 5.0.9791 is the first build of R253 and R254 that can be installed.
