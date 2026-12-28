@@ -114,7 +114,7 @@ class Aate9735NotHighFlatOrDyingTest {
         assertTrue(LaneAuthority8577.fireAdvisory9025(cd.HIGH_REASON_9607))
         // RED stays RED and is not read twice.
         assertEquals(cd.RED_REASON_9607, cd.recheck9735(cd.RED_REASON_9607, cd.NO_BUYERS_REASON_9735))
-        assertTrue(cd.readsWave9742(null)); assertTrue(cd.readsWave9742(cd.HIGH_REASON_9607)); assertFalse(cd.readsWave9742(cd.RED_REASON_9607))
+        assertTrue(cd.readsWave9742(null)); assertTrue(cd.readsWave9742(cd.HIGH_REASON_9607)); assertTrue("V5.0.9816 (R276): a fall is read for buyers reclaiming", cd.readsWave9742(cd.RED_REASON_9607))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
             .contains("val wave = if (readsWave9742(direction)) waveOfCoin9735("))
     }

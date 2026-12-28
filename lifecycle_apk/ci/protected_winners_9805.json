@@ -146,6 +146,55 @@
       "stage": "UNKNOWN",
       "launchPhase": null,
       "stageWaits": true
+    },
+    {
+      "mint": "C44MhqpiZercrFN5j9KBHHgBwn3W4phgHTM1pvZmpump",
+      "lane": "SHITCOIN",
+      "netPct": -24.0,
+      "source": "aate_pipeline_20261229_011612.txt, BUY C44Mhq row (5.0.9812): MIXED 60s +0.2% 5m -9.0% high 0.85 wave NO_TAPE",
+      "read": {
+        "state": "MIXED",
+        "shortPct": 0.2,
+        "longPct": -9.0,
+        "tape": 0,
+        "share": 0.85,
+        "direction": null,
+        "wave": {
+          "buys": 0,
+          "buySol": 0.0,
+          "sellSol": 0.0
+        }
+      },
+      "expected": "CHART_NOT_GREEN_9607_NO_BUYERS_9735",
+      "added": "5.0.9816 (R276)",
+      "stage": "READ_AT_BUY",
+      "launchPhase": null,
+      "stageWaits": false
+    },
+    {
+      "mint": "6tnF34oy1V414TLG5ESR7k1JpfVVgtUe2BgCVFh2rKgR",
+      "symbol": "OBLIT",
+      "lane": "QUALITY",
+      "netPct": null,
+      "source": "aate_pipeline_20261229_011612.txt, BUY 6tnF34 row (5.0.9812): RED 60s -11.3% 5m -11.3% high 0.89; its wave was not read (RED)",
+      "read": {
+        "state": "RED",
+        "shortPct": -11.3,
+        "longPct": -11.3,
+        "tape": 67,
+        "share": 0.89,
+        "direction": "CHART_NOT_GREEN_9607_RED",
+        "wave": {
+          "buys": 0,
+          "buySol": 0.0,
+          "sellSol": 0.0
+        }
+      },
+      "expected": "CHART_NOT_GREEN_9607_RED",
+      "added": "5.0.9816 (R276)",
+      "stage": "READ_AT_BUY",
+      "launchPhase": null,
+      "stageWaits": false
     }
   ],
   "quiet": [

@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9815",
-  "baseline": "076212a7ca28eabd28d3344e05a0f88a82517dda",
+  "version": "5.0.9816",
+  "baseline": "5459b162b8575a2adf148f124e258d94bd06188c",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Repair 9814's red cortex suite: NativeCore9765 moved to its own file and compiled by the two harnesses that compile BuyerFlow8666.",
+  "hypothesis": "Live losers read no buyers/no tape at the call or fell with nobody reclaiming; R265 bound those only at 95%+ of the high. Bind them at any height; a fall passes once its own buyers reclaim; a dip with buyers is bought (R276).",
   "authority": {
-    "entry": "No change.",
+    "entry": "ChartDirection9607.bindingWait9805: NO_BUYERS*, STALLED_AT_HIGH, FRESH_TURN, RED without reclaim bind at any height.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None: the object moved unchanged."
+    "A rising coin whose trades are not yet on the tape waits until they are read."
   ],
   "metrics": {
     "discovery": {
@@ -56,8 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -220,17 +219,17 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "2a8bd47f75a720f17f2c8d30de0180704936aefe3e8a627d7db7a45a93d9fd1b",
+    "tested_change": "ab8662cfa4ec2693f876d8687a8e7a72effbdf8ff321cb7f8d44c42fd7a682eb",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Local cortex suite red on 9814 (unresolved NativeCore9765), green on 9815."
+    "Protected replay: 613w3AVZ bought; CM8HcX49, 94gHQf, 8pyD4T, 2H3oWMkN, C44Mhq, OBLIT wait.",
+    "No phone run of 5.0.9816 exists."
   ]
 }

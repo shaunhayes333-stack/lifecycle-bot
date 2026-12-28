@@ -83,10 +83,15 @@ class Aate9805ProtectedReplayTest {
 
     @Test fun underItsHighNoTopReadBinds() {
         val thin = ChartDirection9607.Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
-        assertNull(ChartDirection9607.verdict9805(null, null, thin, 0.94))
+        // superseded by V5.0.9816 (R276) — no buyers in the coin's wave waits at any height
+        assertEquals(ChartDirection9607.NO_BUYERS_REASON_9735, ChartDirection9607.verdict9805(null, null, thin, 0.60))
         assertEquals(ChartDirection9607.NO_BUYERS_REASON_9735, ChartDirection9607.verdict9805(null, null, thin, 0.95))
         assertEquals(ChartDirection9607.EARLY_REASON_9751, ChartDirection9607.verdict9805(ChartDirection9607.EARLY_REASON_9751, null, null, Double.NaN))
-        assertNull("a red direction alone never binds (R237)", ChartDirection9607.bindingWait9805(ChartDirection9607.RED_REASON_9607, 1.0))
+        // superseded by V5.0.9816 (R276) — a fall binds unless the coin's own buyers reclaim
+        assertEquals(ChartDirection9607.RED_REASON_9607, ChartDirection9607.bindingWait9805(ChartDirection9607.RED_REASON_9607, 0.8))
+        assertNull(ChartDirection9607.bindingWait9805(ChartDirection9607.RED_REASON_9607, 0.8, reclaim = true))
+        val dipWithBuyers = ChartDirection9607.Wave9735(3, 0.42, 0.91, 0.89, 0.11)
+        assertNull("613w3AVZ: a dip with buyers arriving and sellers ahead", ChartDirection9607.verdict9805(null, null, dipWithBuyers, 0.89))
     }
 
     @Test fun theSetOnlyGrowsAndTheTapeIsKept() {

@@ -12573,3 +12573,11 @@ Every buy door, the runner hold (R270), the case book and the chart reads ask Bu
 ## 5.0.9815. The native core's entry points in their own file (repairs 9814's red discovery suite)
 
 5.0.9814's cortex suite failed: ci/test_discovery_9645.py compiles BuyerFlow8666.kt with a fixed set of sources, and NativeCore9765 lived inside NativeHunter9765.kt with the hunter it depends on. Replaced code: object NativeCore9765 moved unchanged to engine/truth/NativeCore9765.kt, and the discovery suite compiles it beside BuyerFlow8666. No behaviour change.
+
+## 5.0.9816. A buy needs the coin's own buyers in its current wave, on every door (R276, amends R237 and R265)
+
+Owner, 29 December 2026 01:21, on 5.0.9812 LIVE: "still blocking everything and buys are in the wrong wave ... trading blind still trades better than this".
+
+Coin by coin, the live losers of 28 and 29 December read nobody buying or no tape at the call (94gHQf, FFUN, E9TE8T, As5rRT; C44Mhq at 0.85 of its high, NO_TAPE, -24.0 %) or were falling with nobody reclaiming (OBLIT, RED 60 s -11.3 % at 0.89; Fppk9f). R265 held these reads only at 95 %+ of the coin's high. The blind winner 613w3AVZ (+33.5 %) was bought 11 % under its high with three buys arriving and more SOL sold.
+
+Replaced code: ChartDirection9607.bindingWait9805 now holds, at any height, NO_BUYERS (no buyers, no tape, hardly traded), STALLED_AT_HIGH, the fresh selling turn, and RED unless the coin's own wave shows buyers reclaiming (reclaims9816: 3+ buys, no fresh selling); the at-top no-pullback read still binds at 95 %+ (R265). A falling coin's wave is now read (readsWave9742). The admission's step 1 refuses on it and the paper mirror cannot override it (CHART_NOT_GREEN_9607 is hard there). Protected replay: 613w3AVZ bought, CM8HcX49 waits, C44Mhq and OBLIT added and wait. No phone run of 5.0.9816 exists.

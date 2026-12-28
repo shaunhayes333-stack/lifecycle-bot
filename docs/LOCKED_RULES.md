@@ -1260,3 +1260,9 @@ Before: the free node's whole pump.fun trade stream (about 24 MB a minute) ran o
 Owner, 28 December 2026: "rust work first then changes after"; "work thru the full list".
 
 Before: BuyerFlow8666.calculate built a HashMap of wallet objects for each read. After: the same numbers come from native/aate_core flow.rs on reused arrays, checked against the Kotlin every 16th answer; one difference puts the Kotlin back for good. Downside: none in the verdicts (identical to the bit on 20,000 books). Test: Aate9814BuyerFlowNativeTest.
+
+## R276. A buy needs the coin's own buyers in its current wave, on every door (5.0.9816, amends R237 and R265)
+
+Owner, 29 December 2026 01:21: "still blocking everything and buys are in the wrong wave. how hard is too literally just get back to behaviour that was already shown to be working???"
+
+Before: no buyers, no tape, a stalled high and a fall waited only at 95 %+ of the coin's own high, so C44Mhq (NO_TAPE, 0.85, -24.0 %) and OBLIT (RED, 0.89) were signed. After: they wait at any height; a fall passes once its own wave shows buyers reclaiming; a dip with buyers arriving (613w3AVZ, +33.5 %) is bought. Downside: a rising coin whose trades are not on the tape yet (6oC6iD, 27 Dec) waits until its trades are read; they are asked for at once. Test: Aate9805ProtectedReplayTest, Aate9762ChartGateRemovedTest.
