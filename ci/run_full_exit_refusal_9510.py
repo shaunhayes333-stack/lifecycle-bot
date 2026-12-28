@@ -115,6 +115,14 @@ def main():
              '        val own9452 = try { CoinExit9452.stopOwned9773(ts, reason) } catch (_: Throwable) { CoinExit9452.ownReason9452(reason) }\n')
     assert authority.count(owned) == 1, 'The scheduler stop handoff changed'
     authority = authority.replace(owned, '        val own9452 = CoinExit9452.ownReason9452(reason)\n', 1)
+    # 9868 blocks repeated settlement while the same paper lot awaits recovery.
+    # Strip only the exact new entry guard for the historical live-order witness.
+    recovery_guard = ('        if (expectedLot.isPaperPosition &&\n'
+                      '            com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(expectedLot.positionId))\n'
+                      '            return SellResult.FAILED_RETRYABLE\n')
+    first_lot_guard = '        if (!com.lifecyclebot.engine.sell.SellLot.matches(expectedLot, ts.position)) return SellResult.ALREADY_CLOSED\n'
+    assert authority.count(recovery_guard) == 1 and authority.count(recovery_guard + first_lot_guard) == 1, 'Paper recovery guard moved'
+    authority = authority.replace(recovery_guard, '', 1)
     assert hashlib.sha256(authority.encode()).hexdigest() == REQUEST_CORE_9509_SHA256, 'Request authority/order changed'
     for name in ['FullExitRefusal9510.kt', 'RungRefusal9134.kt']:
         put(name[:-3], read(name))
@@ -174,6 +182,25 @@ class CanonicalPartialReceipt8527(
                 operationId, terminal)
         }
     }
+}
+''')
+    # New paper-only guards precede the full-door dispatch. Bind their decisions
+    # to explicit boundary inputs, not to unconditional acceptance. The bank
+    # classifier and refusal callback themselves are extracted from production.
+    bank = read('PaperRunnerBank9864.kt')
+    put('PaperBankBoundary', 'package com.lifecyclebot.engine\nimport com.lifecyclebot.data.*\nobject PaperRunnerBank9864 {\n' +
+        cut(bank, '    const val PREFIX', '    private const val ARM') +
+        cut(bank, '    fun bank(reason:', '    private fun untouched') +
+        '''
+    var validOffer = false
+    fun valid(ts: TokenState, reason: String, fraction: Double) =
+        validOffer && ts.position.isPaperPosition && bank(reason) && fraction == 0.25
+}
+''')
+    put('RecoveryBoundary', '''package com.lifecyclebot.engine.truth
+object CanonicalPaperTerminalBridge6469 {
+    var pendingPosition: String? = null
+    fun recoveryPending9865(positionId: String) = positionId == pendingPosition
 }
 ''')
     put('SellBoundary', '''package com.lifecyclebot.engine
@@ -243,6 +270,7 @@ object ProfitEscalation8189 { fun reason8189(reason: String) = "escalated:" + re
     for name, method in [('CurrentFullExit9510', full), ('FrozenFullExit9509', frozen['FullExitDoor9509.kt.inc'])]:
         put(name, 'package com.lifecyclebot.engine\nimport com.lifecyclebot.data.*\nclass ' + name + ' {\n' +
             receipt + method + confirmed + prefix + boundary + post_verdict +
+            cut(executor, '    private fun rejectPartial9539(', '    /** Paper only. Check the exact lot') +
             profit.replace('Executor.', '') + '\n}\n')
     put('FullDoorRouting9510Test', '''package com.lifecyclebot.engine
 import com.lifecyclebot.data.*
@@ -325,6 +353,43 @@ class FullDoorRouting9510Test {
         assertEquals(ts.mint, refusal.mint); assertEquals(ts.position.positionId, refusal.positionId)
         assertSame(ts.position, after.submittedLot); assertEquals(reason, after.submittedReason)
         assertEquals(1, after.calls); assertFalse(after.partialReached)
+    }
+    @Test fun paperBankCannotEscalateOrReachPartialWithoutValidOffer() {
+        val paper = ts.copy(position = ts.position.copy(isPaperPosition = true))
+        val bank = PaperRunnerBank9864.PREFIX + "123_10"
+        try {
+            PaperRunnerBank9864.validOffer = false
+            val bad = CurrentFullExit9510()
+            assertEquals("PAPER_RUNNER_BANK_INVALID_9864", requireNotNull(bad.route(paper, 0.25, bank)).authority)
+            assertFalse(bad.partialReached); assertEquals(0, bad.calls)
+            PaperRunnerBank9864.validOffer = true
+            val wrongFraction = CurrentFullExit9510()
+            assertEquals("PAPER_RUNNER_BANK_INVALID_9864", requireNotNull(wrongFraction.route(paper, 1.0, bank)).authority)
+            assertEquals(0, wrongFraction.calls)
+            val live = CurrentFullExit9510()
+            assertEquals("PAPER_RUNNER_BANK_INVALID_9864", requireNotNull(live.route(ts, 0.25, bank)).authority)
+            assertFalse(live.partialReached)
+            val valid = CurrentFullExit9510()
+            assertNull(valid.route(paper, 0.25, bank))
+            assertTrue(valid.partialReached); assertEquals(0, valid.calls)
+        } finally { PaperRunnerBank9864.validOffer = false }
+    }
+    @Test fun unresolvedPaperSaleStopsBothDoorsButNotOtherLots() {
+        val paper = ts.copy(position = ts.position.copy(isPaperPosition = true))
+        val recovery = com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469
+        try {
+            recovery.pendingPosition = paper.position.positionId
+            for (fraction in listOf(0.25, 1.0)) {
+                val blocked = CurrentFullExit9510()
+                assertEquals("SALE_RECOVERY_PENDING_9865", requireNotNull(blocked.route(paper, fraction, reason)).authority)
+                assertEquals(0, blocked.calls); assertFalse(blocked.partialReached)
+            }
+            val live = CurrentFullExit9510()
+            assertNotNull(live.route(ts, 1.0, reason)); assertEquals(1, live.calls)
+            val other = paper.copy(position = paper.position.copy(positionId = "other-lot"))
+            val unaffected = CurrentFullExit9510()
+            assertNull(unaffected.route(other, 0.25, reason)); assertTrue(unaffected.partialReached)
+        } finally { recovery.pendingPosition = null }
     }
     @Test fun partialFractionsNeverReachTheFullDoor() {
         for (fraction in listOf(0.0, 0.25, 0.999999)) {
