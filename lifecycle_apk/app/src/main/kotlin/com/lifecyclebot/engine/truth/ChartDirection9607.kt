@@ -597,8 +597,25 @@ object ChartDirection9607 {
     private val absentTape = Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
     private val failedTape = absentTape.copy()
     private fun waveOfCoin9735(mint: String, nowMs: Long, older: Boolean, lifeShare: Double): Wave9735 =
-        (try { TradeTape8100.onTape9737(mint) { waveOf9735(it, nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735, lifeShare) } }
-        catch (_: Throwable) { failedTape }) ?: absentTape
+        boostless9819((try { TradeTape8100.onTape9737(mint) { waveOf9735(it, nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735, lifeShare) } }
+        catch (_: Throwable) { failedTape }) ?: absentTape, mint, nowMs)
+
+    /**
+     * V5.0.9819 §BOOST_IS_NOT_BUYERS (R278, part of R276) — since 21 Jul 2026 pump.fun buys and burns into a graduated
+     * coin's new PumpSwap pool for about 5 minutes (research E2: The Block, 29 Jul 2026; about 17.6 SOL on SOL pairs). Those
+     * prints are the protocol, not buyers arriving, so for [BOOST_MS_9819] after this process first saw the coin graduate
+     * its wave carries no buyers (its sellers stay). Mayhem coins get no boost and are read as they are. Downside: a coin
+     * with real buyers in its first five pool minutes waits until the window ends.
+     */
+    internal const val BOOST_MS_9819 = 300_000L
+    internal fun inBoost9819(graduatedAtMs: Long?, mayhem: Boolean, nowMs: Long): Boolean =
+        !mayhem && graduatedAtMs != null && graduatedAtMs > 0L && nowMs - graduatedAtMs in 0L until BOOST_MS_9819
+    internal fun boostless9819(w: Wave9735, mint: String, nowMs: Long): Wave9735 {
+        if (w === absentTape || w === failedTape || w.buys == 0) return w
+        val grad = try { com.lifecyclebot.network.PumpCurveKeys7269.graduatedAtMs8546(mint) } catch (_: Throwable) { null }
+        val mayhem = try { com.lifecyclebot.network.MayhemMark9726.banned(mint) } catch (_: Throwable) { false }
+        return if (inBoost9819(grad, mayhem, nowMs)) w.copy(buys = 0, buySol = 0.0) else w
+    }
 
     const val SHORT_MS_9607 = 60_000L
     const val LONG_MS_9607 = 300_000L

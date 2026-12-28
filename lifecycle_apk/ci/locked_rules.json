@@ -9522,6 +9522,31 @@
           "datamap": "## 5.0.9817. A report Save exports only the coin grades that are new since the last Save (R277)"
         }
       ]
+    },
+    {
+      "id": "R278_BOOST_IS_NOT_BUYERS_9819",
+      "rule": "For 5 minutes after the bot first sees a pump.fun coin graduate, its wave counts no buyers (sellers stay): pump.fun's BOOST buy-and-burn is not buyers arriving. Mayhem coins are read as they are.",
+      "owner": "Owner 28 Dec 2026: \"buys are in the wrong wave\"",
+      "evidence": "Research E2 (The Block 29 Jul 2026): ~5 min scripted buy-and-burn into the new PumpSwap pool, ~17.6 SOL on SOL pairs.",
+      "datamap": "## 5.0.9819 — pump.fun's buy-and-burn after graduation is not buyers arriving (R278)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "boostless9819((try { TradeTape8100.onTape9737(mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "if (inBoost9819(grad, mayhem, nowMs)) w.copy(buys = 0, buySol = 0.0) else w"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9819",
+          "change": "Added.",
+          "datamap": "## 5.0.9819 — pump.fun's buy-and-burn after graduation is not buyers arriving (R278)",
+          "approval": "Owner 29 Dec 2026 01:21 (Brisbane): \"buys are in the wrong wave\"; research E2 relayed by the coordinator 01:42."
+        }
+      ]
     }
   ]
 }

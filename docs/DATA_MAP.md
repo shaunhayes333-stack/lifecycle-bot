@@ -12595,3 +12595,9 @@ Owner, 28 December 2026 (his plan, relayed): export only what's new since the la
 - Aate9812CortexExitsPerCoinTest: StopAuthority7887's header comment still named the removed lane tuner call; the comment now says it was removed in 9812.
 - ci/runtime_device_checks_8418.sh: API 35 (9813) shows its once-per-app "viewing full screen" notice over the first immersive screen and takes the focus (SecurityActivity failed on ImmersiveModeConfirmation). The check marks it confirmed before opening the screens.
 - Checked, no change: the PUMP_LOCAL buy builder (PumpLocalTx9117) uses pump.fun's buy_exact_quote_in_v3, which takes the newer account set; 14 of 16 live legs in the 1:16 AM report landed through it.
+
+## 5.0.9819 — pump.fun's buy-and-burn after graduation is not buyers arriving (R278)
+- Research E2 (The Block, 29 Jul 2026; BloFin, 29 Sep 2026): since 21 Jul 2026 pump.fun buys and burns into a graduated coin's new PumpSwap pool for about 5 minutes, about 17.6 SOL on SOL pairs. Mayhem coins get none.
+- ChartDirection9607.waveOfCoin9735 now passes the coin's wave through boostless9819: for 5 minutes after this process first saw the coin graduate (PumpCurveKeys7269.graduatedAtMs8546), its wave carries no buyers and keeps its sellers, so R276 reads it as no buyers arriving and a live buy waits.
+- Downside: a coin with real buyers in its first five pool minutes waits until the window ends; a coin first seen graduated late waits five minutes from then.
+- 5.0.9818's build-evidence.json listed its tests by class name; the release check takes file paths. 9819 lists them as paths.

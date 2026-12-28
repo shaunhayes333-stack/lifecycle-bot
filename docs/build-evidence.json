@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9818",
-  "baseline": "836e8b354b149e5a7807ccc919733f7d3ffd5690",
+  "version": "5.0.9819",
+  "baseline": "50b65dee8cd1986cc85c59e08f4cd408d9042d1e",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Every build from 5.0.9806 to 5.0.9817 failed CI on three stale unit-test pins and the API 35 full-screen notice in the smoke screens check; fixing those turns CI green without changing behaviour.",
-  "authority": "Owner 28 Dec 2026: \"ensure we dont carry forward errors add the fix to the next build if not done already\"; \"getting clean functioning builds to main\".",
+  "hypothesis": "pump.fun's 5-minute BOOST buy-and-burn after graduation fills a coin's new pool with protocol buys; counting them as buyers arriving would let R276 pass a coin nobody is buying. For 5 minutes after first seeing graduation, the wave carries no buyers.",
+  "authority": "Owner 29 Dec 2026 01:21: \"buys are in the wrong wave\"; research E2 (The Block 29 Jul 2026) relayed by the coordinator.",
   "regression_risks": [
-    "StopAuthority7887 header comment only; no behaviour change",
-    "Test pins now match 9806 (R267) and 9809 (R270) as shipped"
+    "A coin with real buyers in its first five pool minutes waits until the window ends",
+    "Mayhem coins (no boost) are read unchanged"
   ],
   "metrics": {
     "discovery": {
@@ -53,7 +53,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -66,20 +66,22 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9622ReportSaveTest.kt",
-    "com.lifecyclebot.engine.Aate8711StageUnreadTest",
-    "com.lifecyclebot.engine.Aate9636SelfImproveTest",
-    "com.lifecyclebot.engine.Aate9812CortexExitsPerCoinTest"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8711StageUnreadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9636SelfImproveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9812CortexExitsPerCoinTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9819BoostIsNotBuyersTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt": "com.lifecyclebot.engine.Aate9812CortexExitsPerCoinTest"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9819BoostIsNotBuyersTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "934de79d22e2d1ce06ba7b09aaaed544efac405ed4358c29f8eabbc137036496",
+    "tested_change": "10590762036e95bee9e1745345bddd416d62c7ede76d794b8ced223d99eca593",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "5.0.9815 CI: NEW FAILURE Aate8711, Aate9636, Aate9812 and screens FAIL SecurityActivity focus=ImmersiveModeConfirmation; 9818 local: the three pins checked against source, cortex-jvm 426 OK, full exit refusal OK."
+  "controlled_comparison": "A 12-buy, 17.6 SOL wave inside 5 minutes of graduation reads 0 buyers (R276 waits); the same wave at 5 minutes, unseen-graduated or Mayhem reads unchanged (Aate9819BoostIsNotBuyersTest)."
 }

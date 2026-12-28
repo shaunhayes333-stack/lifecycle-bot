@@ -1272,3 +1272,6 @@ Before: no buyers, no tape, a stalled high and a fall waited only at 95 %+ of th
 Owner, 28 December 2026 (his plan, relayed from the main chat): the report Save exports only what's new since the last save.
 
 Before: every Save read the whole permanent coin grades table in key order and wrote it again (15.0 s of the 33.3 s CPU sample at 29 Dec 00:44). After: every write numbers its row (changed_seq); a Save writes the rows above the last landed Save's mark, with a first line naming the store and the range, and moves the mark only once its file is saved. Downside: one Save's file holds only that Save's new rows; the whole table is the chain of files, which the range line and the file name make checkable. Test: Aate9320CoinGradePersistenceTest.every_new_row_and_every_settled_row_takes_the_next_change_number_9817.
+
+## R278. pump.fun's buy-and-burn after graduation is not buyers arriving (5.0.9819, part of R276)
+For 5 minutes after the bot first sees a pump.fun coin graduate, its trade wave counts no buyers (its sellers stay), because pump.fun's own BOOST buy-and-burn fills that window. Mayhem coins, which get no boost, are read as they are. Owner, 28 Dec 2026: "buys are in the wrong wave". Check: Aate9819BoostIsNotBuyersTest.
