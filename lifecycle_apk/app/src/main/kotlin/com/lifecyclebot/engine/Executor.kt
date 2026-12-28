@@ -33081,13 +33081,16 @@ class Executor(
                 labelTag.contains("EMERGENCY_7807")
             pumpPortalAttempt8144(ts.mint, venue8144)  // V5.0.8144 — the request is sent now: it counts against the route budget
             // V5.0.9118 — the sell is built locally (sell_v3 / multi_hop_swap); PumpPortal's build is the fallback
-            val localSell9118 = try { localPumpSell9118(ts, wallet, tokenUnits, slipPct, priorityFeeSol) } catch (_: Throwable) { null }
+            // V5.0.9839 (R296) — an urgent sale pays at least its own coin's accounts' high level; ordinary slices keep medium
+            val fee9837 = if (ordinarySliceLabel8151(labelTag)) priorityFeeSol
+                else try { com.lifecyclebot.network.PriorityFee8009.sellPumpSol9837(ts.mint, priorityFeeSol) } catch (_: Throwable) { priorityFeeSol }
+            val localSell9118 = try { localPumpSell9118(ts, wallet, tokenUnits, slipPct, fee9837) } catch (_: Throwable) { null }
             val built = localSell9118 ?: com.lifecyclebot.network.PumpFunDirectApi.buildSellTx(
                 publicKeyB58    = wallet.publicKeyB58,
                 mint            = ts.mint,
                 tokenAmount     = tokenUnits,
                 slippagePercent = slipPct,
-                priorityFeeSol  = priorityFeeSol,
+                priorityFeeSol  = fee9837,
                 decimals        = sellDecimals,
                 allowEmergencyOverride = emergencyOverride,
                 ordinary8151    = ordinarySliceLabel8151(labelTag),  // V5.0.8151 — a non-urgent slice pays medium priority

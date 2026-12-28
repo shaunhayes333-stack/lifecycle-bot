@@ -1,12 +1,16 @@
 {
   "version": "5.0.9839",
-  "baseline": "2a986807b8dd6cdb5dff7b6d3002d1bc6a0311d2",
+  "baseline": "9f17a88172e96449a49079d9407b726ed0629431",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Since 21 Dec Jupiter's /build returns Dynamic Swap steps by default with a placeholder ammKey, so the buy's LP ownership proof and venue retry read a key that is not a pool; opting out on /build and reading candidateSwaps elsewhere proves the real pools.",
-  "authority": "Owner 28 Dec 2026: fix everything you find along the way; goal list item 4. Jupiter changelog Dec 2026 read 28 Dec.",
+  "hypothesis": "A sale priced under its own coin's crowd waits behind it in the very minute the coin is dumped; paying the coin's own high level lands it sooner.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "Urgent sales pay at least their coin's own accounts' high priority level.",
+    "accounting": "Fees can be higher on hot coins, never lower."
+  },
   "regression_risks": [
-    "If Jupiter ignores dynamicSwap=false, routes still carry the marker and are proven on every candidate, which can refuse a buy whose candidate pool is unproven",
-    "candidateSwaps field names are not in the changelog; the reader takes ammKey, swapInfo.ammKey or a bare address and refuses as pending otherwise"
+    "Higher fees on a hot coin's urgent sale (capped as before).",
+    "One Helius credit per live position every 15 s."
   ],
   "metrics": {
     "discovery": {
@@ -53,9 +57,10 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RouteVenues9767.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PriorityFee8009.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -66,26 +71,24 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8513ConcurrentScoringBaselineTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8309MemoryResidueTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7597V3AccessorPredicateTrancheTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9836DynamicSwapPoolsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9836DynamicSwapPoolsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9836DynamicSwapPoolsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RouteVenues9767.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9836DynamicSwapPoolsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PriorityFee8009.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "e4b87d62a0c6b3db99bef2a31da990c9173a32169c2fefa0bca4bbb9d6adb1a3",
+    "tested_change": "cb9432e76191f594bb2228f45363f3d4342b32aab25ae0e78950f8e545f19ff5",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Harness: a Dynamic Swap hop with three candidates gives pools [PA, PB, PC]; with none gives BUY_ROUTE_DYNAMIC_SWAP_UNREAD_9836; a plain hop gives its own pool (Aate9836DynamicSwapPoolsTest)."
+  "controlled_comparison": [
+    "The fee is never lower than before; it rises only where the coin's own accounts read higher.",
+    "No phone run of 5.0.9839 exists."
+  ]
 }

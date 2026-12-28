@@ -1351,3 +1351,9 @@ VolatilityRegimeAI, OrderFlowImbalanceAI and SmartMoneyDivergenceAI, their votes
 
 ## R296. A Jupiter buy is proven on its real pools, never on Dynamic Swap's placeholder (5.0.9839)
 The live buy's /swap/v2/build call opts out of Dynamic Swap (`dynamicSwap=false`). Any route step whose ammKey is Jupiter's DynamicSwap placeholder is read as its candidateSwaps: every candidate pool that touches the coin needs its own LP ownership proof, and its venue label comes from the candidate. A Dynamic Swap step with no readable candidate refuses as BUY_ROUTE_DYNAMIC_SWAP_UNREAD_9836 (pending). Source: Jupiter changelog Dec 2026. Owner: goal list item 4, "fix everything you find along the way" (28 Dec 2026). Test: Aate9836DynamicSwapPoolsTest.
+
+## R296. An urgent sale pays for its own coin's crowd (5.0.9839)
+
+Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way"; goal list item 9 (sell speed).
+
+Before: every sale paid one network reading over the pump.fun, PumpSwap and Jupiter programs. After: an urgent sale pays the higher of that and its own coin's accounts' high level (curve PDA, pool, mint), read in the background for live positions. Ordinary slices keep the medium price; no fee is ever lower; the 2,000,000 micro-lamport cap stays. Cost: one Helius getPriorityFeeEstimate per live position every 15 s. Test: Aate9839CoinSellFeeTest.

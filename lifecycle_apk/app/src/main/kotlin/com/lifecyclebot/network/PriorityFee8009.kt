@@ -81,11 +81,82 @@ object PriorityFee8009 {
         return com.lifecyclebot.engine.CostLanding8169.atLeastMediumSol8169(capped, mediumSol, legacy)
     }
 
+    // ── V5.0.9839 §A_SELL_PAYS_FOR_ITS_OWN_COINS_CROWD (R296) — owner, 29 Dec 02:44: "fix everything you find along the way";
+    // goal list item 9 (sell speed). Solana prices block space per writable account: a sell competes with the traders of its own
+    // curve or pool, not with the whole pump.fun program. The one reading above asks for the pump.fun, PumpSwap and Jupiter
+    // program ids, so in the minute a coin is being dumped its curve can be far hotter than the program average and an urgent
+    // sale is priced under it. An urgent sell now pays the higher of that reading and the coin's own accounts' high level
+    // (its bonding-curve PDA, its pool, its mint), kept warm in the background for live positions only and never read on the
+    // send path. It never lowers a fee; ordinary slices keep the medium price. ──
+    private const val COIN_TTL_MS_9837 = 15_000L
+    private class Coin9837(val micro: Long, val atMs: Long)
+    private val coin9837 = java.util.concurrent.ConcurrentHashMap<String, Coin9837>()
+    private val coinRefreshing9837 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val coinRaised9837 = java.util.concurrent.atomic.AtomicLong(0)
+
+    /** Pure (V5.0.9839): an urgent sale's CU price: never under the network's, raised to the coin's own accounts' level. */
+    fun sellMicro9837(networkMicro: Long, coinMicro: Long): Long =
+        maxOf(networkMicro, if (coinMicro > 0L) clampMicro8009(coinMicro.toDouble()) else 0L)
+
+    private fun coinMicro9837(mint: String): Long =
+        coin9837[mint]?.takeIf { System.currentTimeMillis() - it.atMs in 0L..(2 * COIN_TTL_MS_9837) }?.micro ?: 0L
+
+    /** An urgent Jupiter sale of [mint]: the CU price. */
+    fun sellJupiterMicro9837(mint: String, callerMicro: Long): Long {
+        val net = jupiterMicroLamports(callerMicro)
+        val out = sellMicro9837(net, coinMicro9837(mint))
+        if (out > net) coinRaised9837.incrementAndGet()
+        return out
+    }
+
+    /** An urgent PumpPortal / local pump sale of [mint]: the priority fee in SOL. */
+    fun sellPumpSol9837(mint: String, callerSol: Double): Double {
+        val net = pumpPortalSol(callerSol)
+        val c = coinMicro9837(mint)
+        val out = if (c > 0L) maxOf(net, pumpSolFor8009(clampMicro8009(c.toDouble()))) else net
+        if (out > net) coinRaised9837.incrementAndGet()
+        return out
+    }
+
+    /** SpikeCapture7943, live open positions: keep [mint]'s own reading warm (background thread, every [COIN_TTL_MS_9837]). */
+    fun primeCoin9837(mint: String, pool: String) {
+        if (mint.isBlank()) return
+        val have = coin9837[mint]
+        if (have != null && System.currentTimeMillis() - have.atMs < COIN_TTL_MS_9837) return
+        if (!coinRefreshing9837.add(mint)) return
+        val keys = listOfNotNull(
+            try { PumpCurveKeys7269.canonicalCurveKey7392(mint) } catch (_: Throwable) { null },
+            pool.takeIf { it.length in 32..44 }, mint).distinct()
+        try {
+            Thread({
+                try { readFor9837(keys)?.let { if (coin9837.size > 256) coin9837.clear(); coin9837[mint] = Coin9837(clampMicro8009(it), System.currentTimeMillis()) } }
+                catch (_: Throwable) {}
+                finally { coinRefreshing9837.remove(mint) }
+            }, "PriorityFee9837").apply { isDaemon = true }.start()
+        } catch (_: Throwable) { coinRefreshing9837.remove(mint) }
+    }
+
+    private fun readFor9837(keys: List<String>): Double? {
+        val url = try { com.lifecyclebot.engine.RuntimeProviderAuthority6685.configuredHeliusRpc() } catch (_: Throwable) { "" }
+        if (url.isBlank() || keys.isEmpty()) return null
+        val body = JSONObject().put("jsonrpc", "2.0").put("id", "pf9837").put("method", "getPriorityFeeEstimate")
+            .put("params", JSONArray().put(JSONObject()
+                .put("accountKeys", JSONArray(keys))
+                .put("options", JSONObject().put("priorityLevel", "High"))))
+        val req = Request.Builder().url(url).post(body.toString().toRequestBody("application/json".toMediaType())).build()
+        http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) return null
+            val v = JSONObject(r.body?.string().orEmpty()).optJSONObject("result")?.optDouble("priorityFeeEstimate", Double.NaN) ?: return null
+            return v.takeIf { it.isFinite() && it > 0.0 }
+        }
+    }
+
     /** V5.0.8169 — the market's current medium CU price (0 = no reading), for the landing report. */
     fun mediumMicro8169(): Long = mediumMicro8151
 
     fun statusLine(): String = if (readAtMs <= 0L) "no reading (fixed floors)" else
-        "${microLamports}µL/CU (pump ${"%.5f".format(pumpSolFor8009(microLamports))} SOL) medium8151=${mediumMicro8151}µL/CU age=${(System.currentTimeMillis() - readAtMs) / 1000}s"
+        "${microLamports}µL/CU (pump ${"%.5f".format(pumpSolFor8009(microLamports))} SOL) medium8151=${mediumMicro8151}µL/CU age=${(System.currentTimeMillis() - readAtMs) / 1000}s" +
+            " coinSell9837{coins=${coin9837.size} raised=${coinRaised9837.get()}}"
 
     private fun refreshIfStale() {
         if (System.currentTimeMillis() - readAtMs < TTL_MS || !refreshing.compareAndSet(false, true)) return

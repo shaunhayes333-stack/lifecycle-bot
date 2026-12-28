@@ -12745,3 +12745,9 @@ No named coin's trades are saved in the project files (the reports carry checkpo
 - engine/BuyRouteSafety8522.kt: hopPools9836 reads a Dynamic Swap step as its candidateSwaps (ammKey, swapInfo.ammKey or a bare address). Every candidate touching the coin goes into the route's pools, so each needs its own LP proof. A step with no readable candidate is BUY_ROUTE_DYNAMIC_SWAP_UNREAD_9836 (pending), never proven on the placeholder.
 - engine/RouteVenues9767.kt: venue labels come from the same candidates, so a venue retry can match a real pool.
 - Test: Aate9836DynamicSwapPoolsTest.
+
+## 5.0.9839. An urgent sale pays for its own coin's crowd (R296)
+
+Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way"; goal list item 9 (sell speed).
+
+Changed code: PriorityFee8009 (sellMicro9837, sellPumpSol9837, sellJupiterMicro9837, primeCoin9837, readFor9837); Executor's pump sale (local build and PumpPortal) passes the urgent fee; JupiterApi.buildSwapTxV6Detailed prices a sell to SOL with it; SpikeCapture7943 keeps each live position's reading warm. ci/test_publication_integrity_9541.py pin refreshed (+346 bytes, +3 lines). No phone run exists.
