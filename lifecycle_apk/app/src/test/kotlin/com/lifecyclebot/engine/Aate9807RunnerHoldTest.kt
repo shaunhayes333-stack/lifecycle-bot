@@ -33,5 +33,7 @@ class Aate9807RunnerHoldTest {
     @Test fun bothGreenExitsAskFirst() {
         assertTrue(src("LiveProfitLock9499.kt").contains("RunnerHold9807.holds(ts.mint, lot.positionId, p.pnlPct, now)) return"))
         assertTrue(src("CoinExit9452.kt").contains("RunnerHold9807.holds(ts.mint, pos.positionId, g, nowMs)) return true"))
+        assertTrue("paper and live floor holds", src("Exits8363.kt").contains("return breached && !com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, ts.position.positionId, current, System.currentTimeMillis())"))
+        assertTrue("the doctrine rungs", src("CoinExit9452.kt").contains("return runnerHolds9809(ts)"))
     }
 }

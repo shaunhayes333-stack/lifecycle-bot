@@ -242,6 +242,17 @@ object CoinExit9452 {
         return true
     }
 
+    /**
+     * V5.0.9809 (R270) — the doctrine ladder's rungs and trails sell the green side of a runner lane; while the coin's own buyers
+     * are arriving and it holds its own higher low (RunnerHold9807) they wait, like the floor and the trail. Loss side never.
+     */
+    private fun runnerHolds9809(ts: TokenState): Boolean {
+        val pos = ts.position
+        val px = ts.lastPrice
+        if (!(pos.entryPrice > 0.0) || !px.isFinite() || px <= 0.0) return false
+        return com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, pos.positionId, (px / pos.entryPrice - 1.0) * 100.0, System.currentTimeMillis())
+    }
+
     // ── ownership ──
 
     private fun key(ts: TokenState) = ts.position.let { "${ts.mint}|${it.positionId}|${it.entryTime}|${it.entryPrice.toBits()}" }
@@ -312,7 +323,8 @@ object CoinExit9452 {
         if (!ownsRunning9456(ts) && !pausedHolds9786(ts, reason)) return null
         // Retain lifecycle, executable quote, exact-lot and CloseLease checks in Executor.
         if (hasOwnedProtectiveStop(ts, reason)) return null
-        if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return null   // V5.0.9456 — the doctrine sells the green side
+        if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636())   // V5.0.9456 — the doctrine sells the green side
+            return if (runnerHolds9809(ts)) "COINEXIT_RUNNER_HOLD_9809" else null   // V5.0.9809 (R270) — unless its buyers still arrive
         held.incrementAndGet()
         try { PipelineHealthCollector.labelInc("COINEXIT_HELD_9452") } catch (_: Throwable) {}
         return "COINEXIT_OWNS_9452"
@@ -321,7 +333,7 @@ object CoinExit9452 {
     /** Executor.requestPartialSell: an ordinary slice (spike tier, ladder, lock) is not sold from a position this exit owns. */
     fun partialHeld9452(ts: TokenState, reason: String): Boolean {
         if (passes9452(reason) || !ownsRunning9456(ts)) return false
-        if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return false   // V5.0.9456 — the doctrine ladder's rungs sell
+        if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return runnerHolds9809(ts)   // V5.0.9456 rungs sell; 9809 (R270) not while buyers arrive
         partialsHeld.incrementAndGet()
         return true
     }

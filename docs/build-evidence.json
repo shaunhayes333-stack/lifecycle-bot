@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9808",
-  "baseline": "3cf0a5f7b5f2940d99a0031cc53bb67b4a9f3cec",
+  "version": "5.0.9809",
+  "baseline": "f224ebfaaaee3322aad494b857738d93f843c3c6",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9806 failed CI on the new dead-code guard (StageTrail9806.stageNow public, read only in its own file). Make it private; 9806 and 9807 ship unchanged in behaviour.",
+  "hypothesis": "Every bot-made live win of 27-28 Dec closed on the shared green floor (best +20.8 %). Extend R270's hold (buyers arriving, above the higher low) to the floor every hold reads (paper and live) and to the doctrine's ladder rungs and trails.",
   "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
+    "entry": "No entry change.",
+    "exit": "GreenFloor8363.breachedFor8363 and the doctrine rung/trail pass-through in CoinExit9452 wait while the coin's own buyers arrive and it holds its higher low; loss side and stops unchanged.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None: a visibility change of one function."
+    "A held coin can turn faster than its last minute shows.",
+    "With no flow read, every exit sells as before."
   ],
   "metrics": {
     "discovery": {
@@ -56,7 +57,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StageTrail9806.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -214,17 +216,18 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StageTrail9806.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "3abdee92cb46669ae006b3d0260ca753c2ec66d40559c6803adc872e11208002",
+    "tested_change": "f36eea6773b26423076229bd44632b6bb790ada945d64386594950ca865df49e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Build AATE APK run 52304860874 (5.0.9806): New dead-code guard failed on StageTrail9806.stageNow.",
-    "No phone run of 5.0.9808 exists."
+    "Reports of 27-28 Dec: 14 live green-floor closes, best +20.8 %; hand sales +42.4 %, +33.5 %.",
+    "No phone run of 5.0.9809 exists."
   ]
 }

@@ -62,8 +62,9 @@ class Aate9456TargetBehaviourTest {
         val ce = src("engine/CoinExit9452.kt")
         assertTrue(ce.contains("else if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true"))   // 9636: unless an arm is promoted (R191)
         assertTrue(ce.contains("if (passes9452(reason)) return null") && ce.contains("if (!ownsRunning9456(ts) && !pausedHolds9786(ts, reason)) return null"))   // 9786: a pause holds time exits (R249)
-        assertTrue(ce.contains("if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return null"))
-        assertTrue(ce.contains("if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return false"))
+        // superseded by V5.0.9809 (R270) — the doctrine still sells the green side, except while the coin's own buyers arrive
+        assertTrue(ce.contains("return if (runnerHolds9809(ts)) \"COINEXIT_RUNNER_HOLD_9809\" else null"))
+        assertTrue(ce.contains("if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return runnerHolds9809(ts)"))
         val sc = src("engine/SpikeCapture7943.kt")
         val own = sc.indexOf("CoinExit9452.onMark9452(ts, px, nowMs, sell)")
         assertTrue(sc.indexOf("CoinExit9452.ladderRides9456(ts) && rungMarkAuthoritative8331(ts)) try { onMark(ts, px, sell) }") in own until sc.indexOf("ScalpExit8351.offer8351(ts, px, nowMs, sell)"))

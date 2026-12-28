@@ -190,7 +190,10 @@ object GreenFloor8363 {
         // V5.0.9635 — the fallback serves the sell check only; hold layers (TailBag, RunnerTrail) still release on unknown.
         val c = comparisonFor9465(ts) ?: priceFallback9633(ts) ?: return false
         val current = if (ts.position.isPaperPosition) grossPct else c.currentPct
-        return c.floorPct.isFinite() && current.isFinite() && current <= c.floorPct
+        val breached = c.floorPct.isFinite() && current.isFinite() && current <= c.floorPct
+        // V5.0.9809 (R270, paper and live) — every hold that reads this floor (RunnerGrab7967, LifecycleHold8065) keeps a coin
+        //    whose own buyers are still arriving and that holds its own higher low; it sells on the first mark that shows a break.
+        return breached && !com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, ts.position.positionId, current, System.currentTimeMillis())
     }
 
     fun noteFired8363(site: String) {

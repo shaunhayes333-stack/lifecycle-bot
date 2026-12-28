@@ -9259,7 +9259,7 @@
     },
     {
       "id": "R270_HOLD_A_RUNNER_WHILE_ITS_BUYERS_ARRIVE_9807",
-      "rule": "When the profit-lock floor or the per-coin trail is due on a LIVE position in profit, the sale waits while the coin's own last minute shows buyers arriving (more SOL bought than sold, 55 %+ of trades buys, 3+ distinct buyers, a buy in the last 15 s) and the position is above its own last higher low. The first mark that shows either break sells. A position at or under entry is never held; stops, safety and hand sales are unchanged.",
+      "rule": "When the profit-lock floor or the per-coin trail is due on a LIVE position in profit, the sale waits while the coin's own last minute shows buyers arriving (more SOL bought than sold, 55 %+ of trades buys, 3+ distinct buyers, a buy in the last 15 s) and the position is above its own last higher low. The first mark that shows either break sells. A position at or under entry is never held; stops, safety and hand sales are unchanged. From 5.0.9809 the same hold applies to the shared green floor every hold reads (GreenFloor8363.breachedFor8363: RunnerGrab7967, LifecycleHold8065, paper and live) and to the runner doctrine's ladder rungs and trails.",
       "owner": "Owner 28 Dec 2026 (phone time) 23:22: \"wins are still way to fucking small\" (his bar: 25 % to 200 % a trade after costs).",
       "evidence": "10:47 PM report: CBXQ4kVP sold at +22.1 % with 141 SOL bought against 117 sold in the hour after, then x4.78; 4wDAvK and 7zkB5M sold with buyers still ahead; Cx6gJ9 sold with sellers ahead (held by nothing here).",
       "datamap": "## 5.0.9807. A running coin is held past its green exit while its own buyers arrive (R270)",
@@ -9275,6 +9275,18 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt",
           "contains": "grossPct.isFinite() && grossPct > 0.0 && arriving && grossPct > higherLow"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+          "contains": "return breached && !com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, ts.position.positionId, current, System.currentTimeMillis())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "return if (runnerHolds9809(ts)) \"COINEXIT_RUNNER_HOLD_9809\" else null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "&& !promotedOwns9636()) return runnerHolds9809(ts)"
         }
       ],
       "history": [
@@ -9283,6 +9295,12 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9807. A running coin is held past its green exit while its own buyers arrive (R270)",
           "approval": "Owner 28 Dec 2026 (phone time) 23:22: \"wins are still way to fucking small\" (his bar: 25 % to 200 % a trade after costs)."
+        },
+        {
+          "version": "5.0.9809",
+          "change": "Widened: the shared green floor (paper and live) and the doctrine's ladder rungs and trails wait the same way.",
+          "datamap": "## 5.0.9809. Every green exit on a running coin waits while its own buyers arrive, paper and live (R270 widened)",
+          "approval": "Owner 28 Dec 2026 23:30: \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"."
         }
       ]
     }
