@@ -476,7 +476,7 @@
     },
     {
       "id": "R13_FORMING_RUN_PAPER_FIRST",
-      "rule": "In PROJECT_SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live takes the pass only once the forming runs measured in that lane paid on their own prints (n >= 100, mean - 2 SE > 0 after cost). The measured members are paper passes and, on a live phone, forming coins the chase rule refused: those are not bought and get no pass themselves; each is one member per coin and lane, graded on its own prints.",
+      "rule": "In PROJECT_SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live takes the pass on the coin's own run now (R304: its buyers arriving in its current wave, not at its top), never on the lane's trial record. Paper passes and live forming coins are trial members, one per coin and lane, graded on their own prints; the trial records, it does not decide.",
       "owner": "4 Dec 18:51 answer 'Paper first' (8113's +1,238 % runner-ticket pass)",
       "evidence": "8113 34fph3 +1,238 % on the ticket pass; no graded record of the pass yet; 22:01 Brisbane 9511 capture on a live-only phone: formingRunProof9302 entries=0/20000, CORE / MOONSHOT / PROJECT_SNIPER n=0, so the pass could never be proven or disproven",
       "datamap": "## 362. The lanes grade each coin on everything the phone saw (9257)",
@@ -487,11 +487,11 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
-          "contains": "laneListed && forming && (paper || proven)"
+          "contains": "laneListed && forming && (paper || coinOwn)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
-          "contains": "PerCoinTruth9256.noteFormingPass9302(mint, lane, nowMs, paper)"
+          "contains": "if (paper) PerCoinTruth9256.noteFormingPass9302(mint, lane, nowMs, true) else PerCoinTruth9256.noteFormingShadow9526(mint, lane, nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
@@ -528,6 +528,12 @@
           "change": "Before: only a paper pass enrolled a coin in the trial, and a live-only phone makes no paper pass, so the trial stayed empty and the live pass could never open. After: a forming coin the live chase rule refused is measured as a shadow member (not bought, no pass for that coin). The pass rule and its n >= 100, mean - 2 SE > 0 threshold are unchanged.",
           "datamap": "## 5.0.9526. The lane mandate minus a coin's run is a graded door, and the forming-run trial fills on a live phone",
           "approval": "Owner 14 December Brisbane, “any l9cked rules that no longer make sense modify”; “youve made it read, scan, judge and score and trade on aggregate data”; 13 December 00:33, “everything is meant to be built from a first trade mindset and then self improve from there. we seem to be locking in behaviour instead of it staying fluid.”"
+        },
+        {
+          "version": "5.0.9845",
+          "change": "Before: live took the pass once the lane's trial had n >= 100 and mean - 2 SE > 0 (a pooled lane record; 19 members, 16 ungraded, so it never opened). After: live passes on the coin's own buyers in its current wave, not at its top (R304); the trial only records.",
+          "datamap": "## 5.0.9845 — A forming run passes live on its own coin's buyers, not its lane's pooled trial (R304)",
+          "approval": "Owner 28 Dec 2026: \"0 averages should have influence. aggregate data and scoring is banned\"; \"any locked rule that is in conflict needs to be changed\""
         }
       ]
     },
@@ -10391,6 +10397,39 @@
           "change": "Added.",
           "approval": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
           "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)"
+        }
+      ]
+    },
+    {
+      "id": "R304_FORMING_RUN_ON_ITS_OWN_COIN_9845",
+      "rule": "A live forming run (RunnerPlay ticket or RunnerGrab) in PROJECT_SNIPER / MOONSHOT / CORE passes the chase rule on its own coin's buyers arriving in its current wave with no fresh selling turn and not at the top of that wave; no lane trial record passes or refuses it; every trial member is followed on chain to its horizon.",
+      "owner": "Owner 28 Dec 2026: \"0 averages should have influence. aggregate data and scoring is banned\"; \"any locked rule that is in conflict needs to be changed\"; \"the sliding profit locks only run in paper... hundreds of features tools setups tactics cheat sheets... sit dormant\".",
+      "evidence": "Lab notes H1 (29 Dec): 19 trial members in the 27-29 Dec reports, 16 never graded, bookRevision=0; the 8113 door bought 34fph3 at +1,238 % live. The door bare would also have bought RADIUM, TikTok US, FLOWER, Aguri, BIND (fell 70-90 %), so it is paired with the coin's own buyers read and the stage read still binds.",
+      "datamap": "## 5.0.9845 — A forming run passes live on its own coin's buyers, not its lane's pooled trial (R304)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "val own = !paper && forming && (try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false })"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "val pass = formingRunPasses9257(lane in FORMING_RUN_LANES_9257, forming, paper, coinOwn)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "return liveDemandWait(w) == null && waveWait9735(w, share) == null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "try { VaultFollow9076.follow9076(mint, lane, nowMs) } catch (_: Throwable) {}   // V5.0.9845 (R304)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9845",
+          "change": "added",
+          "datamap": "## 5.0.9845 — A forming run passes live on its own coin's buyers, not its lane's pooled trial (R304)",
+          "approval": "Owner 28 Dec 2026: \"0 averages should have influence. aggregate data and scoring is banned\"; \"any locked rule that is in conflict needs to be changed\""
         }
       ]
     }

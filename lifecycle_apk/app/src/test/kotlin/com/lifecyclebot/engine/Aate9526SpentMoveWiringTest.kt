@@ -117,8 +117,10 @@ class Aate9526SpentMoveWiringTest {
         assertFalse("unfinished horizons cannot establish proof",
             LiveEdgeGate7877.formingRunTrial9302(mint(250), lane, due - 1, paper = false, forming = true))
         PerCoinTruth9256.gradeDue9256(due) { _, a, _ -> path(a, 1.2) }
-        assertTrue("live earns the pass from the forming coins it measured",
+        assertFalse("a lane's measured record never passes a live coin by itself (R304)",
             LiveEdgeGate7877.formingRunTrial9302(mint(251), lane, due, paper = false, forming = true))
+        assertTrue("the coin's own run now passes it",
+            LiveEdgeGate7877.formingRunTrial9302(mint(253), lane, due, paper = false, forming = true, coinOwn = true))
         assertFalse("another lane has no trial of its own",
             LiveEdgeGate7877.formingRunTrial9302(mint(252), "CORE", due, paper = false, forming = true))
     }

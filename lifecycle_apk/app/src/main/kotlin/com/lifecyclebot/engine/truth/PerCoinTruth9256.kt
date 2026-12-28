@@ -758,6 +758,8 @@ object PerCoinTruth9256 {
         load9256()
         if (!loadForming9302()) { if (worker == null) start9256(); return }
         if (!formingProof9302.offer(mint, lane, nowMs, paper)) return
+        // V5.0.9845 (R304): a member is followed on chain to its horizon, so its grade does not hang on the tape staying in memory
+        try { VaultFollow9076.follow9076(mint, lane, nowMs) } catch (_: Throwable) {}
         queueFormingWrite9302()
         if (worker == null) start9256()
     }
@@ -772,6 +774,7 @@ object PerCoinTruth9256 {
         if (!loadForming9302()) { if (worker == null) start9256(); return false }
         if (!formingProof9302.offer(mint, lane, nowMs, true)) return false
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FORMING_RUN_SHADOW_ENROLLED_9526_$lane") } catch (_: Throwable) {}
+        try { VaultFollow9076.follow9076(mint, lane, nowMs) } catch (_: Throwable) {}   // V5.0.9845 (R304)
         queueFormingWrite9302()
         if (worker == null) start9256()
         return true

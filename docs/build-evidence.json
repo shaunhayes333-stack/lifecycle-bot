@@ -1,19 +1,12 @@
 {
-  "version": "5.0.9844",
-  "baseline": "b78fac0fe66ac51a204f20e14d6b78b4d5ea8a21",
+  "version": "5.0.9845",
+  "baseline": "eb334594c1130d60adafb0c017f52d8965b75ff9",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The lab found three per-coin edges AATE does not read: a held runner's new high on fading buyer arrivals (fuel fade), a ticker relaunched with the same dev buy (copy farm) and the weaker copies of a new ticker's wave (copy war). Built in Rust on each coin's own chart buckets and each launch's own birth facts, the fade sells where the lab graded it and the copy rules refuse the farm copies and war followers while the war leaders stay buyable.",
-  "authority": {
-    "entry": "CandidateAdmission8136 refuses a copy-farm copy (R298) and a copy-war follower (R299) in its first hour, paper and live, and holds a wave copy up to 90 s for its own 15 s buyers.",
-    "exit": "A new structural exit, FUEL_FADE_SELL_9844 (R297), sells the whole position on the coin's own fuel fade, paper and live; CoinExit9452 and LifecycleHold8065 pass it. No other exit changes.",
-    "accounting": "No change."
-  },
+  "hypothesis": "The 8113 forming-run door bought 34fph3 at +1,238 % live but has been paper-only behind a lane's pooled trial (19 members, 16 never graded); passing it on the coin's own buyers in its current wave, not at its top, puts it back to work without opening it bare.",
+  "authority": "Owner 28 Dec 2026: 0 averages should have influence; the sliding profit locks only run in paper, hundreds of features sit dormant; any locked rule in conflict needs to be changed. Lab notes H1, 29 Dec.",
   "regression_risks": [
-    "Hedwig 4tEE3K (x5.6, a hunter pick) is a copy-war follower and would be refused",
-    "2027 FdUW1r7p (3.9x at 70 s) is a copy-farm copy and would be refused",
-    "eCash BWJM5M paper: the fade sells at 1.34x where AATE sold 1.72x",
-    "A copy in a wave's first 10 minutes waits up to 90 s for its 15 s buyers (NORA GKaiFvu2 moved x1.01 to x1.03 in that wait)",
-    "The fade reads the 48 h tape once per bucket close per held coin on its own thread; a late print can change a bucket's count"
+    "Live forming coins with buyers now can buy past the chase rule; the lab replay shows such a door bare also buys coins that fell 70-90 %, so R276's wave read, the stage read and R276 at signing still bind",
+    "More coins enter the on-chain follow (one per new trial member, capped by VaultFollow's 4,000 follows)"
   ],
   "metrics": {
     "discovery": {
@@ -60,19 +53,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/native/aate_core/src/fuel.rs",
-    "lifecycle_apk/native/aate_core/src/copies.rs",
-    "lifecycle_apk/native/aate_core/src/lib.rs",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FuelFade9844.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerLlm9230.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -85,35 +68,23 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302FormingRunProofTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9257LanesGradeOnThePhoneTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FuelFade9844.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerLlm9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302FormingRunProofTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302FormingRunProofTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "5ec12833a0c377972ae6a91208b7108453a83df0193f60bcce48080c5dbe563f",
+    "tested_change": "0e21e6c6b53a251b78a464b7f308f23256b7742e79c10cfb9bb6005e72ff448c",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "Own read (R300): T3F1V1, T2F1V1, TRF1V1 back; T1/T0/TU charts, F0/FU flow and V0/VU pace refuse (Aate9842).",
-    "xStocks (R301): a token rising 0.3 %/day on its own 420-day panel arms; one falling 0.3 %/day does not; live targets only the armed one.",
-    "Paired (R302): a converted row prices at progress 0.35 and not at 1.0 or with no token-side reading; a build's hold ends 2 min on unless the coin is held.",
-    "No phone run of 5.0.9842 exists."
-  ]
+  "controlled_comparison": "Unit tests: a live forming coin with a completed positive lane trial and no own buyers is refused; with own buyers it passes in any listed lane; a non-forming coin never passes; paper unchanged (Aate9302, Aate9526, Aate9257)."
 }

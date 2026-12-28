@@ -37,11 +37,12 @@ class Aate9257LanesGradeOnThePhoneTest {
     @Test fun theFormingRunPassesPaperFirst() {
         val g = LiveEdgeGate7877
         assertEquals(setOf("PROJECT_SNIPER", "MOONSHOT", "CORE"), g.FORMING_RUN_LANES_9257)
-        assertTrue("paper, listed lane, forming run", g.formingRunPasses9257(true, true, paper = true, proven = false))
-        assertFalse("live before its passes paid", g.formingRunPasses9257(true, true, paper = false, proven = false))
-        assertTrue("live once they paid", g.formingRunPasses9257(true, true, paper = false, proven = true))
-        assertFalse("no forming run", g.formingRunPasses9257(true, false, paper = true, proven = true))
-        assertFalse("another lane", g.formingRunPasses9257(false, true, paper = true, proven = true))
+        // V5.0.9845 (R304): live passes on the coin's own run now, never on a lane's pooled record
+        assertTrue("paper, listed lane, forming run", g.formingRunPasses9257(true, true, paper = true, coinOwn = false))
+        assertFalse("live without its own buyers now", g.formingRunPasses9257(true, true, paper = false, coinOwn = false))
+        assertTrue("live with its own buyers now", g.formingRunPasses9257(true, true, paper = false, coinOwn = true))
+        assertFalse("no forming run", g.formingRunPasses9257(true, false, paper = true, coinOwn = true))
+        assertFalse("another lane", g.formingRunPasses9257(false, true, paper = true, coinOwn = true))
     }
 
     @Test fun livePassNeedsAPayingRecordOnRealPrints() {

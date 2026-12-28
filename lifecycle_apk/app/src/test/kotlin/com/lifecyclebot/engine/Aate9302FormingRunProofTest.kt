@@ -34,18 +34,19 @@ class Aate9302FormingRunProofTest {
         repeat(n) { i -> assertTrue(LiveEdgeGate7877.formingRunTrial9302(mint(i + 1), selectedLane, at, paper = true, forming = true)) }
     }
 
-    private fun live(now: Long = due, selectedLane: String = lane, forming: Boolean = true) =
-        LiveEdgeGate7877.formingRunTrial9302(mint(250), selectedLane, now, paper = false, forming = forming)
+    // V5.0.9845 (R304): the trial records; a live pass comes only from the coin's own run now ([own]), never from the trial.
+    private fun live(now: Long = due, selectedLane: String = lane, forming: Boolean = true, own: Boolean = false) =
+        LiveEdgeGate7877.formingRunTrial9302(mint(250), selectedLane, now, paper = false, forming = forming, coinOwn = own)
 
     @Test fun actualPaperProducerWorkerAndLiveConsumerUseTheSameUniqueLaneRecord() {
         offer(100)
         PerCoinTruth9256.gradeDue9256(due - 1) { _, a, _ -> path(a) }
         assertFalse("unfinished horizons cannot establish proof", live(due - 1))
         PerCoinTruth9256.gradeDue9256(due) { _, a, _ -> path(a) }
-        assertTrue("a first-entry mint can use the completed R13 trial", live())
-        assertFalse("no future grade at an earlier decision clock", live(due - 1))
-        assertFalse("proof never substitutes for a currently forming run", live(forming = false))
-        assertFalse("another lane has no paper trial", live(selectedLane = "CORE"))
+        assertFalse("a completed lane trial never passes a live coin by itself (R304)", live())
+        assertTrue("the coin's own buyers now pass it", live(own = true))
+        assertFalse("own buyers never substitute for a currently forming run", live(forming = false, own = true))
+        assertTrue("any listed lane passes on the coin's own run", live(selectedLane = "CORE", own = true))
         assertFalse("other doors cannot borrow R13", PerCoinTruth9256.passProven9257("SETUP_RECORD_LOSING_8136", mint(250), lane, due))
     }
 
@@ -145,16 +146,17 @@ class Aate9302FormingRunProofTest {
         PerCoinTruth9256.gradeDue9256(due) { m, a, _ -> if (m == mint(101)) null else path(a) }
         assertFalse("complete cohort coverage guards against survivor-only promotion", live())
         PerCoinTruth9256.gradeDue9256(due + 60_000L) { _, a, _ -> path(a) }
-        assertTrue("the same pending identity can complete when its witnessed path becomes available", live(due + 60_000L))
+        assertFalse("a completed trial still never passes a live coin by itself (R304)", live(due + 60_000L))
     }
 
     @Test fun cachedProofExpiresWhenANewPendingTrialMaturesWithoutAnOutcome() {
         offer(100)
         PerCoinTruth9256.gradeDue9256(due) { _, a, _ -> path(a) }
-        assertTrue(live())
+        assertTrue("proof is still read for the report", PerCoinTruth9256.passProven9257(door, mint(250), lane, due))
         assertTrue(LiveEdgeGate7877.formingRunTrial9302(mint(101), lane, due, true, true))
-        assertTrue("an unfinished horizon is not yet a missing matured outcome", live())
-        assertFalse("a cached result must notice the pending trial becoming due", live(due + FormingRunProof9302.DUE_MS))
+        assertTrue("an unfinished horizon is not yet a missing matured outcome", PerCoinTruth9256.passProven9257(door, mint(250), lane, due))
+        assertFalse("a cached result must notice the pending trial becoming due",
+            PerCoinTruth9256.passProven9257(door, mint(250), lane, due + FormingRunProof9302.DUE_MS))
     }
 
     @Test fun truncatedPersistenceCannotSilentlyDropMissingOrLosingMembers() {

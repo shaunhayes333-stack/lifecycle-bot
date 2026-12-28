@@ -1154,24 +1154,40 @@ object LiveEdgeGate7877 {
     internal val FORMING_RUN_LANES_9257 = setOf("PROJECT_SNIPER", "MOONSHOT", "CORE")
     private const val FORMING_RUN_PASS_9257 = "FORMING_RUN_PASS_9257"
 
-    /** Pure: does a forming run in a listed lane pass the chase rule ([paper] mode, [proven] = its passes paid on real prints)? */
-    internal fun formingRunPasses9257(laneListed: Boolean, forming: Boolean, paper: Boolean, proven: Boolean): Boolean =
-        laneListed && forming && (paper || proven)
+    /**
+     * Pure: does a forming run in a listed lane pass the chase rule? [paper] mode, or LIVE with [coinOwn]: the coin's own
+     * buyers arriving in its current wave, not at its own high (V5.0.9845, R304; was a lane's pooled trial record).
+     */
+    internal fun formingRunPasses9257(laneListed: Boolean, forming: Boolean, paper: Boolean, coinOwn: Boolean): Boolean =
+        laneListed && forming && (paper || coinOwn)
 
     private fun formingRunPass9257(ts: TokenState, lane: String, nowMs: Long): Boolean {
         val l = lane.trim().uppercase()
         if (l !in FORMING_RUN_LANES_9257) return false
         val paper = entryContext8392.get()?.paper ?: (try { com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
-        return formingRunTrial9302(ts.mint, l, nowMs, paper, runnerForming8113(ts, nowMs))
+        val forming = runnerForming8113(ts, nowMs)
+        val own = !paper && forming && (try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false })
+        return formingRunTrial9302(ts.mint, l, nowMs, paper, forming, own)
     }
 
     /** The same decision seam both enrolls PAPER passes and consumes their completed LIVE proof. */
-    internal fun formingRunTrial9302(mint: String, lane: String, nowMs: Long, paper: Boolean, forming: Boolean): Boolean {
+    /**
+     * V5.0.9845 §THE_FORMING_RUN_IS_JUDGED_ON_ITS_OWN_COIN (R304) — owner, 28 Dec 2026: "0 averages should have influence",
+     * "the sliding profit locks only run in paper... hundreds of features... sit dormant". LIVE took this pass only once the
+     * lane's trial had n >= 100 and mean - 2 SE > 0, a pooled lane record; the 27 to 29 Dec reports held 19 members, 16 never
+     * graded, so the door that bought 34fph3 at +1,238 % (8113) never opened live. A live forming coin now passes on its own
+     * facts: its run (the RunnerPlay ticket or RunnerGrab, [forming]) and [coinOwn], its buyers arriving in its current wave
+     * and not at its own high (ChartDirection9607.runNow9840, R276). The lab's replay (29 Dec): the door bare would have bought
+     * RADIUM, TikTok US, FLOWER, Aguri and BIND, which fell 70 to 90 %; it is never opened bare. The stage read (R267), R276
+     * at signing, safety, data, costs and holds still bind after it. Every live forming coin, passed or not, joins the trial
+     * so it is graded on its own prints; the trial records, it no longer decides.
+     */
+    internal fun formingRunTrial9302(mint: String, lane: String, nowMs: Long, paper: Boolean, forming: Boolean,
+                                     coinOwn: Boolean = false): Boolean {
         if (!forming || lane !in FORMING_RUN_LANES_9257 || nowMs <= 0L || !FormingRunProof9302.fullMint(mint)) return false
-        val pass = formingRunPasses9257(lane in FORMING_RUN_LANES_9257, forming, paper,
-            paper || (try { PerCoinTruth9256.passProven9257(FORMING_RUN_PASS_9257, mint, lane, nowMs) } catch (_: Throwable) { false }))
+        val pass = formingRunPasses9257(lane in FORMING_RUN_LANES_9257, forming, paper, coinOwn)
         if (pass) {
-            try { PerCoinTruth9256.noteFormingPass9302(mint, lane, nowMs, paper) } catch (_: Throwable) {}
+            try { if (paper) PerCoinTruth9256.noteFormingPass9302(mint, lane, nowMs, true) else PerCoinTruth9256.noteFormingShadow9526(mint, lane, nowMs) } catch (_: Throwable) {}
             try { PipelineHealthCollector.labelInc("${FORMING_RUN_PASS_9257}_${if (paper) "PAPER" else "LIVE"}_$lane") } catch (_: Throwable) {}
         } else if (!paper) {
             // V5.0.9526 §R13_TRIAL_FILLS_ON_A_LIVE_PHONE — the trial took members only from PAPER passes, and a phone in LIVE mode
