@@ -8788,6 +8788,12 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9790. No closed-trade count, pooled win rate or outcome streak moves a threshold (R254)",
           "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"Do that next\"."
+        },
+        {
+          "version": "5.0.9794",
+          "change": "Amended with R257: the thresholds stay fixed, and the learning is the named-coin case book (wait, size, room per setup), not a trade count.",
+          "datamap": "## 5.0.9794. The engine learns from named coins: wait, size and room come from the nearest earlier coins of the same setup (R257)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"it is meant to be a self improving engine which means wins should increase in volume and size over time and losses should shrink in size and volume. but still maintaining trade volume, wallet growth and self sustaining trading\"; \"Build 9794\"."
         }
       ]
     },
@@ -8842,6 +8848,35 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9793. The market-wide Fear & Greed index scores no coin and is not read on the decision thread (R256)",
           "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"ok go\"."
+        }
+      ]
+    },
+    {
+      "id": "R257_NAMED_COINS_TEACH_9794",
+      "rule": "Each LIVE buy is matched to the 3 nearest earlier closed coins of the same setup on its own facts at the buy (age, buyers and net SOL in 60 s, buy share, minutes traded). At least 2 found, all losses that never reached +5 %: it waits. Each failure cuts a quarter of the stake, each run past +25 % gives one back, between half and the safe size, never under the sealed minimum. On doctrine lanes a nearest winner's survived dip plus 2 points (up to 25 %) widens the stop when no nearest coin dipped as deep and failed, and the stake shrinks by 15 / room. Each decision names its coins. The report compares each run's named wins and losses with the run before and flags what got worse.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"it is meant to be a self improving engine which means wins should increase in volume and size over time and losses should shrink in size and volume. but still maintaining trade volume, wallet growth and self sustaining trading\"; \"Build 9794\".",
+      "evidence": "His three 28 Dec reports, 34 closed live trades walked in order: ywrgG12D waits (3iJ4r3mU -21.4, 7wz5sqAY -20.2), CBXQ4kVP x0.75 (7bRtEPhE -18.5, AbBkpmV3 +5.3), CLuLCwPt x0.75 (CFXVoFq9 -10.9, HBo4vhBf +3.9), D2RVGRk1 x1.00 (6uhpRe8U -6.4, 4AHTwzXa +14.5 peak +33.8); 30 untouched. Downside: a setup's third coin after two stopped coins is not bought.",
+      "datamap": "## 5.0.9794. The engine learns from named coins: wait, size and room come from the nearest earlier coins of the same setup (R257)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "if (case9794.wait) return TicketExec8304.fdgSizeZero8304(lane, case9794.reason)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "room9794(r, com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
+          "contains": "internal fun runCheck9794(cases: List<Case>): String"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9794",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9794. The engine learns from named coins: wait, size and room come from the nearest earlier coins of the same setup (R257)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"it is meant to be a self improving engine which means wins should increase in volume and size over time and losses should shrink in size and volume. but still maintaining trade volume, wallet growth and self sustaining trading\"; \"Build 9794\"."
         }
       ]
     }

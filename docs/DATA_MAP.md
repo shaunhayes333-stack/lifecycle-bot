@@ -12415,3 +12415,22 @@ What it scored: one number for the whole crypto market (alternative.me, 70 %) bl
 Change: FearGreedAI.score is 0 for every coin and names the held index in its reason. The index is read behind the call on its own thread, at most once every 5 minutes, answered or not (fearGreed9793 status line). The holder-concentration and pair reads are next; they are the coin's own evidence and need a wait that does not hold the decision thread.
 
 Replaced code: FearGreedAI.fetchIndex's caller-thread read and its score body. No phone run of 5.0.9793 exists. No profit is claimed.
+
+## 5.0.9794. The engine learns from named coins: wait, size and room come from the nearest earlier coins of the same setup (R257)
+
+Owner, 28 December 2026 (phone time): "it is meant to be a self improving engine which means wins should increase in volume and size over time and losses should shrink in size and volume. but still maintaining trade volume, wallet growth and self sustaining trading"; to the plan: "Build 9794".
+
+Change (CaseBook9794): every LIVE buy the final gate sizes is written down with the coin's setup, lane and what it showed then (launch age, distinct buyers and net SOL in its last 60 s, buy share, minutes traded of its last ten). Its close joins it from the canonical bus: peak, realised return, deepest dip before the peak (the hold's path). A new LIVE buy of the same setup is matched to the 3 nearest earlier closed coins on those facts, and they decide, each decision naming the coins:
+- wait: at least 2 found and every one a loss that never reached +5 %;
+- size: a quarter less for each that failed, a quarter back for each that passed +25 %, between half and the risk sizer's safe size, never under the sealed minimum;
+- room (runner-doctrine lanes): the deepest dip a nearest coin survived on its way past +25 %, plus 2 points, up to 25 %, when no nearest coin dipped as deep and failed; the stake shrinks by 15 / room so the wider stop risks no more SOL.
+The report's caseBook9794 line counts the decisions and carries runCheck9794: the latest run's top wins and worst losses by coin beside the run before, and flags TOP_WIN_SMALLER, WORST_LOSS_DEEPER, FEWER_WINS, MORE_LOSSES and FEWER_TRADES_PER_HOUR. The book is kept in the app's files (case_book_9794.jsonl). Thresholds stay as R254 left them; this is where the learning now happens.
+
+Backtest on the 34 closed live trades in his three 28 Dec reports, walked in close order (the facts at each buy are not in these reports, so the nearest are the latest earlier coins of the setup; peaks from the journal where it has them). It acts on 4 of the 34:
+- ywrgG12D (LAUNCH_CONTINUATION, +3.1 %) waits: 3iJ4r3mU -21.4 % and 7wz5sqAY -20.2 % (peak -4.1 %) were both stopped. The +3.1 % is not taken; its 15 % dip on the way to 3.4x is then the room for the next coin like it, if it is bought.
+- CBXQ4kVP (MOMENTUM_PULLBACK_5M, +20.8 %) at three quarters: 7bRtEPhE -18.5 % failed, AbBkpmV3 +5.3 % neither.
+- CLuLCwPt (VOLUME_CONTINUATION, -4.3 %) at three quarters: CFXVoFq9 -10.9 % failed, HBo4vhBf +3.9 % neither.
+- D2RVGRk1 (PLAN_BASE_BREAKOUT, -14.7 %) full size: 6uhpRe8U -6.4 % failed, 4AHTwzXa +14.5 % (peak +33.8 %) ran.
+On these 34 it gives up slightly more on the two wins (the +3.1 % and a quarter of the +20.8 %) than it saves on the one loss (a quarter of the -4.3 %); 30 trades are untouched because their setup had fewer than two earlier coins. It acts more as the book fills. runCheck9794 on the same rows, run 45103 (16:12-16:16) against 51755: no win against none, worst loss -12.7 % against -14.7 %, 2 losses against 1: MORE_LOSSES.
+
+Replaced code: FinalDecisionGate's live stake now passes CaseBook9794 before R200's recorded stake; CoinExit9452's own stop on doctrine lanes takes room9794. No phone run of 5.0.9794 exists. No profit is claimed.

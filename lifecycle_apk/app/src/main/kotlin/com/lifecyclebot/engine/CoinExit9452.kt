@@ -183,6 +183,9 @@ object CoinExit9452 {
         return if (doctrine) (maxOf(base, DOCTRINE_STOP_PCT_9462) * m).coerceIn(DOCTRINE_STOP_PCT_9462 * 0.75, DOCTRINE_STOP_MAX_PCT_9462)
         else (base * m).coerceIn(R_MIN_PCT_9452, R_MAX_PCT_9452 * 1.5)
     }
+    /** Pure (V5.0.9794, R257): the stop widened to the room the nearest named coins of this setup survived; never narrowed, never past [DOCTRINE_STOP_MAX_PCT_9462]. */
+    fun room9794(own: Double, roomPct: Double): Double =
+        if (roomPct.isFinite() && roomPct > own) minOf(roomPct, DOCTRINE_STOP_MAX_PCT_9462) else own
     /** Pure: is the +2R half due at gross [g] with risk [r] once the regret book's target multiplier [takeMult] is applied? */
     fun takeDue9462(g: Double, r: Double, takeMult: Double): Boolean =
         g >= TAKE_R_9452 * r * (if (takeMult.isFinite()) takeMult.coerceIn(0.9, 3.0) else 1.0)
@@ -388,6 +391,7 @@ object CoinExit9452 {
             if (completedBar || st.lastStopMult != stopMult9462 || st.lastRides != rides9462) {
                 if (!taken) {
                     val own = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462
+                        .let { r -> if (rides9462) room9794(r, com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime)) else r }   // V5.0.9794 (R257): doctrine lanes, sized at the 15 % stop
                     st.r = keepStop9727(st.r, own, g, st.lastStopMult.isNaN())
                 }
                 st.lastStopMult = stopMult9462

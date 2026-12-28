@@ -1140,3 +1140,9 @@ Before: pressing Save built every research row's whole JSON tree with org.json t
 Owner, 28 December 2026 (phone time): "0 averages should have influence. aggregate data and scoring is banned"; "ok go".
 
 Before: FearGreedAI moved every coin's score by up to 10 points on the market-wide Fear & Greed index blended with the bot's own past-outcome sentiment, and read the index on the decision thread (8 reads, 37.0 s of wall time in his 16:20 CPU sample, because a failed read was retried every pass). After: it scores 0 for every coin; the index is read behind the call at most once every 5 minutes and only named in the reason. Downside: a coin bought in a market-wide panic no longer gets the contrarian points.
+
+## R257. The engine learns from named coins: the nearest earlier coins of the same setup decide wait, size and room (5.0.9794)
+
+Owner, 28 December 2026 (phone time): "it is meant to be a self improving engine which means wins should increase in volume and size over time and losses should shrink in size and volume. but still maintaining trade volume, wallet growth and self sustaining trading"; "Build 9794".
+
+Before: R254 held every threshold at its starting value and nothing learned. After: each LIVE buy is matched to the 3 nearest earlier closed coins of its setup (on its own facts at the buy); all stopped before +5 % waits; each failure cuts a quarter of the stake and each run past +25 % gives it back; a winner's survived dip widens the doctrine stop (stake shrunk to keep the SOL at risk). Every run's report compares its named wins and losses with the run before and flags smaller wins, deeper losses, fewer wins, more losses or fewer trades an hour. On today's 34 trades: ywrgG12D waits, CBXQ4kVP and CLuLCwPt at three quarters, D2RVGRk1 full. Downside: a setup's third coin after two stopped coins is not bought even when it would have run.

@@ -1,64 +1,67 @@
 {
-  "version": "5.0.9793",
-  "baseline": "df01df18ac75954ad93dc72a8549bbc2caf6a0a2",
+  "version": "5.0.9794",
+  "baseline": "afb1e2e618d7b48b9625b93cb4cd617995d08735",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "No market-wide index or past-outcome sentiment moves a coin's score, and the decision thread no longer waits on the index (R256). No profit is claimed.",
+  "hypothesis": "Live buys learn from the nearest earlier named coins of their setup: wait, size and doctrine-stop room (R257). Backtested on 34 closes: 4 acted on. No profit is claimed.",
   "authority": {
-    "entry": "R256: FearGreedAI contributes 0 to every coin's unified score.",
-    "exit": "No change from 5.0.9792.",
+    "entry": "R257: a live buy whose nearest 2-3 same-setup coins all failed waits; the stake is cut a quarter per failure and restored a quarter per run, inside the safe size and over the sealed minimum.",
+    "exit": "R257: on doctrine lanes the own stop takes the room a nearest winner survived (up to 25 %), with the stake shrunk by 15 / room.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "Scores lose up to plus or minus 10 points that the index and the bot's own sentiment gave; coins near a score line can move across it.",
-    "No contrarian points in a market-wide panic."
+    "A setup's third coin after two stopped coins waits even when it would have run (ywrgG12D +3.1 % on 28 Dec).",
+    "Smaller stakes on coins whose nearest failed can shrink a win (CBXQ4kVP at three quarters).",
+    "A wider stop holds a loser longer, at a smaller stake."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
+      "mechanism": "See R257; otherwise unchanged from 5.0.9793.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
+      "mechanism": "See R257; otherwise unchanged from 5.0.9793.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
+      "mechanism": "See R257; otherwise unchanged from 5.0.9793.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
+      "mechanism": "See R257; otherwise unchanged from 5.0.9793.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
+      "mechanism": "See R257; otherwise unchanged from 5.0.9793.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
+      "mechanism": "See R257; otherwise unchanged from 5.0.9793.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
+      "mechanism": "See R257; otherwise unchanged from 5.0.9793.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/FearGreedAI.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -193,22 +196,25 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9790NoCountMovesAThresholdTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9793NoMarketIndexDecidesTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9793NoMarketIndexDecidesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9793NoMarketIndexDecidesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/FearGreedAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9793NoMarketIndexDecidesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9753f1c1b65143679c45810975d39d928f14b67b6e138184a05675da59fe0adb",
+    "tested_change": "49690e347b69e46b6393c9d0838320234468f943e224a53c266b294a355ef3ee",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "28 Dec 16:20 CPU sample: FearGreedAI.fetchIndex in the decision pass, 8 calls, 37.0 s wall.",
-    "No phone run of 5.0.9793 exists. No profit is claimed."
+    "34 closed live trades in the 28 Dec reports, walked in order: ywrgG12D waits, CBXQ4kVP x0.75, CLuLCwPt x0.75, D2RVGRk1 x1.00, 30 untouched.",
+    "No phone run of 5.0.9794 exists. No profit is claimed."
   ]
 }

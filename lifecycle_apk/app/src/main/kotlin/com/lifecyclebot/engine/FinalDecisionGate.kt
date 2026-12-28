@@ -6554,6 +6554,15 @@ object FinalDecisionGate {
                 risk.sizeSol
             } else minOf(riskSized, risk.sizeSol)
         }
+        // V5.0.9794 (R257) — the nearest named coins of this setup decide: wait, a smaller stake, or more room (and a stake that
+        // risks no more SOL at the wider stop). Live only; a setup with fewer than two closed coins like it is unchanged.
+        if (!config.paperMode) {
+            val case9794 = com.lifecyclebot.engine.truth.CaseBook9794.decide(ts, lane,
+                try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, lane, System.currentTimeMillis()) } catch (_: Throwable) { null })
+            if (case9794.wait) return TicketExec8304.fdgSizeZero8304(lane, case9794.reason)
+            riskSized = com.lifecyclebot.engine.truth.CaseBook9794.sized9794(riskSized, case9794,
+                com.lifecyclebot.engine.truth.LiveSizeTarget8094.sealedCostViableMinimum8269(minimum, risk8094?.reason, risk8094?.sizeSol ?: 0.0))
+        }
         // V5.0.9725 (R200) — R142's lane stake and R190's setup multiplier are recorded beside the order and no longer size it.
         val laneStake9725 = if (config.paperMode) riskSized else com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,
             com.lifecyclebot.engine.truth.LiveSizeTarget8094.sealedCostViableMinimum8269(minimum, risk8094?.reason, risk8094?.sizeSol ?: 0.0), cash)
