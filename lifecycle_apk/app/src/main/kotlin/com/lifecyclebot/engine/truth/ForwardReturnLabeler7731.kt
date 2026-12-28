@@ -1223,6 +1223,7 @@ object ForwardReturnLabeler7731 {
                 covered9789.removeAll(acknowledged.toSet())
                 coveredByBook9789 = covered9789
                 bookCommittedAtMs9789 = now
+                coveredPrefs9789 = p
                 dirty9678.set(false)
                 if (writeCells9678) cellsDirty9678.set(false)
                 if (writeBooks9678) booksDirty9678.set(false)
@@ -3990,6 +3991,8 @@ object ForwardReturnLabeler7731 {
      */
     @Volatile private var coveredByBook9789: Set<String> = emptySet()
     @Volatile private var bookCommittedAtMs9789 = 0L
+    /** V5.0.9794 — the store that book went to: another store (a re-attach) has a book this one never wrote, so it is rewritten. */
+    @Volatile private var coveredPrefs9789: Any? = null
     internal const val BOOK_STALE_MS_9789 = 2 * SAVE_GAP_MS_9407
     private val cleanupsWithoutRewrite9789 = AtomicLong(0)
     private val cleanupRewrites9789 = AtomicLong(0)
@@ -4009,7 +4012,7 @@ object ForwardReturnLabeler7731 {
         val acknowledged = TerminalOutbox8419.cleanupBatch8419(terminalOutbox8395.keys.filter { deliveredTerminals8395.contains(it) })
         if (acknowledged.isEmpty()) return@synchronized
         // V5.0.9789 (R253) — a fresh book already leaves these out: their receipt rows go, the book is not read or written.
-        coveredByBookOf9789(acknowledged, coveredByBook9789, bookCommittedAtMs9789, System.currentTimeMillis())?.let { ready ->
+        coveredByBookOf9789(acknowledged, coveredByBook9789, if (p === coveredPrefs9789) bookCommittedAtMs9789 else 0L, System.currentTimeMillis())?.let { ready ->
             if (ready.isEmpty()) return@synchronized
             if (removeRows8409(ready)) {
                 lastTerminalCleanupFailureAtMs9313 = 0L

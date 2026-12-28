@@ -31,7 +31,7 @@ class Aate9790NoCountMovesAThresholdTest {
     }
 
     @Test fun theRatchetHoldsTheSource() {
-        val ratchet = File("ci/no_average_decides_9787.py").readText()
+        val ratchet = File("../ci/no_average_decides_9787.py").readText()
         assertTrue(ratchet.contains("fun getLearningProgress(): Double = NO_AVERAGE_PROGRESS_9790"))
         assertFalse(ratchet.contains("\"learning_progress\":"))
     }

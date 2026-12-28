@@ -12434,3 +12434,9 @@ Backtest on the 34 closed live trades in his three 28 Dec reports, walked in clo
 On these 34 it gives up slightly more on the two wins (the +3.1 % and a quarter of the +20.8 %) than it saves on the one loss (a quarter of the -4.3 %); 30 trades are untouched because their setup had fewer than two earlier coins. It acts more as the book fills. runCheck9794 on the same rows, run 45103 (16:12-16:16) against 51755: no win against none, worst loss -12.7 % against -14.7 %, 2 losses against 1: MORE_LOSSES.
 
 Replaced code: FinalDecisionGate's live stake now passes CaseBook9794 before R200's recorded stake; CoinExit9452's own stop on doctrine lanes takes room9794. No phone run of 5.0.9794 exists. No profit is claimed.
+
+## 5.0.9795. The saved book is skipped only on the store it was written to (R253 amended); 9789 to 9794 unit-test fixes
+
+CI on 5.0.9791 and 5.0.9792: four labeler tests failed (Aate9313LabelerCheckpointTest x3, Aate8401DeliveryTest x1). R253's cleanup skipped the book rewrite for any acknowledged terminal the last committed book left out, even when the labeler had since been attached to another store whose book that save never wrote (each test gives it a new store; a phone re-attach does the same). The skip now also needs the store to be the one the book was committed to (`coveredPrefs9789`); any other store takes the old rewrite. Also: Aate9790NoCountMovesAThresholdTest read the guard script from the wrong folder (the unit tests run in app/).
+
+Replaced code: ForwardReturnLabeler7731.cleanupTerminals8401's fast path; nothing else. No phone run of 5.0.9795 exists.

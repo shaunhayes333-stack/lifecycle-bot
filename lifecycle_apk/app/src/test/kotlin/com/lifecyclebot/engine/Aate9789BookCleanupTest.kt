@@ -30,7 +30,7 @@ class Aate9789BookCleanupTest {
         assertTrue(save > 0 && save < s.indexOf("val selected = selectedPending8401(now)", save))
         assertTrue(s.contains("coveredByBook9789 = covered9789"))
         val clean = s.indexOf("private fun cleanupTerminals8401()")
-        val fast = s.indexOf("coveredByBookOf9789(acknowledged, coveredByBook9789, bookCommittedAtMs9789", clean)
+        val fast = s.indexOf("coveredByBookOf9789(acknowledged, coveredByBook9789, if (p === coveredPrefs9789) bookCommittedAtMs9789 else 0L", clean)
         assertTrue(fast > clean && fast < s.indexOf("filterPendingRows9313(old", clean))
     }
 }
