@@ -10642,6 +10642,35 @@
           "datamap": "## 5.0.9854. Two sell routes race on one durable nonce, and one at most lands (R500)"
         }
       ]
+    },
+    {
+      "id": "R600_WALLET_GRADER_RUNS_9855",
+      "rule": "SmartMoney8756 is an EngineBudget9133 live learner (runs on the launch replay's schedule, held back only by HARD or CRITICAL memory pressure). A wallet whose traded SOL in a coin exceeds 50 times its net position change over at least six trades is a bump bot there; its follows in that coin are left out of its record in the window fit and the kept ledger.",
+      "owner": "Owner 28 Dec 2026: \"ensure tbe already built trading tools are actually put to use\"",
+      "evidence": "29 Dec 01:16 report: smartMoney8756[not-run SHADOW liveWallets=0], walletLedger8860[not loaded], smartBuyers5m 0 % of 14,443 decisions; engineBudget9133 (nothing live; runs while charging).",
+      "datamap": "## 5.0.9855. The wallet grader runs on its own schedule, and bump bots are left out of every wallet's record (R600)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt",
+          "contains": "internal val WALLET_GRADER_LEARNERS_9855: Set<String> = setOf(\"smartMoney8756\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt",
+          "contains": "val bump = bumpWallets9855(x); if (bump.isEmpty()) f else f.filterKeys { it !in bump }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WalletLedger8860.kt",
+          "contains": "if (w in bump9855) continue"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9855",
+          "change": "Added.",
+          "datamap": "## 5.0.9855. The wallet grader runs on its own schedule, and bump bots are left out of every wallet's record (R600)",
+          "approval": "Owner 28 Dec 2026: \"ensure tbe already built trading tools are actually put to use\" and \"great fi dings. fix everything you find along the way\"; the research worker's wallet-grading method relayed by the coordinator."
+        }
+      ]
     }
   ]
 }

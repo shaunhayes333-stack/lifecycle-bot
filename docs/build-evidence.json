@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9854",
-  "baseline": "a3acbfccc726c748bd0168c972f5dc1c2fdf87de",
+  "version": "5.0.9855",
+  "baseline": "52450e2f696e2125bfd7164015550cfa5f1522fd",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Stuck pump sells cost exits up to 65 s; racing the Jupiter route at once on one durable nonce lands the sale on whichever route is faster, and the chain's nonce rule stops a double sale.",
+  "hypothesis": "The wallet grader can arm only by running, and the budget rule let it run only on a charger, so it never graded a wallet on the phone. Making it a live learner gives every decision its graded-wallet read (smartBuyers5m, FOLLOW_SIZE, WALLET_CLUSTER, FlowRead8546) once a pass has run, and leaving bump bots out keeps volume tricks out of a wallet's grade.",
   "authority": {
-    "entry": "No change.",
-    "exit": "An unconfirmed pump-first live sell is raced by the Jupiter sell at once on the same nonce value; a nonce-signed sell's expiry is read from the nonce account.",
-    "accounting": "The raced pump signature joins the reconcile queue; whichever lands is booked from its own receipt."
+    "entry": "No change to what an armed grade may do; the grade now exists, so the readers that count proven buyers (FlowRead8546, MemeStrategies8546, LearnerColumns8798, CandidateAdmission8136 when armed) get a value.",
+    "exit": "No change.",
+    "accounting": "No change."
   },
   "regression_risks": [
-    "The account opens from the wallet on the first live held coin: one create transaction, rent 1,447,680 lamports at today's chain price plus the fee.",
-    "A nonce-signed sell stays able to land until the value moves; only a sell on the same value may go beside it."
+    "The grader runs on every replay pass on battery: more background CPU and memory every 30 minutes (held back under HARD or CRITICAL pressure)",
+    "Once a held-out test record clears the bar the grade arms, and an armed proven buy adds a coin to the watchlist and to admission evidence, as built in 5.0.8756"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +38,10 @@
       "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
     },
     "speed": {
-      "mechanism": "One timed slice and one allocation meter per learning job on the learning thread; no change to what each job computes.",
-      "measure": "Per-job learner slices (runs, hits, worst and last ms) and allocJobs9449 bytes per run, same device and mode, before and after.",
-      "acceptance": "Every learning job appears under its own name with runs > 0; EXIT_REGRET_7752 bytes per run fall by what the five clocks now report under their own names.",
-      "missing": "No phone run of 5.0.9850 exists. No measured operational or financial gain."
+      "mechanism": "One more evaluation on the launch replay's existing pass over the same launch paths; no change on the bot loop.",
+      "measure": "smartMoney8756 status, liveWallets, walletLedger8860 and smartBuyers5m coverage, and JobCost8813 launchReplay, same device and mode, before and after.",
+      "acceptance": "smartMoney8756 reads ran or waiting (not not-run) after the first replay pass; smartBuyers5m coverage above 0 %.",
+      "missing": "No phone run of 5.0.9855 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "FuelFade9844 sells the whole position at the first bucket close after the buy with a new high, 1.3x+ entry, 3+ buys and a buy rate under half the bucket before.",
@@ -57,12 +57,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteProbe8144.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DurableNonce9852.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DurableNonceTx9852.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WalletLedger8860.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -73,26 +70,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9855WalletGraderRunsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DurableNonceTx9852.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DurableNonce9852.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteProbe8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854NonceRaceTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9855WalletGraderRunsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9855WalletGraderRunsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WalletLedger8860.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9855WalletGraderRunsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "2391b8eec1f118e8c464b31fe6c895b8db5ba93ee7a415ba956c24e53484f91a",
+    "tested_change": "c28544260be24ce1542a6d7bfacd7df66446537f14ae312064e3d15e1d2936be",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Replay of the chain's durable nonce rule over the signed bytes: two routes on one value land once in either order.",
-    "No phone run of 5.0.9854 exists."
+    "29 Dec 01:16 report: smartMoney8756 not-run, liveWallets=0, smartBuyers5m 0 %.",
+    "No phone run of 5.0.9855 exists."
   ]
 }

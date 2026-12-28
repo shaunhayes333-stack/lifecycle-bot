@@ -80,7 +80,9 @@ object WalletLedger8860 {
             if (x.bornMs < archivedToMs) continue
             if (x.bornMs >= cut) break
             added++
+            val bump9855 = SmartMoney8756.bumpWallets9855(x)   // V5.0.9855 — bump bots' follows stay out of the kept record too
             for ((w, i) in SmartMoney8756.firstBuys8756(x)) {
+                if (w in bump9855) continue
                 val name = walletNames.getOrNull(w)?.takeIf { it.isNotBlank() } ?: continue
                 val net = SmartMoney8756.followNet8756(x, i, delayMs, costPct) ?: continue
                 val r = map.getOrPut(name) { Rec() }

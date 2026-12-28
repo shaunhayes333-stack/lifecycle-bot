@@ -109,10 +109,36 @@ object SmartMoney8756 {
         return if (all > 0.0) early / all else Double.NaN
     }
 
-    /** Pure: every wallet's follower record over [launches]. */
+    /**
+     * Pure (V5.0.9855): the wallets in [x] that churn a coin rather than hold it — bump bots (WWW '26, arXiv 2601.08641: a
+     * wallet's traded SOL over its net position change, over [BUMP_RATIO_9855], with at least [BUMP_MIN_TRADES_9855] trades).
+     * A follower of a bump bot's first buy copies a volume trick, not a trader, so its follows are left out of its record.
+     */
+    internal fun bumpWallets9855(x: Path8748): Set<Int> {
+        val w = x.wallet ?: return emptySet()
+        val v = x.sol ?: return emptySet()
+        val gross = HashMap<Int, Double>(); val net = HashMap<Int, Double>(); val n = HashMap<Int, Int>()
+        for (i in x.t.indices) {
+            val k = w[i]; if (k < 0) continue
+            gross[k] = (gross[k] ?: 0.0) + v[i]
+            net[k] = (net[k] ?: 0.0) + (if (x.buy[i]) v[i] else -v[i])
+            n[k] = (n[k] ?: 0) + 1
+        }
+        val out = HashSet<Int>()
+        for ((k, g) in gross) {
+            if ((n[k] ?: 0) < BUMP_MIN_TRADES_9855) continue
+            val nn = kotlin.math.abs(net[k] ?: 0.0)
+            if (nn <= 0.0 || g / nn > BUMP_RATIO_9855) out.add(k)
+        }
+        return out
+    }
+    internal const val BUMP_RATIO_9855 = 50.0
+    internal const val BUMP_MIN_TRADES_9855 = 6
+
+    /** Pure: every wallet's follower record over [launches] (bump bots' follows left out, V5.0.9855). */
     internal fun fit8756(launches: List<Path8748>, delayMs: Long, costPct: Double): HashMap<Int, Acc> {
         val acc = HashMap<Int, Acc>()
-        for (x in launches) for ((w, i) in firstBuys8756(x)) {
+        for (x in launches) for ((w, i) in firstBuys8756(x).let { f -> val bump = bumpWallets9855(x); if (bump.isEmpty()) f else f.filterKeys { it !in bump } }) {
             val net = followNet8756(x, i, delayMs, costPct) ?: continue
             val a = acc.getOrPut(w) { Acc() }
             a.add(net)

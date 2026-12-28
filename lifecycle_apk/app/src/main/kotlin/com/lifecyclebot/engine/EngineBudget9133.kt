@@ -62,7 +62,17 @@ object EngineBudget9133 {
      * xsDesk ran=0 skipped=6, gecko and quotes never asked, history 0 d). Each runs on its schedule, held back only when memory
      * pressure is HARD or CRITICAL; live entries still need the owner's switch and the coin's own arming.
      */
-    internal val LIVE_LEARNERS_9171: Set<String> = setOf("launchAge9073", "catchHead9069", "pathShelf9575", "xsDesk", "hlDesk")
+    /**
+     * V5.0.9855 — the wallet grader joins them. SmartMoney8756 arms only when its own held-out test record clears the bar, and
+     * it gets a record only by running: under this rule it ran only while the phone was charging, so every report read
+     * smartMoney8756[not-run SHADOW liveWallets=0] and walletLedger8860[not loaded], and smartBuyers5m reached 0 % of 14,443
+     * decisions (29 Dec 01:16). It grades each wallet trade by trade on every coin it bought, at the bot's own latency and
+     * cost, on the launch replay's schedule; held back only when memory pressure is HARD or CRITICAL. What an armed grade may
+     * do (watchlist and admission evidence) is unchanged.
+     */
+    // Declared first: an object initialises its fields in order, and the set below reads this one.
+    internal val WALLET_GRADER_LEARNERS_9855: Set<String> = setOf("smartMoney8756")
+    internal val LIVE_LEARNERS_9171: Set<String> = setOf("launchAge9073", "catchHead9069", "pathShelf9575", "xsDesk", "hlDesk") + WALLET_GRADER_LEARNERS_9855
 
     /**
      * V5.0.9575 — the chart library's path shelf (ChartReader7950.learnLaunch9575) reads every coin from its first seconds
