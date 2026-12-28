@@ -26220,8 +26220,7 @@ class Executor(
         val rider8941 = RunnerDoctrine8584.launchRider8941(ts)
         DegenHarvest9011.noteRider9011(ts.position.positionId, rider8941)
         val held = RunnerDoctrine8584.holds8584(lane8630, reason, pnl, peak9465, rider8941 = rider8941,
-            heldMs8941 = if (ts.position.entryTime > 0L) System.currentTimeMillis() - ts.position.entryTime else 0L,
-            keep = RunnerDoctrine8584.liveKeep9135(lane8630)) &&   // V5.0.9135
+            heldMs8941 = if (ts.position.entryTime > 0L) System.currentTimeMillis() - ts.position.entryTime else 0L) &&   // V5.0.9821 (R280): the doctrine's own keep
             !laneFirst9336   // V5.0.9336 — the lane's own designed exit is not the doctrine's to hold
         // V5.0.9214 — a position that slides (ExitStyle9175) is not the doctrine's to hold: its lock, trailing stop and takes sell
         val stands9214 = RunnerDoctrine8584.holdStands9214(held, ExitStyle9175.slides9175(ts.mint), door, lane8630, reason)

@@ -639,10 +639,8 @@ class Aate9650ProductionRepairsTest {
         assertTrue(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363_9499_1"))
         assertFalse(com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965("RAPID_FLUID_STOP"))
 
-        // 9669: benchmark KEEP_8584 stays pinned at 0.55 while live cold-start default uses proven 0.70.
+        // superseded by V5.0.9821 (R280) — 9669's pooled 0.70 default is gone; the doctrine's own share KEEP_8584 is the live line.
         assertEquals(0.55, com.lifecyclebot.engine.RunnerDoctrine8584.KEEP_8584, 0.0)
-        assertEquals(0.70, com.lifecyclebot.engine.RunnerDoctrine8584.DEFAULT_LIVE_KEEP_9669, 0.0)
-        assertEquals(0.70, com.lifecyclebot.engine.RunnerDoctrine8584.liveKeep9135("SHITCOIN"), 0.0)
     }
 
     @Test

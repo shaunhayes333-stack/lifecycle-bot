@@ -9574,6 +9574,27 @@
           "datamap": "## 5.0.9820. A paper coin rides the same one exit as a live coin (R279, amends R100)"
         }
       ]
+    },
+    {
+      "id": "R280_NO_POOLED_KEEP_ON_THE_TRAIL_9821",
+      "rule": "The doctrine trail and the doctrine's profit-exit hold read no pooled exit grade. Every doctrine position, paper and live, keeps the 9060 doctrine's own share KEEP_8584 (0.55): from a 2x peak the line is max(1.5x, 55 % of the peak multiple), below 2x the stop-widened line as before. LaneExitGrade8888 still measures its keep comparisons and decides nothing. While the coin's own buyers arrive and it holds its own higher low the line is held (R270).",
+      "owner": "Owner 23 Dec 2026 (repeated): \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\"; 28 Dec 23:30: \"what evers killing huge trades is everywhere\".",
+      "evidence": "RunnerDoctrine8584.liveKeep9135 set the live line from LaneExitGrade8888.provenKeep8888 (SHITCOIN keep 70 % BETTER +1.5 +- 0.6 on n=623 paired decisions pooled across the lane's coins, 1 Dec 02:30) and, before a grade, 9669's 0.70 from the same pool (n=1,861). Per coin, the 14 Dec chart-shape match on each runner's own trades from the bot's decision second: XRPUP dipped 36 % then ran 1,700 % (a 65 % give-back banks +354 %, 50 % banks +91 %, tighter lose 18-38 %); Funny ran 1,703 % (50 % banks +1,640 %, tighter lose 4 %); RICK, uinhim, EED2GB banked only at 65 %; Gx1k9S banked +242 % at 15 %. A 30 % give-back (keep 70 %) sells all but Gx1k9S before their runs.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt",
+          "contains": "else trailBreached8630(lane, pnlPct, peak, armPct = armPct) && trailBreached8630(lane, prev, peak, armPct = armPct)"
+        }
+      ],
+      "datamap": "## 5.0.9821. No pooled grade sets a live runner's trail line (R280)",
+      "history": [
+        {
+          "version": "5.0.9821",
+          "change": "Added.",
+          "approval": "Owner 23 Dec 2026 (repeated): \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\"; 28 Dec 23:30: \"what evers killing huge trades is everywhere\".",
+          "datamap": "## 5.0.9821. No pooled grade sets a live runner's trail line (R280)"
+        }
+      ]
     }
   ]
 }

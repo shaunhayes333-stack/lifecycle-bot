@@ -1281,3 +1281,9 @@ For 5 minutes after the bot first sees a pump.fun coin graduate, its trade wave 
 Owner, 28 December 2026 23:30: "the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere".
 
 Before: CoinExit9452 owned only LIVE meme positions; on a PAPER position about a dozen older exit layers raced, and the first to fire sold it (00:41 report: RAPID_TRAILING_STOP x15, RUNNER_GREEN_FLOOR_8363, TICK_PROFIT_LOCK, PEAK_CAPTURE_TRAIL_6394, CHART_STOP_7950, SETTLE_MFE_FLOOR). After: a paper coin is owned the same way as a live one (stop at -R from its own swings; on a runner lane the doctrine ladder and trail, held while its own buyers arrive; every other ordinary exit held at both sell doors). Safety, catastrophe and the lifecycle hold pass. Downside: a paper loss now runs to the coin's own -R line (15-25 % on a runner lane) instead of the tighter paper fluid stops, as a live loss does. Test: Aate9820PaperRidesOneExitTest.
+
+## R280. No pooled grade sets a live runner's trail line (5.0.9821)
+
+Owner, 23 December 2026: "stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule".
+
+Before: the live doctrine trail kept 70 % of a 2x+ peak, a share chosen by LaneExitGrade8888's grade pooled across each lane's coins (SHITCOIN n=623) or 9669's default from the same pool. After: every doctrine position keeps the 9060 doctrine's own 55 % (from 2x: max(1.5x, 55 % of the peak multiple)), held above that while its own buyers arrive (R270). Per coin (14 Dec match on each runner's own trades): XRPUP dipped 36 % then ran 1,700 %, Funny 1,703 %, RICK, uinhim and EED2GB all needed a wider give-back than 30 % to be held into their runs. Downside: a coin that turns at its peak and falls straight gives back up to 45 % of its peak multiple instead of 30 %. Test: Aate9135LaneKeepWiredTest.

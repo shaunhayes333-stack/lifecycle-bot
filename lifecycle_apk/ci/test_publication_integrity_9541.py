@@ -30,9 +30,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # 9780 replaces only the 6337 sale-side BUY correction with a signed opening fill check.
 # 9781 moves paper recovery and lock credit into the applied partial post-state.
 # 9784 adds only the two verified PAPER observations (+571 bytes, +10 lines).
-EXPECTED_BYTES = 2_269_680
-EXPECTED_LINES = 34_260
-EXPECTED_SHA256 = '5d9dfee316c0889ce6c0cb46267cbaa9c7bd3c8e60fdbb9ee299636876b12363'
+# Refreshed V5.0.9821: the doctrine hold reads no pooled keep (R280; -30 bytes, -1 line).
+EXPECTED_BYTES = 2_269_650
+EXPECTED_LINES = 34_259
+EXPECTED_SHA256 = '4d3aee2ee886b6d2af13a1c0186df742a1fca102b367285418dbb60083c347c5'
 
 
 def main() -> None:

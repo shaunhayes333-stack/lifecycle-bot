@@ -78,35 +78,17 @@ object RunnerDoctrine8584 {
     /** Pure: has a doctrine position at [pnlPct] after a peak of [peakPct] fallen to its line? */
     fun trailBreached8630(lane: String?, pnlPct: Double, peakPct: Double, stopPct: Double = stopFor8719(lane),
                           armPct: Double = TRAIL_ARM_PEAK_PCT_8630,   // V5.0.8941 — a launch rider arms at 10x
-                          keep: Double = KEEP_8584): Boolean {        // V5.0.9135 — the live trail passes the lane's graded keep
+                          keep: Double = KEEP_8584): Boolean {        // V5.0.9821 (R280) — the live trail keeps the doctrine's own share
         if (!rides8584(lane) || !pnlPct.isFinite() || !peakPct.isFinite() || peakPct < armPct) return false
         return 1.0 + pnlPct / 100.0 <= lineWithStop8719(1.0 + peakPct / 100.0, stopPct, keep)
     }
 
-    /**
-     * V5.0.9135 §THE_LANE_KEEPS_WHAT_ITS_OWN_GRADE_PROVED — owner, 1 Dec 02:51: the shadow side must be "helping with tuning
-     * ... holds"; 03:14: "go on all 4 issues now". LaneExitGrade8888 runs every doctrine lane's live exit on each stored launch's
-     * own prints and pairs the doctrine's 45 % give-back of a 2x+ peak (keep 55 %) against keeping 70 % / 40 %; a share that
-     * clears its family-deflated margin on n >= 100 paired decisions is BETTER. 1 Dec 02:30 report: SHITCOIN keep-70 % +1.5 +- 0.6
-     * BETTER (n623), EXPRESS +1.3 +- 0.6 BETTER (n620), MANIPULATED +1.5 +- 0.6 BETTER (n618); MOONSHOT, PROJECT_SNIPER,
-     * DIP_HUNTER SAME. Its own note said "live unchanged": the proven share never reached a live position. The live trail
-     * (trailDue8759) and the live profit-exit hold (Executor.runnerDoctrineHolds8584) now use the lane's proven share; a lane
-     * with none, or before the grade has run since start, keeps [KEEP_8584].
-     */
-    // V5.0.9669 — LaneExitGrade8888 proved keep=0.70 BETTER than 0.55 on n=1,861 paired decisions
-    // (SHITCOIN +1.5±0.6 n623, EXPRESS +1.3±0.6 n620, MANIPULATED +1.5±0.6 n618). Use 0.70 as the live
-    // cold-start default before the post-restart grade runs; KEEP_8584 stays 0.55 as the pinned benchmark.
-    const val DEFAULT_LIVE_KEEP_9669 = 0.70
-
-    fun liveKeep9135(lane: String?): Double {
-        val own = foldLane8630(lane.orEmpty())
-        val proven = try { com.lifecyclebot.engine.truth.LaneExitGrade8888.provenKeep8888(own) } catch (_: Throwable) { null }
-        proven?.takeIf { it.isFinite() && it > 0.0 && it < 1.0 }?.let { return it }
-        // V5.0.9698 — 9669's 0.70 is the default before a lane's grade has run. A lane whose own grade ran and proved nothing better
-        // keeps the doctrine's share (9135); 9669 had replaced that answer with the default as well.
-        val graded = try { com.lifecyclebot.engine.truth.LaneExitGrade8888.graded9698(own) } catch (_: Throwable) { false }
-        return if (graded) KEEP_8584 else DEFAULT_LIVE_KEEP_9669
-    }
+    // V5.0.9821 §NO_POOLED_KEEP (R280, amends the 9135 / 9669 live keep) — owner, 23 Dec 2026: "stop fucking grading and building any
+    // code on aggregate fucking data!!!!!! this is a hard fucking rule". The live trail's kept share came from LaneExitGrade8888's
+    // pooled grade (keep 70 % "BETTER" on n=623 paired decisions across a lane's coins) and, before any grade, 9669's 0.70 taken from
+    // the same pool. No pooled grade sets a live coin's line now: every doctrine position keeps the 9060 doctrine's own share
+    // [KEEP_8584] (from 2x the line is max(1.5x, 55 % of the peak multiple)), and the coin's own buyers hold it above that line
+    // while they arrive (RunnerHold9807, R270). LaneExitGrade8888 still measures, and decides nothing.
 
     /**
      * V5.0.8759 §THE_TRAIL_SELLS_ON_TWO_MARKS — code audit (exits F9): the trail priced its line off the stored
@@ -153,7 +135,7 @@ object RunnerDoctrine8584 {
             val peak = if (storedPeakPct.isFinite()) minOf(storedPeakPct, s.peak) else s.peak
             val due9497 = if (!paired) false else if (launchEdge9278) com.lifecyclebot.engine.truth.LaunchEdge9275.belowTrail9278(pnlPct, peak) &&
                 com.lifecyclebot.engine.truth.LaunchEdge9275.belowTrail9278(prev, peak)
-            else trailBreached8630(lane, pnlPct, peak, armPct = armPct, keep = liveKeep9135(lane)) && trailBreached8630(lane, prev, peak, armPct = armPct, keep = liveKeep9135(lane))
+            else trailBreached8630(lane, pnlPct, peak, armPct = armPct) && trailBreached8630(lane, prev, peak, armPct = armPct)
             s.audit.step(lane, markAtMs, previousAt9497, paired, peak, armPct, due9497, launchEdge9278)
             return due9497
         }
@@ -270,7 +252,7 @@ object RunnerDoctrine8584 {
             val saved = BotService.instance?.savedTickFloor9495(profit.comparisonKey)
             val stop = if (rides8584(lane)) stopFor8719(lane) else Double.NaN
             val paired = if (rides8584(lane)) pairedText9495(profit.comparisonKey, profit.markAtMs, profit.pnlPct,
-                profit.peakPct, stop, liveKeep9135(lane)) else null
+                profit.peakPct, stop, KEEP_8584) else null
             val bankFloor = RunnerBank9499.display(ts, profit, System.currentTimeMillis())
             val label = when {
                 bankFloor != null && activeFloor != null -> "25% sale at +${"%.1f".format(java.util.Locale.US, bankFloor)}% · remainder +${"%.1f".format(java.util.Locale.US, activeFloor)}%"
@@ -334,7 +316,7 @@ object RunnerDoctrine8584 {
      */
     fun holds8584(lane: String?, reason: String?, pnlPct: Double, peakPct: Double, stopPct: Double = stopFor8719(lane),
                   rider8941: Boolean = false, heldMs8941: Long = 0L,
-                  keep: Double = KEEP_8584): Boolean {   // V5.0.9135 — the live hold passes the lane's graded keep (liveKeep9135)
+                  keep: Double = KEEP_8584): Boolean {   // V5.0.9821 (R280) — every live site uses the doctrine's own share; no pooled grade
         if (!rides8584(lane) || reason.isNullOrBlank() || !pnlPct.isFinite()) return false
         if (ownExit8630(reason)) return false
         val r = reason.uppercase()

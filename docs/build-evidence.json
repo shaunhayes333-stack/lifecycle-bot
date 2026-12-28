@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9820",
-  "baseline": "55709cea4e8d481fc39ee08f8481ac5b7e96a94e",
+  "version": "5.0.9821",
+  "baseline": "a3ef9048677ac8b8e0e19f501ee134ff63ebc80d",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Paper positions were sold by whichever of a dozen ordinary exit layers fired first; live positions have one owner since 9452. One owner for paper too removes those layers from paper runners and makes paper learn the exit live uses (R279).",
+  "hypothesis": "The live doctrine line came from a pooled lane grade (keep 70 %), which the owner's hard rule bans and which sells runners on dips their own trades show they recover from. The doctrine's own 55 % share, held above the line while the coin's own buyers arrive, lets those runs continue (R280).",
   "authority": {
     "entry": "No change.",
-    "exit": "CoinExit9452 owns paper meme positions as well as live (owns9452); ordinary paper exits held at both sell doors.",
+    "exit": "RunnerDoctrine8584: the doctrine trail and hold use KEEP_8584; no pooled grade read.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A paper loss runs to the coin's own -R stop (15-25 % on a runner lane) instead of the tighter paper fluid stops.",
-    "Paper green exits now come from the doctrine ladder and trail (runner lanes) or the 2R half and trail (other lanes) only."
+    "A doctrine coin that turns at its peak and falls straight gives back up to 45 % of its peak multiple (was 30 %)."
   ],
   "metrics": {
     "discovery": {
@@ -57,8 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,23 +68,24 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9820PaperRidesOneExitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9135LaneKeepWiredTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8630DoctrineSellsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9820PaperRidesOneExitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9135LaneKeepWiredTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8630DoctrineSellsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c8a84f8fe466793d30ad156259ae8742659447369e000eb192f982c39daa4717",
+    "tested_change": "7fa8db21a627af76726430b8a0e820927195f4caccd4115017cf0aafa7aac92a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Coin by coin (00:41 report): PT about the same or a few points worse; J86dCf from -3 % to about +3 %; SPEED, Wick, HBmEsQ limited by the room after the buy, not the exit.",
-    "No phone run of 5.0.9820 exists."
+    "Per coin from the 14 Dec match: XRPUP, Funny, RICK, uinhim, EED2GB were sold before their runs at a 30 % give-back; HBmEsQ lot 45 unchanged (1.5x floor).",
+    "No phone run of 5.0.9821 exists."
   ]
 }
