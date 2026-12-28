@@ -36,7 +36,11 @@ object HeliusSender {
     // V5.0.7248 — SWQOS transit is the correct fit for the existing bounded
     // 0.0002 SOL tip policy. Sender Max now requires a 0.001 SOL minimum tip,
     // which is inappropriate for a 0.15 SOL wallet and small meme entries.
-    internal const val URL = "https://beta.helius-rpc.com/fast?swqos_only=true"
+    // V5.0.9830 (R287) — owner's goal list item 4, research 1.5 (helius.dev/docs/sending-transactions/sender.md, read 29 Dec):
+    // `mev-protect=true` "routes transactions around validators statistically linked to sandwich attacks", on both Sender
+    // tiers, no body change. A pump buy signed with 15 %+ slippage on a thin curve is the trade a sandwich takes. Downside:
+    // Helius names tradeoffs it does not size; landing time is read per trade (decision to landing, as before).
+    internal const val URL = "https://beta.helius-rpc.com/fast?swqos_only=true&mev-protect=true"
 
     /** V5.0.8169 — the documented minimum tip of the endpoint mode in use (SWQOS-only 5,000 lamports; default 0.001 SOL). */
     fun minTipLamports8169(): Long = com.lifecyclebot.engine.CostLanding8169.senderMinTipLamports8169(URL)

@@ -9787,6 +9787,27 @@
           "approval": "Owner 28 Dec 2026: \"ensure tbe already built trading tools are actually put to use\" and \"great fi dings. fix everything you find along the way\", relayed by the coordinator."
         }
       ]
+    },
+    {
+      "id": "R287_SENDER_MEV_PROTECT_9830",
+      "rule": "The Helius Sender endpoint carries mev-protect=true beside swqos_only=true on every send.",
+      "owner": "Owner 29 Dec 2026 02:33: \"we shall call everything in motion currently our current goal list\" (item 4: anti-sandwich sends)",
+      "evidence": "Helius Sender doc read 29 Dec: mev-protect=true routes around validators statistically linked to sandwich attacks, both tiers.",
+      "datamap": "## 5.0.9830 — every Helius Sender send asks to avoid sandwich-linked validators (R287)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusSender.kt",
+          "contains": "internal const val URL = \"https://beta.helius-rpc.com/fast?swqos_only=true&mev-protect=true\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9830",
+          "change": "Added.",
+          "datamap": "## 5.0.9830 — every Helius Sender send asks to avoid sandwich-linked validators (R287)",
+          "approval": "Owner 29 Dec 2026 02:33: goal list item 4 (anti-sandwich sends)."
+        }
+      ]
     }
   ]
 }

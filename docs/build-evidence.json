@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9829",
-  "baseline": "031813dc85235a7ed53628ad1715d5f9d720b813",
+  "version": "5.0.9830",
+  "baseline": "fe496a7e011758c85b56dec1b8ae649fc05523ee",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The creator facts every playbook setup and learner reads came only from a Helius DAS read that was never made (devTokens, devRugRate 0 % of 14,443 decisions; CREATOR_HISTORY=0/0/0), and the SOL trend lived only in memory across restarts (solChg1h, solChg24h 0 %). The bot's own decoded launches already hold each creator's record; reading it, and keeping the SOL samples across a start, gives those readers the facts.",
-  "authority": "Owner 28 Dec 2026: \"ensure tbe already built trading tools are actually put to use\".",
+  "hypothesis": "A pump buy signed with 15 %+ slippage on a thin curve is the trade a sandwich takes; Helius's mev-protect=true routes sends around validators linked to sandwich attacks.",
+  "authority": "Owner 29 Dec 2026 02:33: goal list item 4 (anti-sandwich sends); Helius Sender doc read 29 Dec.",
   "regression_risks": [
-    "CLEAN_DEV_LAUNCH and DEV_HOLDS_CROWD_BUYS can now fire on creators the phone has seen little of",
-    "A creator the bot saw dump twice is read as a known rugger, which removes the coin from setups that exclude ruggers"
+    "Helius names tradeoffs it does not size; decision-to-landing is read per trade",
+    "Tier, minimum tip and keyed route unchanged"
   ],
   "metrics": {
     "discovery": {
@@ -53,10 +53,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVoters7885.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerColumns8798.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSender.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,21 +68,19 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8798LearnerColumnsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9047FlowObservationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310LaunchFactsRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465FeatureClockTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465FeatureClockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9477SenderMigrationTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVoters7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9829CreatorAndSolTrendTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9829CreatorAndSolTrendTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9829CreatorAndSolTrendTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerColumns8798.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9829CreatorAndSolTrendTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSender.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9477SenderMigrationTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a7d0bbb16ee0bc249ad3cfd5cfd10f967fd5cda9466673b1206745c9769c27aa",
+    "tested_change": "b3ceb9d60957489433d2b6dccb54f9c4944ecb4980f7cdb7d860434b937f8b40",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "An 8-buy wave from 1 signed wallet reads NO_BUYERS; 9 or 3 wallets, no signed print, or a signed print older than a minute leave it (Aate9826BuyersAreWalletsTest; standalone harness [1,8,3,8,8])."
+  "controlled_comparison": "The keyed route carries swqos_only=true, mev-protect=true and the api-key (3 query parameters); the minimum tip stays 5,000 lamports (Aate9477SenderMigrationTest)."
 }

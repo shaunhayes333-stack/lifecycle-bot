@@ -1309,3 +1309,6 @@ The pair, token and search reads share one DexScreener budget; each list endpoin
 
 ## R286. The creator's record is the bot's own, and the SOL trend outlives a restart (5.0.9829)
 When Helius holds no creator report, the playbook frame and the Cortex voter read the coin's creator from the launches the bot itself decoded, as of the coin's birth: tokens created as prior launches plus this one, the rug rate as the share of prior launches the creator dumped (unobserved with none), and a known rugger after two dumps. The SOL trend's minute samples are saved and read back after a start. Owner, 28 December 2026: "ensure tbe already built trading tools are actually put to use". Before: devTokens, devRugRate, solChg1h and solChg24h reached 0 % of 14,443 decisions (29 Dec 01:16), so CLEAN_DEV_LAUNCH could never fire. Downside: the record counts only launches this phone saw, so a creator active before the phone watched reads as newer than it is. Test: Aate9829CreatorAndSolTrendTest.
+
+## R287. Every Helius Sender send asks to avoid sandwich-linked validators (5.0.9830)
+The Sender endpoint carries `mev-protect=true` beside `swqos_only=true`. Owner's goal list item 4 (29 Dec 2026 02:33: "we shall call everything in motion currently our current goal list"), research 1.5 (Helius docs). Check: Aate9477SenderMigrationTest.

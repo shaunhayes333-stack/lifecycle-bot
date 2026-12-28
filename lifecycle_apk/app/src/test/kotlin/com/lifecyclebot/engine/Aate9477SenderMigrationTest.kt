@@ -18,7 +18,8 @@ class Aate9477SenderMigrationTest {
         assertEquals("/fast", route.encodedPath)
         assertEquals(listOf("true"), route.queryParameterValues("swqos_only"))
         assertEquals(listOf(key), route.queryParameterValues("api-key"))
-        assertEquals(2, route.querySize)
+        assertEquals(listOf("true"), route.queryParameterValues("mev-protect"))   // V5.0.9830 (R287)
+        assertEquals(3, route.querySize)
         assertTrue(SenderRoute9477.matches(route.host, route.encodedPath))
         assertEquals(5_000L, HeliusSender.minTipLamports8169())
     }
