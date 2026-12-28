@@ -1443,7 +1443,7 @@ object RunnerHunter9230 {
             "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} countersStage=FIRST_LABELER_VERDICT_NOT_FDG_OR_FILL " +
             "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}} " + line9416() + " " +
             "dispatched9234=${dispatched9234.get()} undispatched9234=${undispatched9234.get()}} " + lagLine9460() + " " +
-            NativeHunter9765.line() + " " + EdCurve9765.line() + " " + NativeTrees9765.line() + " " + NativeRows9765.line() + " " + com.lifecyclebot.engine.CompiledAhead9765.line() + " paired9231{OWN_SCORE_R240 bookProven=${pairedArmed9231()} tracked=${nonSol.get()} picksBeforeBookProven=${pairedShadowPicks.get()} forward{picks n${ppr.first}/${f(ppr.second)}±${f(ppr.third)}% " +
+            NativeHunter9765.line() + " " + EdCurve9765.line() + " " + NativeTrees9765.line() + " " + NativeRows9765.line() + " " + HoursSlim9597.line9792() + " " + com.lifecyclebot.engine.CompiledAhead9765.line() + " paired9231{OWN_SCORE_R240 bookProven=${pairedArmed9231()} tracked=${nonSol.get()} picksBeforeBookProven=${pairedShadowPicks.get()} forward{picks n${ppr.first}/${f(ppr.second)}±${f(ppr.third)}% " +
             "of every first cross n${par.first}/${f(par.second)}±${f(par.third)}%} measured{walk-forward picks n51/-13.3±5.6% vs SOL n166/+28.0±9.8%} " +
             "arms at n$MIN_FORWARD_N_9230 with mean-2SE>0} " +
             "${RunnerLlm9230.line9230()} rule=pump.fun launches: a launch's first 10 s bar and each bar closing over a cap (35..1,100 SOL) is scored by trees trained on 57,077 launches' paths; " +

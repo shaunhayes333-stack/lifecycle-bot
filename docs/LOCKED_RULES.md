@@ -1128,3 +1128,9 @@ Before: every 30 s the label clock unpacked the whole gzip book of open observat
 Owner, 28 December 2026 (phone time): "0 averages should have influence. aggregate data and scoring is banned"; "it cant go backwards the longer it runs"; "Do that next".
 
 Before: the learning progress rose with the closed-trade count and was capped and nudged by the pooled win rate, and every bootstrap-to-mature threshold (106 reads in 46 files) moved with it and with a running sum of past wins and losses. After: the progress is a fixed 0.0; only the owner's own Behavior-screen dial moves a threshold. On his 28 Dec 16:20 report (105 live closes, progress about 0.0105) every threshold sat within about 1 % of its bootstrap value, so live entries change by at most that much plus the removed outcome-streak shift. Downside: nothing tightens as the record grows; any tightening has to come from the coin's own evidence.
+
+## R255. The hours file is cut from each row in place, in Rust, with the Kotlin as the reference (5.0.9792)
+
+Owner, 28 December 2026 (phone time): "those CPU heavy processes need to be flipped to rust asap"; "ok go".
+
+Before: pressing Save built every research row's whole JSON tree with org.json to keep 30 fields (15.2 s of thread time in his 16:20 CPU sample). After: native/aate_core copies those fields byte for byte from each row; the Kotlin cut of the same algorithm is the reference, checked on the first rows and every 16th megabyte, and one difference puts the Kotlin back. On 20,000 test rows, interpreted: 21.4 s before, 0.44 s after, same rows, same values. Downside: numbers and strings keep the row's own spelling, and a row with an escaped key is skipped.

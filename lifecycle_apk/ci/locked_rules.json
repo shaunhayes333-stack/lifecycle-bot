@@ -8790,6 +8790,35 @@
           "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"Do that next\"."
         }
       ]
+    },
+    {
+      "id": "R255_HOURS_FILE_CUT_IN_PLACE_9792",
+      "rule": "The hours export copies each research row's kept fields byte for byte, in native/aate_core where it is loaded and agrees, with HoursSlim9597.slimBytes9792 as the Kotlin reference: chunks are cut both ways until 200 rows and every 16th chunk after; one difference puts the Kotlin back for good. No org.json tree is built for a row.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\".",
+      "evidence": "His 28 Dec 16:20 CPU sample: export9597 15,156 ms, org.json JSONObject constructor 12,298 ms. 60,000 generated rows: Rust and Kotlin the same bytes; every row equal to the org.json export's when parsed. 20,000 rows interpreted: 21,422 ms org.json, 3,110 ms Kotlin, 439 ms Rust. Downside: the row's own number spelling is kept; a row with an escaped key is skipped.",
+      "datamap": "## 5.0.9792. The hours file is cut from each row in place, in Rust (R255)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt",
+          "contains": "try { NativeCore9765.slimRows(buf, len, out) } catch (_: Throwable) { -1L } else -1L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt",
+          "contains": "fun slimLine9597(line: String): String? = slimBytes9792(line.toByteArray(Charsets.UTF_8))?.toString(Charsets.UTF_8)"
+        },
+        {
+          "file": "native/aate_core/src/lib.rs",
+          "contains": "slim::slim_lines(&all[..len as usize], o.all())"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9792",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9792. The hours file is cut from each row in place, in Rust (R255)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\"."
+        }
+      ]
     }
   ]
 }

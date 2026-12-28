@@ -12389,3 +12389,17 @@ No phone run of 5.0.9790 exists. No profit is claimed.
 ## 5.0.9791. 5.0.9789's book cleanup compiles
 
 5.0.9789's device test did not compile: ForwardReturnLabeler7731.coveredByBookOf9789 took a List of acknowledged terminals and TerminalOutbox8419.cleanupBatch8419 returns a Set (line 4012, type mismatch). It now takes any Collection; what it decides is unchanged (R253). 5.0.9789 and 5.0.9790 carry the error; 5.0.9791 is the first build of R253 and R254 that can be installed.
+
+## 5.0.9792. The hours file is cut from each row in place, in Rust (R255)
+
+Owner, 28 December 2026 (phone time): "those CPU heavy processes need to be flipped to rust asap"; "ok go".
+
+Rows: his CPU sample of 28 Dec 16:20 (5.0.9784), thread AATE-ReportSave-8381: HoursSlim9597.export9597 15,156 ms, of which org.json's JSONObject constructor 12,298 ms (each research row's whole tree of nested diagnostics built to keep 30 top-level fields) and JSONObject.toString 2,155 ms. It runs when he presses Save, beside the trading threads.
+
+Change: native/aate_core/src/slim.rs reads a megabyte of lines at a time from a byte array and writes the kept fields byte for byte, in the old order (mint, the 14 numbers, the 12 texts, reason cut to 80 UTF-16 units, admitted, path9013). HoursSlim9597.slimBytes9792 is the same algorithm in Kotlin and the reference: every chunk until 200 rows have been cut natively, and every 16th chunk after, is cut both ways; one difference puts the Kotlin back for good (hoursSlim9792 status line). Numbers and strings keep the row's own spelling (org.json re-spelled 12.0 as 12 and / as \/). A row whose key holds an escape, or that nests deeper than 32 levels, is skipped; the rows hold neither. The library's ABI is 9792 (was 9765).
+
+Checked off the phone on 60,000 generated rows across three seeds (torn lines, garbage, empty lines, escapes, four-byte characters, every admitted form, nulls, shuffled keys, nested mints): the Rust and Kotlin files were the same bytes, and every row parsed equal to the org.json export's, the same rows kept. Time for 20,000 rows on this machine with the JVM interpreted (closer to the phone than a warmed JIT): org.json 21,422 ms, Kotlin reference 3,110 ms, Rust 439 ms; JIT-warm 598, 111 and 72 ms.
+
+Also: native/aate_core's armv7 square root names the register class dreg_low16 (the same vsqrt.f64 instruction); the compiler here refused dreg without NEON. The three libraries were rebuilt with rustc 1.100.1, so RunnerHunter9230's Rust score is again compared bit for bit with the Kotlin on the phone (NativeHunter9765, 200 answers) before it is served.
+
+Replaced code: HoursSlim9597.slimLine9597 (org.json) and export9597's line reader. No phone run of 5.0.9792 exists. No profit is claimed.

@@ -1,62 +1,69 @@
 {
-  "version": "5.0.9791",
-  "baseline": "93778e80d14d0dafeb4fcdcb0a8d26b740fec9cb",
+  "version": "5.0.9792",
+  "baseline": "ffe24d33dedee722304fd99b6760ec0169da8074",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Compile fix for R253's cleanup (List to Collection). No behaviour change from 5.0.9790. No profit is claimed.",
+  "hypothesis": "The hours export no longer builds an org.json tree for each row: native/aate_core copies the kept fields, Kotlin is the reference (R255). CPU only when Save is pressed; no trading decision changes. No profit is claimed.",
   "authority": {
-    "entry": "R254: every FluidLearningAI threshold sits on its bootstrap value, moved only by the owner's dial; the bootstrap assist reads only the coin's own inputs.",
-    "exit": "Thresholds read through FluidLearningAI lerps (exit floors, trail widths) sit on their bootstrap values.",
+    "entry": "No change from 5.0.9791.",
+    "exit": "No change from 5.0.9791.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None beyond 5.0.9790's."
+    "The hours file keeps the row's own number and string spelling.",
+    "A row with an escaped key or nesting deeper than 32 levels is skipped.",
+    "The rebuilt libraries must again prove RunnerHunter9230's score bit for bit on the phone before the Rust answer is served."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Thresholds at bootstrap values; see R254.",
+      "mechanism": "Unchanged from 5.0.9791.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "Thresholds at bootstrap values; see R254.",
+      "mechanism": "Unchanged from 5.0.9791.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Thresholds at bootstrap values; see R254.",
+      "mechanism": "Unchanged from 5.0.9791.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Thresholds at bootstrap values; see R254.",
+      "mechanism": "Unchanged from 5.0.9791.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Thresholds at bootstrap values; see R254.",
+      "mechanism": "Unchanged from 5.0.9791.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "Thresholds at bootstrap values; see R254.",
+      "mechanism": "Unchanged from 5.0.9791.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Thresholds at bootstrap values; see R254.",
+      "mechanism": "Unchanged from 5.0.9791.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt"
+    "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so",
+    "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so",
+    "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -189,21 +196,28 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9788QuietLaunchTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9789BookCleanupTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9790NoCountMovesAThresholdTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9790NoCountMovesAThresholdTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9789BookCleanupTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ae2e327ea57404f39c6501ffa2b5b7d7118ddfcb349e0ad14f1c0751158dfbef",
+    "tested_change": "cbcc349a86f1f8ac4d672e124323182f028956c3c3693fcb2097f6c093cc42b9",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9789 smoke compile: ForwardReturnLabeler7731.kt:4012 Type mismatch: Set<String> but List<String> expected.",
-    "No phone run of 5.0.9791 exists. No profit is claimed."
+    "28 Dec 16:20 CPU sample: export9597 15,156 ms, org.json constructor 12,298 ms.",
+    "60,000 generated rows: Rust = Kotlin bytes; every row equal to org.json's when parsed. 20,000 rows interpreted: 21,422 / 3,110 / 439 ms.",
+    "No phone run of 5.0.9792 exists. No profit is claimed."
   ]
 }

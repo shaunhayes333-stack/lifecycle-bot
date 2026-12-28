@@ -8,6 +8,7 @@ use core::ffi::c_void;
 mod curve;
 mod mem;
 mod rows;
+mod slim;
 mod trees;
 
 #[panic_handler]
@@ -52,6 +53,19 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_readRow
     }
 }
 
+/// V5.0.9792 — the whole lines of `input[..len]` (a byte array) as slim research rows into `out` (a byte array): the bytes read
+/// << 32 | the bytes written, or a negative code (slim.rs).
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_slimRows(env: Env, _c: *mut c_void, input: *mut c_void, len: i32, out: *mut c_void) -> i64 {
+    unsafe {
+        let b = match Pinned::<u8>::open(env, input) { Some(b) => b, None => return -2 };
+        let o = match Pinned::<u8>::open(env, out) { Some(o) => o, None => return -2 };
+        let all = b.all();
+        if len < 0 || len as usize > all.len() { return -2; }
+        slim::slim_lines(&all[..len as usize], o.all())
+    }
+}
+
 const GET_ARRAY_LENGTH: usize = 171;
 const GET_CRITICAL: usize = 222;
 const RELEASE_CRITICAL: usize = 223;
@@ -85,7 +99,7 @@ fn sqrt(x: f64) -> f64 { let r: f64; unsafe { core::arch::asm!("fsqrt {0:d}, {1:
 fn sqrt(x: f64) -> f64 { let r: f64; unsafe { core::arch::asm!("sqrtsd {0}, {1}", out(xmm_reg) r, in(xmm_reg) x, options(pure, nomem, nostack)) }; r }
 #[cfg(target_arch = "arm")]
 #[inline(always)]
-fn sqrt(x: f64) -> f64 { let r: f64; unsafe { core::arch::asm!("vsqrt.f64 {0}, {1}", out(dreg) r, in(dreg) x, options(pure, nomem, nostack)) }; r }
+fn sqrt(x: f64) -> f64 { let r: f64; unsafe { core::arch::asm!("vsqrt.f64 {0}, {1}", out(dreg_low16) r, in(dreg_low16) x, options(pure, nomem, nostack)) }; r }
 
 // java.lang.Math.min / max: NaN wins, and -0.0 < 0.0
 #[inline(always)]
@@ -178,7 +192,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9765 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9792 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]

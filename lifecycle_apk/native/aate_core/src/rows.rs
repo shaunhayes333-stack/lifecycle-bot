@@ -10,16 +10,16 @@ pub const TEXT: i64 = 3;
 /// Text holding an escape: the caller decodes it.
 pub const ESCAPED: i64 = 4;
 
-struct J<'a> { b: &'a [u8], i: usize, depth: u32 }
-type R<T> = Option<T>;
+pub(crate) struct J<'a> { pub(crate) b: &'a [u8], pub(crate) i: usize, pub(crate) depth: u32 }
+pub(crate) type R<T> = Option<T>;
 
 impl<'a> J<'a> {
-    fn ws(&mut self) { while let Some(c) = self.b.get(self.i) { if matches!(c, b' ' | b'\n' | b'\r' | b'\t') { self.i += 1 } else { break } } }
-    fn peek(&mut self) -> R<u8> { self.ws(); self.b.get(self.i).copied() }
-    fn eat(&mut self, c: u8) -> R<()> { if self.peek()? == c { self.i += 1; Some(()) } else { None } }
-    fn is(&mut self, c: u8) -> R<bool> { if self.peek()? == c { self.i += 1; Some(true) } else { Some(false) } }
+    pub(crate) fn ws(&mut self) { while let Some(c) = self.b.get(self.i) { if matches!(c, b' ' | b'\n' | b'\r' | b'\t') { self.i += 1 } else { break } } }
+    pub(crate) fn peek(&mut self) -> R<u8> { self.ws(); self.b.get(self.i).copied() }
+    pub(crate) fn eat(&mut self, c: u8) -> R<()> { if self.peek()? == c { self.i += 1; Some(()) } else { None } }
+    pub(crate) fn is(&mut self, c: u8) -> R<bool> { if self.peek()? == c { self.i += 1; Some(true) } else { Some(false) } }
     /// A string: where its text starts, its length, and whether it holds an escape.
-    fn string(&mut self) -> R<(usize, usize, bool)> {
+    pub(crate) fn string(&mut self) -> R<(usize, usize, bool)> {
         self.eat(b'"')?;
         let s = self.i;
         let mut esc = false;
@@ -41,7 +41,7 @@ impl<'a> J<'a> {
         while let Some(c) = self.b.get(self.i) { if matches!(c, b',' | b'}' | b']' | b' ' | b'\n' | b'\r' | b'\t') { break } self.i += 1; }
         if self.i == s { None } else { Some((s, self.i - s)) }
     }
-    fn skip(&mut self) -> R<()> {
+    pub(crate) fn skip(&mut self) -> R<()> {
         self.depth += 1;
         if self.depth > 32 { return None; }
         match self.peek()? {
@@ -53,7 +53,7 @@ impl<'a> J<'a> {
         self.depth -= 1;
         Some(())
     }
-    fn object(&mut self, mut f: impl FnMut(&mut Self, &'a [u8]) -> R<()>) -> R<()> {
+    pub(crate) fn object(&mut self, mut f: impl FnMut(&mut Self, &'a [u8]) -> R<()>) -> R<()> {
         self.eat(b'{')?;
         if self.is(b'}')? { return Some(()); }
         loop {
@@ -65,7 +65,7 @@ impl<'a> J<'a> {
             self.eat(b',')?;
         }
     }
-    fn array(&mut self, mut f: impl FnMut(&mut Self) -> R<()>) -> R<()> {
+    pub(crate) fn array(&mut self, mut f: impl FnMut(&mut Self) -> R<()>) -> R<()> {
         self.eat(b'[')?;
         if self.is(b']')? { return Some(()); }
         loop {
