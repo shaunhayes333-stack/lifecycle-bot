@@ -49,15 +49,33 @@ PROGRESS_SOURCES = (
 )
 
 
+# V5.0.9799 (R261) — the profit floor's lane band and every lane TP/SL multiplier read LaneExitTuner; it stays neutral, so the
+# fluid floor/trail reads counted above decide from the coin's own peak, hold and volatility only. The pooled ExitRegret7752
+# outputs that decided (operatorTakeFor9648, underwaterHoldMs) have no caller outside their book.
+TUNER = os.path.join(SRC, "engine", "learning", "LaneExitTuner.kt")
+TUNER_SOURCES = ("fun getTpMult(lane: String): Double = 1.0", "fun getSlMult(lane: String): Double = 1.0")
+NO_CALLER = (r"ExitRegret7752\.operatorTakeFor9648\(", r"ExitRegret7752\.underwaterHoldMs\(", r"HoldDurationTracker\.bucketMean\(",
+             r"ExitReasonTracker\.reasonMean\(", r"ScratchStreakRegistry\.(isInTrap|streakFor)\(")
+
+
 def progress_errors():
     text = open(FLUID, encoding="utf-8", errors="ignore").read()
-    return [f"FluidLearningAI.kt no longer holds: {line}" for line in PROGRESS_SOURCES if line not in text]
+    out = [f"FluidLearningAI.kt no longer holds: {line}" for line in PROGRESS_SOURCES if line not in text]
+    tuner = open(TUNER, encoding="utf-8", errors="ignore").read()
+    out += [f"LaneExitTuner.kt no longer holds: {line}" for line in TUNER_SOURCES if line not in tuner]
+    for root, _, files in os.walk(SRC):
+        for f in files:
+            if not f.endswith(".kt") or f in OWNERS:
+                continue
+            text = open(os.path.join(root, f), encoding="utf-8", errors="ignore").read()
+            out += [f"{os.path.relpath(os.path.join(root, f), SRC)} calls {rx} (R261)" for rx in NO_CALLER if re.search(rx, text)]
+    return out
 
 
 def main():
     bad = progress_errors()
     if bad:
-        print("NO_AVERAGE_DECIDES_9787 FAIL (R254): the learning progress reads a count or rate again:\n  " + "\n  ".join(bad)); return 1
+        print("NO_AVERAGE_DECIDES_9787 FAIL (R254/R261): a pooled source decides again:\n  " + "\n  ".join(bad)); return 1
     now = count()
     if "--write" in sys.argv:
         json.dump(dict(sorted(now.items())), open(BASE, "w"), indent=1); open(BASE, "a").write("\n")

@@ -1,63 +1,65 @@
 {
-  "version": "5.0.9798",
-  "baseline": "83d2401ab576f15f3f16496e9851f455c27773c9",
+  "version": "5.0.9799",
+  "baseline": "8c91c3c7cc46a856507e6f7bc122fac65bf9da74",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Hosts resolved in the last run are held answers at start, so their first calls do not wait on the system resolver (76 cold lookups, slowest 8,988 ms, in the 16:20 report).",
+  "hypothesis": "No exit decision reads a book pooled over other coins' closes; nothing drifts as the run goes on. No coin on today's reports changes (the books were not yet active).",
   "authority": {
     "entry": "No change.",
-    "exit": "No change.",
+    "exit": "R261: runner-bank climb level ARM, 45-minute underwater horizon, -1.5 % early-death cutoff, no ShitCoin streak multiplier.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "An address that changed since the last run is served once before its refresh lands."
+    "A lane where the operator's graded sales would have proven a higher climb level now banks at +25 % net."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
+      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
+      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
+      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
+      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
+      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
+      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
+      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/AATEApp.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ChopFilter.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -197,22 +199,25 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9796SafetyHolderAsyncTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9797ChainPricedPairTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9798DnsWarmTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9798DnsWarmTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9799NoPooledExitBookTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/AATEApp.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9798DnsWarmTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9798DnsWarmTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ChopFilter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9799NoPooledExitBookTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9799NoPooledExitBookTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9799NoPooledExitBookTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9799NoPooledExitBookTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "70f2dfe73780bbdbd8573698acc3b4d7f2dc2cb99d28f468379578fc04ff75a5",
+    "tested_change": "b35dae731185dc03789deca368204a5dc99abf369fcd4eb4204566284ada813e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "16:20 report (5.0.9785): dnsCache9157 76 cold lookups over 63 hosts, systemMaxMs 8,988.",
-    "No phone run of 5.0.9798 exists."
+    "28 Dec reports: operatorSales9648 takeAt unproven (n=1), underwaterExtended=false, earlyDeathCutoffPct uncalled: no coin changes.",
+    "No phone run of 5.0.9799 exists."
   ]
 }

@@ -1059,8 +1059,10 @@ object TradePlan7739 {
      * the full hour-plus when ExitRegret7752 has measured that underwater exits
      * were followed by recovery (5.0.7876: 100 UNDERWATER_TIME_STOP_7739 exits).
      */
-    fun underwaterMsFor7877(lane: String?): Long =
-        try { ExitRegret7752.underwaterHoldMs(lane ?: "", UNDERWATER_MS_7739) } catch (_: Throwable) { UNDERWATER_MS_7739 }
+    // V5.0.9799 (R261) — the lane's pooled regret book no longer extends this coin's underwater horizon (an average over the lane's
+    // past underwater exits; owner, 28 Dec: "0 averages should have influence"). Every coin gets the same 45 minutes.
+    @Suppress("UNUSED_PARAMETER")
+    fun underwaterMsFor7877(lane: String?): Long = UNDERWATER_MS_7739
 
     /** True when the current bar closed under the lowest low of the three completed bars before it. */
     fun trailBroken(ts: TokenState, nowMs: Long): Boolean {

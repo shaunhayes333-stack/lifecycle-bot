@@ -97,17 +97,7 @@ object ChopFilter {
      *
      * Returned value is always in [-3.0, -0.5]. Never cuts winners.
      */
-    fun earlyDeathCutoffPct(layer: String): Double {
-        val fallback = -1.5
-        return try {
-            val mean = HoldDurationTracker.bucketMean(layer, 0L)  // 0..1 min bucket
-            if (mean == null) fallback
-            else {
-                val tuned = (fallback + mean) / 2.0
-                tuned.coerceIn(-3.0, -0.5)
-            }
-        } catch (_: Exception) {
-            fallback
-        }
-    }
+    // V5.0.9799 (R261) — no longer the layer's pooled first-minute mean (HoldDurationTracker.bucketMean): an average, banned.
+    @Suppress("UNUSED_PARAMETER")
+    fun earlyDeathCutoffPct(layer: String): Double = -1.5
 }

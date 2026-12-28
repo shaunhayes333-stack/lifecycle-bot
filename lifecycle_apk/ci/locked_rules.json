@@ -4510,6 +4510,12 @@
           "change": "Amended (R250): before, \"Arm the first runner quarter at 25% net. Only a verified sliding break can request the slice. Never escalate this request to a full sale. A lane recheck has no FDG authority.\" With no taught level the quarter was never banked on the climb; XPAY rose to +41.2 % with no pullback and read -95.3 % on the next mark.",
           "datamap": "## 5.0.9786. A price pause hands a coin to no clock, and the runner bank sells on the climb (R249, R250)",
           "approval": "Owner 28 Dec 2026 (phone time): \"I need to start seeing win with a return of over 100%-1000%!!! this is a mandate\"; approval: \"Build 9785\" (built as 5.0.9786)."
+        },
+        {
+          "version": "5.0.9799",
+          "change": "Amended by R261: no level pooled from graded operator sales; the climb bank is at ARM (+25 % net). A coin's own taught sale still decides its own bank.",
+          "datamap": "## 5.0.9799. No pooled exit book decides a coin (R261; R131 and R250 amended)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"go\"."
         }
       ]
     },
@@ -8674,6 +8680,12 @@
           "change": "New rule on the owner's approval.",
           "datamap": "## 5.0.9786. A price pause hands a coin to no clock, and the runner bank sells on the climb (R249, R250)",
           "approval": "Owner 28 Dec 2026 (phone time): \"I need to start seeing win with a return of over 100%-1000%!!! this is a mandate\"; approval: \"Build 9785\" (built as 5.0.9786)."
+        },
+        {
+          "version": "5.0.9799",
+          "change": "Amended by R261: no level pooled from graded operator sales; the climb bank is at ARM (+25 % net). A coin's own taught sale still decides its own bank.",
+          "datamap": "## 5.0.9799. No pooled exit book decides a coin (R261; R131 and R250 amended)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"go\"."
         }
       ]
     },
@@ -8962,6 +8974,35 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9798. The hosts are known before the first call: last run's DNS answers are loaded at start (R260)",
           "approval": "Owner 28 Dec 2026 (phone time): \"ok go\" (plan step 3: network calls out of the decision pass, and the DNS fix)."
+        }
+      ]
+    },
+    {
+      "id": "R261_NO_POOLED_EXIT_BOOK_9799",
+      "rule": "No exit decision reads a book pooled over other coins' closes: the runner bank banks on the climb at ARM (not a level pooled from operator sales), the underwater horizon is 45 minutes for every coin (no lane regret extension), the early-death cutoff is -1.5 % (no layer mean), and no lane scratch streak changes a coin's flat cap. The R251 ratchet fails on any new call to those books outside their own file and pins LaneExitTuner neutral.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"go\".",
+      "evidence": "His three 28 Dec reports: operator take level unproven (n=1 of 5), underwaterExtended=false, early-death cutoff uncalled; no coin changes. The books would have started moving coins later in a run.",
+      "datamap": "## 5.0.9799. No pooled exit book decides a coin (R261; R131 and R250 amended)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
+          "contains": "internal fun climbTake9786(lane: String?): Double = climbTakeOf9786(null)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "fun underwaterMsFor7877(lane: String?): Long = UNDERWATER_MS_7739"
+        },
+        {
+          "file": "ci/no_average_decides_9787.py",
+          "contains": "NO_CALLER = ("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9799",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9799. No pooled exit book decides a coin (R261; R131 and R250 amended)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"go\"."
         }
       ]
     }

@@ -20,11 +20,8 @@
  "lane_regret|engine/BotService.kt": 1,
  "lane_regret|engine/LaunchWindow8379.kt": 1,
  "lane_regret|engine/PipelineHealthCollector.kt": 1,
- "lane_regret|engine/RunnerBank9499.kt": 2,
+ "lane_regret|engine/RunnerBank9499.kt": 1,
  "lane_regret|engine/truth/CanonicalFinalizedTradeBus6464.kt": 2,
  "lane_regret|engine/truth/ExitEvidence9483.kt": 2,
- "lane_regret|engine/truth/ExitQuoteCorroboration7928.kt": 1,
- "lane_regret|engine/truth/TradePlan7739.kt": 1,
- "lane_streak|v3/scoring/ShitCoinTraderAI.kt": 1,
- "past_closes|engine/ChopFilter.kt": 1
+ "lane_regret|engine/truth/ExitQuoteCorroboration7928.kt": 1
 }

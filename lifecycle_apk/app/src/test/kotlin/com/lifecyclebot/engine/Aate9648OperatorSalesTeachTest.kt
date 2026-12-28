@@ -46,7 +46,7 @@ class Aate9648OperatorSalesTeachTest {
         val book = src.substringAfter("if (p.family == OPERATOR_EXIT_9648) {").substringBefore("continue")
         assertFalse(book.contains("byLane.getOrPut(p.lane)")); assertFalse(book.contains("SellOptimizationAI")); assertFalse(book.contains("PROFIT_8486"))
         val bank = java.io.File("src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt").readText()
-        assertTrue(bank.contains("val take = climbTake9786(lane)") && bank.contains("ExitRegret7752.operatorTakeFor9648(lane) } catch"))   // 9786: untaught banks at ARM (R250)
+        assertTrue(bank.contains("val take = climbTake9786(lane)") && bank.contains("internal fun climbTake9786(lane: String?): Double = climbTakeOf9786(null)"))   // 9799: no pooled taught level (R261)
         assertTrue(bank.contains("sell(ts, FRACTION, PREFIX + p.markAtMs"))
     }
 }

@@ -124,8 +124,11 @@ internal object RunnerBank9499 {
      * The bank sold only on a pullback to its floor, and with no taught level (operatorTakeFor9648 unproven) it never sold on the
      * climb; XPAY never pulled back. The quarter is now banked at the taught level when one is proven, else at [ARM].
      */
-    internal fun climbTake9786(lane: String?): Double = climbTakeOf9786(
-        try { com.lifecyclebot.engine.truth.ExitRegret7752.operatorTakeFor9648(lane) } catch (_: Throwable) { null })
+    // V5.0.9799 (R261) — the taught level was one number pooled over every graded operator sale (ExitRegret7752.operatorTakeFor9648):
+    // an average, banned (owner, 28 Dec: "0 averages should have influence"). The quarter banks on the climb at [ARM]; the coin's own
+    // taught sale still decides its own bank (taughtDue9648, keyed by the coin).
+    @Suppress("UNUSED_PARAMETER")
+    internal fun climbTake9786(lane: String?): Double = climbTakeOf9786(null)
 
     /** Pure: the net level (%) at which the quarter is banked on the climb. */
     internal fun climbTakeOf9786(taught: Double?): Double = taught?.takeIf { it.isFinite() && it > 0.0 } ?: ARM

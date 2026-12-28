@@ -12466,3 +12466,22 @@ Owner, 28 December 2026 (phone time): "ok go" to the plan whose third step inclu
 His 16:20 report (5.0.9785): dnsCache9157 counted 76 cold lookups over 63 hosts, the slowest (systemMaxMs) 8,988 ms. A cold lookup is a host not resolved since the app started, and the call that needs it (often in the decision pass: the pair read, the holder read, the quote) waits on the system resolver. Every held answer was already served at once and refreshed behind the call (since 5.0.9216); the cache was simply empty at each start. Change: CachedDns9157 keeps the hosts and their last answers in the app's files (dns_hosts_9798.txt, newest 256, written at most every 5 minutes after a change). AATEApp.onCreate loads them as held answers and refreshes every one behind the call straight away. The report's dnsCache9157 line gains warmedAtStart9798 and coldLookups9798.
 
 Replaced code: none removed; CachedDns9157's cold-lookup and refresh paths now mark the file for a save. No phone run of 5.0.9798 exists.
+
+## 5.0.9799. No pooled exit book decides a coin (R261; R131 and R250 amended)
+
+Owner, 28 December 2026 (phone time): "0 averages should have influence. aggregate data and scoring is banned"; "it cant go backwards the longer it runs"; "go".
+
+The 37 pooled reads R251 counted after 5.0.9790, checked one by one:
+- 22 profit-floor and trail reads (FluidLearningAI.fluidProfitFloor / fluidTrailPct): the floor's only pooled input was the lane band (LaneExitTuner.getTpMult), already neutral at 1.0, and the learning progress, fixed by R254. They decide from the coin's own peak, hold and volatility. The ratchet now pins both neutral sources.
+- Four decided from other coins' closes and are rewritten here:
+  - RunnerBank9499.climbTake9786: the climb level taught by all graded operator sales pooled into one number (ExitRegret7752.operatorTakeFor9648). It banks at ARM (+25 % net). A coin's own taught sale still decides that coin's bank.
+  - TradePlan7739.underwaterMsFor7877: the lane's regret book could extend every coin's underwater horizon. It is 45 minutes for every coin.
+  - ChopFilter.earlyDeathCutoffPct: the layer's pooled first-minute mean. It is -1.5 % (it has no caller today).
+  - ShitCoinTraderAI's flat cap doubled after the lane's 4-scratch streak. It no longer reads the streak.
+- The remaining ExitRegret7752 reads feed the book (onClose, tick), classify an exit family or print the report, and the two LLM exit checks read only the coin's own numbers.
+
+Backtest on his three 28 Dec reports: no coin changes. The operator take level was unproven (1 graded sale, needs 5), the underwater extension was off (underwaterExtended=false) and the early-death cutoff has no caller, so each of these would only have started moving coins later in a run. That is what is removed.
+
+The R251 ratchet falls from 37 to 33 reads and now fails the build if any of these sources is called again outside its book, or if LaneExitTuner stops being neutral.
+
+Replaced code: RunnerBank9499.climbTake9786, TradePlan7739.underwaterMsFor7877, ChopFilter.earlyDeathCutoffPct, ShitCoinTraderAI's scratch multiplier. No phone run of 5.0.9799 exists.

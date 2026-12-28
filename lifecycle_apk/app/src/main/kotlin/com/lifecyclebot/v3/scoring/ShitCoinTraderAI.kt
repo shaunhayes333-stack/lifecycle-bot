@@ -1954,8 +1954,8 @@ object ShitCoinTraderAI {
         // ≥4 consecutive scratches, double the 60-min flat-cap so trades get
         // a chance to actually find direction instead of being chopped at the
         // ceiling. Self-resets on any clear win or loss.
-        val scratchStreakSc4160 = com.lifecyclebot.engine.ScratchStreakRegistry.streakFor("SHITCOIN", isPaper = isPaper)
-        val scratchMult4160 = if (scratchStreakSc4160 >= com.lifecyclebot.engine.ScratchStreakRegistry.TRAP_STREAK_THRESHOLD) 2.0 else 1.0
+        // V5.0.9799 (R261) — the lane's scratch streak (other coins' closes) no longer doubles this coin's flat cap: banned average.
+        val scratchMult4160 = 1.0
         // V5.0.8555 — PAPER (until proven): -5 % / -6 % time cuts sit inside cost + noise; paper cuts at -10 % after 10 min
         // V5.0.9155 — LIVE takes the paper cuts too (was 7 min / -5 %, 5 min / -6 %: inside the round trip + noise)
         val timeExitEarlyBad  = holdMinutes >= 10 && pnlPct < -10.0

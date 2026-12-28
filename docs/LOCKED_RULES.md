@@ -1164,3 +1164,9 @@ Before: only a fresh curve coin skipped the Dexscreener pair read; every other c
 Owner, 28 December 2026: "ok go".
 
 Before: the DNS cache started empty, so the first call to each host waited on the system resolver (76 cold lookups over 63 hosts, slowest 8,988 ms, in his 16:20 report). After: the newest 256 hosts and answers are kept in the app's files, loaded at start and refreshed behind the call at once; only a host the app has never named waits. Downside: an address that changed since the last run is served once before its refresh lands.
+
+## R261. No pooled exit book decides a coin (5.0.9799; amends R131 and R250)
+
+Owner, 28 December 2026: "0 averages should have influence. aggregate data and scoring is banned"; "it cant go backwards the longer it runs".
+
+Before: the runner bank's climb level could come from all operator sales pooled (R131/R250), the lane regret book could stretch every coin's underwater horizon, the layer's first-minute mean set an early-death cut, and the ShitCoin lane's scratch streak doubled its flat cap. After: +25 % net climb bank, 45-minute underwater horizon, -1.5 % cutoff, no streak multiplier; the ratchet refuses any new call to those books. On today's reports none of them was active yet, so no coin changes; they would have started moving coins later in a run.
