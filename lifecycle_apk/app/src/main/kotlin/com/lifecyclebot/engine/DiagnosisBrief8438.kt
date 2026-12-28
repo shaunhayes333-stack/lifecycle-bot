@@ -443,18 +443,20 @@ object DiagnosisBrief8438 {
 
         section(sb, "F LEARNING") {
             val (saved, failed) = com.lifecyclebot.engine.truth.FallingHourCohort8418.saves8438()
+            val recoveryReadAt = System.currentTimeMillis()
             val d = com.lifecyclebot.engine.truth.DowntimeRecovery8430.counts8438()
-            // V5.0.8439 — the recovery now yields the GeckoTerminal budget (10/min) to live chart reads: a queue that waits
-            // because live reads hold the budget is not a fault; one that never asks, or whose asks all come back empty, is.
+            // These process counters are read separately from the later label report.
+            // A busy provider slot includes cooldown and long waits. Its cause is unknown.
             val stalled = d[0] > 0L && d[1] == 0L && d[4] == 0L && (d[5] == 0L || d[3] > 0L)
             sb.append("  F LEARNING   fallingHour saves ok=").append(saved).append(" failed=").append(failed)
                 .append(" | downtime labels queued=").append(d[0]).append(" fetched=").append(d[1]).append(" empty=").append(d[4])
-                .append(" recovered=").append(d[2]).append(" gaveUp=").append(d[3]).append(" yieldedToLive=").append(d[5])
-                .append(if (stalled) " [FAULT queue not draining]" else "").append('\n')
+                .append(" recovered=").append(d[2]).append(" gaveUp=").append(d[3]).append(" slotBusy=").append(d[5])
+                .append(" sampledAtMs=").append(recoveryReadAt).append(" counterScope=process")
+                .append(if (stalled) " [FAULT queued without recorded fetch at sample]" else "").append('\n')
             if (failed > 0L && saved == 0L) fixes += Fix8438(failed.toDouble(), "FAULT",
                 "falling-hour record not being saved (failed=$failed ok=0) -> FallingHourCohort8418.persist / LearningPersistence.saveTogetherVerified8386")
             if (stalled) fixes += Fix8438(d[0].toDouble(), "FAULT",
-                "downtime label recovery queued ${d[0]} fetched 0 -> DowntimeRecovery8430.drain8430 / SolanaOhlcvFeed6916.providerSlotWait7809")
+                "downtime label recovery queued ${d[0]} fetched 0 atMs=$recoveryReadAt slotBusy=${d[5]} -> DowntimeRecovery8430.drain8430 / SolanaOhlcvFeed6916.providerSlotWait7809")
             // V5.0.8441 — the Cortex grades only labels that got a mark. 8439 (3.2 h): assessed 18571, graded 24; label marks
             // due 9657, priced 1254 (13%), lost noSource 4168 / late 2231. A lost label is not a loss: the forward means in C
             // count priced (surviving) coins only, and nothing reaches the proven-setup bar the live door asks for.

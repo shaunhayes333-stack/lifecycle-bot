@@ -188,16 +188,21 @@ object DowntimeRecovery8430 {
         if (!fetching.compareAndSet(false, true)) return
         try {
             val mint = takeQueued8527(nowMs) ?: return
-            val series = try { read(mint) } catch (_: Exception) { emptyList() }
-            synchronized(queue) {
-                if (inFlight8430 != mint) return
-                if (series.isEmpty()) {
-                    // Rotate without charging an actual attempt, resetting expiry or consuming a wire slot.
-                    if (retryUntil8527.containsKey(mint) && !terminalByMint.containsKey(mint)) queue.add(mint)
-                    inFlight8430 = ""
-                } else {
+            try {
+                val series = try { read(mint) } catch (_: Exception) { emptyList() }
+                if (series.isNotEmpty()) synchronized(queue) {
+                    if (inFlight8430 != mint) return
                     completeFetch8527(mint, OhlcvRequestQueue8401.Answer(OhlcvRequestQueue8401.State.ANSWERED_BARS, series), nowMs)
                     cachedDuringWait9645.incrementAndGet()
+                }
+            } finally {
+                // A miss or an exceptional reader must release its claim before the next drain.
+                // A completed read already relinquished it. Keep the original deadline and FIFO order.
+                synchronized(queue) {
+                    if (inFlight8430 == mint) {
+                        inFlight8430 = ""
+                        if (retryUntil8527.containsKey(mint) && !terminalByMint.containsKey(mint)) queue.add(mint)
+                    }
                 }
             }
         } finally { fetching.set(false) }
@@ -223,6 +228,10 @@ object DowntimeRecovery8430 {
 
     private fun retire8527(mint: String, why: String) {
         queue.remove(mint)
+        finishRetirement8527(mint, why)
+    }
+
+    private fun finishRetirement8527(mint: String, why: String) {
         retryUntil8527.remove(mint)
         providerFailures8527.remove(mint)
         gaveUp8535(mint, why)
@@ -230,7 +239,16 @@ object DowntimeRecovery8430 {
 
     /** Expiry runs even when a provider cooldown prevents any fetch from starting. */
     internal fun expireQueued8527(nowMs: Long) = synchronized(queue) {
-        queue.toList().filter { nowMs > (retryUntil8527[it] ?: 0L) }.forEach { retire8527(it, "RETRY_WINDOW_EXPIRED") }
+        // The queue monitor covers the iterator and deadline map. Preserve FIFO among survivors.
+        if (queue.isEmpty()) return@synchronized
+        val pending = queue.iterator()
+        while (pending.hasNext()) {
+            val mint = pending.next()
+            if (nowMs > (retryUntil8527[mint] ?: 0L)) {
+                pending.remove()
+                finishRetirement8527(mint, "RETRY_WINDOW_EXPIRED")
+            }
+        }
     }
 
     /**
@@ -266,14 +284,14 @@ object DowntimeRecovery8430 {
     }
 
 
-    /** V5.0.8438 — DiagnosisBrief8438: (queued, fetched, recovered, gaveUp). */
+    /** V5.0.8438 — DiagnosisBrief8438 reads queue depth and process totals for fetched, recovered, gaveUp, empty and slotBusy. */
     fun counts8438(): LongArray = longArrayOf(queue.size.toLong(), fetched.get(), recovered.get(), gaveUp.get(), empty.get(), yielded8439.get())
 
     fun statusLine8430(): String =
         "downtimeRecovery8430[queued=${queue.size} fetched=${fetched.get()} empty=${empty.get()} recovered=${recovered.get()} " +
             "gaveUp=${gaveUp.get()} slotBusy=${yielded8439.get()} retry8527=${requeued8527.get()} cacheDuringCooldown9645=${cachedDuringWait9645.get()} " +
             "localWait8527=${localWaits8527.get()} providerFail8527=${failed8527.get()} cap=$MAX_MINTS_PER_BOOT_8430 mints/${RECOVERY_WINDOW_MS_8430 / 60_000L}m " +
-            "gaveUpBy8535{" + gaveUpBy8535.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} slotReadFailed8535=${slotReadFailed8535.get()}] ${ChainHistoryMark8541.statusLine8541()}"
+            "gaveUpBy8535{" + gaveUpBy8535.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} slotReadFailed8535=${slotReadFailed8535.get()} sampledAtMs=${System.currentTimeMillis()} counterScope=process] ${ChainHistoryMark8541.statusLine8541()}"
 
     internal fun seedForTest8430(mint: String, cs: List<Candle>) { candles[mint] = cs }
     internal fun resetForTest8430() {

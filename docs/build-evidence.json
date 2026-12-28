@@ -1,69 +1,68 @@
 {
-  "version": "5.0.9784",
-  "baseline": "df3beee6f72512dba6deeef987f6cb61c385f238",
+  "version": "5.0.9785",
+  "baseline": "79eb1f0b930976e47c5b577973fc8158b3760869",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "28 Dec Brisbane. A PAPER terminal bridge uses its own canonical capture. The full exit worker can report no exact receipt after a committed sale. Retain the verified operation for the same worker and name the precise settle-in refusal for the same lot. Separately the crypto desk copies asset age into the watchlist clock while retaining the vendor feed name. Use the existing desk provenance in both clock readers.",
+  "hypothesis": "28 Dec Brisbane. An exceptional cooling cache read strands recovery for unrelated mints. Release the claim even when an error propagates and rotate pending misses under their original deadline. Reduce transient collection churn in expiry and role election. Report provider slot waits without assuming live competition.",
   "authority": {
-    "entry": "Original guard, first sight, age policy, schedule and eligibility are retained. No source becomes an approval.",
-    "exit": "Observe the existing PAPER delay and exact settled worker. No change to return values, callback delivery, leases, trigger, timing or broadcast.",
-    "accounting": "Use a granted, applied, terminal-claimed, bus-published operation only. No new sale, retry, projection, fee, journal, balance or credit.",
-    "attribution": "Keep attempt, mode, lot, entry clock and operation identical. Only a successful PAPER completion can witness this separate operation. Keep actual CREATE and PRINT. Unknown age-only starts receive no pass."
+    "entry": "Preserve every eligibility check, its order, all role weights, thresholds, stable ranking and dissent. Keep CORE as ensemble only.",
+    "exit": "No change to stop, floor, call, dispatch, ownership or receipt.",
+    "accounting": "No cash or learning authority added. Keep the original recovery time window, attempt budget, and terminal exclusions.",
+    "attribution": "Rank per sheet with no shared buffer. Count distinct qualifying lanes. Separate queue depth and cumulative process counters at observation time. A busy slot has no proven consumer."
   },
   "regression_risks": [
-    "Reject different mint, lot, entry, operation, partial, non-grant, missing publication and restart without proof. No new callback from the worker observer. An acknowledged terminal does not prove consumer delivery.",
-    "A carried desk source may hide a valid watchlist. Test exact desk identity, lookalikes, existing source cases, window edges and genuine first arrivals. Require matched device proof and retain unknowns.",
-    "Extra diagnostic allocations and terminal events may cost time under load. Compare memory and backlog on matched captures and repeat the file integrity test against the complete reconstructed Executor."
+    "An old reader must not discard queued work, hide errors, duplicate a terminal mint or reset expiry. Check original deadlines, empty results and 150 mixed deadlines.",
+    "Ties or repeated lanes could change election. Compare encounter order, every role score, eligibility sequence, CORE and fallback. Preserve safety vetoes and first sight.",
+    "JVM allocation measurements exclude Android contention and GC. Require matched owner traces before attributing any speed or discovery change."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Keep full identities and original sources separate from pair ages. Check all launch bans and holds.",
+      "mechanism": "Recover the next mint after a failed cache read without additional wire slots or fresh deadlines. Track expiry and queue depth.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "Compare offers, FDG, call and confirmed lots on the same source events. No admission rule changes.",
+      "mechanism": "Check ranked alternatives through qualified offers, FDG decisions and confirmed buys. No eligibility change.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Classify asset age without sight as unknown and preserve the first actual arrival through retries. Check five seconds and strict under ten.",
+      "mechanism": "Keep original sight through queue rotation and election. Compare strict under ten and five seconds including retries and unknowns.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Prevent synthetic origin times reaching the fill trace. Preserve ticket to receipt timing and every untimed attempt.",
+      "mechanism": "Compare original decision through call, send and confirmation by exact attempt. Include late and missing receipts.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Compare allocation and GC for bounded unknown rows, sweep cadence and backlog by original source.",
+      "mechanism": "Measure JVM allocations by role count. Check device CPU, GC, slot waits and queue age separately.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "Preserve net quotes, raise, breach and action per lot. Compare corresponding worker evidence, duplicate returns, top-level results and every manual or unresolved outcome separately.",
+      "mechanism": "Compare exact quote, peak, floor, trigger, dispatch and receipts per lot. Separate manual and automated proceeds.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Keep all receipts, costs, transfers and open risk separate from timing telemetry.",
+      "mechanism": "Reconcile fees, cash, open lots, transfers and drawdown independent of election or queue counts.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FullExitRefusal9510.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RoleElection9361.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DowntimeRecovery8430.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -189,26 +188,26 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProbationObservationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchClockIntegrationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9726PumpEcosystemTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FullExitRefusal9510.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RoleElection9361.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DowntimeRecovery8430.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527DowntimeRecoveryTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d6ed8b5302773fbedccb6399de55931313cc03a7573150a3626b4d8c6ec71152",
+    "tested_change": "6cf948e01e9c5f711ff9e4c0d41024f36857ac245535a13f59326d1948b21bfd",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Parent 9783 smoke has five PAPER delays and one later confirmed worker without exact proof. Four separate observed paper identities in the private extracted-worker fixture, 0/4 exact observations on parent and 4/4 on candidate. Synthetic settlement and worker controls only. Each of 25 invalid cases per identity remains negative. Caller slice and callback cannot be inferred.",
-    "Preserve all 40 paired guard verdicts. Exact refusal door on ten same-attempt delay cases instead of zero. Five age reconstructions plus controls. No change to hold threshold or late result.",
-    "Desk assignments with nine reconstructed ages and one synthetic short duration. Parent nine late and one apparent pass. Candidate ten unknown and zero passes. Exact price and feed tags for those device decisions are missing. Retain genuine arrivals. Compare 9640 named positions, holder and LP vetoes, conditional floor actions and all fixed controls before publication. No account or latency improvement claimed."
+    "9784 fails one of 51 recovery and discovery checks with the added regression. After the exceptional reader the next mint was null. Candidate starts MintB and passes 51/51. Error propagates. Preserve the failed mint through its original deadline.",
+    "Three JVM role tests including 1957 ordered subsets. Paired 20000 generated elections on both caller slices with synthetic gate inputs. Equal ranks and 893 CORE results on both. Three runs of 20000 calls at 0/1/3/6/11 roles measure thread allocation in bytes per call from 304/360/792/1080/1896 to 80/104/168/560/1288. No phone speed inference.",
+    "Check the 9640 protected lots and vetoes separately from synthetic rankings. Full historical per-candidate election inputs are missing. Observe both slot samples without attributing live competition. No new outcomes or account claims."
   ]
 }

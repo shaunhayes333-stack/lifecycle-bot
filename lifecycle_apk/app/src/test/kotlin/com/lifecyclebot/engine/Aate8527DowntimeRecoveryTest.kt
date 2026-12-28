@@ -182,4 +182,47 @@ class Aate8527DowntimeRecoveryTest {
         assertTrue(recovery.indexOf("nowMs - bootMs > RECOVERY_WINDOW_MS_8430") <
             recovery.indexOf("if (mint == inFlight8430 || queue.contains(mint))"))
     }
+
+    @Test fun interruptedCacheOwnerCannotStrandOtherMintsOrResetExpiry() {
+        val recovery = DowntimeRecovery8430
+        assertTrue(read("MintA").waiting)
+        assertTrue(read("MintB").waiting)
+        val error = AssertionError("fixture failure while reading a cached series")
+        try {
+            recovery.useCachedWhileCooling9645(boot + 2_000L) { throw error }
+            fail("a failed reader must still propagate its error")
+        } catch (caught: AssertionError) {
+            assertSame(error, caught)
+        }
+        assertEquals("MintB", recovery.takeQueued8527(boot + 3_000L))
+        recovery.completeFetch8527("MintB", OhlcvRequestQueue8401.Answer(
+            OhlcvRequestQueue8401.State.ANSWERED_BARS, listOf(candle())), boot + 3_001L)
+        assertEquals("MintB", read("MintB", boot + 4_000L).mark!!.mint)
+        assertNull(recovery.receipt8535("MintA"))
+        assertTrue(read("MintA", expires).waiting)
+        recovery.expireQueued8527(expires + 1)
+        assertEquals("RETRY_WINDOW_EXPIRED", recovery.receipt8535("MintA"))
+        assertNull(recovery.takeQueued8527(expires + 2))
+    }
+
+    @Test fun mixedDeadlinesRetainFifoAndChargeExpiryOnce() {
+        val r = DowntimeRecovery8430
+        repeat(150) { i ->
+            val b = boot + (i % 2) * 100L
+            assertTrue(r.candleMark8430("Mint$i", target, from, deadline, b, boot + 2_000L).waiting)
+        }
+        r.expireQueued8527(expires)
+        assertEquals(150L, r.counts8438()[0])
+        repeat(2) { r.expireQueued8527(expires + 1) }
+        assertEquals(75L, r.counts8438()[3])
+        repeat(75) { i ->
+            assertEquals("RETRY_WINDOW_EXPIRED", r.receipt8535("Mint${2*i}"))
+            val mint = "Mint${2*i+1}"
+            assertEquals(mint, r.takeQueued8527(expires + 2))
+            r.completeFetch8527(mint, OhlcvRequestQueue8401.Answer(
+                OhlcvRequestQueue8401.State.ANSWERED_EMPTY), expires + 3)
+        }
+        assertEquals(0L, r.counts8438()[0])
+        assertEquals(75L, r.counts8438()[4])
+    }
 }

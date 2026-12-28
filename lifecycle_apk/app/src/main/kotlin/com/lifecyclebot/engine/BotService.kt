@@ -15288,19 +15288,20 @@ class BotService : Service() {
             // left every other lane contributor-only (TREASURY/CASHGEN 0 intents).
             val treasuryRoleOk7389 = ts.lastMcap >= TreasuryScannerFeed.MIN_TREASURY_MCAP && ts.lastLiquidityUsd >= TreasuryScannerFeed.MIN_TREASURY_LIQUIDITY
             // V5.0.9361 — the same six predicates in the same order, one pass, constant sets (was six lists and a new set per hypothesis)
-            val roleHypotheses6614 = deskSheet6599.deskHypotheses.values.filter {
-                val up = it.lane.uppercase()
-                up in ROLE_LANES_9361 && (up !in TREASURY_ROLE_LANES_9361 || treasuryRoleOk7389) && up in executableLanes7863 &&
-                    LaneEntryContract6342.isLaneIdentityEligible7252(ts, it.lane) && cyclicPolicyAllows7809(it.lane) &&
-                    (up != "PROJECT_SNIPER" || it.setup in SNIPER_SETUPS_9361)
-            }
-            val rankedRoleHypotheses6614 = roleHypotheses6614
-                .filter { it.lane.uppercase() != "CORE" }
-                .sortedByDescending { h ->
+            val rankedRoleHypotheses6614 = RoleElection9361.rank(
+                deskSheet6599.deskHypotheses.values,
+                eligible = {
+                    val up = it.lane.uppercase()
+                    up in ROLE_LANES_9361 && (up !in TREASURY_ROLE_LANES_9361 || treasuryRoleOk7389) && up in executableLanes7863 &&
+                        LaneEntryContract6342.isLaneIdentityEligible7252(ts, it.lane) && cyclicPolicyAllows7809(it.lane) &&
+                        (up != "PROJECT_SNIPER" || it.setup in SNIPER_SETUPS_9361)
+                },
+                score = { h ->
                     h.conviction + (if (h.lane.equals(stylePrimary, true)) 8.0 else 0.0) +
                         (if (h.lane.equals(metricPrimary, true)) 6.0 else 0.0) +
                         (if (ts.laneAffinity.any { it.equals(h.lane, true) }) 4.0 else 0.0)
-                }
+                },
+            )
             val strongestRole6614 = rankedRoleHypotheses6614.firstOrNull()
             val secondRole6614 = rankedRoleHypotheses6614.getOrNull(1)
             // V5.0.7389 — CORE is the ENSEMBLE lane (operator: "a combination of every
@@ -15309,11 +15310,8 @@ class BotService : Service() {
             // independently rate it worth trading (conviction >= 45) and no single lane
             // clearly dominates (gap <= 10, or the leader is below 65). The old rule
             // (any near-tie within 3 points, however weak) elected CORE on noise.
-            val ensembleVoters7389 = rankedRoleHypotheses6614
-                .filter { it.conviction >= 45.0 }
-                .distinctBy { it.lane.uppercase() }
             val ensembleCoreFit6614 = "CORE" in executableLanes7863 && strongestRole6614 != null && secondRole6614 != null &&
-                ensembleVoters7389.size >= 2 &&
+                RoleElection9361.hasTwoVoters(rankedRoleHypotheses6614) &&
                 // A lane at >= 75 conviction is a clear specialist call and keeps the token.
                 strongestRole6614.conviction < 75.0 &&
                 (strongestRole6614.conviction - secondRole6614.conviction <= 10.0 || strongestRole6614.conviction < 65.0) &&
