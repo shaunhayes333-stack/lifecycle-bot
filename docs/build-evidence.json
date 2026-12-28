@@ -1,69 +1,64 @@
 {
-  "version": "5.0.9792",
-  "baseline": "ffe24d33dedee722304fd99b6760ec0169da8074",
+  "version": "5.0.9793",
+  "baseline": "df01df18ac75954ad93dc72a8549bbc2caf6a0a2",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The hours export no longer builds an org.json tree for each row: native/aate_core copies the kept fields, Kotlin is the reference (R255). CPU only when Save is pressed; no trading decision changes. No profit is claimed.",
+  "hypothesis": "No market-wide index or past-outcome sentiment moves a coin's score, and the decision thread no longer waits on the index (R256). No profit is claimed.",
   "authority": {
-    "entry": "No change from 5.0.9791.",
-    "exit": "No change from 5.0.9791.",
+    "entry": "R256: FearGreedAI contributes 0 to every coin's unified score.",
+    "exit": "No change from 5.0.9792.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "The hours file keeps the row's own number and string spelling.",
-    "A row with an escaped key or nesting deeper than 32 levels is skipped.",
-    "The rebuilt libraries must again prove RunnerHunter9230's score bit for bit on the phone before the Rust answer is served."
+    "Scores lose up to plus or minus 10 points that the index and the bot's own sentiment gave; coins near a score line can move across it.",
+    "No contrarian points in a market-wide panic."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9791.",
+      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "Unchanged from 5.0.9791.",
+      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9791.",
+      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9791.",
+      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9791.",
+      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9791.",
+      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9791.",
+      "mechanism": "See R256; otherwise unchanged from 5.0.9792.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so",
-    "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so",
-    "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/FearGreedAI.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -197,27 +192,23 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9789BookCleanupTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9790NoCountMovesAThresholdTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9793NoMarketIndexDecidesTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoursSlim9597.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9793NoMarketIndexDecidesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/FearGreedAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9793NoMarketIndexDecidesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "cbcc349a86f1f8ac4d672e124323182f028956c3c3693fcb2097f6c093cc42b9",
+    "tested_change": "9753f1c1b65143679c45810975d39d928f14b67b6e138184a05675da59fe0adb",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "28 Dec 16:20 CPU sample: export9597 15,156 ms, org.json constructor 12,298 ms.",
-    "60,000 generated rows: Rust = Kotlin bytes; every row equal to org.json's when parsed. 20,000 rows interpreted: 21,422 / 3,110 / 439 ms.",
-    "No phone run of 5.0.9792 exists. No profit is claimed."
+    "28 Dec 16:20 CPU sample: FearGreedAI.fetchIndex in the decision pass, 8 calls, 37.0 s wall.",
+    "No phone run of 5.0.9793 exists. No profit is claimed."
   ]
 }

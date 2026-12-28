@@ -12403,3 +12403,15 @@ Checked off the phone on 60,000 generated rows across three seeds (torn lines, g
 Also: native/aate_core's armv7 square root names the register class dreg_low16 (the same vsqrt.f64 instruction); the compiler here refused dreg without NEON. The three libraries were rebuilt with rustc 1.100.1, so RunnerHunter9230's Rust score is again compared bit for bit with the Kotlin on the phone (NativeHunter9765, 200 answers) before it is served.
 
 Replaced code: HoursSlim9597.slimLine9597 (org.json) and export9597's line reader. No phone run of 5.0.9792 exists. No profit is claimed.
+
+## 5.0.9793. The market-wide Fear & Greed index scores no coin and is not read on the decision thread (R256)
+
+Owner, 28 December 2026 (phone time): "0 averages should have influence. aggregate data and scoring is banned"; "it cant go backwards the longer it runs"; "ok go" (the plan that moves the network calls out of the decision pass).
+
+Rows: his CPU sample of 28 Dec 16:20 (5.0.9784), wall time of the network calls made inside BotService.processTokenCycle's decision pass: OnChainHolderConcentration7379 reads in TokenSafetyChecker.check 23 calls, 97.4 s; FearGreedAI.fetchIndex inside UnifiedScorer.unifiedScore 8 calls, 37.0 s (4.6 s each); DexscreenerApi.getBestPair 18 calls, 27.6 s; the buy's own Jupiter quote and wallet read about 7.5 s. The index read set its time only when it answered, so after a failed read every decision pass read it again on its own thread, up to 10 s each.
+
+What it scored: one number for the whole crypto market (alternative.me, 70 %) blended with BehaviorAI's internal sentiment (a running read of the bot's own past outcomes, 30 %) and a pooled layer bias, moving every coin's score by up to 10 points. None is the coin's own evidence, and the internal part moved with how the run had gone.
+
+Change: FearGreedAI.score is 0 for every coin and names the held index in its reason. The index is read behind the call on its own thread, at most once every 5 minutes, answered or not (fearGreed9793 status line). The holder-concentration and pair reads are next; they are the coin's own evidence and need a wait that does not hold the decision thread.
+
+Replaced code: FearGreedAI.fetchIndex's caller-thread read and its score body. No phone run of 5.0.9793 exists. No profit is claimed.

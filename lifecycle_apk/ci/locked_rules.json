@@ -8819,6 +8819,31 @@
           "approval": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\"."
         }
       ]
+    },
+    {
+      "id": "R256_NO_MARKET_INDEX_SCORES_A_COIN_9793",
+      "rule": "FearGreedAI scores 0 for every coin: neither the market-wide Fear & Greed index nor the bot's own past-outcome sentiment moves a coin's score. The index is read only behind the call, at most once every 5 minutes whether it answered or not, never on the decision thread.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"ok go\".",
+      "evidence": "His 28 Dec 16:20 CPU sample: FearGreedAI.fetchIndex inside UnifiedScorer.unifiedScore, 8 calls, 37.0 s of wall time (a failed read set no time and was retried every pass). The component blended one market-wide number (70 %) with internal sentiment from past outcomes (30 %) and a pooled layer bias. Downside: no contrarian points in a market-wide panic.",
+      "datamap": "## 5.0.9793. The market-wide Fear & Greed index scores no coin and is not read on the decision thread (R256)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/FearGreedAI.kt",
+          "contains": "market-wide, not this coin's evidence (R256)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/FearGreedAI.kt",
+          "contains": "internal fun due9793(lastAttemptMs: Long, nowMs: Long): Boolean"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9793",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9793. The market-wide Fear & Greed index scores no coin and is not read on the decision thread (R256)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"ok go\"."
+        }
+      ]
     }
   ]
 }

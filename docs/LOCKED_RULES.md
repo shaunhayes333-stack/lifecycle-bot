@@ -1134,3 +1134,9 @@ Before: the learning progress rose with the closed-trade count and was capped an
 Owner, 28 December 2026 (phone time): "those CPU heavy processes need to be flipped to rust asap"; "ok go".
 
 Before: pressing Save built every research row's whole JSON tree with org.json to keep 30 fields (15.2 s of thread time in his 16:20 CPU sample). After: native/aate_core copies those fields byte for byte from each row; the Kotlin cut of the same algorithm is the reference, checked on the first rows and every 16th megabyte, and one difference puts the Kotlin back. On 20,000 test rows, interpreted: 21.4 s before, 0.44 s after, same rows, same values. Downside: numbers and strings keep the row's own spelling, and a row with an escaped key is skipped.
+
+## R256. A market-wide index scores no coin, and is not read on the decision thread (5.0.9793)
+
+Owner, 28 December 2026 (phone time): "0 averages should have influence. aggregate data and scoring is banned"; "ok go".
+
+Before: FearGreedAI moved every coin's score by up to 10 points on the market-wide Fear & Greed index blended with the bot's own past-outcome sentiment, and read the index on the decision thread (8 reads, 37.0 s of wall time in his 16:20 CPU sample, because a failed read was retried every pass). After: it scores 0 for every coin; the index is read behind the call at most once every 5 minutes and only named in the reason. Downside: a coin bought in a market-wide panic no longer gets the contrarian points.

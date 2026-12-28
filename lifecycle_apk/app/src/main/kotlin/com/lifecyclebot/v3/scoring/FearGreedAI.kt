@@ -56,20 +56,31 @@ class FearGreedAI : ScoringModule {
         )
         
         private val cachedData = AtomicReference<FearGreedData?>(null)
-        private var lastFetchMs = 0L
-        
+        @Volatile private var lastAttemptMs9793 = 0L
+        private val fetching9793 = java.util.concurrent.atomic.AtomicBoolean(false)
+        private val behindReads9793 = java.util.concurrent.atomic.AtomicLong(0)
+
+        /** Pure (V5.0.9793): is a read due, [CACHE_DURATION_MS] after the last attempt, answered or not? */
+        internal fun due9793(lastAttemptMs: Long, nowMs: Long): Boolean = lastAttemptMs <= 0L || nowMs - lastAttemptMs !in 0L until CACHE_DURATION_MS
+
         /**
-         * Fetch Fear & Greed Index (with caching)
+         * V5.0.9793 — the index is read behind the caller, one read at a time, at most once every [CACHE_DURATION_MS] whether it
+         * answered or not. Before, a failed read set no time, so every decision pass read it again on its own thread (his 16:20
+         * CPU sample: 8 reads inside the decision pass, 37.0 s of wall time, 4.6 s each).
          */
-        private fun fetchIndex(): FearGreedData? {
+        private fun refreshBehind9793() {
             val now = System.currentTimeMillis()
+            if (!due9793(lastAttemptMs9793, now) || !fetching9793.compareAndSet(false, true)) return
+            lastAttemptMs9793 = now
+            try {
+                Thread({ try { fetchIndex() } finally { fetching9793.set(false) } }, "fear-greed-9793").apply { isDaemon = true }.start()
+                behindReads9793.incrementAndGet()
+            } catch (_: Throwable) { fetching9793.set(false) }
+        }
+
+        /** Fetch the Fear & Greed Index; called only from [refreshBehind9793]. */
+        private fun fetchIndex(): FearGreedData? {
             val cached = cachedData.get()
-            
-            // Return cached if fresh
-            if (cached != null && now - lastFetchMs < CACHE_DURATION_MS) {
-                return cached
-            }
-            
             return try {
                 val request = Request.Builder()
                     .url(API_URL)
@@ -79,7 +90,7 @@ class FearGreedAI : ScoringModule {
                 client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         ErrorLogger.debug(TAG, "API error: ${response.code}")
-                        return cached  // Return stale cache on error
+                        return cached
                     }
                     
                     val body = response.body?.string() ?: return cached
@@ -98,123 +109,33 @@ class FearGreedAI : ScoringModule {
                     
                     val data = FearGreedData(value, classification, ts)
                     cachedData.set(data)
-                    lastFetchMs = now
-                    
                     ErrorLogger.debug(TAG, "Fetched F&G: $value ($classification)")
                     data
                 }
             } catch (e: Exception) {
                 ErrorLogger.debug(TAG, "Fetch error: ${e.message}")
-                cached  // Return stale cache on exception
+                cached
             }
         }
+
+        fun line9793(): String = "fearGreed9793{held=${cachedData.get()?.value ?: "-"} readsBehind=${behindReads9793.get()} decides=0}"
     }
     
+    /**
+     * V5.0.9793 §A_MARKET_INDEX_IS_NOT_THIS_COINS_EVIDENCE (R256) — owner, 28 Dec 2026: "0 averages should have influence. aggregate
+     * data and scoring is banned"; "it cant go backwards the longer it runs". This component blended the market-wide crypto Fear
+     * & Greed index (alternative.me, one number for the whole market, 70 %) with BehaviorAI's internal sentiment (a running read
+     * of the bot's own past outcomes, 30 %) and a pooled layer bias, and moved every coin's score by up to 10 points on them. None
+     * of the three is the coin's own evidence, and the internal one moved with how the run had gone. It now scores 0 for every
+     * coin; the index is still read, behind the call, and named in the reason. Nothing is fetched on the decision thread.
+     */
     override fun score(candidate: CandidateSnapshot, ctx: TradingContext): ScoreComponent {
-        val data = fetchIndex()
-        
-        // ═══════════════════════════════════════════════════════════════════════
-        // V3.3: Get internal sentiment from BehaviorAI
-        // Blend external market F&G with our own trading behavior sentiment
-        // ═══════════════════════════════════════════════════════════════════════
-        val internalSentiment = try {
-            BehaviorAI.getInternalSentiment()
-        } catch (_: Exception) { 50 }  // Neutral fallback
-        
-        if (data == null) {
-            // Use only internal sentiment when external data unavailable
-            val score = when {
-                internalSentiment <= 24 -> -3  // Internal fear = cautious
-                internalSentiment >= 76 -> -5  // Internal euphoria = danger
-                else -> 0
-            }
-            return ScoreComponent(
-                name = name,
-                value = score,
-                reason = "F&G: N/A | Internal: ${BehaviorAI.getSentimentClassification()}"
-            )
-        }
-        
-        val fgValue = data.value
-        val classification = data.classification
-        
-        // Get setup quality from candidate
-        val setupQuality = candidate.extraString("setupQuality").uppercase()
-        val isGoodSetup = setupQuality in listOf("A", "B")
-        val isWeakSetup = setupQuality == "C" || candidate.extraInt("v3Score") < 40
-        
-        // ═══════════════════════════════════════════════════════════════════════
-        // COMPOSITE SENTIMENT: Blend external market F&G with internal behavior
-        // External F&G = 70% weight (market-wide sentiment)
-        // Internal = 30% weight (our own trading state)
-        // ═══════════════════════════════════════════════════════════════════════
-        val compositeSentiment = ((fgValue * 0.7) + (internalSentiment * 0.3)).toInt()
-        
-        var score: Int
-        val reason: String
-        
-        when {
-            // EXTREME FEAR (0-24): Good time to buy if setup is decent
-            compositeSentiment <= 24 -> {
-                score = if (isGoodSetup) 8 else 4
-                reason = "Extreme Fear (ext=$fgValue int=$internalSentiment) - ${if (isGoodSetup) "contrarian buy" else "caution"}"
-            }
-            
-            // FEAR (25-44): Slightly bullish
-            compositeSentiment in 25..44 -> {
-                score = if (isGoodSetup) 4 else 2
-                reason = "Fear (ext=$fgValue int=$internalSentiment) - cautious"
-            }
-            
-            // NEUTRAL (45-55): No edge
-            compositeSentiment in 45..55 -> {
-                score = 0
-                reason = "Neutral (ext=$fgValue int=$internalSentiment)"
-            }
-            
-            // GREED (56-75): Be careful
-            compositeSentiment in 56..75 -> {
-                score = if (isWeakSetup) -4 else -1
-                reason = "Greed (ext=$fgValue int=$internalSentiment) - ${if (isWeakSetup) "avoid weak" else "caution"}"
-            }
-            
-            // EXTREME GREED (76-100): High risk of pullback
-            else -> {
-                score = if (isWeakSetup) -8 else -3
-                reason = "Extreme Greed (ext=$fgValue int=$internalSentiment) - ${if (isWeakSetup) "FOMO risk" else "pullback likely"}"
-            }
-        }
-        
-        // ═══════════════════════════════════════════════════════════════════════
-        // BEHAVIOR OVERRIDE: Internal euphoria during external fear = DANGER
-        // This catches "we're winning but market is crashing" situations
-        // ═══════════════════════════════════════════════════════════════════════
-        if (internalSentiment >= 70 && fgValue <= 30) {
-            score -= 5
-            ErrorLogger.debug(TAG, "⚠️ Euphoria during market fear - reducing score")
-        }
-        
-        // Internal fear + external greed = extra caution
-        if (internalSentiment <= 30 && fgValue >= 70) {
-            score -= 3
-        }
-        
+        refreshBehind9793()
+        val held = cachedData.get()
         return ScoreComponent(
             name = name,
-            value = brain.applyBias(score.coerceIn(-10, 10).toDouble(), doubleArrayOf(
-                (fgValue.toDouble() / 100.0).coerceIn(0.0, 1.0),
-                (internalSentiment.toDouble() / 100.0).coerceIn(0.0, 1.0),
-                if (isGoodSetup) 1.0 else if (isWeakSetup) 0.0 else 0.5,
-            )).toInt(),
-            reason = reason
-        ).also {
-            try {
-                brain.stamp(candidate.mint, doubleArrayOf(
-                    (fgValue.toDouble() / 100.0).coerceIn(0.0, 1.0),
-                    (internalSentiment.toDouble() / 100.0).coerceIn(0.0, 1.0),
-                    if (isGoodSetup) 1.0 else if (isWeakSetup) 0.0 else 0.5,
-                ))
-            } catch (_: Throwable) {}
-        }
+            value = 0,
+            reason = "F&G ${held?.let { "${it.value} ${it.classification}" } ?: "N/A"}: market-wide, not this coin's evidence (R256)",
+        )
     }
 }
