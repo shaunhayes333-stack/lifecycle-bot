@@ -170,6 +170,40 @@ object DexHostBudget8287 {
 
     fun exitCoalesced8535(): Long = exitCoalesced8535.get()
 
+    // ── V5.0.9828 §EACH_LIST_ENDPOINT_HAS_ITS_OWN_LIMIT — owner, 28 Dec: "ensure tbe already built trading tools are actually put to
+    //    use". 29 Dec 01:16 report: dexHost8287 refused bulk=1,783 of 1,873 and near=157, with provider429=0 (DexScreener never
+    //    limited the app; this bucket did); 00:41: bulk refused 154,641, near 554, held 73. Every DexExtras9016 call (trending
+    //    narratives, ads, profile updates) and every Dex Paid lookup is a bulk call on that one 180-a-minute bucket the pair lookups
+    //    drain, so dexExtras9016 read calls=8 failed=8, its two sockets were refused at the handshake, and the learner columns
+    //    dexPaid, metaHeat, dexAd and profileUpdAgeMin read 0 % of 14,443 decisions. DexScreener's reference states its limits per
+    //    endpoint: the pair, token and search reads 300 a minute, and each list endpoint (token profiles, boosts, community
+    //    takeovers, ads, metas, orders) 60 a minute of its own. Each list endpoint now draws on its own bucket of [LIST_PER_MIN_9828]
+    //    and the pair reads keep [bucket] to themselves. A socket handshake is one long-lived connection and is never charged. ──
+    const val LIST_PER_MIN_9828 = 50
+    const val LIST_BURST_9828 = 10.0
+    private val LIST_ROOTS_9828 = setOf("token-profiles", "token-boosts", "community-takeovers", "ads", "metas", "orders")
+    private val listBuckets9828 = ConcurrentHashMap<String, Bucket8287>()
+
+    /** Pure: the list endpoint [path] belongs to (its first segment), or null for the pair, token and search reads. */
+    fun listEndpoint9828(path: String): String? =
+        path.trimStart('/').substringBefore('/').lowercase().takeIf { it in LIST_ROOTS_9828 }
+
+    /** [take8287] on [list]'s own bucket ([LIST_PER_MIN_9828] a minute, [LIST_BURST_9828] burst); refusals and takes are counted with the host's. */
+    fun takeList9828(list: String, nowMs: Long, prio: Prio8287): Long {
+        val b = listBuckets9828.computeIfAbsent(list) { Bucket8287(LIST_PER_MIN_9828, LIST_BURST_9828, 0.0, 0, Long.MAX_VALUE) }
+        // no decision read shares a list endpoint's bucket: a bulk caller may wait its turn like a near one (bounded, never refused for headroom)
+        val w = b.take8287(nowMs, if (prio == Prio8287.BULK) Prio8287.NEAR else prio)
+        (if (w < 0L) refused else taken).computeIfAbsent(prio) { AtomicLong(0L) }.incrementAndGet()
+        if (w > 0L) waits.incrementAndGet()
+        return w
+    }
+
+    /** A provider 429 on a list endpoint rests that endpoint only. */
+    fun noteListLimited9828(list: String, nowMs: Long, retryAfterMs: Long) {
+        limited.incrementAndGet()
+        listBuckets9828[list]?.noteLimited8287(nowMs, retryAfterMs)
+    }
+
     /** dexHost8287[perMin=180 tokens=.. taken{..} refused{..} waits=.. provider429=.. pausedLeftMs=..] */
     fun statusLine8287(nowMs: Long = System.currentTimeMillis()): String {
         fun m(x: ConcurrentHashMap<Prio8287, AtomicLong>) =
@@ -201,7 +235,11 @@ object DexRateInterceptor8287 : Interceptor {
                 .body("".toResponseBody(null))
                 .build()
         }
-        val wait = DexHostBudget8287.take8287(System.currentTimeMillis(), prio)
+        // V5.0.9828 — a socket handshake is never charged; a list endpoint draws on its own budget
+        if (HostCircuitInterceptor.wsUpgrade8191(req)) return chain.proceed(wire)
+        val list9828 = DexHostBudget8287.listEndpoint9828(req.url.encodedPath)
+        val wait = if (list9828 != null) DexHostBudget8287.takeList9828(list9828, System.currentTimeMillis(), prio)
+            else DexHostBudget8287.take8287(System.currentTimeMillis(), prio)
         if (wait < 0L) {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("DEX_HOST_BUDGET_REFUSED_8287_${prio.name}") } catch (_: Throwable) {}
             return Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(599)
@@ -217,7 +255,11 @@ object DexRateInterceptor8287 : Interceptor {
             }
         }
         val resp = chain.proceed(wire)
-        if (resp.code == 429) DexHostBudget8287.noteLimited8287(System.currentTimeMillis(), DexHostBudget8287.retryAfterMs8287(resp.header("Retry-After")))
+        if (resp.code == 429) {
+            val rest = DexHostBudget8287.retryAfterMs8287(resp.header("Retry-After"))
+            if (list9828 != null) DexHostBudget8287.noteListLimited9828(list9828, System.currentTimeMillis(), rest)
+            else DexHostBudget8287.noteLimited8287(System.currentTimeMillis(), rest)
+        }
         return resp
     }
 }

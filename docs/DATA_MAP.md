@@ -12658,3 +12658,11 @@ Replaced code: BundleDetector's classification is one pure rule (classify9826) o
 - ChartDirection9607.ownBuyers9826 reads BuyerFlow8666 (the coin's signed prints by wallet). When it holds a print from the last minute, the wave's buyers are capped at that minute's distinct buyers (walletCapped9826), so one or two wallets pumping read NO_BUYERS and the buy waits. With no signed print in the minute the wave is read as before.
 - The same read now runs at signing (demandBeforeSigning → signingWait9750), which also did not apply 9819's graduation-boost read (R278) before. R278's check moves to the new line.
 - Downside: a coin whose buyers are real but whose signed stream shows fewer wallets than the tape's prints waits.
+
+## 5.0.9828. Each DexScreener list endpoint has its own budget, so trend, ad, profile and Dex Paid reads are no longer starved (R285)
+
+Owner, 28 December 2026: "ensure tbe already built trading tools are actually put to use".
+
+The 29 December 01:16 report: dexHost8287 refused bulk=1,783 of 1,873 calls and near=157, with provider429=0, so DexScreener never limited the app; the app's own 180-a-minute bucket did. At 00:41 it had refused bulk 154,641, near 554 and held 73. dexExtras9016 read calls=8 failed=8 with no reply recorded and both its sockets refused at the handshake, and the learner columns dexPaid, dexPaidAgeMin, metaHeat1h, metaHeat6h, metaTokens, dexAd, dexAdImpr and profileUpdAgeMin read 0 % of 14,443 decisions. Every trend, ad, profile-update and Dex Paid read carries no priority header, so each was a bulk call on the one bucket the pair lookups drain.
+
+DexScreener's API reference states its limits per endpoint: the pair, token and search reads 300 a minute, and each list endpoint (token profiles, token boosts, community takeovers, ads, metas, orders) 60 a minute of its own. Replaced code: DexRateInterceptor8287 sends each list endpoint to its own bucket (50 a minute, a burst of 10; a bulk caller there waits its turn, at most 1.5 s, since no decision read shares it), and a provider 429 on a list endpoint rests that endpoint only. The pair, token and search reads keep the 180/270-a-minute bucket to themselves. A websocket handshake is one long-lived connection and is never charged. Checked: Aate9828DexListBudgetTest. No phone run of 5.0.9828 exists.

@@ -298,7 +298,7 @@ class Aate8535StrategyAuthorityTest {
         assertTrue("the gap passed", DexHostBudget8287.exitPathAllowed8535(p, t0 + DexHostBudget8287.EXIT_PATH_MIN_GAP_MS_8535))
         assertTrue(DexHostBudget8287.statusLine8287(t0).contains("exitCoalesced8535="))
         val src = File("src/main/kotlin/com/lifecyclebot/network/DexHostBudget8287.kt").readText()
-        assertTrue("coalesced before take8287 charges the bucket", src.indexOf("DexHostBudget8287.exitPathAllowed8535(req.url.encodedPath") < src.indexOf("val wait = DexHostBudget8287.take8287(System.currentTimeMillis(), prio)"))
+        assertTrue("coalesced before take8287 charges the bucket", src.indexOf("DexHostBudget8287.exitPathAllowed8535(req.url.encodedPath") < src.indexOf("val wait = if (list9828 != null) DexHostBudget8287.takeList9828(list9828, System.currentTimeMillis(), prio)"))
         assertTrue(src.contains("\"DEX_EXIT_PATH_COALESCED_8535\""))
     }
 }
