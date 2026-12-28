@@ -34,7 +34,8 @@ class Aate9618TradeCostTest {
         val env = File("src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt").readText()
         assertTrue(env.contains("val tipLamports = com.lifecyclebot.engine.TradeCost9618.senderTip9618(requestedTipLamports)"))
         val sender = File("src/main/kotlin/com/lifecyclebot/network/HeliusSender.kt").readText()
-        assertTrue("the cap rests on the swqos_only endpoint", sender.contains("/fast?swqos_only=true\""))
+        // V5.0.9848 — 5.0.9830 (R287) added mev-protect=true after it; the cap still rests on swqos_only
+        assertTrue("the cap rests on the swqos_only endpoint", Regex("/fast\\?swqos_only=true[&\"]").containsMatchIn(sender))
     }
 
     @Test fun theGreenFloorUnderTwentyIsBreakEvenAgain() {

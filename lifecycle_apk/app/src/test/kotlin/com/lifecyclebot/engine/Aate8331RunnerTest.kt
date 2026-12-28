@@ -48,7 +48,12 @@ class Aate8331RunnerTest {
         val spike = src("engine/SpikeCapture7943.kt")
         assertTrue(spike.contains("if (rungMarkAuthoritative8331(ts)) try { onMark(ts, px, sell) } catch (_: Throwable) {}"))
         assertTrue(spike.contains("RunnerFunnel8331.rungMarkAuthoritative8331(curve, ts.lastPriceSource)"))
-        assertTrue(spike.indexOf("nowMs - ts.lastPriceUpdate <= FRESH_MARK_MS_7944") in 1 until spike.indexOf("if (rungMarkAuthoritative8331(ts))"))
+        // superseded by V5.0.9848 — 5.0.9831 (R288) offers the rungs inside the per-coin exit's branch too, behind CoinExit9452.observed9489
+        // (a fresh mark: the same FRESH_MARK_MS_7944); was: indexOf(fresh) in 1 until indexOf(first rung call)
+        assertTrue(spike.indexOf("nowMs - ts.lastPriceUpdate <= FRESH_MARK_MS_7944") in 1 until spike.lastIndexOf("if (rungMarkAuthoritative8331(ts))"))
+        val coinBranch = spike.substringAfter("CoinExit9452.onMark9452(ts, px, nowMs, sell)", "").substringBefore("return px", "")
+        assertTrue(coinBranch.indexOf("CoinExit9452.observed9489(") in 0 until coinBranch.indexOf("if (rungMarkAuthoritative8331(ts))"))
+        assertTrue(src("engine/CoinExit9452.kt").contains("now - at in 0L..SpikeCapture7943.FRESH_MARK_MS_7944"))
         val bot = src("engine/BotService.kt")
         assertTrue(bot.contains("try { SpikeCapture7943.onMark(ts, px) { t, frac, reason -> sellIntoSpike7943(t, frac, reason) } } catch (_: Throwable) {}"))
         // The rung sells through the normal partial path: quote at the rung size, slippage ladder, chain-verified finality.

@@ -1433,3 +1433,9 @@ Each 3 s Jupiter /tokens/v2/search request carries up to 100 watched coins (aske
 
 ## R401. A curve before its first buyers waits and is asked again (5.0.9856)
 In a launch lane, a below-floor liquidity refusal on a fresh read of an active, not-graduated pump.fun curve is a wait (LANE_LIQ_UNHYDRATED_DEFER_8140), and the lanes are asked again on the coin's next curve reads; R15's bar still answers then. Pools, graduated coins and established lanes keep the refusal. Source: chill frog +9,703 % / +9,556 % refused at 1 to 3 s with liquidity $1 to $2. Owner 28 Dec 2026: "fix everything you find along the way"; goal list item 3. Test: Aate9856CurveUnboughtTest.
+
+## R146 amended (5.0.9857). A held coin's chart fold may be read by the fuel fade
+
+Owner 29 Dec 2026 05:30 (Brisbane): "Yes, push CI fixes"; 28 Dec: "any locked rule that is in conflict needs to be changed".
+
+Before: "Measurement only: nothing admits, refuses, sizes or exits from a chart." R305 (5.0.9844, owner "ok") sells a held coin on its own chart buckets, read through RunnerChartStore9521.live9521. After: the recorder itself still decides nothing and never reads an exit; FuelFade9844 (R305) is the one reader that sells from a chart fold, off the print and decision path on its own thread. Test: Aate9521RunnerChartWiringTest.

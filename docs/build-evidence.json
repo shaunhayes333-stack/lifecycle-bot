@@ -1,59 +1,67 @@
 {
-  "version": "5.0.9856",
-  "baseline": "fc16dce490274621e8b5b616cf5145725eeabf70",
+  "version": "5.0.9857",
+  "baseline": "4ed59cf8f0127f0e14070ae7d617064eb4baf609",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A launch's curve before its first buyers holds almost no real SOL, so the lane liquidity floor refused chill frog (+9,703 %) at 1 s for good; a wait on the unhydrated path lets the lanes look again when its curve fills.",
-  "authority": "Owner 28 Dec 2026: fix everything you find along the way; goal list item 3.",
+  "hypothesis": "Main has not compiled since 5.0.9847 (a comment swallowed a line in PositionDisplayTruth8078) and four unit-test pins predate R284, R287, R288, R300 and R305; repairing the line and the pins, with no trading logic change, lets the release build and the unit suite pass.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "More launch-lane deferrals and re-looks on young curves (bounded by HydrationReeval8343's 5-minute memory and the launch window)",
-    "A curve that never fills keeps waiting until the memory ends, then is no longer asked"
+    "A repaired pin could hide a real regression: each still checks the guarded behaviour (swqos_only endpoint, fresh mark before every rung call, distinct wallets, strategy on every crypto backing read, the recorder deciding nothing)"
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No change to this authority. Copy rows are filled from the create frame and the hunter's first bar and 15 s cut; nothing is fetched.",
-      "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
-      "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
-      "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
+      "mechanism": "No change to this authority (tests only).",
+      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "acceptance": "Unit regression delta reports no new failure.",
+      "missing": "No phone run; test-only build."
     },
     "buys": {
-      "mechanism": "CopyLaunch9844.gate9844 in CandidateAdmission8136: FARM and FOLLOWER refuse, WAIT defers up to 30 / 90 s from birth, then the unread fact holds nothing.",
-      "measure": "Per launch: copy verdict, wait, refusal reason and what the coin did after (copyLaunch9844 line, COPY_LAUNCH_9844_* labels).",
-      "acceptance": "Leaders NORA HBmEsQ, RADIUM Bwt9tT, CASTRO 6FHoeW stay buyable; protected winners unchanged (8LfGm2V7 has no row).",
-      "missing": "No phone run of 5.0.9844. The hunter rows list printed coins only; live waves hold copies the reports never printed."
+      "mechanism": "No change to this authority (tests only).",
+      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "acceptance": "Unit regression delta reports no new failure.",
+      "missing": "No phone run; test-only build."
     },
     "decision_delay": {
-      "mechanism": "A wave copy in its first 10 minutes waits for its 15 s cut (at most 90 s from birth); every other decision unchanged.",
-      "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
-      "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
-      "missing": "No phone run of 5.0.9844; how many decisions wait is unmeasured."
+      "mechanism": "No change to this authority (tests only).",
+      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "acceptance": "Unit regression delta reports no new failure.",
+      "missing": "No phone run; test-only build."
     },
     "buy_delay": {
-      "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
-      "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
-      "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
-      "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
+      "mechanism": "No change to this authority (tests only).",
+      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "acceptance": "Unit regression delta reports no new failure.",
+      "missing": "No phone run; test-only build."
     },
     "speed": {
-      "mechanism": "One more evaluation on the launch replay's existing pass over the same launch paths; no change on the bot loop.",
-      "measure": "smartMoney8756 status, liveWallets, walletLedger8860 and smartBuyers5m coverage, and JobCost8813 launchReplay, same device and mode, before and after.",
-      "acceptance": "smartMoney8756 reads ran or waiting (not not-run) after the first replay pass; smartBuyers5m coverage above 0 %.",
-      "missing": "No phone run of 5.0.9855 exists. No measured operational or financial gain."
+      "mechanism": "No change to this authority (tests only).",
+      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "acceptance": "Unit regression delta reports no new failure.",
+      "missing": "No phone run; test-only build."
     },
     "profit_capture": {
-      "mechanism": "FuelFade9844 sells the whole position at the first bucket close after the buy with a new high, 1.3x+ entry, 3+ buys and a buy rate under half the bucket before.",
-      "measure": "Per lot: fuelFade9844 fires and sells, the sell reason (bucket, multiple, buys, branching at buy and now), and the coin's path after.",
-      "acceptance": "Fires where the lab's script fires on all 619 chart cases; protected winners never sold before their own sells.",
-      "missing": "On the 15 AATE trades it fires on, AATE's own exits sold first, so its realised effect is unproven. No second-by-second check."
+      "mechanism": "No change to this authority (tests only).",
+      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "acceptance": "Unit regression delta reports no new failure.",
+      "missing": "No phone run; test-only build."
     },
     "net_equity": {
-      "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
-      "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
-      "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
-      "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
+      "mechanism": "No change to this authority (tests only).",
+      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "acceptance": "Unit regression delta reports no new failure.",
+      "missing": "No phone run; test-only build."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8331RunnerTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDemandBurstTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9618TradeCostTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate8910MajorsPlaybookTest.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,23 +72,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9855WalletGraderRunsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854JupiterBatchTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094ClosedPositionAndPretradeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9856CurveUnboughtTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8331RunnerTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDemandBurstTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9618TradeCostTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate8910MajorsPlaybookTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9856CurveUnboughtTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "98c82b340185bf4aed471de7cc198d83f1245b6914fb5624ce8baba1fd6ff151",
+    "tested_change": "5c44aed15a5c89fb58e58c02f4b46d9f391ce6d98ead997f06d0a68dc091eb7a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Aate9856CurveUnboughtTest: a fresh active curve below the bar waits; stale or non-curve, established lanes and other refusals keep their answer; the wait is the reason HydrationReeval8343 re-asks."
+  "controlled_comparison": "Aate9846GrabIsTheCoinsOwnRunTest: a grab needs both the observed forming run and own buyers now; no proven-cell line or pooled stand-down remains in grab7967; a losing cell counts and does not refuse."
 }

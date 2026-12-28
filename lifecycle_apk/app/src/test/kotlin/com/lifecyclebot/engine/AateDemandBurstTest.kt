@@ -24,6 +24,8 @@ class AateDemandBurstTest {
         turns.resetForTest()
         chart.resetForTest9607()
         tape.resetForTest8100()
+        // V5.0.9848 — the coin's wallet flow too (R284, 5.0.9827): the burst test's walletless prints must not cap the next test's buyers
+        com.lifecyclebot.engine.market.BuyerFlow8666.clearForTest()
     }
 
     @Test fun finalBuyInBurstCompletesAnOrdinaryDemandWaitOnce() {

@@ -139,7 +139,8 @@ class Aate8910MajorsPlaybookTest {
         assertTrue(alt.contains("val tp8110 = if (setupLevels8910) tp else laneTp8110(signal, isSpot, finalTp, finalSize, candidate.liquidityUsd) ?: tp"))
         val contract = src("engine/truth/CanonicalAssetEntryContract6551.kt")
         assertEquals("every backing read, including early data classification, carries the strategy", 7,
-            Regex(Regex.escape("candidate.evidence[\"trend8886\"], candidate.evidence[\"strategy7803\"])")).findAll(contract).count())
+            // V5.0.9856 — 5.0.9842 (R300) reads the coin's own trend under CryptoTrend8886.READ_9842 (was "trend8886")
+            Regex(Regex.escape("candidate.evidence[com.lifecyclebot.perps.CryptoTrend8886.READ_9842], candidate.evidence[\"strategy7803\"])")).findAll(contract).count())
         val brief = src("engine/DiagnosisBrief8438.kt")
         assertTrue(brief.contains("CryptoTwin8883.strategyLine8910()"))
         assertTrue(brief.contains("MajorSetups8910.statusLine8910()"))

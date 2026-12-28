@@ -44,8 +44,10 @@ class Aate9521RunnerChartWiringTest {
             assertFalse("$banned in the recorder", store.contains(banned))
         val callers = File("src/main/kotlin/com/lifecyclebot").walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }
             .filter { it.readText().contains("RunnerChartStore9521.") }.map { it.name }.toSortedSet()
-        assertTrue("callers were $callers", callers == sortedSetOf("LaunchHour8628.kt", "PipelineHealthCollector.kt", "ReportCopyDialog8198.kt", "RunnerChartStore9521.kt") ||
-            callers == sortedSetOf("LaunchHour8628.kt", "PipelineHealthCollector.kt", "ReportCopyDialog8198.kt"))
+        // V5.0.9856 — R146 amended: the recorder still decides nothing; FuelFade9844 (R305) reads a held coin's chart fold off its own thread to sell
+        assertTrue("callers were $callers", callers == sortedSetOf("FuelFade9844.kt", "LaunchHour8628.kt", "PipelineHealthCollector.kt", "ReportCopyDialog8198.kt", "RunnerChartStore9521.kt") ||
+            callers == sortedSetOf("FuelFade9844.kt", "LaunchHour8628.kt", "PipelineHealthCollector.kt", "ReportCopyDialog8198.kt"))
+        assertFalse("the recorder never reads the exit", store.contains("FuelFade"))
     }
 
     @Test

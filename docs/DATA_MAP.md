@@ -12874,3 +12874,17 @@ Replaced code. smartMoney8756 is one of EngineBudget9133's live learners: it run
 - Source: the 29 Dec 01:16 report's runners. chill frog (GhMHMmMd, +9,703 %, MOONSHOT; HSzbEWJz, +9,556 %, EXPRESS) read liquidity $1 and $2 on curve reads 0.6 to 0.8 s old, one to three seconds after birth, and were refused NATIVE_LANE_LIQ_BELOW_FLOOR. R15's bar (real SOL 4x the stake, or 3+ prints in the last minute) cannot be met before a launch's first buyers, so the refusal was final.
 - engine/LaneAgeLiquidityTruth8140.kt: in a launch lane (CURVE_FLOOR_LANES_8319), a below-floor refusal on a fresh read (30 s) of an ACTIVE, not-graduated pump.fun curve now returns LANE_LIQ_UNHYDRATED_DEFER_8140 (counted LANE_LIQ_CURVE_UNBOUGHT_DEFER_9856_<lane>). HydrationReeval8343 asks the lanes again on the coin's next curve reads (5 minutes, inside the launch window), where R15 answers on its prints or real SOL. Pools, graduated coins and established lanes keep the refusal.
 - Test: Aate9856CurveUnboughtTest.
+
+## 5.0.9857. Main compiles again, and four test pins follow the code they check (R146 amended)
+
+Owner, 29 December 2026 (goal item 16): main to an accepted APK. GitHub's unit suite named the same three new failures on 5.0.9831 and 5.0.9833 (runs 52341329580, 52342852147); no build after them had finished its unit suite at 17:52 UTC.
+
+- Aate9618TradeCostTest: checked that HeliusSender's URL ends in `/fast?swqos_only=true"`. 5.0.9830 (R287) added `&mev-protect=true` after it. The check now reads `/fast?swqos_only=true` followed by `&` or the closing quote; R287's own pin is unchanged.
+- Aate8331RunnerTest: checked that the first rung call in SpikeCapture7943 sits after the fresh-mark test. 5.0.9831 (R288) offers the rungs inside the per-coin exit's branch too, behind CoinExit9452.observed9489, which asks the same FRESH_MARK_MS_7944. The check now reads the fall-through call and the per-coin branch separately.
+- AateDemandBurstTest: its first test notes walletless prints through note8285, which BuyerFlow8666 keeps; its second test then read zero distinct wallets (5.0.9827, R284) and expected a wave with buyers. The class now clears BuyerFlow8666 between tests.
+
+- PositionDisplayTruth8078 (5.0.9847, R309): a comment ran into the next line of code (`freshnessts.mint`), so 5.0.9847 to 5.0.9852 stopped at compileReleaseKotlin (`294:13 Type mismatch`). The line is split back into the comment and `ts.mint, "MARK_AGE_" ...`; the check itself is unchanged.
+- Aate9521RunnerChartWiringTest: its list of RunnerChartStore9521's callers predates FuelFade9844 (5.0.9844, R305), which reads a held coin's chart fold on its own thread to sell. R146 amended: the recorder itself still decides nothing (the test now also checks it never reads the exit); a chart fold may be read by the fuel fade.
+- Aate8910MajorsPlaybookTest: 5.0.9842 (R300) reads the coin's own trend under CryptoTrend8886.READ_9842 instead of "trend8886"; the seven backing reads still carry the strategy, and the pin now reads the new key.
+
+GitHub runs read: 5.0.9844 and 9845 (unit suite: the wiring, majors and fee pins), 9847, 9851, 9852 (compile), 9850 (new dead-code guard on its own additions; later builds' additions pass). No trading logic changes.
