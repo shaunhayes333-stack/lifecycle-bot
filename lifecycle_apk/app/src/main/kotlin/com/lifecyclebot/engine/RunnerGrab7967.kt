@@ -75,7 +75,7 @@ object RunnerGrab7967 {
     private val grabbed = ConcurrentHashMap<String, Long>()                  // mint -> first grab
     private val signals = ConcurrentHashMap<String, Pair<Double, Long>>()     // mint -> (px, at) awaiting grade
     private val record = CortexLedger7885.realisedStat8187()  // V5.0.8187 — realised: read raw
-    private val lastSell = ConcurrentHashMap<String, Long>()
+    private val lastSell = RunnerDispatch(SELL_RETRY_MS)
     private val missedByReason = ConcurrentHashMap<String, AtomicLong>()
     private val missedRecent = java.util.ArrayDeque<String>()
     private val missedSeen = ConcurrentHashMap<String, Long>()
@@ -285,7 +285,7 @@ object RunnerGrab7967 {
         val now = System.currentTimeMillis()
         grabbed.entries.removeIf { now - it.value > HOLD_WINDOW_MS }
         addState.clear()
-        lastSell.clear()
+        lastSell.trim(now)
     }
 
     /** V5.0.7972 — LiveEdgeGate7877: a specialist whose labels run is held like a grab. */
@@ -635,7 +635,7 @@ object RunnerGrab7967 {
         // V5.0.8144 — the CONFIRMED peak: a print never ratchets it above the chain-verified, corroborated position peak
         // (PositionDisplayTruth8078), so one phantom print cannot arm a peak capture that sells the runner on the next
         // ordinary print. The raw best print is tracked apart as MFE (ExitTruthArbiter8144.CaptureBook8144).
-        val pk = "${ts.mint}|${pos.entryTime}"
+        val pk = RunnerIdentity9043.positionKey(ts.mint, pos.entryTime, pos.isPaperPosition, pos.positionId)
         // superseded by V5.0.9465 — min(raw return, economic HWM) does not confirm a common denominator.
         val confirmed8144 = if (pos.peakGainPct.isFinite()) minOf(g, pos.peakGainPct) else g // PAPER's price basis
         val peak = if (pos.isPaperPosition) peaks7980.merge(pk, confirmed8144) { a, b -> maxOf(a, b) } ?: confirmed8144
@@ -664,14 +664,12 @@ object RunnerGrab7967 {
             g >= 50.0 && r15 != null && r15.brokeStructure -> "RUNNER_STRUCTURE_BREAK_7967_15S_${g.toInt()}PCT"
             else -> return
         }
-        val k = "${ts.mint}|${pos.entryTime}"
+        if (!sameOpenRunner(pos, ts.position)) return
         // A protective retry is owned by its intent ticket: a refused unsent intent can retry after the
         // 5s claim grace, an actual sale retains its ticket, and a stronger hard-risk reason never waits for
         // a weaker runner-peak capture's old 20s throttle.
-        if (!ExitTruthArbiter8144.protective8144(why) && nowMs - (lastSell[k] ?: 0L) < SELL_RETRY_MS) return
+        if (!ExitTruthArbiter8144.protective8144(why) && !lastSell.claim(pk, nowMs)) return
         if (!try { ExitTruthArbiterLive8144.claimProtective8144(ts, why, nowMs) } catch (_: Throwable) { false }) return
-        if (lastSell.size > 2_000) lastSell.clear()
-        lastSell[k] = nowMs
         exitsTaken.incrementAndGet()
         try {
             PipelineHealthCollector.labelInc("RUNNER_EXIT_7967")
@@ -679,8 +677,12 @@ object RunnerGrab7967 {
         } catch (_: Throwable) {}
         // V5.0.8144 — a runner breakdown / hard stop is protective (rank 2-3): it takes the arbitration ticket first, so
         // a ladder rung on the same print waits instead of racing it to the sell door.
-        sell(ts, 1.0, why)
+        if (sameOpenRunner(pos, ts.position)) sell(ts, 1.0, why)
     }
+
+    private fun sameOpenRunner(expected: com.lifecyclebot.data.Position, current: com.lifecyclebot.data.Position) =
+        current.isOpen && expected.entryTime == current.entryTime && expected.positionId == current.positionId &&
+            expected.isPaperPosition == current.isPaperPosition
 
     // ── missed-runner audit ──
 
@@ -717,6 +719,7 @@ object RunnerGrab7967 {
     }
 
     internal fun resetForTest7967() {
+        lastSell.clear(); peaks7980.clear()
         grabbed.clear(); signals.clear(); missedByReason.clear(); missedSeen.clear()
         synchronized(missedRecent) { missedRecent.clear() }
     }

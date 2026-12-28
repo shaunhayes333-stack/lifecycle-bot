@@ -23,6 +23,8 @@ class AndroidSaleBoundary9741Test {
         val paper = body.indexOf("if (isPaper) {\n            val pos = ts.position")
         val guard = body.indexOf("if (!paperPartialHasLedgerPosition(ts, pos, pct)) return")
         assertTrue(paper >= 0 && guard > paper && body.indexOf("if (economicPnlPct7029 == null) {",guard) > guard)
+        assertTrue(body.contains("""return rejectPartial9539(receipt6566, "PAPER_PARTIAL_CLOSE_REJECTED_NO_LEDGER_POSITION")"""))
+        assertTrue(body.contains("""return rejectPartial9539(receipt6566, "PAPER_PARTIAL_DECLINED_UNPRICEABLE_BASIS_7029")"""))
         assertEquals(1, body.split("paperPartialHasLedgerPosition(").size - 1)
         val helper = src.substringAfter("private fun paperPartialHasLedgerPosition(").substringBefore("\n    }\n")
         assertTrue(helper.contains("if (pos.qtyToken <= 1e-12 || pos.costSol <= 0.0)"))

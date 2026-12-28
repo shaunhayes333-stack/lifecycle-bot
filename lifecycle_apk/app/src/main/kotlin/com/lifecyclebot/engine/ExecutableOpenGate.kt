@@ -1258,6 +1258,8 @@ object ExecutableOpenGate {
             if (!executionTickets.remove(id, expired)) continue
             if (expired.mode.equals("LIVE", true)) {
                 ToolkitSignalSheet.terminalizeUnexecutedTicket7948(expired.canonicalLane, id, "LIVE_TICKET_EXPIRED_UNEXECUTED_45S")
+            } else if (expired.mode.equals("PAPER", true) && retryPending6548[expired.mint]?.attemptId != id) {
+                ToolkitSignalSheet.terminalizeUnexecutedTicket7948(expired.canonicalLane, id, "PAPER_TICKET_EXPIRED_UNEXECUTED")
             }
         }
         allowedAttempts.entries.removeIf { now - it.value.second > ALLOWED_ATTEMPT_TTL_MS }
@@ -1325,6 +1327,13 @@ object ExecutableOpenGate {
                 "MOONSHOT","PROJECT_SNIPER","DIP_HUNTER","MANIPULATED","TREASURY","CASHGEN",
             )
         ) return false
+        // Direct seals skip publishTicket. Bind only the still-owned ticket after the election exists.
+        try {
+            if (ticketForAttempt(ticket.attemptId) === ticket && ticket.fdgAllowed && ticket.candidateVersion > 0L) {
+                com.lifecyclebot.engine.truth.EpisodeTrace8395.onTicket(ticket.attemptId, ticket.mode,
+                    ticket.mint, ticket.candidateVersion, lane7807, System.currentTimeMillis(), ticket.resolvedSize)
+            }
+        } catch (_: Exception) {}
         mirrorTicketPredecessors7807(lane7807, ticket)
         ToolkitSignalSheet.recordDeskStage(lane7807, "TICKET", ticket.attemptId)
         try { PipelineHealthCollector.labelInc("SPECIALIST_EXISTING_TICKET_MIRRORED_7807_$lane7807") } catch (_: Throwable) {}

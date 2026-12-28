@@ -569,6 +569,9 @@ object UniversalBridgeEngine {
                         taker      = wallet.publicKeyB58,
                     )
                     if (!CryptoBridgeReceipt9764.exactQuote(quote.raw, inputMint, outputMint, amountRaw, quote.outAmount)) return@withContext null
+                    if (spotBuy9764 && com.lifecyclebot.network.FundingQuote.stableEntry(inputMint, outputMint, SOL_MINT) &&
+                        !com.lifecyclebot.network.FundingQuote.withinLimit(quote.outAmount,
+                            quote.raw.optString("otherAmountThreshold").toLongOrNull(), slippageBps)) return@withContext null
                     if (quote.outAmount <= 0) {
                         ErrorLogger.warn(TAG, "Quote returned 0 output for ${mintLabel(inputMint)} → ${mintLabel(outputMint)}")
                         return@withContext null
@@ -595,6 +598,9 @@ object UniversalBridgeEngine {
                     val execution = txResult.executionQuote8521 ?: return@withContext null
                     if (!CryptoBridgeReceipt9764.exactQuote(execution.raw, inputMint, outputMint, amountRaw, execution.outAmount) ||
                         !execution.priceImpactPct.isFinite() || execution.priceImpactPct > 5.0) return@withContext null
+                    if (spotBuy9764 && com.lifecyclebot.network.FundingQuote.stableEntry(inputMint, outputMint, SOL_MINT) &&
+                        !com.lifecyclebot.network.FundingQuote.withinLimit(execution.outAmount,
+                            execution.raw.optString("otherAmountThreshold").toLongOrNull(), slippageBps)) return@withContext null
                     if (spotBuy9764) {
                         if (allowSpot9764?.invoke() == false) return@withContext null
                         if (WalletManager.getWallet()?.publicKeyB58 != wallet.publicKeyB58 ||

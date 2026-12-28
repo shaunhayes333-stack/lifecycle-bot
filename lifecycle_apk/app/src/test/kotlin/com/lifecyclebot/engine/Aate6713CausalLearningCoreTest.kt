@@ -77,14 +77,40 @@ class Aate6713CausalLearningCoreTest {
         assertFalse(uph.contains("source=POST_HOC_MARKET"))
     }
 
-    // Preserve the historical acceptance identities. The old incumbent mutation
-    // contract now belongs to the independently durable exact-feature challenger;
-    // these invoke the strengthened tests (including their negative controls).
+    // Preserve the baseline identities. The exact learner now owns its own durable latch.
     @Test fun `policy rewarded latch occurs after exact owner mutation`() {
         `exact policy mutation is independently durable and causal reward release is idempotent`()
+        val root = File("src/main/kotlin/com/lifecyclebot/engine")
+        val policy = executable(root.resolve("ExactPolicyChallenger9866.kt").readText())
+        val mutation = policy.indexOf("if(!next.update(lane,vector,env.realizedReturnPct")
+        val commit = policy.indexOf("return when(LearningPersistence.commitOnce8090(receipt,mapOf(key to next.encode())))")
+        assertTrue(mutation >= 0 && commit > mutation)
+        val branches = policy.substring(commit)
+        assertTrue(branches.substringAfter("Commit8090.COMMITTED -> {").substringBefore("Commit8090.ALREADY_COMMITTED").contains("Receipt(Delivery.APPLIED)"))
+        assertEquals(1, branches.split("Receipt(Delivery.APPLIED)").size - 1)
+        assertTrue(branches.contains("Commit8090.ALREADY_COMMITTED -> Receipt(Delivery.DUPLICATE)"))
+        assertTrue(branches.contains("Commit8090.RETRY -> Receipt(Delivery.RETRY)"))
+        val fabric = executable(root.resolve("truth/AateDecisionEnvelope6512.kt").readText()).substringAfter("fun onFinalized(")
+        val latch = fabric.indexOf("rewardedPositions.add(env.positionId)")
+        assertTrue(fabric.indexOf("UnifiedPolicyHead.releasePosition7809(env.positionId)") in 0 until latch)
+        assertTrue(fabric.indexOf("CausalFeedbackAuthority6715.markLearned(env.positionId)") > latch)
+        assertTrue(fabric.contains("AATE_POLICY_REWARD_SOFT_MISS_6717"))
     }
 
     @Test fun `sealed AATE decision is only fallback source for missing policy observation`() {
         `only the original pre-entry policy vector is eligible for terminal learning`()
+        val root = File("src/main/kotlin/com/lifecyclebot/engine")
+        val legacy = executable(root.resolve("UnifiedPolicyHead.kt").readText())
+        assertTrue(legacy.contains("fun bindDecisionFallback6713("))
+        assertTrue(legacy.substringAfter("fun bindDecisionFallback6713(").contains("source=SEALED_AATE_DECISION"))
+        assertFalse(legacy.contains("source=POST_HOC_MARKET"))
+        // The current exact learner is stricter. Even the sealed legacy approximation cannot replace its vector.
+        val exact = executable(root.resolve("ExactPolicyChallenger9866.kt").readText())
+        assertFalse(exact.contains("bindDecisionFallback6713("))
+        val missing = exact.substringAfter("if(vector==null) {").substringBefore("if(!LearningPersistence.ready()")
+        assertTrue(missing.contains("EntryStrategySnapshot6450.snapshot(env.positionId)==null"))
+        assertTrue(missing.contains("return Receipt(Delivery.RETRY)"))
+        assertTrue(missing.contains("return Receipt(Delivery.EXCLUDED,\"EXACT_POLICY_ORIGINAL_VECTOR_UNAVAILABLE_9866\")"))
+        assertFalse(missing.contains("next.update("))
     }
 }

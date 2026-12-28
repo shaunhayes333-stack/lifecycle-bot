@@ -37,9 +37,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed 9865 for the reviewed exact full/partial paper quote changes in 9864; independently replayed both worker patches from 9863 and byte-compared the complete result.
 # 9866 independent complete reconstruction from 9865 + reviewed candidate version and runner bank hunks + same post-commit report extraction.
 # 9868 exact terminal caller guards independently applied to 9867, byte-for-byte verified.
-EXPECTED_BYTES = 2_278_163
-EXPECTED_LINES = 34_370
-EXPECTED_SHA256 = '0db915a03db22eb586de04c508bd247b9dcc2c0363a316431c7f09d7cb300c05'
+# 9869: extract paper refusal logging and deliver both missing failure receipts. Reverse edits reproduce 9868 exactly.
+EXPECTED_BYTES = 2_278_535
+EXPECTED_LINES = 34_375
+EXPECTED_SHA256 = 'b3bdf9c5ffacb8aff3cca5ba477ffb1be88c2adee7a3e3f11400ff33738a1ccf'
 
 
 def main() -> None:

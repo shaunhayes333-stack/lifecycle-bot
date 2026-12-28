@@ -116,7 +116,10 @@ object EpisodeTrace8395 {
         val gen = generation()
         val key = episodeKey(mode, mint, version, lane, gen)
         episodes[key]?.let { return it }
-        if (episodes.size >= MAX_EPISODES_8395) evict()
+        if (episodes.size >= MAX_EPISODES_8395) {
+            evict()
+            if (episodes.size >= MAX_EPISODES_8395) { inc("EPISODE_TRACE_CAPACITY_8395"); return null }
+        }
         val ep = Episode(key, mode.uppercase(), mint, version, canonLane(lane), gen, atMs)
         if (episodes.putIfAbsent(key, ep) != null) return episodes[key]
         val buffered = pre["${ep.mode}|$mint"]?.let { l -> synchronized(l) { l.filter { it.atMs in 1..atMs &&
@@ -159,6 +162,7 @@ object EpisodeTrace8395 {
             if (attemptId.isBlank() || episodes[ep.key] !== ep || ep.positionId.isNotBlank()) {
                 inc("EPISODE_TRACE_TICKET_UNBOUND_8395"); return
             }
+            if (ep.attemptId == attemptId && byAttempt[attemptId] == ep.key) return
             val owner = byAttempt.putIfAbsent(attemptId, ep.key)
             if (owner != null && owner != ep.key) { inc("EPISODE_TRACE_TICKET_CONFLICT_8395"); return }
             if (ep.attemptId != attemptId && ep.attemptId.isNotBlank()) {
@@ -272,12 +276,22 @@ object EpisodeTrace8395 {
     }
 
     private fun evict() {
-        // disposed episodes leave first (they are already exported); open ones only when nothing else is left
-        val victims = episodes.values.sortedWith(compareBy<Episode> { !it.has(Stage.DISPOSITION) }.thenBy { it.electedAtMs })
-            .take(MAX_EPISODES_8395 / 10)
+        // A partial sale is still a funded position. Protect it and outstanding tickets from discovery churn.
+        // Compute each priority once, without repeatedly locking two episodes from the sort comparator.
+        val victims = episodes.values.mapNotNull { ep ->
+            synchronized(ep) {
+                when {
+                    terminalClose(ep) != null -> 0 to ep
+                    ep.positionId.isNotBlank() -> null
+                    ep.attemptId.isNotBlank() -> 2 to ep
+                    else -> 1 to ep
+                }
+            }
+        }.sortedWith(compareBy<Pair<Int, Episode>> { it.first }.thenBy { it.second.electedAtMs })
+            .take(MAX_EPISODES_8395 / 10).map { it.second }
         victims.forEach { ep ->
             synchronized(ep) {
-                if (episodes[ep.key] === ep) {
+                if (episodes[ep.key] === ep && (ep.positionId.isBlank() || terminalClose(ep) != null)) {
                     byAttempt.remove(ep.attemptId, ep.key)
                     byPosition.remove(ep.positionId, ep.key)
                     episodes.remove(ep.key, ep)

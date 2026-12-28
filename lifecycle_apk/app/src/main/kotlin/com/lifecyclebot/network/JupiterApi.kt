@@ -680,11 +680,12 @@ class JupiterApi(
         // V5.0.8062 — a BUY (SOL in) never widens past the caller's own tolerance: the 1500 / 2500 bps fallbacks are for
         // exits that must land. 5.0.8059 measured buy-side cost at 5-7.5% on CASHGEN / QUALITY (a quote that fails at
         // 200 bps was re-quoted at 15-25%); paying that to enter eats the whole move. Sells keep the escalation.
-        val buy8062 = inputMint == SOL_MINT
-        val widen1 = if (buy8062) buyMaxSlippageBps8062(slippageBps) else maxOf(slippageBps, 1500).coerceIn(50, 5000)
-        val widen2 = if (buy8062) buyMaxSlippageBps8062(slippageBps) else maxOf(slippageBps, 2500).coerceIn(50, 8000)
+        val buy8062 = inputMint == SOL_MINT || FundingQuote.stableEntry(inputMint, outputMint, SOL_MINT)
+        val firstBps = if (buy8062) FundingQuote.entryBps(slippageBps) else slippageBps.coerceIn(50, 2500)
+        val widen1 = if (buy8062) firstBps else maxOf(slippageBps, 1500).coerceIn(50, 5000)
+        val widen2 = if (buy8062) firstBps else maxOf(slippageBps, 2500).coerceIn(50, 8000)
         val attempts = listOf(
-            "slippageBps=${slippageBps.coerceIn(50, 2500)}&restrictIntermediateTokens=true&maxAccounts=$MAX_ROUTE_ACCOUNTS_8045",
+            "slippageBps=$firstBps&restrictIntermediateTokens=true&maxAccounts=$MAX_ROUTE_ACCOUNTS_8045",
             "slippageBps=$widen1&restrictIntermediateTokens=false&maxAccounts=$MAX_ROUTE_ACCOUNTS_8045",
             "slippageBps=$widen2&onlyDirectRoutes=true",
         )
@@ -1002,7 +1003,8 @@ class JupiterApi(
             // healthy pairs), so attempts 1-2 still benefit from Jupiter's
             // pool-aware simulation.
             val quoteSlipBps = quote.raw.optInt("slippageBps", 50)
-            val useStaticSlip = quoteSlipBps >= 600
+            val useStaticSlip = quoteSlipBps >= 600 ||
+                FundingQuote.stableEntry(quote.inputMint, quote.outputMint, SOL_MINT)
             if (useStaticSlip) {
                 // No dynamicSlippage — Jupiter falls back to honouring the
                 // quote's own slippageBps literally (minOutAmount in the
@@ -1308,7 +1310,16 @@ class JupiterApi(
         }
     }
 
+    private val observationReads = ObservationReads()
+
     private fun getOrThrow(url: String): String {
+        yieldObservation9743()
+        if (!observationOnly7397 || ExitHttpScope7314.active() || ExitQuoteBudget7863.remainingMs() != null ||
+            url.contains("taker=") || !url.substringBefore('?').endsWith("/quote")) return getWireReply(url)
+        return observationReads.read(url, OBS_CALL_TIMEOUT_MS_7528.toLong()) { getWireReply(url) }
+    }
+
+    private fun getWireReply(url: String): String {
         val endpoint = "JUPITER_QUOTE"
         yieldObservation9743()
         // V5.0.3959 — Jupiter quote is core Solana routing and must never be

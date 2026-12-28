@@ -112,10 +112,17 @@ object AateDecisionFabric6512 {
         if (positionId.isBlank() || mint.isBlank() || lane.isBlank()) return false
 
         byPosition[positionId]?.let { return it.context.mode.equals(mode, true) && it.context.mint == mint && it.context.primaryStrategy.equals(lane, true) }
-        val e = byAuthority.values.asSequence()
-            .filter { it.context.runtimeGeneration == BotRuntimeController.currentGeneration() }
+        // A sealed version has an exact index. Never substitute the latest revision of a different version.
+        val generation = BotRuntimeController.currentGeneration()
+        val e = if (candidateVersion7863 > 0L) {
+            get(mode, mint, candidateVersion7863, lane)?.takeIf {
+                it.context.runtimeGeneration == generation && it.context.mint == mint &&
+                    it.context.candidateVersion == candidateVersion7863 && it.context.mode.equals(mode, true) &&
+                    it.context.primaryStrategy.equals(lane, true)
+            }
+        } else byAuthority.values.asSequence()
+            .filter { it.context.runtimeGeneration == generation }
             .filter { it.context.mode.equals(mode, true) && it.context.mint == mint && it.context.primaryStrategy.equals(lane, true) }
-            .filter { candidateVersion7863 <= 0L || it.context.candidateVersion == candidateVersion7863 }
             .maxByOrNull { it.revision }
         if (e == null) {
             try { PipelineHealthCollector.labelInc("AATE_POSITION_ATTRIBUTION_MISSING_6681") } catch (_: Throwable) {}

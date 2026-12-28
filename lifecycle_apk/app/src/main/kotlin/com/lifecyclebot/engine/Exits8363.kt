@@ -165,15 +165,19 @@ object GreenFloor8363 {
 
     /** Pure: the price-basis comparison, or null without a positive entry, a fresh mark or a confirmed peak. */
     fun fallbackComparison9633(entryPrice: Double, markPrice: Double, markAgeMs: Long, peakPct: Double, costPct: Double): Comparison9465? {
-        if (!(entryPrice > 0.0) || !(markPrice > 0.0) || markAgeMs !in 0L..FALLBACK_MARK_MAX_AGE_MS_9633) return null
+        if (!entryPrice.isFinite() || !markPrice.isFinite() || !(entryPrice > 0.0) || !(markPrice > 0.0) || markAgeMs !in 0L..FALLBACK_MARK_MAX_AGE_MS_9633) return null
         if (!peakPct.isFinite() || peakPct <= 0.0) return null
         return Comparison9465((markPrice / entryPrice - 1.0) * 100.0, peakPct, floor8363(peakPct, costPct))
     }
 
     private fun priceFallback9633(ts: TokenState): Comparison9465? {
         val now = System.currentTimeMillis()
-        val c = fallbackComparison9633(ts.position.entryPrice, ts.lastPrice, now - ts.lastPriceUpdate, peakPct8363(ts), costPct8363(ts, now))
+        val lot = ts.position
+        val observedAt = ts.lastPriceUpdate
+        if (!lot.isOpen || lot.entryTime <= 0L || observedAt < lot.entryTime) return null
+        val c = fallbackComparison9633(lot.entryPrice, ts.lastPrice, now - observedAt, peakPct8363(ts), costPct8363(ts, now))
             ?: return null
+        if (ts.position !== lot || ts.lastPriceUpdate != observedAt) return null
         if (c.floorPct.isFinite()) {
             fallback9633.incrementAndGet()
             try { PipelineHealthCollector.labelInc("GREEN_FLOOR_PRICE_FALLBACK_9633") } catch (_: Throwable) {}

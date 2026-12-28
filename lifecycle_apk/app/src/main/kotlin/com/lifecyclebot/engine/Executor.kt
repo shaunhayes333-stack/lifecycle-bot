@@ -25316,6 +25316,20 @@ class Executor(
             com.lifecyclebot.engine.NotificationHistory.NotifEntry.NotifType.INFO)
     }
 
+    private fun reportUnpricedPaperSlice(ts: TokenState, pos: Position, pct: Double,
+                                         reason: String, currentPrice: Double, gatePnlPct7029: Double) {
+        try {
+            ForensicLogger.lifecycle(
+                "PAPER_PARTIAL_DECLINED_UNPRICEABLE_BASIS_7029",
+                "mint=${ts.mint.take(10)} symbol=${ts.symbol} pct=$pct " +
+                    "reason=${reason} entry=${pos.entryPrice} mark=$currentPrice " +
+                    "gatePnl=${"%.2f".format(gatePnlPct7029)} " +
+                    "action=decline_partial_position_stays_open_for_full_exit",
+            )
+            PipelineHealthCollector.labelInc("PAPER_PARTIAL_DECLINED_UNPRICEABLE_BASIS_7029")
+        } catch (_: Throwable) {}
+    }
+
     private fun requestPartialSellWithDelivery8527(
         ts: TokenState,
         sellPercentage: Double,
@@ -25484,7 +25498,7 @@ class Executor(
         
         if (isPaper) {
             val pos = ts.position
-            if (!paperPartialHasLedgerPosition(ts, pos, pct)) return
+            if (!paperPartialHasLedgerPosition(ts, pos, pct)) return rejectPartial9539(receipt6566, "PAPER_PARTIAL_CLOSE_REJECTED_NO_LEDGER_POSITION")
             // V5.0.7029 — see the §THE_GATE_FALLBACK_BECAME_THE_PRICE block
             // above. A partial whose basis the authority refused is DECLINED,
             // not priced from a hand-recomputed percentage.
@@ -25497,17 +25511,8 @@ class Executor(
             // profit that no price anywhere in the export supports, feeding
             // equity, expectancy and every reward the learners consume.
             if (economicPnlPct7029 == null) {
-                try {
-                    ForensicLogger.lifecycle(
-                        "PAPER_PARTIAL_DECLINED_UNPRICEABLE_BASIS_7029",
-                        "mint=${ts.mint.take(10)} symbol=${ts.symbol} pct=$pct " +
-                            "reason=${pnlVerdict6038.reason} entry=${pos.entryPrice} mark=$currentPrice " +
-                            "gatePnl=${"%.2f".format(gatePnlPct7029)} " +
-                            "action=decline_partial_position_stays_open_for_full_exit",
-                    )
-                    PipelineHealthCollector.labelInc("PAPER_PARTIAL_DECLINED_UNPRICEABLE_BASIS_7029")
-                } catch (_: Throwable) {}
-                return
+                reportUnpricedPaperSlice(ts, pos, pct, pnlVerdict6038.reason, currentPrice, gatePnlPct7029)
+                return rejectPartial9539(receipt6566, "PAPER_PARTIAL_DECLINED_UNPRICEABLE_BASIS_7029")
             }
             val pricing9863 = paperPartialPricing9863(ts, pos, pct, currentPrice)
                 ?: return rejectPartial9539(receipt6566, "PAPER_PARTIAL_EXACT_LOT_UNPRICEABLE_9863")
