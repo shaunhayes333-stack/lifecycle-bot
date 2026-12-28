@@ -12759,3 +12759,9 @@ Owner 29 Dec 2026 03:07 (Brisbane): "all builds must merge together".
 Two workers pushed 5.0.9839 a minute apart, both naming their rule R296 (the buy worker's Jupiter real-pools rule and the exits worker's urgent sell fee). The sell fee rule is renumbered R297 in ci/locked_rules.json, docs/LOCKED_RULES.md, docs/DATA_MAP.md and its code comments (PriorityFee8009, JupiterApi, Executor, SpikeCapture7943); the buy worker's R296 is untouched. No behaviour changes. Executor pin refreshed (+0 bytes).
 
 Checked for the live profit floor while here: the 28 Dec 16:20 live report shows the verified net return present on 356 of 368 lock reads (lockRead9398 verified=356 unproved9465=12), so the live witness and the live peak do move; only the floor's 5-second fast read (rapidProfit9499) missed, on all 645 polls. 5.0.9834 names which of its checks fails.
+
+## 5.0.9841. The sell fee rule keeps its first id
+
+Owner 29 Dec 2026 03:07 (Brisbane): "all builds must merge together".
+
+5.0.9840 renamed the id R296_SELL_FEE_FROM_THE_COINS_OWN_ACCOUNTS_9839 to R297_..., which the locked-rule check reads as a deleted rule (rules are superseded, never removed). The id is restored; docs and comments still call it R297 to tell it from the buy worker's R296. No behaviour change.

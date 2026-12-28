@@ -10087,6 +10087,47 @@
       ]
     },
     {
+      "id": "R296_SELL_FEE_FROM_THE_COINS_OWN_ACCOUNTS_9839",
+      "rule": "Superseded by R297_SELL_FEE_FROM_THE_COINS_OWN_ACCOUNTS_9839 (same rule, renumbered beside the buy worker's R296_JUPITER_REAL_POOLS_9839). An urgent sale (every sell but an ordinary profit slice) pays the higher of the network's high priority level (pump.fun, PumpSwap and Jupiter program ids, PriorityFee8009) and its own coin's high level, read by getPriorityFeeEstimate on the coin's bonding-curve PDA, pool and mint. The coin's reading is kept warm in the background every 15 s for live open positions only and is never read on the send path. It never lowers a fee; the cap stays.",
+      "owner": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
+      "evidence": "Solana prices block space per writable account (local fee markets); the bot's one reading averaged over three program ids, so a sale on a coin being dumped was priced under the crowd trading that coin's own curve or pool (research/open_source_and_execution.md, top 10: priority fees sized from each coin's own pool accounts).",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PriorityFee8009.kt",
+          "contains": "fun sellMicro9837(networkMicro: Long, coinMicro: Long): Long ="
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "else try { com.lifecyclebot.network.PriorityFee8009.sellPumpSol9837(ts.mint, priorityFeeSol) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt",
+          "contains": "PriorityFee8009.sellJupiterMicro9837("
+        }
+      ],
+      "datamap": "## 5.0.9839. An urgent sale pays for its own coin's crowd (R297)",
+      "history": [
+        {
+          "version": "5.0.9839",
+          "change": "Added.",
+          "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
+          "datamap": "## 5.0.9839. An urgent sale pays for its own coin's crowd (R297)"
+        },
+        {
+          "version": "5.0.9840",
+          "change": "Shown as R297 in docs and comments (the buy worker's R296_JUPITER_REAL_POOLS_9839 shares the number); the id stays as first locked, since a locked rule is never removed.",
+          "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
+          "datamap": "## 5.0.9840. Rule numbers made unique after two builds shared 5.0.9839"
+        },
+        {
+          "version": "5.0.9841",
+          "change": "Id restored after 5.0.9840's rename read as a deleted rule.",
+          "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
+          "datamap": "## 5.0.9841. The sell fee rule keeps its first id"
+        }
+      ]
+    },
+    {
       "id": "R297_SELL_FEE_FROM_THE_COINS_OWN_ACCOUNTS_9839",
       "rule": "An urgent sale (every sell but an ordinary profit slice) pays the higher of the network's high priority level (pump.fun, PumpSwap and Jupiter program ids, PriorityFee8009) and its own coin's high level, read by getPriorityFeeEstimate on the coin's bonding-curve PDA, pool and mint. The coin's reading is kept warm in the background every 15 s for live open positions only and is never read on the send path. It never lowers a fee; the cap stays.",
       "owner": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
@@ -10115,9 +10156,15 @@
         },
         {
           "version": "5.0.9840",
-          "change": "Renumbered from R296 (the buy worker's Jupiter real-pools rule took R296 in the same build number).",
+          "change": "Shown as R297 in docs and comments (the buy worker's R296_JUPITER_REAL_POOLS_9839 shares the number); the id stays as first locked, since a locked rule is never removed.",
           "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
           "datamap": "## 5.0.9840. Rule numbers made unique after two builds shared 5.0.9839"
+        },
+        {
+          "version": "5.0.9841",
+          "change": "R297 is this rule's number from 5.0.9840 on; R296_SELL_FEE_FROM_THE_COINS_OWN_ACCOUNTS_9839 stays as its superseded first id.",
+          "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
+          "datamap": "## 5.0.9841. The sell fee rule keeps its first id"
         }
       ]
     }

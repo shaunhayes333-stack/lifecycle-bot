@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9840",
-  "baseline": "27076689b1caa6076d04d24cc94145095f74e973",
+  "version": "5.0.9841",
+  "baseline": "140ff4bd9fc466fad217668afd26235c3f971fb9",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Unique rule numbers keep both workers' locked rules checkable.",
+  "hypothesis": "Restoring the id clears 5.0.9840's locked-rule failure.",
   "authority": {
     "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None: comments and rule ids only."
+    "None."
   ],
   "metrics": {
     "discovery": {
@@ -56,9 +56,6 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PriorityFee8009.kt"
   ],
   "tests": [
@@ -74,13 +71,10 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PriorityFee8009.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PriorityFee8009.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "1af37e84413c64cab78cfe378b223e3760e206b984817b32d64dd8e661ddf681",
+    "tested_change": "de63c50a6447518eaee0bd57a82982b57c1e99a0278c0ffb1c0023c9a141b904",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -81,7 +81,7 @@ object PriorityFee8009 {
         return com.lifecyclebot.engine.CostLanding8169.atLeastMediumSol8169(capped, mediumSol, legacy)
     }
 
-    // ── V5.0.9839 §A_SELL_PAYS_FOR_ITS_OWN_COINS_CROWD (R297) — owner, 29 Dec 02:44: "fix everything you find along the way";
+    // ── V5.0.9839 §A_SELL_PAYS_FOR_ITS_OWN_COINS_CROWD (R297; first id R296_SELL_FEE_FROM_THE_COINS_OWN_ACCOUNTS_9839, kept) — owner, 29 Dec 02:44: "fix everything you find along the way";
     // goal list item 9 (sell speed). Solana prices block space per writable account: a sell competes with the traders of its own
     // curve or pool, not with the whole pump.fun program. The one reading above asks for the pump.fun, PumpSwap and Jupiter
     // program ids, so in the minute a coin is being dumped its curve can be far hotter than the program average and an urgent
