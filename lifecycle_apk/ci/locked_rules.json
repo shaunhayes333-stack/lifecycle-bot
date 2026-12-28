@@ -10048,6 +10048,43 @@
           "approval": "Owner 28 Dec 2026: \"doing nothing with the 120 plus brain modules etc?\", \"check what they actually do and redesigned them so they do what they were built for or actually give a real benefit\" and \"great fi dings. fix everything you find along the way\", relayed by the coordinator."
         }
       ]
+    },
+    {
+      "id": "R296_JUPITER_REAL_POOLS_9839",
+      "rule": "A Jupiter buy is proven on its real pools: /swap/v2/build opts out of Dynamic Swap, and a Dynamic Swap step is read as its candidateSwaps, each candidate proven; no candidate means pending, never the placeholder.",
+      "owner": "Owner 28 Dec 2026: \"fix everything you find along the way\"; goal list item 4 (research, execution).",
+      "evidence": "Jupiter changelog Dec 2026: Dynamic Swap default on /build and /order from 21 Dec, ammKey DynamicSwap11111111111111111111111111111112 is not a real account, venues in candidateSwaps, opt out with dynamicSwap=false on /build.",
+      "datamap": "## 5.0.9839 — A Jupiter buy is proven on its real pools, never Dynamic Swap's placeholder (R296)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt",
+          "contains": "internal const val DYNAMIC_SWAP_OFF_9836 = \"&dynamicSwap=false\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt",
+          "contains": "\"&computeUnitPricePercentile=high\" + DYNAMIC_SWAP_OFF_9836 +"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt",
+          "contains": "val real = hopPools9836(hop, pool) ?: return emptyList<String>() to DYNAMIC_SWAP_UNREAD_9836"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt",
+          "contains": "internal const val DYNAMIC_SWAP_MARKER_9836 = \"DynamicSwap11111111111111111111111111111112\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RouteVenues9767.kt",
+          "contains": "BuyRouteSafety8522.hopPools9836(hop, pool)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9839",
+          "change": "added",
+          "datamap": "## 5.0.9839 — A Jupiter buy is proven on its real pools, never Dynamic Swap's placeholder (R296)",
+          "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\""
+        }
+      ]
     }
   ]
 }

@@ -27,8 +27,10 @@ internal object RouteVenues9767 {
         val out = HashMap<String, String>()
         for (i in 0 until plan.length()) {
             val hop = plan.optJSONObject(i)?.optJSONObject("swapInfo") ?: continue
-            val pool = hop.optString("ammKey", ""); val label = hop.optString("label", "")
-            if (pool.isNotBlank() && label.isNotBlank()) out[pool] = label
+            val pool = hop.optString("ammKey", "")
+            if (pool.isBlank()) continue
+            // V5.0.9839 (R296): a Dynamic Swap step's venues are its candidateSwaps, never the placeholder key.
+            for ((real, label) in BuyRouteSafety8522.hopPools9836(hop, pool).orEmpty()) if (label.isNotBlank()) out[real] = label
         }
         return out
     }

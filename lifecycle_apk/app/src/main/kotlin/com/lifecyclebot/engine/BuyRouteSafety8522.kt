@@ -61,6 +61,33 @@ object BuyRouteSafety8522 {
             if (exhausted || sameRound) recent else recent + nowMs)
     }
 
+    /** V5.0.9839 (R296): Jupiter's placeholder ammKey on a Dynamic Swap step (changelog 2026-12: "not a real account"). */
+    internal const val DYNAMIC_SWAP_MARKER_9836 = "DynamicSwap11111111111111111111111111111112"
+    internal const val DYNAMIC_SWAP_UNREAD_9836 = "BUY_ROUTE_DYNAMIC_SWAP_UNREAD_9836"
+
+    /**
+     * V5.0.9839 (R296): the real pools of one route hop, pool -> venue label. A plain hop is its own pool. A Dynamic Swap
+     * hop is its candidateSwaps (each an object with ammKey or swapInfo.ammKey, or a bare pool address); null when a
+     * Dynamic Swap hop lists no readable candidate, so no buy is proven on the placeholder.
+     */
+    internal fun hopPools9836(hop: JSONObject, pool: String): Map<String, String>? {
+        if (pool != DYNAMIC_SWAP_MARKER_9836) return mapOf(pool to hop.optString("label", ""))
+        val candidates = hop.optJSONArray("candidateSwaps") ?: return null
+        val out = LinkedHashMap<String, String>()
+        for (i in 0 until candidates.length()) {
+            val row = candidates.opt(i)
+            val info = (row as? JSONObject)?.let { it.optJSONObject("swapInfo") ?: it }
+            val key = when {
+                info != null -> info.optString("ammKey", info.optString("poolId", ""))
+                row is String -> row
+                else -> ""
+            }
+            if (key.isBlank() || key == DYNAMIC_SWAP_MARKER_9836) return null
+            out[key] = info?.optString("label", "").orEmpty()
+        }
+        return out.takeIf { it.isNotEmpty() }
+    }
+
     private fun targetPools(plan: JSONArray?, mint: String, nested: Boolean): Pair<List<String>, String> {
         if (plan == null || plan.length() == 0) return emptyList<String>() to "BUY_ROUTE_POOL_PROOF_PENDING_8522"
         val pools = linkedSetOf<String>()
@@ -75,7 +102,10 @@ object BuyRouteSafety8522 {
             if (input == mint || output == mint) {
                 val pool = hop.optString(if (nested) "ammKey" else "poolId", "")
                 if (pool.isBlank()) return emptyList<String>() to "BUY_ROUTE_POOL_PROOF_PENDING_8522"
-                pools.add(pool)
+                // V5.0.9839 (R296): a Jupiter Dynamic Swap step names no pool; it splits on chain across its
+                // candidateSwaps, so every candidate is a pool this buy may fill from and each one needs its proof.
+                val real = hopPools9836(hop, pool) ?: return emptyList<String>() to DYNAMIC_SWAP_UNREAD_9836
+                pools.addAll(real.keys)
             }
         }
         return pools.toList() to if (pools.isEmpty()) "BUY_ROUTE_POOL_PROOF_PENDING_8522" else ""

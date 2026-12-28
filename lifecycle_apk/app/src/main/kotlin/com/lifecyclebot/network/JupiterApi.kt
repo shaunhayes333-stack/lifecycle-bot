@@ -214,6 +214,8 @@ class JupiterApi(
             return if (left < 150L) 0L else minOf(left, BUILD_ATTEMPT_MS_9333)
         }
         private const val ORDER_ENDPOINT = "$BASE_URL/swap/v2/order"
+        /** V5.0.9839 (R296): Jupiter made Dynamic Swap the /build default from 21 Dec 2026; this keeps real, provable pools. */
+        internal const val DYNAMIC_SWAP_OFF_9836 = "&dynamicSwap=false"
         private const val EXECUTE_ENDPOINT = "$BASE_URL/swap/v2/execute"
 
         private const val CONNECT_TIMEOUT_MS = 15_000L
@@ -777,7 +779,7 @@ class JupiterApi(
         build9239Inc("asked")
         val url = "$BASE_URL/swap/v2/build?inputMint=$inputMint&outputMint=$outputMint&amount=$amountRaw&taker=$taker" +
             "&slippageBps=${buyMaxSlippageBps8062(slippageBps).coerceIn(50, 2500)}&mode=fast&maxAccounts=$MAX_ROUTE_ACCOUNTS_8045" +
-            "&computeUnitPricePercentile=high" + com.lifecyclebot.engine.RouteVenues9767.query(inputMint, outputMint)
+            "&computeUnitPricePercentile=high" + DYNAMIC_SWAP_OFF_9836 + com.lifecyclebot.engine.RouteVenues9767.query(inputMint, outputMint)
         val json = JSONObject(getOrThrow(url))
         if (json.has("error")) throw RuntimeException("Jupiter v2 build error: ${json.optString("error", "unknown")}")
         val outAmount = parseLongSafely(json.opt("outAmount"))

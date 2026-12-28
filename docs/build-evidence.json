@@ -1,17 +1,12 @@
 {
-  "version": "5.0.9838",
-  "baseline": "fec4348099088676bfc457b6852e1c1f6aa8bb6d",
+  "version": "5.0.9839",
+  "baseline": "2a986807b8dd6cdb5dff7b6d3002d1bc6a0311d2",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The V3 volatility, order-flow and smart-money layers were built to read a coin's own chart and flow but read DexScreener candles split by hourly trade counts, from four feeders that re-appended the same candles on every call, and the volatility vote never had its inputs. Reading one window of the coin's own decoded trades, once per bar, gives each its intended input. A pump.fun first block measured against the supply gives the holder, hunter and lane readers the share they test.",
-  "authority": {
-    "entry": "The V3 volatility, order-flow and smart-money votes and the six Cortex voters they feed read the coin's own trades; HolderSafetyAI, the early moonshot hunter and the lanes read a pump.fun first block as a share of supply.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "Since 21 Dec Jupiter's /build returns Dynamic Swap steps by default with a placeholder ammKey, so the buy's LP ownership proof and venue retry read a key that is not a pool; opting out on /build and reading candidateSwaps elsewhere proves the real pools.",
+  "authority": "Owner 28 Dec 2026: fix everything you find along the way; goal list item 4. Jupiter changelog Dec 2026 read 28 Dec.",
   "regression_risks": [
-    "The volatility vote now votes (-15..+15) where it always gave 0; EXTREME per-bar ranges score -8",
-    "Coins with fewer than five traded 30-second bars in 15 minutes get neutral reads from the three layers",
-    "Most pump.fun launches now read a small first-block supply share, so HolderSafetyAI's bundle penalty and the hunter's FIRST_BLOCK_CONCENTRATION fire only on real concentration"
+    "If Jupiter ignores dynamicSwap=false, routes still carry the marker and are proven on every candidate, which can refuse a buy whose candidate pool is unproven",
+    "candidateSwaps field names are not in the changelog; the reader takes ammKey, swapInfo.ammKey or a bare address and refuses as pending otherwise"
   ],
   "metrics": {
     "discovery": {
@@ -58,16 +53,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CoinTapeWindow9838.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/VolatilityRegimeAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/OrderFlowImbalanceAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SmartMoneyDivergenceAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/bridge/V3Adapter.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RegimeVolatilityExecutorBridge.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemeTraderFullAuditSweeper.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RouteVenues9767.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -83,30 +71,21 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8309MemoryResidueTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7597V3AccessorPredicateTrancheTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7597V3AccessorPredicateTrancheTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9836DynamicSwapPoolsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemeTraderFullAuditSweeper.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RegimeVolatilityExecutorBridge.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/bridge/V3Adapter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CoinTapeWindow9838.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/OrderFlowImbalanceAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SmartMoneyDivergenceAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/VolatilityRegimeAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9836DynamicSwapPoolsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9836DynamicSwapPoolsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RouteVenues9767.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9836DynamicSwapPoolsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4856a9d460d0244706aeb3c3f1a5054af903b5d1cc084294f7fa2eaed91265e8",
+    "tested_change": "e4b87d62a0c6b3db99bef2a31da990c9173a32169c2fefa0bca4bbb9d6adb1a3",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "No named coin's trades are saved in the project files, so the three layers were checked on the cases they were built for (Aate9838CoinTapeLayersTest), not replayed coin by coin.",
-    "No phone run of 5.0.9838 exists."
-  ]
+  "controlled_comparison": "Harness: a Dynamic Swap hop with three candidates gives pools [PA, PB, PC]; with none gives BUY_ROUTE_DYNAMIC_SWAP_UNREAD_9836; a plain hop gives its own pool (Aate9836DynamicSwapPoolsTest)."
 }
