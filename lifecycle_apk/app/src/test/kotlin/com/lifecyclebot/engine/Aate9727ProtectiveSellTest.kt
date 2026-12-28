@@ -41,7 +41,7 @@ class Aate9727ProtectiveSellTest {
         assertFalse(UnlandedSend9727.askExpiry(20_000L, 3_999L))
         val await = src("network/SolanaWallet.kt").substringAfter("fun awaitConfirmation(").substringBefore("fun signSendAndConfirm(")
         assertTrue(await.contains("UnlandedSend9727.resend(elapsed,"))
-        assertTrue("only a proven expiry frees the sell to be signed again", await.contains("SignedTxLedger8085.expiredProven(false, blockhashValid8085(bh))"))
+        assertTrue("only a proven expiry frees the sell to be signed again", await.contains("SignedTxLedger8085.expiredProven(false, validity9852(bh, row9852?.signedB64.orEmpty()))"))   // V5.0.9854 (R500): a nonce sell's expiry reads its nonce
     }
 
     @Test fun everyBalanceDoorOfASellAsksTheSameQuestion() {

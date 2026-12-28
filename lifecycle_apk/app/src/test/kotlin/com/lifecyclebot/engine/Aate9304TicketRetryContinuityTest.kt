@@ -380,13 +380,13 @@ class Aate9304TicketRetryContinuityTest {
         val wallet = File("src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt").readText()
         val sign = wallet.substringAfter("    private fun signTracked8085(").substringBefore("    private fun guardDuplicate8085(")
         val fence = sign.indexOf("TicketRetry8327.resumedRuntimeRefusal9304()")
-        assertTrue(sign.indexOf("guardDuplicate8085(intent)") in 0 until fence)
-        assertTrue(fence in 0 until sign.indexOf("val signed = signSerializedTransaction6649(txBase64)"))
+        assertTrue(sign.indexOf("guardDuplicate8085(intent, tx9852)") in 0 until fence)
+        assertTrue(fence in 0 until sign.indexOf("val signed = signSerializedTransaction6649(tx9852)"))   // V5.0.9854 (R500): a live sell signs on the durable nonce
         assertTrue(sign.contains("if (intent?.side.equals(\"BUY\", true))"))
         assertTrue(sign.indexOf("val signed =") < sign.indexOf("SignedTxLedger8085.record("))
         val normal = wallet.substringAfter("    fun signAndSend(").substringBefore("    private fun signTracked8085(")
         val ultra = wallet.substringAfter("    private fun signAndExecuteUltra(").substringBefore("\n    private fun ")
-        assertTrue(normal.contains("signTracked8085(txBase64, SignedTxLedger8085.consumeIntent())"))
+        assertTrue(normal.contains("signTracked8085(txBase64, SignedTxLedger8085.consumeIntent(), nonce9852 = true)"))
         assertTrue(ultra.contains("signTracked8085(txBase64, SignedTxLedger8085.consumeIntent())"))
         val executor = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         for ((method, receipt) in listOf("tryMeteoraDbcBuy9119" to "submittedSig", "tryRaydiumBuy7325" to "submittedSig8397", "tryPumpPortalBuy" to "submittedSig8397")) {

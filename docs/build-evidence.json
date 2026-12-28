@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9859",
-  "baseline": "84edb0cd4e1479859fe0a8aec234fdf02bb2d120",
+  "version": "5.0.9860",
+  "baseline": "0621a0eba9e999290a05a2edbe57fa9f3a24236e",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Two test pins still name lines 5.0.9850 and 5.0.9855 changed: the learner guard's shouldStop now takes the slice's clock, and the live-learner list in the budget's status line now ends with the wallet grader. The pins name the current lines. No production change.",
+  "hypothesis": "Two test pins still named the lines 5.0.9854 changed; they now name the new lines, so CI's required regression list passes.",
   "authority": {
     "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None in production: test pins only."
+    "None: tests only."
   ],
   "metrics": {
     "discovery": {
@@ -56,8 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7565ExitStaleLedgerAndHelperTruthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9304TicketRetryContinuityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ProtectiveSellTest.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,19 +68,20 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7565ExitStaleLedgerAndHelperTruthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9304TicketRetryContinuityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ProtectiveSellTest.kt"
   ],
   "non_regression": {
     "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "93e71e28f698df22be2eb8279deb46d1e0bf101e07ae3534510c88b3478b92bf",
+    "tested_change": "060e04dee86a78b27b138cb321a4d3bd8e28d90ab76251149452eb0f4e9a1e8b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "No production change in 5.0.9859."
+    "Aate9304: signTracked8085 calls guardDuplicate8085(intent, tx9852) and signs tx9852; signAndSend passes nonce9852 = true; Ultra unchanged.",
+    "Aate9727: the confirmation wait's expiry proof reads validity9852 (R500, R236 amended)."
   ]
 }
