@@ -12956,3 +12956,8 @@ GitHub runs read: 5.0.9844 and 9845 (unit suite: the wiring, majors and fee pins
 - Test-only revision atop 9868. The full-exit replay compiles the actual paper bank classifier and refusal callback; explicit boundary verdicts cover valid/invalid paper offers, wrong fraction, live isolation, unresolved paper settlement, and unaffected lots.
 - Frozen 9509 control remains hash-pinned. The historical authority comparison removes only the exact newer paper recovery guard at its verified entry location; all other live request order remains pinned. Production Kotlin/Rust files unchanged.
 - Full-exit replay 30/30 tests and paired batch-pressure controls passed locally. No market, phone, APK, or profitability uplift implied from test-only revision.
+
+## 5.0.9870 — exact-source Cortex accounting exclusion harness
+
+- Test-only revision atop 9869. The pure JVM Cortex harness now compiles the real AccountingCorrection9865 classifier alongside FirstSight8026, with typed DTO-only adapters for the canonical envelope and trade fields. No production trading or safety logic changed.
+- Two additional host controls verify three accounting correction cases release the closed probe without changing its realised record/loss, and normal protective/profit-lock exit reasons do not classify as corrections. Final Cortex production and test compilation plus all 428 pure-model JUnit cases pass locally; earlier CI stages on 9869 passed before the missing adapter dependency. Full Android CI remains pending.

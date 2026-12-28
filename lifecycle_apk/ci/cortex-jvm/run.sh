@@ -199,6 +199,7 @@ production=(
   "$sources/cortex/PlaybookCheckpointImage9310.kt"
   "$sources/cortex/LanePlaybookCheckpoint8372.kt"
   "$sources/cortex/FirstSight8026.kt"
+  "$sources/truth/AccountingCorrection9865.kt"
   "$sources/cortex/LearningEntryTruth8153.kt"
   "$sources/cortex/LearningObjective8153.kt"
   "$sources/cortex/CortexRealisedAuthority8136.kt"
@@ -263,7 +264,8 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   "$tests/Aate8372CortexAuthorityTest.kt" "$tests/Aate8372CortexTraceArchiveTest.kt" \
   "$tests/Aate8372CrossAssetLearningSealTest.kt" "$tests/Aate8372CortexAssessmentProvenanceTest.kt" \
   "$tests/Aate8372LanePlaybookEpisodeTest.kt" "$tests/Aate8372FirstSightTicketTest.kt" \
-  "$tests/Aate8372CortexVerdictVersionTest.kt" "$tests/Aate8372ReplayMemoTest.kt"
+  "$tests/Aate8372CortexVerdictVersionTest.kt" "$tests/Aate8372ReplayMemoTest.kt" \
+  "$script_dir/FirstSightCorrectionIntegrationTest.kt"
 printf 'Running pure-model behavior tests (not Android/service integration).\n'
 cd -- "$apk_dir/app"
 java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/app/src/test/resources" org.junit.runner.JUnitCore \
@@ -326,4 +328,5 @@ java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/a
   com.lifecyclebot.engine.Aate8372CortexVerdictVersionTest \
   com.lifecyclebot.engine.Aate8372ReplayMemoTest \
   com.lifecyclebot.engine.ScannerSourceBrainIntegrationTest \
-  com.lifecyclebot.engine.LiveHeadroomIntegrationTest
+  com.lifecyclebot.engine.LiveHeadroomIntegrationTest \
+  com.lifecyclebot.engine.FirstSightCorrectionIntegrationTest

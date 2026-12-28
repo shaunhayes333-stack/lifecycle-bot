@@ -13,5 +13,6 @@ object EconomicUnitInvariant7061 {
 }
 object CanonicalFinalizedTradeBus6464 {
     data class Envelope(val terminal: Boolean, val mode: String, val mint: String,
-                        val realizedReturnPct: Double, val realizedPnlSol: Double)
+                        val realizedReturnPct: Double, val realizedPnlSol: Double,
+                        val exitReason: String = "", val economicEventId: String = "")
 }

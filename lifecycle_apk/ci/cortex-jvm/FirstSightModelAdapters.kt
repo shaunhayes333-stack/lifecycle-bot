@@ -10,3 +10,17 @@ class TokenState(val mint: String, val symbol: String) {
 }
 
 class FirstSightPosition(val isOpen: Boolean, val isPaperPosition: Boolean, val costSol: Double)
+
+/** Only the fields consumed by the actual accounting-correction authority.
+ * No accounting or grading behavior belongs in this DTO adapter. */
+data class Trade(
+    val side: String, val mode: String, val sol: Double, val price: Double,
+    val reason: String = "", val pnlSol: Double = 0.0,
+    val feeSol: Double = 0.0, val netPnlSol: Double = 0.0,
+    val mint: String = "", val proofState: String = "", val positionId: String = "",
+    val entryCostSol: Double = 0.0,
+    val canonicalConsumedRaw: java.math.BigInteger = java.math.BigInteger.ZERO,
+    val remainingRawQty: java.math.BigInteger = java.math.BigInteger.ZERO,
+    val soldCostBasisSol: Double = 0.0, val grossProceedsSol: Double = 0.0,
+    val economicEventId: String = "", val originalExitReason: String = ""
+)

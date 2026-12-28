@@ -1,67 +1,70 @@
 {
-  "version": "5.0.9869",
-  "baseline": "b168dc7bf248c962df9a1159584b8ef9c61500fe",
+  "version": "5.0.9870",
+  "baseline": "62914b02cc5d7b4e9eb7d7be1db41638ed62d63f",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The full-exit extracted real-source replay requires the new paper-only bank and recovery boundary. Restore the exact production callback and classifier with explicit positive and negative controls, keep the frozen authority pin.",
+  "hypothesis": "The pure Cortex host harness omitted the actual AccountingCorrection9865 source and its DTO fields after FirstSight learning exclusion repair. Include actual classifier, exact field types and controls for the correction-excluded closure behavior.",
   "authority": "Shaun 29 Dec 06:51 20-item cumulative engineering directive, 06:54 Astra Rust, 07:02 asks for actual self-improvement and 07:03 directs logic upgrade. Earlier explicit main push and fix CI failures. No live policy promotion from synthetic proof, no financial order or increased exposure.",
   "regression_risks": [
-    "No production code changes; no relaxing old full-exit authority hash or frozen fixtures.",
-    "The harness models external bank-validity and recovery-status boundaries; real paper economics remains separately tested."
+    "No production code changes; no weakening of previous authority, safety or unrelated tests.",
+    "DTO adapters provide only data fields, not trading or accounting behavior."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No production change from 9868; reconcile exact source replay with the already implemented paper recovery and bank guards.",
-      "measure": "Full exit replay 30/30, frozen authority hash unchanged after exact guard normalization; batch-pressure replay passes.",
-      "acceptance": "Retain original production authority and exact negative controls.",
+      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
+      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
+      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "buys": {
-      "mechanism": "No production change from 9868; reconcile exact source replay with the already implemented paper recovery and bank guards.",
-      "measure": "Full exit replay 30/30, frozen authority hash unchanged after exact guard normalization; batch-pressure replay passes.",
-      "acceptance": "Retain original production authority and exact negative controls.",
+      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
+      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
+      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "decision_delay": {
-      "mechanism": "No production change from 9868; reconcile exact source replay with the already implemented paper recovery and bank guards.",
-      "measure": "Full exit replay 30/30, frozen authority hash unchanged after exact guard normalization; batch-pressure replay passes.",
-      "acceptance": "Retain original production authority and exact negative controls.",
+      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
+      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
+      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "buy_delay": {
-      "mechanism": "No production change from 9868; reconcile exact source replay with the already implemented paper recovery and bank guards.",
-      "measure": "Full exit replay 30/30, frozen authority hash unchanged after exact guard normalization; batch-pressure replay passes.",
-      "acceptance": "Retain original production authority and exact negative controls.",
+      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
+      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
+      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "speed": {
-      "mechanism": "No production change from 9868; reconcile exact source replay with the already implemented paper recovery and bank guards.",
-      "measure": "Full exit replay 30/30, frozen authority hash unchanged after exact guard normalization; batch-pressure replay passes.",
-      "acceptance": "Retain original production authority and exact negative controls.",
+      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
+      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
+      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "profit_capture": {
-      "mechanism": "No production change from 9868; reconcile exact source replay with the already implemented paper recovery and bank guards.",
-      "measure": "Full exit replay 30/30, frozen authority hash unchanged after exact guard normalization; batch-pressure replay passes.",
-      "acceptance": "Retain original production authority and exact negative controls.",
+      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
+      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
+      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "net_equity": {
-      "mechanism": "No production change from 9868; reconcile exact source replay with the already implemented paper recovery and bank guards.",
-      "measure": "Full exit replay 30/30, frozen authority hash unchanged after exact guard normalization; batch-pressure replay passes.",
-      "acceptance": "Retain original production authority and exact negative controls.",
+      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
+      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
+      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PaperRunnerBank9864.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTerminalBridge6469.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FullExitRefusal9510.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/FirstSight8026.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AccountingCorrection9865.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt"
   ],
   "tests": [
     "ci/run_batch_pressure_9510.py",
     "ci/run_full_exit_refusal_9510.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9865AccountingCorrectionTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+    "lifecycle_apk/ci/cortex-jvm/FirstSightCorrectionIntegrationTest.kt",
+    "lifecycle_apk/ci/cortex-jvm/FirstSightModelAdapters.kt",
+    "lifecycle_apk/ci/cortex-jvm/FirstSightTruthAdapters.kt",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
@@ -73,11 +76,11 @@
   "non_regression": {
     "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "69944a86cac16af56366927ed553715088e03b65828b463a219936d5533c1948",
+    "tested_change": "8f8e061b7eaabaa5babdae91c87cffa4a210d679f5d4149b75f723e66900a528",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Host exact-source full exit replay 30/30 including two new explicit guard cases; older 9509 fixture unchanged. Batch pressure paired host controls passed (parent and three candidate forks). No production changes from 9868. Full Android CI pending."
+  "controlled_comparison": "Exact final-stage host Cortex production and tests compilation with 428/428 JUnit cases including two new correction tests. The upstream spent-move Proof8198 DTO was extracted verbatim by the existing production extraction recipe; earlier CI stages succeeded on 9869 before final Cortex compilation. 9869 exit replay 30/30 and batch pressure paired controls unchanged. Full Android build/device CI pending."
 }
