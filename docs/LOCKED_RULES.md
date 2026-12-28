@@ -1266,3 +1266,9 @@ Before: BuyerFlow8666.calculate built a HashMap of wallet objects for each read.
 Owner, 29 December 2026 01:21: "still blocking everything and buys are in the wrong wave. how hard is too literally just get back to behaviour that was already shown to be working???"
 
 Before: no buyers, no tape, a stalled high and a fall waited only at 95 %+ of the coin's own high, so C44Mhq (NO_TAPE, 0.85, -24.0 %) and OBLIT (RED, 0.89) were signed. After: they wait at any height; a fall passes once its own wave shows buyers reclaiming; a dip with buyers arriving (613w3AVZ, +33.5 %) is bought. Downside: a rising coin whose trades are not on the tape yet (6oC6iD, 27 Dec) waits until its trades are read; they are asked for at once. Test: Aate9805ProtectedReplayTest, Aate9762ChartGateRemovedTest.
+
+## R277. A report Save exports only the coin grades that are new since the last Save (5.0.9817)
+
+Owner, 28 December 2026 (his plan, relayed from the main chat): the report Save exports only what's new since the last save.
+
+Before: every Save read the whole permanent coin grades table in key order and wrote it again (15.0 s of the 33.3 s CPU sample at 29 Dec 00:44). After: every write numbers its row (changed_seq); a Save writes the rows above the last landed Save's mark, with a first line naming the store and the range, and moves the mark only once its file is saved. Downside: one Save's file holds only that Save's new rows; the whole table is the chain of files, which the range line and the file name make checkable. Test: Aate9320CoinGradePersistenceTest.every_new_row_and_every_settled_row_takes_the_next_change_number_9817.

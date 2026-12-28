@@ -190,9 +190,14 @@ object ReportCopyDialog8198 {
                 }
             } catch (_: Throwable) { null }
             // V5.0.9266 — each decision's full real hour (TruePathLabel9264.export9266), joined to the edge dataset by mint and t
+            // V5.0.9817 (R275) — only the grade rows written or changed since the last Save that landed; the file name carries
+            // the store's numbers it covers, so the saved files chain into the whole table. A failed Save moves no mark.
             val coins9286 = if (where.startsWith("FAILED")) null else try {
-                com.lifecyclebot.engine.truth.CoinGrades9286.export(app).let { f ->
-                    try { saveGzip8985(app, f, "aate_coin_grades_${System.currentTimeMillis()}.jsonl") } finally { f.delete() }
+                com.lifecyclebot.engine.truth.CoinGrades9286.export(app).let { x ->
+                    try {
+                        saveGzip8985(app, x.file, "aate_coin_grades_${x.fromSeq + 1}-${x.toSeq}_${System.currentTimeMillis()}.jsonl")
+                            ?.also { com.lifecyclebot.engine.truth.CoinGrades9286.exported9817(x) }
+                    } finally { x.file.delete() }
                 } ?: "coin grades export failed"
             } catch (_: Exception) { "coin grades export failed" }
             val truePath9266 = if (where.startsWith("FAILED")) null else try {

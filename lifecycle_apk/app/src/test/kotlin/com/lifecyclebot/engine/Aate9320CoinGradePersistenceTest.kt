@@ -257,6 +257,22 @@ class Aate9320CoinGradePersistenceTest {
             assertEquals(setOf("coin-grade-writer"), f.ioThreads.toSet())
         }
     }
+    /** V5.0.9817 (R275): the report Save exports rows by change number, so a new row and a row that gains its exit both move up. */
+    @Test fun every_new_row_and_every_settled_row_takes_the_next_change_number_9817() {
+        Fixture().use { f ->
+            CoinGrades9286.note(event("a")); CoinGrades9286.note(event("b")); f.settled()
+            val first = f.query("SELECT event_id,changed_seq FROM coin_events ORDER BY changed_seq")
+            assertEquals(listOf("a", "b"), first.map { it[0] })
+            val a = (first[0][1] as Number).toLong(); val b = (first[1][1] as Number).toLong()
+            assertTrue(a > 0L && b > a)
+            CoinGrades9286.note(event("a", net = 12.0, observed = 300L)); f.settled()
+            val settled = (f.query("SELECT changed_seq FROM coin_events WHERE event_id='a'").single().single() as Number).toLong()
+            assertTrue("a row that gains its exit leaves in the next Save", settled > b)
+            CoinGrades9286.note(event("b")); f.settled()
+            assertEquals("a repeat that changes nothing keeps its number", b,
+                (f.query("SELECT changed_seq FROM coin_events WHERE event_id='b'").single().single() as Number).toLong())
+        }
+    }
     @Test fun cold_status_reads_never_initialize_sqlite_on_the_report_caller() {
         Fixture().use { f ->
             CoinGrades9286.storeStatus()

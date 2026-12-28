@@ -28,19 +28,32 @@ object CoinGrades9286 {
     internal const val SCHEMA = """CREATE TABLE coin_events (
         mint TEXT NOT NULL COLLATE BINARY, mode TEXT NOT NULL, lane TEXT NOT NULL, setup TEXT NOT NULL,
         at_ms INTEGER NOT NULL, kind TEXT NOT NULL, event_id TEXT NOT NULL, observed_ms INTEGER NOT NULL,
-        payload TEXT NOT NULL, managed_net REAL, PRIMARY KEY(mint,mode,lane,setup,at_ms,kind,event_id)) WITHOUT ROWID"""
-    private class Store(ctx: Context) : SQLiteOpenHelper(ctx, "permanent_coin_grades.db", null, 2) {
+        payload TEXT NOT NULL, managed_net REAL, changed_seq INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY(mint,mode,lane,setup,at_ms,kind,event_id)) WITHOUT ROWID"""
+    // V5.0.9817 (R275) — version 3 numbers every write (changed_seq) so a report Save exports only the rows written or
+    // changed since the last Save that landed. 29 Dec 00:44 report sample: the Save's full ORDER BY read of this table
+    // held 15.0 s of the 33.3 s sampled CPU (SQLite cursor fill under CoinGrades9286.export).
+    private class Store(ctx: Context) : SQLiteOpenHelper(ctx, "permanent_coin_grades.db", null, 3) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(SCHEMA)
             db.execSQL("CREATE INDEX settled_coin ON coin_events(mint,mode,lane,setup,at_ms DESC) WHERE managed_net IS NOT NULL")
             db.execSQL("CREATE TABLE imports (name TEXT PRIMARY KEY)")
             pathTable(db)
+            changeTables9817(db)
+        }
+        private fun changeTables9817(db: SQLiteDatabase) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS coin_changed ON coin_events(changed_seq)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS export_mark(id INTEGER PRIMARY KEY CHECK(id=1), seq INTEGER NOT NULL)")
         }
         private fun pathTable(db: SQLiteDatabase) {
             db.execSQL("CREATE TABLE IF NOT EXISTS path_due(mint TEXT NOT NULL, at_ms INTEGER NOT NULL, outcome TEXT, PRIMARY KEY(mint,at_ms))")
             db.execSQL("CREATE INDEX IF NOT EXISTS path_pending ON path_due(at_ms) WHERE outcome IS NULL")
         }
-        override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) { if (old < 2) pathTable(db) }
+        override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) {
+            if (old < 2) pathTable(db)
+            // Rows from before 9817 carry 0 and leave in the first Save after the upgrade, once.
+            if (old < 3) { db.execSQL("ALTER TABLE coin_events ADD COLUMN changed_seq INTEGER NOT NULL DEFAULT 0"); changeTables9817(db) }
+        }
     }
     private val store by lazy { Store(requireNotNull(AATEApp.appContextOrNull()).applicationContext).apply { setWriteAheadLoggingEnabled(true) } }
     private val storeIdentity by lazy {
@@ -56,6 +69,12 @@ object CoinGrades9286 {
     internal fun storeStatus() = "coinGradeStore[identity=$storeIdentity9320] gradeQueue9320{${queue.status()}}"
 
     private val queue = LosslessEventQueue9320<Event>(2048)
+    /** Every write takes the next number inside [writes9817], so numbers commit in order and an export's top number has no gap below it. */
+    private val writes9817 = Any()
+    private val seq9817 by lazy {
+        AtomicLong(store.writableDatabase.rawQuery("SELECT COALESCE(MAX(changed_seq),0) FROM coin_events", null)
+            .use { check(it.moveToFirst()); it.getLong(0) })
+    }
     @Volatile private var writer9320: Thread? = null
     private val started = AtomicBoolean()
     private val importing = AtomicBoolean()
@@ -85,9 +104,9 @@ object CoinGrades9286 {
                         original.optString("exitReason") in setOf("HARD_STOP", "RUG_DRAIN", "UNKNOWN", "")) {
                         original.put("exitReason",trigger)
                         acceptedPayload = original.toString()
-                        db.execSQL("""UPDATE coin_events SET payload=? WHERE mint=? AND mode=? AND lane=? AND setup=?
+                        db.execSQL("""UPDATE coin_events SET payload=?,changed_seq=? WHERE mint=? AND mode=? AND lane=? AND setup=?
                             AND at_ms=? AND kind='FINALIZED' AND event_id=?""",
-                            arrayOf(acceptedPayload,k.mint,k.mode,k.lane,row.getString(0),row.getLong(1),e.id))
+                            arrayOf(acceptedPayload,seq9817.incrementAndGet(),k.mint,k.mode,k.lane,row.getString(0),row.getLong(1),e.id))
                     }
                     // Publish the row SQLite retained, including its original clocks and economics.
                     return e.copy(key=k.copy(setup=row.getString(0)), at=row.getLong(1),
@@ -95,11 +114,11 @@ object CoinGrades9286 {
                 }
             }
         }
-        val args = arrayOf<Any?>(k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id,e.observed,e.payload,e.net)
-        db.execSQL("INSERT OR IGNORE INTO coin_events VALUES (?,?,?,?,?,?,?,?,?,?)", args)
+        val args = arrayOf<Any?>(k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id,e.observed,e.payload,e.net,seq9817.incrementAndGet())
+        db.execSQL("INSERT OR IGNORE INTO coin_events(mint,mode,lane,setup,at_ms,kind,event_id,observed_ms,payload,managed_net,changed_seq) VALUES (?,?,?,?,?,?,?,?,?,?,?)", args)
         // A corrected, qualified path can resolve a previously unpriced horizon. A duplicate cannot demote it.
-        if (e.net != null) db.execSQL("UPDATE coin_events SET observed_ms=?,payload=?,managed_net=? WHERE mint=? AND mode=? AND lane=? AND setup=? AND at_ms=? AND kind=? AND event_id=? AND managed_net IS NULL",
-            arrayOf(e.observed,e.payload,e.net,k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id))
+        if (e.net != null) db.execSQL("UPDATE coin_events SET observed_ms=?,payload=?,managed_net=?,changed_seq=? WHERE mint=? AND mode=? AND lane=? AND setup=? AND at_ms=? AND kind=? AND event_id=? AND managed_net IS NULL",
+            arrayOf(e.observed,e.payload,e.net,seq9817.incrementAndGet(),k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id))
         return e
     }
     private fun publish(e: Event) {
@@ -171,7 +190,7 @@ object CoinGrades9286 {
     }
 
     /** Only the writer reaches this path; a commit and all dependent work precede a fence acknowledgement. */
-    private fun persistAndProcess9320(batch: List<Event>) {
+    private fun persistAndProcess9320(batch: List<Event>) = synchronized(writes9817) {
         val db = store.writableDatabase
         storeIdentity9320 = storeIdentity
         val accepted = ArrayList<Event>(batch.size)
@@ -296,7 +315,7 @@ object CoinGrades9286 {
                 val db = store.writableDatabase
                 if (db.rawQuery("SELECT 1 FROM imports WHERE name='research8877'",null).use { it.moveToFirst() }) return@Thread
                 val batch = ArrayList<Event>(128)
-                fun flush() {
+                fun flush() = synchronized(writes9817) {
                     db.beginTransaction()
                     try { batch.forEach { save(db,it) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
                     batch.clear()
@@ -396,26 +415,45 @@ object CoinGrades9286 {
         out.write("}\n")
     }
 
-    fun export(ctx: Context): File {
+    /** V5.0.9817 (R275): one Save's rows, numbered [fromSeq] (exclusive) to [toSeq] (inclusive) of store [store]. */
+    data class Export9817(val file: File, val store: String, val fromSeq: Long, val toSeq: Long, val rows: Long)
+
+    /** The rows written or changed since the last Save that landed, then every journal row. Call [exported9817] once the file is saved. */
+    fun export(ctx: Context): Export9817 {
         start()
         val fence = java.util.concurrent.CountDownLatch(1)
         check(queue.offer(Event(Key("","","",""),0,"","",0,"",fence = fence),10,java.util.concurrent.TimeUnit.SECONDS)
             && fence.await(15,java.util.concurrent.TimeUnit.SECONDS)) { "Coin grade writer has pending records" }
+        val db = store.readableDatabase
+        val from = db.rawQuery("SELECT seq FROM export_mark WHERE id=1", null).use { if (it.moveToFirst()) it.getLong(0) else -1L }
+        // No write holds a number below the top one uncommitted while [writes9817] is held.
+        val to = synchronized(writes9817) { seq9817.get() }
         val file = File.createTempFile("coin_grades_",".jsonl",ctx.cacheDir)
         try {
+            var rows = 0L
             file.bufferedWriter().use { out ->
-                store.readableDatabase.rawQuery("SELECT mint,mode,lane,setup,at_ms,kind,event_id,observed_ms,payload FROM coin_events ORDER BY mint,mode,lane,setup,at_ms",null).use { c ->
+                out.write("{\"kind\":\"EXPORT_RANGE_9817\",\"store\":")
+                out.write(JSONObject.quote(storeIdentity))
+                out.write(",\"afterSeq\":$from,\"throughSeq\":$to}\n")
+                db.rawQuery("SELECT mint,mode,lane,setup,at_ms,kind,event_id,observed_ms,payload FROM coin_events WHERE changed_seq>? AND changed_seq<=? ORDER BY changed_seq",
+                    arrayOf(from.toString(), to.toString())).use { c ->
                     val detail = CharArrayBuffer(4096)
                     while (c.moveToNext()) {
                         c.copyStringToBuffer(8, detail)
                         val key = Key(c.getString(0), c.getString(1), c.getString(2), c.getString(3))
                         writeGradeRow(out, key, c.getLong(4), c.getString(5), c.getString(6), c.getLong(7),
                             detail.data, detail.sizeCopied)
+                        rows++
                     }
                 }
                 com.lifecyclebot.engine.TradeHistoryStore.exportCoinReceipts9286(out)
             }
-            return file
+            return Export9817(file, storeIdentity, from, to, rows)
         } catch (error: Exception) { file.delete(); throw error }
+    }
+
+    /** The next Save starts after [done]'s top number. A Save that did not land leaves the mark where it was. */
+    fun exported9817(done: Export9817) {
+        store.writableDatabase.execSQL("INSERT OR REPLACE INTO export_mark(id,seq) VALUES(1,?)", arrayOf<Any>(done.toSeq))
     }
 }

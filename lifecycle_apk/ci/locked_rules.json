@@ -9493,6 +9493,35 @@
           "approval": "Owner 29 Dec 2026 01:21 (Brisbane), on 5.0.9812 LIVE: \"still blocking everything and buys are in the wrong wave. how hard is too literally just get back to behaviour that was already shown to be working??? ... trading blind still trades better than this\"."
         }
       ]
+    },
+    {
+      "id": "R277_SAVE_EXPORTS_ONLY_NEW_GRADES_9817",
+      "rule": "A report Save exports only the coin grade rows written or changed since the last Save that landed. Every insert and every update of coin_events takes the next change number (changed_seq) under one write lock, so numbers commit in order; the export reads rows above the saved mark up to the top number at its start, and the mark moves only after the gzip file is saved. The file starts with an EXPORT_RANGE_9817 line (store identity, afterSeq, throughSeq) and its name carries the numbers, so the saved files chain into the whole table. Rows from before 9817 carry 0 and leave once, in the first Save after the upgrade. The trade journal rows still ride whole.",
+      "owner": "Owner 28 Dec 2026 (main chat, his plan as relayed): report Save to export only what's new since the last save; 29 Dec 00:44 CPU sample.",
+      "evidence": "29 Dec 2026 00:44 CPU sample (aate_cpu_sample_8892_20261229_0044): the Save thread AATE-ReportSave-8381 spent 15.0 s of CPU in SQLite cursor fills under CoinGrades9286.export, of 33.3 s sampled, re-reading the whole table ORDER BY mint,mode,lane,setup,at_ms on every Save.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+          "contains": "WHERE changed_seq>? AND changed_seq<=? ORDER BY changed_seq"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+          "contains": "private fun persistAndProcess9320(batch: List<Event>) = synchronized(writes9817) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt",
+          "contains": "?.also { com.lifecyclebot.engine.truth.CoinGrades9286.exported9817(x) }"
+        }
+      ],
+      "datamap": "## 5.0.9817. A report Save exports only the coin grades that are new since the last Save (R277)",
+      "history": [
+        {
+          "version": "5.0.9817",
+          "change": "Added.",
+          "approval": "Owner 28 Dec 2026 (main chat, his plan as relayed): export only what's new since the last save.",
+          "datamap": "## 5.0.9817. A report Save exports only the coin grades that are new since the last Save (R277)"
+        }
+      ]
     }
   ]
 }
