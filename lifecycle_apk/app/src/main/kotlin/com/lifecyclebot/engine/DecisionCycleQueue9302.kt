@@ -42,6 +42,25 @@ internal class DecisionCycleQueue9302(private val capacity: Int = 128) {
         return retainActive9479(key, origin)
     }
 
+    // A one-shot launch milestone may lose its semaphore slot before a cycle exists.
+    // Retain only a normal current-facts read, never the expired fire, its price or authority.
+    // Reserve most of the queue for active owners; no increase in worker/candidate capacity.
+    @Synchronized
+    fun retainMissedMilestone9866(key: Key, origin: String): Boolean {
+        if (!origin.startsWith("LAUNCH_PRINTS_8942_")) return false
+        val state = states[key]
+        if (state != null) {
+            if (state.pending == null) state.pending = Wake(key, ++sequence, origin.take(80))
+            coalesced++
+            return true
+        }
+        if (states.size >= capacity || states.values.count { it.active == null } >= minOf(32, maxOf(1, capacity / 4))) return false
+        states[key] = State(null, Wake(key, ++sequence, origin.take(80)))
+        highWater = maxOf(highWater, states.size)
+        coalesced++
+        return true
+    }
+
     // A heard nudge is acknowledged only on a completed pass. Preserve the active owner's
     // replay, release the unperformed nudge and let the original heard clock govern retry.
     @Synchronized

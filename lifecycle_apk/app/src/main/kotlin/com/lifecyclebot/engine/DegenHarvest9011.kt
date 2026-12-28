@@ -167,9 +167,10 @@ object DegenHarvest9011 {
 
     /** RunnerCapture8017.onClose8017: a position closed. Booked when it is LIVE, terminal and its own peak reached +200 %. */
     fun onClose9011(mode: String, terminal: Boolean, positionId: String, exitReason: String, realizedPct: Double, mfePct: Double, holdingMs: Long = 0L,
-                    tradeId: String = "", atMs: Long = 0L) {
+                    tradeId: String = "", atMs: Long = 0L, correction9865: Boolean = false) {
         if (!terminal || !mode.equals("live", true)) return
         val rider = riderMints.remove(positionId) == true
+        if (correction9865) return
         val peak = if (mfePct.isFinite()) maxOf(mfePct, realizedPct) else realizedPct   // an unread excursion is not a peak of zero
         if (!peak.isFinite() || !realizedPct.isFinite() || peak < BIG_WIN_PCT_9011) return
         // V5.0.9025 — once per close across restarts: the bus's start-up replay is refused here

@@ -169,7 +169,8 @@ object StrategyTruthLedger {
     }
 
     private fun cleanUncached9306(rawRows: List<Trade>, limit: Int): Result {
-        val newestFirst = rawRows.sortedByDescending { it.ts }
+        val strategyRows9865 = com.lifecyclebot.engine.truth.AccountingCorrection9865.strategyRows(rawRows)
+        val newestFirst = strategyRows9865.sortedByDescending { it.ts }
         val partialsByPosition7333 = partialLegsByPosition7333(newestFirst)
         val seenTerminalKeys = LinkedHashSet<String>()
         val seenGenerationKeys = LinkedHashSet<String>()
@@ -179,7 +180,7 @@ object StrategyTruthLedger {
         var recovery = 0
         var partial = 0
         var badEntry = 0
-        var forensic = 0
+        var forensic = rawRows.size - strategyRows9865.size
 
         for (row in newestFirst) {
             if (out.size >= limit.coerceAtLeast(1)) break

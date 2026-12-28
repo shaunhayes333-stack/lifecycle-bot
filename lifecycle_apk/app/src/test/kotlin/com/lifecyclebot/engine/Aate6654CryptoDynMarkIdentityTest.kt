@@ -67,6 +67,23 @@ class Aate6654CryptoDynMarkIdentityTest {
     }
 
     @Test
+    fun `case-distinct Solana mint and another chain cannot drive held PnL`() {
+        val mint = "A".repeat(32)
+        val key = "solana|$mint"
+        fun marked(mark: String) = position(canonicalKey = key, markKey = mark, entry = 1.0, current = 2.0)
+        assertTrue(marked(key).hasTrustedMark())
+        assertTrue("bare mint and chain-qualified exact mint remain equivalent", marked(mint).hasTrustedMark())
+        val other = marked("solana|" + "a".repeat(32))
+        assertFalse(other.hasTrustedMark())
+        assertEquals(0.0, other.getPnlPct(), 0.0)
+        assertFalse(marked("base|$mint").hasTrustedMark())
+        assertFalse(marked("").hasTrustedMark())
+        val evm = "0x" + "1".repeat(40)
+        assertTrue(position(canonicalKey = "base|$evm", markKey = "base|$evm", entry = 1.0, current = 2.0).hasTrustedMark())
+        assertFalse(position(canonicalKey = "base|$evm", markKey = "arbitrum|$evm", entry = 1.0, current = 2.0).hasTrustedMark())
+    }
+
+    @Test
     fun `stale exact identity mark is economically neutral`() {
         val stale = position(
             canonicalKey = "solana:asset-a",
@@ -86,6 +103,13 @@ class Aate6654CryptoDynMarkIdentityTest {
         val registry = File("src/main/kotlin/com/lifecyclebot/perps/DynamicAltTokenRegistry.kt").readText()
         assertTrue(trader.contains("CRYPTO_DYN_MARK_IDENTITY_REJECTED_6654"))
         assertTrue(trader.contains("markAssetKey = validatedMarkKey"))
+        assertTrue(trader.contains("sameAsset8866(canonicalAssetKey, markAssetKey)"))
+        assertTrue(trader.contains("sameAsset8866(resolved.canonicalIdentity6544, positionKey)"))
+        assertTrue(trader.contains("sameAsset8866(heldMark7251.canonicalIdentity, positionKey)"))
+        assertTrue(trader.contains("sameAsset8866(held.canonicalIdentity, key)"))
+        assertFalse(trader.contains("heldMark7251.canonicalIdentity.equals(positionKey, true)"))
+        assertFalse(trader.contains("resolved.tokenAddress.equals(positionKey, true)"))
+        assertFalse(trader.contains("held.canonicalIdentity.equals(key, true)"))
         assertTrue(trader.contains("val updated = CryptoCloseOutcome9320.update(positions, id,"))
         assertTrue(trader.contains("it.canonicalAssetKey == position.canonicalAssetKey"))
         assertTrue(trader.contains("publishSecondary = { if (it.isSpot) spotPositions[id] = it else leveragePositions[id] = it }"))

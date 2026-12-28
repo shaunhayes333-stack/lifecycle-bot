@@ -122,6 +122,8 @@ object SpikeCapture7943 {
         val sell = tick8144.offer8144
         val px = ts.lastPrice.takeIf { it > 0 } ?: ts.history.lastOrNull()?.priceUsd
         val lot9499 = ts.position
+        // Paper's R250 capital bank is a bounded quarter offered beside the established exit ranking.
+        if (lot9499.isPaperPosition) try { PaperRunnerBank9864.offer(ts, px, nowMs, sell) } catch (_: Throwable) {}
         val profit9499 = try { com.lifecyclebot.engine.truth.PositionDisplayTruth8078.rapidProfit9499(ts, nowMs) }
             catch (_: Exception) { null }
         // V5.0.9835 (R291) — every open position, paper and live: the coin's distribution window after a 3x run sells it

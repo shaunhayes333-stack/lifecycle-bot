@@ -262,7 +262,7 @@ object MemeEdgeAI {
     }
 
     fun throughputStatus(): String = try {
-        val n = TradeHistoryStore.getSells24h().count {
+        val n = com.lifecyclebot.engine.truth.AccountingCorrection9865.strategyRows(TradeHistoryStore.getSells24h()).count {
             com.lifecyclebot.engine.truth.DeskPerformanceAuthority6648.classify(it) ==
                 com.lifecyclebot.engine.truth.DeskPerformanceAuthority6648.Book.MEME
         }

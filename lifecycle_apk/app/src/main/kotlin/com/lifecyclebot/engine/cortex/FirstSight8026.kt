@@ -178,6 +178,7 @@ object FirstSight8026 {
     /** CanonicalFinalizedTradeBus6464: a live close of a probe feeds its own record and the day's loss. */
     fun onClose8026(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope) {
         if (!env.terminal || !env.mode.equals("live", true) || granted.remove(env.mint) == null) return
+        if (com.lifecyclebot.engine.truth.AccountingCorrection9865.isCorrection(env.exitReason, env.economicEventId)) return
         if (env.realizedReturnPct.isFinite()) synchronized(record) { record.add(env.realizedReturnPct, env.realizedReturnPct >= 100.0) }
         if (env.realizedPnlSol.isFinite() && env.realizedPnlSol < 0.0) lossTodaySol += -env.realizedPnlSol
     }

@@ -149,7 +149,7 @@ object EvidenceHold8336 {
             com.lifecyclebot.engine.TradeHistoryStore.getRecentValidClosedTradesRaw(limit = 5_000, includePartials = false)
         } catch (_: Throwable) { emptyList() }
         // V5.0.8342 — meme lanes only (EvidenceHold8336.HELD_LANES_8392): CRYPTO_ALT is an LLM desk, not a lane this hold decides.
-        val paper = rows.filter { it.mode.equals("paper", true) && it.side.equals("SELL", true) && it.ts >= since && (epoch8394 <= 0L || it.entryTsMs >= epoch8394) && heldLane8342(it.tradingMode.ifBlank { "STANDARD" }) }
+        val paper = AccountingCorrection9865.strategyRows(rows).filter { it.mode.equals("paper", true) && it.side.equals("SELL", true) && it.ts >= since && (epoch8394 <= 0L || it.entryTsMs >= epoch8394) && heldLane8342(it.tradingMode.ifBlank { "STANDARD" }) }
         val recs = paper.groupBy { canon(it.tradingMode.ifBlank { "STANDARD" }) }.mapValues { (lane, t) ->
             // V5.0.8342 — every paper close is tagged with the live policy's verdict on its entry (Rehearsal8339); the bar
             // stays on ALL closes (paper results never admit live on their own, and a liveAdmit-only bar is zero again).

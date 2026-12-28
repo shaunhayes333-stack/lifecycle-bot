@@ -49,6 +49,6 @@ class Aate9738GreenExitReturnTest {
             "ts.safety.isBlocked", "ts.position.isOpen", "GlobalTradeRegistry.isMintHeldAnywhere(mint)")) assertTrue(guard, body.contains(guard))
         assertTrue("a fresh price only, never an old one", body.contains("now - ts.lastPriceUpdate in 0L..15_000L"))
         val bus = File(base, "src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt").readText()
-        assertTrue(bus.contains("if (prev == null) try { GreenExitReturn9738.noteClose9738(env.mint, env.mode, env.realizedPnlSol, env.realizedReturnPct, env.exitReason) }"))
+        assertTrue(bus.contains("if (prev == null) try { GreenExitReturn9738.noteClose9738(env.mint, env.mode, env.realizedPnlSol, env.realizedReturnPct, env.exitReason, accounting9865) }"))
     }
 }

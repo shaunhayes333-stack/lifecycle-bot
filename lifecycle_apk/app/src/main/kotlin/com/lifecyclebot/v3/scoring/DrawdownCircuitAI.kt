@@ -18,7 +18,7 @@ object DrawdownCircuitAI {
     private val brain = com.lifecyclebot.engine.LayerBrain.register("DrawdownCircuitAI", nFeatures = 2)
     private val circuit = DrawdownMode9305(
         readSells = { TradeHistoryStore.getAllSells() },
-        readPaperLifetime = { TradeHistoryStore.getLifetimeStats().totalSells },
+        readPaperLifetime = { TradeHistoryStore.getStrategyRetainedStats9865().totalSells },
         readLiveTerminalCloses = { LiveMaturityAuthority.liveTerminalCloseCount() },
         journalRevision = { TradeHistoryStore.journalRevision7343() },
         windowMs = WINDOW_MS, cacheMs = JOURNAL_CIRCUIT_TTL_MS,

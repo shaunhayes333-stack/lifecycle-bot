@@ -636,9 +636,9 @@ object CryptoAltTrader {
             if (!entryPrice.isFinite() || entryPrice <= 0.0 ||
                 !currentPrice.isFinite() || currentPrice <= 0.0) return false
             if (!isDynamic) return true
-            val positionKey = canonicalAssetKey.trim().lowercase()
-            val markKey = markAssetKey.trim().lowercase()
-            if (positionKey.isBlank() || markKey.isBlank() || positionKey != markKey) return false
+            // Solana's base58 addresses are case-sensitive. Canonical chain+mint and
+            // that same bare Solana mint may alias, never another mint's case or chain.
+            if (!DynamicAltTokenRegistry.sameAsset8866(canonicalAssetKey, markAssetKey)) return false
             return markUpdatedAtMs > 0L &&
                 nowMs - markUpdatedAtMs in 0L..DYNAMIC_MARK_MAX_AGE_MS_6654
         }
@@ -783,7 +783,12 @@ object CryptoAltTrader {
                 // row's bare mint never equalled the trader's "solana|<mint>", so its own stop, target and strategy were dropped
                 val persisted = stored.firstOrNull { it.id == cp.positionId && DynamicAltTokenRegistry.sameAsset8866(it.canonicalAssetKey, cp.mint) &&
                     it.isPaper == cp.mode.equals("paper", true) }
-                val pos = restoreCanonicalPosition8521(cp, persisted)
+                val assetIdentity9865 = canonicalLotIdentity9865(cp) ?: return@forEach
+                val exactPersisted9865 = if (assetIdentity9865 == cp.mint) persisted else
+                    stored.firstOrNull { it.id == cp.positionId &&
+                        DynamicAltTokenRegistry.sameAsset8866(it.canonicalAssetKey, assetIdentity9865) &&
+                        it.isPaper == cp.mode.equals("paper", true) }
+                val pos = restoreCanonicalPosition8521(cp, exactPersisted9865)
                 if (pos == null) {
                     try { ForensicLogger.lifecycle("CRYPTO_CANONICAL_REHYDRATE_MISSING_LOCAL_6647", "positionId=${cp.positionId} asset=${cp.mint} action=defer_missing_exact_execution_metadata_retain_canonical") } catch (_: Throwable) {}
                     return@forEach
@@ -811,6 +816,18 @@ object CryptoAltTrader {
         if (cp.lane.equals("CRYPTO_ALT", true)) PerpsMarket.DYN
         else PerpsMarket.values().firstOrNull { it.isCrypto && it.symbol.equals(cp.symbol, true) } ?: PerpsMarket.DYN
 
+    /**
+     * Historical LIVE EVM ledger rows carry bare contract addresses. Their chain
+     * is recoverable only from the exact persisted, fulfilled bridge order.
+     * A missing witness retains the lot in the canonical book, unmarked.
+     */
+    private fun canonicalLotIdentity9865(cp: com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position): String? {
+        if (!cp.mode.equals("live", true) || !cp.mint.startsWith("0x", true)) return cp.mint
+        if (cp.entryPriceSource != "DLN_DESTINATION_BALANCE_CONFIRMED") return null
+        return com.lifecyclebot.perps.crypto.CryptoBridgeAdapter.heldIdentity9865(cp.positionId, cp.mint,
+            cp.runId, cp.originalQtyRaw, cp.quantityScale)
+    }
+
     /** Restore execution metadata only for this canonical lot; a canonical-only leveraged row has no known side. */
     internal fun restoreCanonicalPosition8521(
         cp: com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position,
@@ -828,26 +845,32 @@ object CryptoAltTrader {
                 com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED) ||
             cp.remainingQtyRaw.signum() <= 0 || !remainingCost.isFinite() || remainingCost <= 0.0 ||
             !cp.entryPriceUsd.isFinite() || cp.entryPriceUsd <= 0.0) return null
+        val assetIdentity9865 = canonicalLotIdentity9865(cp) ?: return null
+        val bridgeIdentity9865 = assetIdentity9865 != cp.mint
         if (persisted != null) {
-            if (persisted.id != cp.positionId || !DynamicAltTokenRegistry.sameAsset8866(persisted.canonicalAssetKey, cp.mint) || persisted.isPaper != paper ||
+            if (persisted.id != cp.positionId || !DynamicAltTokenRegistry.sameAsset8866(persisted.canonicalAssetKey, assetIdentity9865) || persisted.isPaper != paper ||
                 !persisted.leverage.isFinite() || persisted.leverage <= 0.0 ||
                 (persisted.isSpot && (persisted.direction != PerpsDirection.LONG || persisted.leverage != 1.0)) ||
                 (cp.lane.equals("CRYPTO_LEV", true) && persisted.isSpot)) return null
             return persisted.copy(entryPrice = cp.entryPriceUsd, sizeSol = remainingCost, openTime = cp.openedAtMs,
+                // Reverse sale uses the exact ledger contract spelling, while the mark key retains its chain.
+                dynMint = if (bridgeIdentity9865) cp.mint else persisted.dynMint,
                 closeTime = null, closePrice = null, realizedPnl = null)
         }
         // These canonical lane contracts represent LONG spot. CRYPTO_LEV and unknown historical lanes cannot reveal
         // side/leverage from cost and quantity; preserve their open canonical inventory without inventing economics.
-        if (cp.lane.uppercase() !in setOf("CRYPTO_SPOT", "CRYPTO_ALT")) return null
-        val market = canonicalRecoveryMarket8521(cp)
+        // The fulfilled DLN path opens only spot LONG; its legacy desk lane
+        // "CRYPTOALT" still has an exact bridge witness rather than invented leverage.
+        if (cp.lane.uppercase() !in setOf("CRYPTO_SPOT", "CRYPTO_ALT") && !bridgeIdentity9865) return null
+        val market = if (bridgeIdentity9865) PerpsMarket.DYN else canonicalRecoveryMarket8521(cp)
         val dynamic = market == PerpsMarket.DYN
-        val identity = if (dynamic) cp.mint else market.name
+        val identity = if (dynamic) assetIdentity9865 else market.name
         val observed = mark?.takeIf { (it.canonicalIdentity == identity || DynamicAltTokenRegistry.sameAsset8866(it.canonicalIdentity, identity)) &&
             it.price.isFinite() && it.price > 0.0 && it.observedAtMs > 0L }
         return AltPosition(
             id = cp.positionId, market = market, dynSymbol = if (dynamic) cp.symbol else null,
             dynName = if (dynamic) cp.symbol else null, dynMint = if (dynamic) cp.mint else null,
-            direction = PerpsDirection.LONG, isSpot = true, isPaper = paper, canonicalAssetKey = cp.mint,
+            direction = PerpsDirection.LONG, isSpot = true, isPaper = paper, canonicalAssetKey = assetIdentity9865,
             markAssetKey = if (observed != null) identity else "", markUpdatedAtMs = observed?.observedAtMs ?: 0L,
             entryPrice = cp.entryPriceUsd, currentPrice = observed?.price ?: 0.0, sizeSol = remainingCost, leverage = 1.0,
             takeProfitPrice = cp.entryPriceUsd * 1.06, stopLossPrice = cp.entryPriceUsd * 0.96,
@@ -874,7 +897,11 @@ object CryptoAltTrader {
             cp.remainingQtyRaw.signum() <= 0 || cp.remainingQtyRaw != cp.originalQtyRaw ||
             !cp.entryPriceUsd.isFinite() || cp.entryPriceUsd <= 0.0 ||
             !cp.entryCostSol.isFinite() || cp.entryCostSol <= 0.0) return null
-        return draft.copy(entryPrice = cp.entryPriceUsd, sizeSol = cp.entryCostSol, openTime = cp.openedAtMs)
+        val assetIdentity9865 = canonicalLotIdentity9865(cp) ?: return null
+        val bridged9865 = assetIdentity9865 != cp.mint
+        if (bridged9865 && !DynamicAltTokenRegistry.sameAsset8866(draft.canonicalAssetKey, assetIdentity9865)) return null
+        return draft.copy(entryPrice = cp.entryPriceUsd, sizeSol = cp.entryCostSol, openTime = cp.openedAtMs,
+            dynMint = if (bridged9865) cp.mint else draft.dynMint)
     }
 
     /**
@@ -904,16 +931,20 @@ object CryptoAltTrader {
             ) continue
             // V5.0.8866 — the trader's own position stands when it names this row's asset in either spelling. A live buy
             // was projected over here within seconds of opening (its key "solana|<mint>" is not the ledger's "<mint>").
-            if (positions[cp.positionId]?.let { it.isPaper == activePaperMode && DynamicAltTokenRegistry.sameAsset8866(it.canonicalAssetKey, cp.mint) } == true) continue
+            val assetIdentity9865 = canonicalLotIdentity9865(cp) ?: continue
+            if (assetIdentity9865 == cp.mint &&
+                positions[cp.positionId]?.let { it.isPaper == activePaperMode && DynamicAltTokenRegistry.sameAsset8866(it.canonicalAssetKey, cp.mint) } == true) continue
+            if (assetIdentity9865 != cp.mint &&
+                positions[cp.positionId]?.let { it.isPaper == activePaperMode && DynamicAltTokenRegistry.sameAsset8866(it.canonicalAssetKey, assetIdentity9865) } == true) continue
 
-            val market = canonicalRecoveryMarket8521(cp)
+            val market = if (assetIdentity9865 != cp.mint) PerpsMarket.DYN else canonicalRecoveryMarket8521(cp)
             val dynamic = market == PerpsMarket.DYN
             val mark = if (!dynamic) try {
                 PerpsMarketDataFetcher.getCachedPrice(market)?.let {
                     DynamicAltTokenRegistry.HeldMarkRefresh7251(it.price, market.name, it.lastUpdate, false)
                 }
             } catch (_: Throwable) { null } else try {
-                DynamicAltTokenRegistry.heldMarkSnapshot7251(cp.mint)
+                DynamicAltTokenRegistry.heldMarkSnapshot7251(assetIdentity9865)
             } catch (_: Throwable) { null }
             val projected = restoreCanonicalPosition8521(cp, null, mark) ?: continue
             if (!CryptoCloseOutcome9320.restore(positions, projected.id,
@@ -1388,7 +1419,7 @@ object CryptoAltTrader {
                                 if (position.isDynamic) {
                                     val key = position.canonicalAssetKey.trim()
                                     val held = refreshDynamicMark7251(key)
-                                    if (held.freshObservation && (held.canonicalIdentity.equals(key, true) || DynamicAltTokenRegistry.sameAsset8866(held.canonicalIdentity, key)) &&
+                                    if (held.freshObservation && DynamicAltTokenRegistry.sameAsset8866(held.canonicalIdentity, key) &&
                                         held.price.isFinite() && held.price > 0.0) Triple(held.price, key, held.observedAtMs) else null
                                 } else {
                                     val data = PerpsMarketDataFetcher.getMarketData(position.market)
@@ -1470,7 +1501,9 @@ object CryptoAltTrader {
             val p = positions[id]?.takeIf { it.isPaper } ?: continue
             val now = System.currentTimeMillis()
             val expectedIdentity = if (p.isDynamic) p.canonicalAssetKey else p.market.name
-            if (!p.hasTrustedMark(now) || !p.markAssetKey.equals(expectedIdentity, true) ||
+            val exactMark9865 = if (p.isDynamic) DynamicAltTokenRegistry.sameAsset8866(p.markAssetKey, expectedIdentity)
+                else p.markAssetKey.equals(expectedIdentity, true)
+            if (!p.hasTrustedMark(now) || !exactMark9865 ||
                 p.markUpdatedAtMs <= 0L || now - p.markUpdatedAtMs !in 0L..30_000L) continue
             attempted.add(id)
             try { closePosition(id, "USER_STOP") } catch (_: Exception) { }
@@ -5539,12 +5572,8 @@ object CryptoAltTrader {
                     // V5.0.8866 — a held position's asset is a registry row: found by the position's own key in either
                     // spelling, re-created from that key when a restart cut it from the file (ensureHeld8866).
                     val resolved = DynamicAltTokenRegistry.ensureHeld8866(positionKey, position.dynMint, position.marketSymbol)
-                    val identityMatches = resolved != null && (
-                        resolved.canonicalIdentity6544.equals(positionKey, true) ||
-                        resolved.mint.equals(positionKey, true) ||
-                        resolved.tokenAddress.equals(positionKey, true) ||
+                    val identityMatches = resolved != null &&
                         DynamicAltTokenRegistry.sameAsset8866(resolved.canonicalIdentity6544, positionKey)
-                    )
                     if (!identityMatches) {
                         try { PipelineHealthCollector.labelInc("CRYPTO_DYN_MARK_IDENTITY_REJECTED_6654") } catch (_: Throwable) {}
                         ErrorLogger.warn(TAG, "🪙 DYN MARK BLOCKED: ${position.marketSymbol} positionKey=${positionKey.take(28)} resolved=${resolved?.canonicalIdentity6544?.take(28)}")
@@ -5572,8 +5601,7 @@ object CryptoAltTrader {
                         observedAt8866 = heldMark7251.observedAtMs
                         // "solana|<mint>" and "<mint>" are one asset (sameAsset8866): a live position rebuilt from the ledger
                         // is keyed by the bare mint, and its own registry mark was refused here on every tick.
-                        val exactIdentity7251 = heldMark7251.canonicalIdentity.equals(positionKey, true) ||
-                            DynamicAltTokenRegistry.sameAsset8866(heldMark7251.canonicalIdentity, positionKey)
+                        val exactIdentity7251 = DynamicAltTokenRegistry.sameAsset8866(heldMark7251.canonicalIdentity, positionKey)
                         fresh8800 = heldMark7251.freshObservation && exactIdentity7251 && refreshedPrice.isFinite() && refreshedPrice > 0.0
                         if (fresh8800) markSource8866 = "REGISTRY"
                     }

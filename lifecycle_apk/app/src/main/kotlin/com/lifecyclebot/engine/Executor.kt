@@ -17907,6 +17907,7 @@ class Executor(
                 estimatedCostSol = actualSol, estimatedFeesSol = fee6485, paperMode = true,
                 tokenDecimals = paperTokenDecimals6509, attemptId = entryFinalityId6497,
                 quantityScale = paperQuantityScale6514,
+                candidateVersion7863 = sealedPaperIntent9545.candidateVersion,
                 entryPriceUsd = effectivePrice,
                 entryPriceSource = entryMarketSnapshot?.priceSource ?: ts.lastPriceSource,
                 entryPoolAddress = entryMarketSnapshot?.poolAddress ?: ts.lastPricePoolAddr.ifBlank { ts.pairAddress },
@@ -17929,6 +17930,7 @@ class Executor(
                     mint = tradeId.mint, actualQtyRaw = buyQtyRaw6485, actualCostSol = actualSol,
                     actualFeesSol = fee6485, tokenDecimals = paperTokenDecimals6509, paperMode = true,
                     quantityScale = paperQuantityScale6514,
+                    candidateVersion7863 = sealedPaperIntent9545.candidateVersion,
                     actualEntryPriceUsd = effectivePrice,
                     actualEntryPriceSource = entryMarketSnapshot?.priceSource ?: ts.lastPriceSource,
                     actualEntryPoolAddress = entryMarketSnapshot?.poolAddress ?: ts.lastPricePoolAddr.ifBlank { ts.pairAddress },
@@ -25247,6 +25249,7 @@ class Executor(
         val proceedsSol: Double,
         val priceUsd: Double,
         val solUsd: Double,
+        val quotedAtMs: Long,
     )
 
     private fun paperPartialPricing9863(ts: TokenState, pos: Position, pct: Double, mark: Double): PaperPartialPricing9863? {
@@ -25269,7 +25272,45 @@ class Executor(
             ?: com.lifecyclebot.engine.truth.PaperPartialQuoteLot9863.modelProceeds(slice, mark, solUsd)
             ?: return null
         if (!com.lifecyclebot.engine.sell.SellLot.matches(pos, ts.position)) return null
-        return PaperPartialPricing9863(lot.positionId, lot.remainingQtyRaw, slice.raw, lot.originalQtyRaw, slice.basisSol, gross, effective, solUsd)
+        return PaperPartialPricing9863(lot.positionId, lot.remainingQtyRaw, slice.raw, lot.originalQtyRaw, slice.basisSol, gross, effective, solUsd,
+            quote?.receivedAtMs ?: 0L)
+    }
+
+    /** Keep paper partial post-commit reporting and treasury credit outside the large execution method. */
+    private fun reportPaperPartial9866(
+        ts: TokenState, pos: Position, pct: Double, soldValueSol: Double, profitSol: Double,
+        partialSellNetPnl: Double, partialPnlPct9863: Double, grossProceeds9866: Double,
+        fees9866: Double, tradeReason9866: String,
+    ) {
+        // V5.9.428 — treasury split on partial sells too (same model as
+        // full paperSell): meme wins 70/30, treasury scalps 100%, losers
+        // contribute nothing. soldValueSol includes principal+profit share
+        // of the sold slice; we deduct treasuryShare before crediting.
+        val partialTreasuryShare = if (partialSellNetPnl > 0) {
+            try {
+                if (pos.isTreasuryPosition || pos.tradingMode == "TREASURY") {
+                    com.lifecyclebot.engine.TreasuryManager.contributeFullyFromTreasuryScalp(
+                        partialSellNetPnl, com.lifecyclebot.engine.WalletManager.lastKnownSolPrice, isPaper = true)
+                } else {
+                    com.lifecyclebot.engine.TreasuryManager.contributeFromMemeSell(
+                        partialSellNetPnl, com.lifecyclebot.engine.WalletManager.lastKnownSolPrice, isPaper = true)
+                }
+            } catch (e: Exception) {
+                ErrorLogger.debug("Executor", "Treasury split error (partial paper): ${e.message}")
+                0.0
+            }
+        } else 0.0
+        onPaperBalanceChange?.invoke(grossProceeds9866 - fees9866 - partialTreasuryShare)
+
+        try { ForensicLogger.lifecycle("PARTIAL_SELL_ACCOUNTING",
+            "mode=paper mint=${ts.mint.take(10)} symbol=${ts.symbol} soldPct=${(pct*100).fmt(1)} cost=${soldValueSol.fmtSol()} gross=${(soldValueSol + profitSol).fmtSol()} pnl=${profitSol.fmtSignedSol()} net=${partialSellNetPnl.fmtSignedSol()} pct=${partialPnlPct9863.fmtPctPrecise()} reason=${tradeReason9866}") } catch (_: Throwable) {}
+        ErrorLogger.info("Executor", "📄 PAPER PARTIAL SELL: ${ts.symbol} | " +
+            "sold=${(pct * 100).toInt()}% @ ${partialPnlPct9863.fmtPctPrecise()} | cost=${soldValueSol.fmtSol()} gross=${(soldValueSol + profitSol).fmtSol()} profit=${profitSol.fmtSignedSol()}SOL net=${partialSellNetPnl.fmtSignedSol()}SOL | " +
+            "remaining=${((1-pct) * 100).toInt()}%")
+
+        onNotify("📊 Partial Profit (PAPER)",
+            "${ts.symbol}: sold ${(pct * 100).toInt()}% | PnL ${partialPnlPct9863.fmtPctPrecise()} (${partialSellNetPnl.fmtSignedSol()} SOL)",
+            com.lifecyclebot.engine.NotificationHistory.NotifEntry.NotifType.INFO)
     }
 
     private fun requestPartialSellWithDelivery8527(
@@ -25287,6 +25328,9 @@ class Executor(
         val requestedLot = ts.position
         val requested8337 = sellPercentage.coerceIn(0.0, 1.0)
         val bank9499 = RunnerBank9499.bank(reason)
+        val paperBank9864 = PaperRunnerBank9864.bank(reason)
+        if (paperBank9864 && !PaperRunnerBank9864.valid(ts, reason, sellPercentage))
+            return rejectPartial9539(receipt6566, "PAPER_RUNNER_BANK_INVALID_9864")
         if (bank9499 && !RunnerBank9499.valid(ts, reason, sellPercentage)) {
             receipt6566?.invoke(PartialSellReceipt6566(false))
             return
@@ -25308,7 +25352,7 @@ class Executor(
         // V5.0.8094 — a discretionary profit slice whose net its own exit costs consume is not sent.
         if (partialUneconomic8094(ts, requested8337, reason)) {
             // A requested full exit can still be refused by its quote/route/finality doors. Preserve that result.
-            if (!bank9499) profitEscalated8189(ts, reason, wallet, walletBalance, delivery8527)?.let { receipt6566?.invoke(it); return }
+            if (!bank9499 && !paperBank9864) profitEscalated8189(ts, reason, wallet, walletBalance, delivery8527)?.let { receipt6566?.invoke(it); return }
             try { DecisionReasons8031.hold8031(ts, "PARTIAL_EXIT_NET_UNECONOMIC", reason) } catch (_: Throwable) {}
             spikeRefused8337(reason, "UNECONOMIC")
             receipt6566?.invoke(PartialSellReceipt6566(false))
@@ -25319,7 +25363,7 @@ class Executor(
             spikeRefused8337(reason, "SHARE_BUDGET_OR_TICKET_8502")
             return rejectPartial9539(receipt6566, "SHARE_BUDGET_OR_TICKET_8502")
         }
-        if (bank9499 && pct != RunnerBank9499.FRACTION) {
+        if ((bank9499 || paperBank9864) && pct != RunnerBank9499.FRACTION) {
             return rejectPartial9539(receipt6566, "RUNNER_BANK_FRACTION_MISMATCH_9499")
         }
         // V5.0.8034 — a moonbag tail sells no ordinary slice (only its own TAIL_ milestones or a structural exit).
@@ -25469,7 +25513,12 @@ class Executor(
                 ((1.0 - (pricing9863.preRaw - pricing9863.soldRaw).toDouble() / pricing9863.originalRaw.toDouble()) * 100.0).coerceIn(0.0, 100.0)
                 else return rejectPartial9539(receipt6566, "PAPER_PARTIAL_ORIGINAL_RAW_INVALID_9863")
             val partialSellFee = paperPartialFeeSol7287(ts, pricing9863.proceedsSol).coerceAtMost(pricing9863.proceedsSol)
-            val manualReason6510 = if (pricing9863.soldRaw == pricing9863.preRaw) "FULL_EXIT_100PCT" else "partial_${newSoldPct.toInt().coerceAtMost(99)}pct"
+            if (paperBank9864 && !PaperRunnerBank9864.validateQuote(ts, reason, pct,
+                    pricing9863.preRaw, pricing9863.soldRaw, pricing9863.basisSol, pricing9863.proceedsSol,
+                    partialSellFee, pricing9863.quotedAtMs))
+                return rejectPartial9539(receipt6566, "PAPER_RUNNER_BANK_QUOTE_NET_NOT_PROVEN_9864")
+            val manualReason6510 = if (pricing9863.soldRaw == pricing9863.preRaw) "FULL_EXIT_100PCT"
+                else if (paperBank9864) reason else "partial_${newSoldPct.toInt().coerceAtMost(99)}pct"
             val pid6510 = pricing9863.positionId
             val partial6510 = com.lifecyclebot.engine.truth.CanonicalPaperPartialOperation6510.commit(
                 pid6510, ts.mint, ts.symbol, pct, pricing9863.proceedsSol, partialSellFee, manualReason6510,
@@ -25551,35 +25600,8 @@ class Executor(
             )
             recordTrade(ts, trade)
             try { ForensicLogger.lifecycle("PAPER_PARTIAL_CLOSE_DONE", "mint=${ts.mint.take(10)} symbol=${ts.symbol} soldValue=$soldValueSol remaining=${if (fullyExited) 0.0 else residualQty} fullyExited=$fullyExited") } catch (_: Throwable) {}
-            // V5.9.428 — treasury split on partial sells too (same model as
-            // full paperSell): meme wins 70/30, treasury scalps 100%, losers
-            // contribute nothing. soldValueSol includes principal+profit share
-            // of the sold slice; we deduct treasuryShare before crediting.
-            val partialTreasuryShare = if (partialSellNetPnl > 0) {
-                try {
-                    if (pos.isTreasuryPosition || pos.tradingMode == "TREASURY") {
-                        com.lifecyclebot.engine.TreasuryManager.contributeFullyFromTreasuryScalp(
-                            partialSellNetPnl, com.lifecyclebot.engine.WalletManager.lastKnownSolPrice, isPaper = true)
-                    } else {
-                        com.lifecyclebot.engine.TreasuryManager.contributeFromMemeSell(
-                            partialSellNetPnl, com.lifecyclebot.engine.WalletManager.lastKnownSolPrice, isPaper = true)
-                    }
-                } catch (e: Exception) {
-                    ErrorLogger.debug("Executor", "Treasury split error (partial paper): ${e.message}")
-                    0.0
-                }
-            } else 0.0
-            onPaperBalanceChange?.invoke(partial6510.grossProceeds - partial6510.fees - partialTreasuryShare)
-
-            try { ForensicLogger.lifecycle("PARTIAL_SELL_ACCOUNTING",
-                "mode=paper mint=${ts.mint.take(10)} symbol=${ts.symbol} soldPct=${(pct*100).fmt(1)} cost=${soldValueSol.fmtSol()} gross=${(soldValueSol + profitSol).fmtSol()} pnl=${profitSol.fmtSignedSol()} net=${partialSellNetPnl.fmtSignedSol()} pct=${partialPnlPct9863.fmtPctPrecise()} reason=${trade.reason}") } catch (_: Throwable) {}
-            ErrorLogger.info("Executor", "📄 PAPER PARTIAL SELL: ${ts.symbol} | " +
-                "sold=${(pct * 100).toInt()}% @ ${partialPnlPct9863.fmtPctPrecise()} | cost=${soldValueSol.fmtSol()} gross=${(soldValueSol + profitSol).fmtSol()} profit=${profitSol.fmtSignedSol()}SOL net=${partialSellNetPnl.fmtSignedSol()}SOL | " +
-                "remaining=${((1-pct) * 100).toInt()}%")
-
-            onNotify("📊 Partial Profit (PAPER)",
-                "${ts.symbol}: sold ${(pct * 100).toInt()}% | PnL ${partialPnlPct9863.fmtPctPrecise()} (${partialSellNetPnl.fmtSignedSol()} SOL)",
-                com.lifecyclebot.engine.NotificationHistory.NotifEntry.NotifType.INFO)
+            reportPaperPartial9866(ts, pos, pct, soldValueSol, profitSol, partialSellNetPnl,
+                partialPnlPct9863, partial6510.grossProceeds, partial6510.fees, trade.reason)
             if (partial6510.canonicalSlice8527?.terminal == true)
                 com.lifecyclebot.engine.truth.NativeTerminalClose8527.close8527(partial6510.canonicalSlice8527, partialPrice9863)
             receipt6566?.invoke(PartialSellReceipt6566(
@@ -26260,6 +26282,9 @@ class Executor(
         }
         stands9214
     } catch (_: Throwable) { false })
+
+    internal fun rapidProfitHeld9864(ts: TokenState): Boolean =
+        runnerDoctrineHolds8584(ts, "RAPID_INSTANT_PROFIT_CAPTURE_4301", null)
 
     private fun moonbagWouldAct7349(ts: TokenState, reason: String): Boolean = try {
         runnerDoctrineHolds8584(ts, reason, null) ||  // V5.0.8584 — paper reaches the doctrine through the moonbag gate

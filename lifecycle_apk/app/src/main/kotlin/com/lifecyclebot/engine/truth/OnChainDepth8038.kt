@@ -291,9 +291,8 @@ object OnChainDepth8038 {
         val pumpOrigin = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) ||
             (try { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint) } catch (_: Throwable) { null }) != null
         if (!pumpOrigin) return null
-        if (!com.lifecyclebot.network.QuoteTruth8952.quoteIdentityReady9320(mint)) return null
-        // V5.0.9105 — a coin quoted in another asset has no coin / wSOL pool: its pool is the proven pair's (provenPairPool9105)
-        if (try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false }) return null
+        // P0-01 — one denomination snapshot; unread identity or another asset can never derive a wSOL pool.
+        if (!com.lifecyclebot.network.QuoteTruth8952.solCurveKnown9865(mint)) return null
         val graduated = try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { false }
         val curveActive = !graduated && (try { CurveReserves7951.known7951(mint) } catch (_: Throwable) { false })
         if (curveActive) return null

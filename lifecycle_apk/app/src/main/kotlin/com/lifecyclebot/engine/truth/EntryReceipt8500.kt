@@ -39,7 +39,7 @@ object EntryReceipt8500 {
     private var dirty8522 = false
     private var lastPersistAtMs8522 = 0L
     private data class DeferredClose8522(val mint: String, val realizedPct: Double, val mfePct: Double,
-        val positionId: String, val closeAtMs: Long, val holdingMs: Long, val lane: String, val assetClassTag: String)
+        val positionId: String, val closeAtMs: Long, val holdingMs: Long, val lane: String, val assetClassTag: String, val correction9865: Boolean)
     private val deferred8522 = LinkedHashMap<String, DeferredClose8522>()
     /** key -> [n, wins, boughtTop, gaveBack, sumRealisedPct] */
     private val agg = ConcurrentHashMap<String, DoubleArray>()
@@ -102,8 +102,8 @@ object EntryReceipt8500 {
     @Synchronized
     fun onLiveClose8500(mint: String, mode: String, terminal: Boolean, realizedPct: Double, mfePct: Double,
                         positionId: String = "", closeAtMs: Long = 0L, holdingMs: Long = 0L,
-                        lane: String = "", assetClassTag: String = "") {
-        if (!terminal || !mode.equals("live", true) || mint.isBlank() || !realizedPct.isFinite()) return
+                        lane: String = "", assetClassTag: String = "", correction9865: Boolean = false) {
+        if (!terminal || !mode.equals("live", true) || mint.isBlank() || (!correction9865 && !realizedPct.isFinite())) return
         try {
             restore8500()
             val openedAt = if (closeAtMs > 0L && holdingMs > 0L) closeAtMs - holdingMs else 0L
@@ -112,11 +112,19 @@ object EntryReceipt8500 {
             if (!restored) {
                 // Startup replay can precede the learning store. Do not call that an empty receipt book or lose its close.
                 if (identity != null && (deferred8522.size < MAX_TERMINALS_8522 || deferred8522.containsKey(identity)))
-                    deferred8522.putIfAbsent(identity, DeferredClose8522(mint, realizedPct, mfePct, positionId, closeAtMs, holdingMs, lane, assetClassTag))
+                    deferred8522.putIfAbsent(identity, DeferredClose8522(mint, realizedPct, mfePct, positionId, closeAtMs, holdingMs, lane, assetClassTag, correction9865))
                 else PipelineHealthCollector.labelInc("ENTRY_RECEIPT_8522_RESTORE_DEFERRED_UNKEYED_OR_FULL")
                 return
             }
             val prior = identity?.let { terminals8522[it] }
+            if (correction9865) {
+                // Retire only the exact receipt; a correction is never strategy evidence.
+                if (positionId.isNotBlank()) open.remove(PID_8510 + positionId)
+                if (prior == null) identity?.let { rememberTerminal8522(it, "ACCOUNTING_CORRECTION_EXCLUDED", closeAtMs) }
+                persist8500()
+                return
+            }
+            if (prior?.disposition == "ACCOUNTING_CORRECTION_EXCLUDED") return
             if (prior?.disposition == "GRADED") {
                 replayed8522.incrementAndGet()
                 if (dirty8522) persist8500()
@@ -305,7 +313,7 @@ object EntryReceipt8500 {
                 val waiting = deferred8522.values.toList()
                 deferred8522.clear()
                 waiting.forEach { c -> onLiveClose8500(c.mint, "LIVE", true, c.realizedPct, c.mfePct,
-                    c.positionId, c.closeAtMs, c.holdingMs, c.lane, c.assetClassTag) }
+                    c.positionId, c.closeAtMs, c.holdingMs, c.lane, c.assetClassTag, c.correction9865) }
             } catch (_: Throwable) {}
         }
     }

@@ -12606,7 +12606,9 @@ class BotService : Service() {
                         // Monitor runs every 500ms so it can catch pumps the
                         // main loop (10s cycle) misses. Resolve TP target from
                         // sub-trader fields; fall back to fluid TP.
-                        if (ts.position.isOpen) {
+                        // Do not make a request that the same lot's sell doctrine already holds (85 SHITCOIN requests in 9862).
+                        // The exact existing sell-door predicate preserves lower-line or specialist-owned valid takes.
+                        if (ts.position.isOpen && !executor.rapidProfitHeld9864(ts)) {
                             val tpPct = when {
                                 ts.position.isShitCoinPosition && ts.position.shitCoinTakeProfit > 0.0 ->
                                     ts.position.shitCoinTakeProfit
@@ -27059,6 +27061,7 @@ if (hotExitHandledSweep) {
                     // Completion returns it after the key is free, even on cancellation.
                     // No token cycle started. Only a still-current offer can return to its original window.
                     if (offer9499 != null && valid9054()) OfferWake9499.live.busy(offer9499, System.currentTimeMillis())
+                    retainMissedLaunchMilestone9866(mint, generation9054, cfg.paperMode, origin, originalRemaining9311)
                     PipelineHealthCollector.labelInc("FAST_LANE_SATURATED_7277")
                     DecisionWait9478.record(mint, origin, generation9054, cfg.paperMode, t0, nowNs9311,
                         dispatchNs9478, slotNs9478, null, "NO_SLOT_OR_INVALID")
@@ -27169,6 +27172,19 @@ if (hotExitHandledSweep) {
             ticket7819.executableMarkSource6613.isNotBlank()
         if (sealedMark7819) ToolkitSignalSheet.recordDeskStage("BLUECHIP", "MARK_READY", attemptId)
         else PipelineHealthCollector.labelInc("BLUECHIP_POST_AUTH_MARK_LEFT_TO_EXECUTOR_7819")
+    }
+
+    // Slot expiry loses only a scheduling opportunity, not a one-shot witnessed milestone.
+    // Replay is the existing bounded supervisor current-fact read, never the expired arm/fire.
+    private fun retainMissedLaunchMilestone9866(mint: String, generation: Long, paper: Boolean,
+                                                  origin: String, armedRemaining: Long?) {
+        if (armedRemaining != null || !origin.startsWith("LAUNCH_PRINTS_8942_") ||
+            !status.running || !BotRuntimeController.isLiveGeneration(generation) ||
+            RuntimeModeAuthority.isPaper() != paper || status.tokens[mint]?.position?.isOpen != false) return
+        if (DecisionCycleQueue9302.runtime.retainMissedMilestone9866(
+                DecisionCycleQueue9302.Key(mint, generation, paper), origin)) {
+            PipelineHealthCollector.labelInc("MISSED_LAUNCH_MILESTONE_RETAINED_9866")
+        }
     }
 
     private fun routeCanonicalOpenBeforeDecision9302(mint: String): Boolean {

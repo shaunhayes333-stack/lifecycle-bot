@@ -961,6 +961,9 @@ object JournalEconomicReplay6619 {
             val newestBuyAt = positionBuys.maxOfOrNull { it.ts } ?: 0L
             if (System.currentTimeMillis() - newestBuyAt < 10_000L) return@forEach
             val raw = replay.openRawQtyByPosition[positionId] ?: java.math.BigInteger.ZERO
+            if (raw.signum() <= 0 || seed.mint.isBlank() ||
+                !(seed.entryPriceSnapshot.isFinite() && seed.entryPriceSnapshot > 0.0) &&
+                !(seed.price.isFinite() && seed.price > 0.0)) return@forEach
             // V5.0.7367 — the refund id was fixed per position, so a refund written
             // when the lot looked different (earlier replay rules) was rejected by
             // today's replay (basis/qty exceed the lot, or its SELL fill slot taken)
@@ -1012,10 +1015,10 @@ object JournalEconomicReplay6619 {
                 reason = ORPHAN_WRITE_OFF_REASON_8765,
                 pnlSol = -basis, pnlPct = -100.0, feeSol = 0.0, netPnlSol = -basis,
                 tradingMode = seed.tradingMode, tradingModeEmoji = seed.tradingModeEmoji,
-                mint = seed.mint, proofState = "PAPER_SIMULATED",
+                mint = seed.mint, proofState = AccountingCorrection9865.PAPER_PROOF,
                 positionId = positionId, entryTsMs = seed.entryTsMs.takeIf { it > 0L } ?: seed.ts,
                 entryPriceSnapshot = seed.entryPriceSnapshot.takeIf { it.isFinite() && it > 0.0 }
-                    ?: seed.price.coerceAtLeast(0.000000000001),
+                    ?: seed.price,
                 entryQtyToken = positionBuys.sumOf { it.entryQtyToken.coerceAtLeast(0.0) },
                 entryCostSol = basis, entryDecimals = scale,
                 soldQtyToken = displayQty, remainingQtyToken = 0.0,
@@ -1061,7 +1064,9 @@ object JournalEconomicReplay6619 {
      * raw tokens and [openBasis] SOL? Tokens must match to the raw unit; cost within 1e-9 SOL or 0.01 % of the lot.
      */
     fun receiptsMatchLot8929(soldQty: List<java.math.BigInteger>, allocatedBasis: List<Double>, openRaw: java.math.BigInteger, openBasis: Double): Boolean {
-        if (soldQty.isEmpty() || openRaw.signum() <= 0 || !openBasis.isFinite() || openBasis <= 0.0) return false
+        if (soldQty.isEmpty() || soldQty.size != allocatedBasis.size || soldQty.any { it.signum() <= 0 } ||
+            allocatedBasis.any { !it.isFinite() || it <= 0.0 } ||
+            openRaw.signum() <= 0 || !openBasis.isFinite() || openBasis <= 0.0) return false
         if (soldQty.fold(java.math.BigInteger.ZERO) { a, b -> a + b } != openRaw) return false
         val basis = allocatedBasis.sum()
         return basis.isFinite() && kotlin.math.abs(basis - openBasis) <= maxOf(1e-9, openBasis * 1e-4)
@@ -1076,7 +1081,7 @@ object JournalEconomicReplay6619 {
         fun close(x: Double, y: Double) = (x.isFinite() && y.isFinite() && kotlin.math.abs(x - y) <= 1e-9) || (!x.isFinite() && !y.isFinite())
         return a.positionId == b.positionId && a.side.equals(b.side, true) && a.canonicalConsumedRaw == b.canonicalConsumedRaw &&
             close(a.grossProceedsSol.takeIf { it > 0.0 } ?: a.sol, b.grossProceedsSol.takeIf { it > 0.0 } ?: b.sol) &&
-            close(a.soldCostBasisSol, b.soldCostBasisSol)
+            close(a.soldCostBasisSol, b.soldCostBasisSol) && close(a.feeSol, b.feeSol)
     }
 
     private fun rebuildClosedLotFromReceipts7360(
@@ -1098,7 +1103,7 @@ object JournalEconomicReplay6619 {
         // pressure at CanonicalPaperTerminalBridge6469) must not strand a ledger-closed lot
         // journal-open forever. Reconcile from the authoritative canonical CLOSED position instead.
         val terminal = receipts.firstOrNull { !it.partial }
-            ?: return rebuildClosedLotFromCanonical8585(positionId, openBasis, openRaw, seed, allJournalSells7367, canonical)
+            ?: return rebuildClosedLotFromCanonical8585(positionId, openBasis, openRaw, positionBuys, allJournalSells7367, canonical)
         // V5.0.8579 — the real closing row lands milliseconds after its receipt, on the caller's own thread; this rebuild runs
         // on the reconcile thread every 30 s and read the journal snapshot in that gap, so it wrote a second SELL for the same
         // receipt (DUPLICATE_FILL_INDEX on every later replay). A lot is rebuilt only once its terminal receipt is older than
@@ -1108,10 +1113,24 @@ object JournalEconomicReplay6619 {
         // V5.0.9725 — the sale's own row is on disk: the replay this pass read is older than it. A second row is no repair.
         if (TradeHistoryStore.isDurableEconomicEvent7371(terminal.idempotencyKey)) return skip("TERMINAL_ALREADY_DURABLE_9725")
         val receiptKeys = receipts.map { it.idempotencyKey }.toSet()
-        // V5.0.7367 — a stale 6662 orphan refund the replay rejected is not a sale;
-        // it must not block the receipt rebuild (the lot is still open because of it).
+        if (receiptKeys.size != receipts.size || receipts.any { it.idempotencyKey.isBlank() ||
+                !it.grossProceedsSol.isFinite() || it.grossProceedsSol < 0.0 || !it.exitFeesSol.isFinite() ||
+                it.exitFeesSol < 0.0 || it.exitFeesSol > it.grossProceedsSol + 1e-9 })
+            return skip("RECEIPT_ECONOMICS_UNPROVEN_9865")
+        val receiptById = receipts.associateBy { it.idempotencyKey }
+        // Only a prior exact journal partial can be subtracted from the remaining receipts.
+        // A repair projection is not a source receipt and must not be used as one.
         val journalSells = journalSells.filterNot { orphanRow8765(it.economicEventId) }
-        if (journalSells.any { it.economicEventId.isBlank() || it.economicEventId !in receiptKeys }) {
+        if (journalSells.any { row ->
+                val receipt = receiptById[row.economicEventId]
+                receipt == null || !receipt.partial || !row.side.equals("PARTIAL_SELL", true) ||
+                    AccountingCorrection9865.isCorrection(row) ||
+                    row.positionId != receipt.positionId || row.mint != receipt.mint ||
+                    row.canonicalConsumedRaw != receipt.soldQty ||
+                    !row.soldCostBasisSol.isFinite() || kotlin.math.abs(row.soldCostBasisSol - receipt.allocatedCostBasisSol) > 1e-8 ||
+                    !row.grossProceedsSol.isFinite() || kotlin.math.abs(row.grossProceedsSol - receipt.grossProceedsSol) > 1e-8 ||
+                    !row.feeSol.isFinite() || kotlin.math.abs(row.feeSol - receipt.exitFeesSol) > 1e-8
+            } || journalSells.map { it.economicEventId }.toSet().size != journalSells.size) {
             return skip("JOURNAL_ROW_WITHOUT_RECEIPT")
         }
         // A terminal SELL row already in the journal owns this position's SELL fill
@@ -1150,13 +1169,13 @@ object JournalEconomicReplay6619 {
         )
         TradeHistoryStore.recordTrade(Trade(
             side = "SELL", mode = "paper", sol = gross,
-            price = entryPx,
+            price = 0.0, // Accounting correction, not a reconstructed market fill.
             ts = terminal.atMs.takeIf { it > 0L } ?: System.currentTimeMillis(),
             reason = "JOURNAL_REBUILT_FROM_RECEIPT_7360",
             pnlSol = pnl, pnlPct = if (openBasis > 0.0) (pnl / openBasis) * 100.0 else 0.0,
             feeSol = fees, netPnlSol = pnl,
             tradingMode = seed.tradingMode, tradingModeEmoji = seed.tradingModeEmoji,
-            mint = seed.mint, proofState = "PAPER_SIMULATED",
+            mint = seed.mint, proofState = AccountingCorrection9865.PAPER_PROOF,
             positionId = positionId, entryTsMs = seed.entryTsMs.takeIf { it > 0L } ?: seed.ts,
             entryPriceSnapshot = entryPx,
             entryCostSol = openBasis, entryDecimals = scale,
@@ -1194,7 +1213,7 @@ object JournalEconomicReplay6619 {
         positionId: String,
         openBasis: Double,
         openRaw: java.math.BigInteger,
-        seed: Trade,
+        positionBuys: List<Trade>,
         allJournalSells7367: List<Trade>,
         canonical: CanonicalPositionAuthority6441.Position?,
     ): Boolean {
@@ -1211,10 +1230,13 @@ object JournalEconomicReplay6619 {
         if (allJournalSells7367.any { it.side.equals("SELL", true) && !orphanRow8765(it.economicEventId) }) {
             return skip("TERMINAL_ALREADY_JOURNALED")
         }
-        val gross = pos.realizedProceedsSol.coerceAtLeast(0.0)
-        val fees = pos.feesSol.coerceAtLeast(0.0)
-        if (!gross.isFinite() || !fees.isFinite()) return skip("CANON_NON_FINITE_8585")
-        val scale = seed.tokenDecimals.takeIf { it in 0..18 } ?: seed.entryDecimals.coerceIn(0, 18)
+        val seed = positionBuys.firstOrNull() ?: return skip("NO_BUY_ROW")
+        val residual = ResidualJournalProjection9865.remainder(pos, openRaw, openBasis, positionBuys,
+            allJournalSells7367.filterNot { orphanRow8765(it.economicEventId) })
+            ?: return skip("CANON_RESIDUAL_LINEAGE_UNPROVEN_9865")
+        val gross = residual.gross
+        val fees = residual.fees
+        val scale = pos.quantityScale
         val displayQty = try { openRaw.toBigDecimal().movePointLeft(scale).toDouble() } catch (_: Throwable) { 0.0 }
         val entryPx = seed.entryPriceSnapshot.takeIf { it.isFinite() && it > 0.0 }
             ?: seed.price.takeIf { it.isFinite() && it > 0.0 } ?: return skip("NO_ENTRY_PRICE")
@@ -1227,13 +1249,13 @@ object JournalEconomicReplay6619 {
         )
         TradeHistoryStore.recordTrade(Trade(
             side = "SELL", mode = "paper", sol = gross,
-            price = entryPx,
+            price = 0.0, // Canonical wallet economics provide no market execution price.
             ts = pos.lastMutationMs.takeIf { it > 0L } ?: System.currentTimeMillis(),
             reason = "JOURNAL_REBUILT_FROM_CANONICAL_8585",
             pnlSol = pnl, pnlPct = if (openBasis > 0.0) (pnl / openBasis) * 100.0 else 0.0,
             feeSol = fees, netPnlSol = pnl,
             tradingMode = seed.tradingMode, tradingModeEmoji = seed.tradingModeEmoji,
-            mint = seed.mint, proofState = "PAPER_SIMULATED",
+            mint = seed.mint, proofState = AccountingCorrection9865.PAPER_PROOF,
             positionId = positionId, entryTsMs = seed.entryTsMs.takeIf { it > 0L } ?: seed.ts,
             entryPriceSnapshot = entryPx,
             entryCostSol = openBasis, entryDecimals = scale,

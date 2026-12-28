@@ -665,7 +665,11 @@ object RunnerGrab7967 {
             else -> return
         }
         val k = "${ts.mint}|${pos.entryTime}"
-        if (nowMs - (lastSell[k] ?: 0L) < SELL_RETRY_MS) return
+        // A protective retry is owned by its intent ticket: a refused unsent intent can retry after the
+        // 5s claim grace, an actual sale retains its ticket, and a stronger hard-risk reason never waits for
+        // a weaker runner-peak capture's old 20s throttle.
+        if (!ExitTruthArbiter8144.protective8144(why) && nowMs - (lastSell[k] ?: 0L) < SELL_RETRY_MS) return
+        if (!try { ExitTruthArbiterLive8144.claimProtective8144(ts, why, nowMs) } catch (_: Throwable) { false }) return
         if (lastSell.size > 2_000) lastSell.clear()
         lastSell[k] = nowMs
         exitsTaken.incrementAndGet()
@@ -675,7 +679,6 @@ object RunnerGrab7967 {
         } catch (_: Throwable) {}
         // V5.0.8144 — a runner breakdown / hard stop is protective (rank 2-3): it takes the arbitration ticket first, so
         // a ladder rung on the same print waits instead of racing it to the sell door.
-        try { ExitTruthArbiterLive8144.claimProtective8144(ts, why, nowMs) } catch (_: Throwable) {}
         sell(ts, 1.0, why)
     }
 

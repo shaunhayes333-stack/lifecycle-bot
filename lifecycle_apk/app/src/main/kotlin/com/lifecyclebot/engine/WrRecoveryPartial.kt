@@ -98,7 +98,7 @@ object WrRecoveryPartial {
             com.lifecyclebot.engine.TradeHistoryStore.liveDecisive7706()
         } catch (_: Throwable) { null } else null
         val stats = if (liveDecisive7706 != null) null else try {
-            com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats()
+            com.lifecyclebot.engine.TradeHistoryStore.getStrategyRetainedStats9865()
         } catch (_: Throwable) { null }
         val wins   = (liveDecisive7706?.wins ?: stats?.totalWins ?: 0).toDouble()
         val losses = (liveDecisive7706?.losses ?: stats?.totalLosses ?: 0).toDouble()
@@ -338,8 +338,7 @@ object WrRecoveryPartial {
     /**
      * V5.0.7693 §A_HIT_RATE_IS_THE_WRONG_INSTRUMENT_FOR_A_RUNNER_LANE.
      *
-     * stateNow() reads TradeHistoryStore.getLifetimeStats(): every lane, every
-     * mode, for the life of the install. On the operator's 5.0.7691 device that
+     * stateNow() reads TradeHistoryStore.getStrategyRetainedStats9865(): every lane and mode in the retained proven sample; historic raw lifetime is accounting only. On the operator's 5.0.7691 device that
      * is 3,740 closes dominated by 910 paper CRYPTO_ALT rows at 17% WR, so the
      * whole bot sits in AGGRESSIVE recovery and this file then:
      *   - raised MOONSHOT's entry floor from 25 to 43 (minScoreFloor → 45):

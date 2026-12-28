@@ -93,6 +93,9 @@ object Cortex7885 {
         val inputAtMs8522: Long = atMs,
         /** Hot operator-policy binding only; restored historical reads deliberately remain unbound. */
         val opportunitySource8522: CortexOpportunityPolarity8522.Source? = null,
+        /** Mode of the completed in-session read. Historical reads without this witness
+         * may remain diagnostic, but cannot be a new paper ticket's pre-fill prediction. */
+        val captureMode9865: String = "UNKNOWN",
     )
 
     private fun predictionForGrade8076(a: Assessment): CortexLedger7885.PredictionSnapshot8076 =
@@ -347,6 +350,7 @@ object Cortex7885 {
         // Only the explicitly frozen operator read can bind an opportunity action. Older learning-cache reads
         // remain valid learning observations, but were not captured under this source-identity contract.
         val source8522 = opportunitySource8522
+        val captureMode9865 = accountMode8077()
         ensureLoaded()
         // Freeze the input's own price clock before reading voters. A later, different registry quote
         // cannot make the old snapshot fresh, and an observation after inputAtMs cannot enter this read.
@@ -412,7 +416,7 @@ object Cortex7885 {
             calibrationInput8372 = calibratedRead8325(runner, fused, 1.0), inputAtMs8522 = inputAtMs8522,
             opportunitySource8522 = source8522?.takeIf {
                 it == operatorSource8522(ts, lane, accountMode8077(), it.originalOpinions8522)
-            })
+            }, captureMode9865 = captureMode9865.takeIf { it == accountMode8077() } ?: "UNKNOWN")
         try { CortexInvariants7911.recordProvenance(ts, a.atMs) } catch (_: Throwable) {}
         assessNanos.addAndGet(System.nanoTime() - t0)
         noteAssessMs8187((System.nanoTime() - t0) / 1_000_000.0)
@@ -1491,7 +1495,7 @@ object Cortex7885 {
         a.unknownFeatures, a.staleMark, a.atMs,
         // Only the graded trace's frozen predictions are serialized on a revision.
         if (graded) null else a.prediction8076?.let { CortexLedger7885.PredictionSnapshot8076(it.preds.copyOf(), it.pWins.copyOf(), it.base, it.baseWin) },
-        a.tailEv8324, a.scoreVersion8372, a.calibrationInput8372, a.inputAtMs8522, a.opportunitySource8522)
+        a.tailEv8324, a.scoreVersion8372, a.calibrationInput8372, a.inputAtMs8522, a.opportunitySource8522, a.captureMode9865)
 
     private fun detachPending8386(p: Pending, edgeCopies9045: CortexSnapshotArrays9045? = null, graded: Boolean = false): Pending = Pending(detachAssessment8386(p.a, edgeCopies9045, graded), p.legacyAdmitted, p.atMs,
         p.vetoRule, p.source, p.setup7961, p.fired8094.toList()).also {
@@ -2464,7 +2468,7 @@ object Cortex7885 {
         // V5.0.9729 — an opinion the coin's lanes are still acting on ([CANDIDATE_READ_MAX_AGE_MS_8654], well inside ASSESS_TTL_MS)
         // is this buy's own pre-entry read. Only one 5 s old counted, so 104 buys queued a new one and 2 used what stood; 9 of the
         // 14 closed trades then had a read finished after their fill, refused, and taught no voter anything (5.0.9728).
-        val hot = assessCache[key]?.takeIf { hotRead9729(it.atMs, nowMs) }
+        val hot = assessCache[key]?.takeIf { it.captureMode9865 == "LIVE" && hotRead9729(it.atMs, nowMs) }
         if (hot != null) {
             registerCandidateRead8654(ts.mint, "LIVE", lane, candidateVersion, hot)
             noteEntryRead(ts.mint, false, hot, nowMs)
@@ -2481,7 +2485,7 @@ object Cortex7885 {
                 try {
                     val a = assess(frozen, lane, nowMs, inputAtMs8522 = nowMs,
                         sampleReserved8644 = true, maxCacheAgeMs8653 = 5_000L)
-                    if (a != null) {
+                    if (a != null && a.captureMode9865 == "LIVE") {
                         // The model cannot claim the earlier FDG timestamp;
                         // only the completed read can enter the versioned seal.
                         registerCandidateRead8654(frozen.mint, "LIVE", lane, candidateVersion, a)
@@ -5143,11 +5147,11 @@ object Cortex7885 {
      * version as its seal. It is intentionally small and short lived; generic
      * scanner assessments cannot claim another candidate's sealed trade.
      */
-    private val candidateReads8654 = ConcurrentHashMap<String, Assessment>()
-    private const val CANDIDATE_READ_CACHE_MAX_8654 = 512
     private const val CANDIDATE_READ_MAX_AGE_MS_8654 = 30_000L
     private const val SEAL_MAX_AGE_MS_8395 = 6L * 60L * 60_000L
     private const val SAME_SEAL_SLACK_MS_8395 = 5_000L
+    private val candidateHandoff9865 = CortexCandidateReadHandoff9865(entrySeals8395, { it.atMs },
+        maxAgeMs = CANDIDATE_READ_MAX_AGE_MS_8654, slackMs = SAME_SEAL_SLACK_MS_8395)
 
     private fun readKey8395(mint: String, mode: String, lane: String): String {
         val normalized = try { CrossAssetCortex7931.normalizeCloseKey(mint) } catch (_: Throwable) { mint }
@@ -5163,46 +5167,41 @@ object Cortex7885 {
     private fun registerCandidateRead8654(mint: String, mode: String, lane: String, version: Long, read: Assessment) {
         if (version <= 0L || mint.isBlank()) return
         val rk = readKey8395(mint, mode, lane)
-        val versionKey = entrySeals8395.key(rk, version)
         val detached = detachAssessment8386(read)
-        if (candidateReads8654.size > CANDIDATE_READ_CACHE_MAX_8654) {
-            val now = System.currentTimeMillis()
-            candidateReads8654.entries.removeIf { now - it.value.atMs > CANDIDATE_READ_MAX_AGE_MS_8654 }
-            if (candidateReads8654.size > CANDIDATE_READ_CACHE_MAX_8654)
-                candidateReads8654.keys.take(64).forEach { candidateReads8654.remove(it) }
-        }
-        candidateReads8654[versionKey] = detached
-        when (entrySeals8395.resolve(rk, version).state) {
-            CortexEntrySeal8395.State.PENDING -> {
-                // Another publication may have already consumed the staged read.
-                val staged = candidateReads8654.remove(versionKey) ?: return
-                if (entrySeals8395.fillExact(rk, version, staged, staged.atMs, SAME_SEAL_SLACK_MS_8395)) {
-                    inc("ENTRY_READ_EXACT_VERSION_FILLED_8654")
-                    retryDeferredBinds8187(rk, staged)
-                } else inc("ENTRY_READ_EXACT_VERSION_TOO_LATE_8654")
+        when (candidateHandoff9865.record(rk, version, detached, System.currentTimeMillis())) {
+            CortexCandidateReadHandoff9865.Arrival.FILLED -> {
+                inc("ENTRY_READ_EXACT_VERSION_FILLED_8654")
+                retryDeferredBinds8187(rk, detached)
             }
-            CortexEntrySeal8395.State.SEALED -> candidateReads8654.remove(versionKey)
-            CortexEntrySeal8395.State.UNSEALED -> Unit // sealEntryRead8395 consumes this after publication.
+            CortexCandidateReadHandoff9865.Arrival.TOO_LATE -> inc("ENTRY_READ_EXACT_VERSION_TOO_LATE_8654")
+            else -> Unit
         }
     }
 
+    /** An existing completed same-mode prediction this actual approved coin/lane can freeze now.
+     * No extra graph on PAPER's decision thread, no inference from a later entry read. */
+    internal fun usableApprovalRead9865(read: Assessment?, mode: String, lane: String, nowMs: Long): Boolean =
+        read != null && read.captureMode9865.equals(mode, true) && canon(read.lane) == canon(lane) &&
+            !read.staleMark && hotRead9729(read.atMs, nowMs)
+
     /**
-     * ExecutableOpenGate.publishFdgIntent6519: seal the exact versioned read if
-     * already ready; otherwise remain PENDING until that version's capture
-     * completes. A generic mint/lane read cannot substitute for an FDG winner.
+     * ExecutableOpenGate.publishFdgIntent6519: consume the versioned pre-publish capture
+     * or leave PENDING for that exact callback. PAPER may freeze its already-completed
+     * per-coin, mode-witnessed prediction at publication without another expensive graph.
      */
     fun sealEntryRead8395(mint: String, mode: String, lane: String, candidateVersion: Long, nowMs: Long = System.currentTimeMillis()): Boolean {
         if (candidateVersion <= 0L || mint.isBlank()) return false
         val k = readKey8395(mint, mode, lane)
-        val versionKey = entrySeals8395.key(k, candidateVersion)
-        val a = candidateReads8654.remove(versionKey)?.takeIf { nowMs - it.atMs in 0L..CANDIDATE_READ_MAX_AGE_MS_8654 }
-            ?: if (mode.equals("PAPER", ignoreCase = true))
-                entryReads[k]?.takeIf { nowMs - entryDecisionAt8187(it, k) in 0L..ENTRY_READ_MATCH_MS }
-               else null
-        val sealed = entrySeals8395.seal(k, candidateVersion, a?.let { detachAssessment8386(it) }, nowMs)
-        if (sealed) inc(if (a != null) "ENTRY_READ_SEALED_8395" else "ENTRY_READ_SEAL_PENDING_8395")
+        val paperAtApproval = if (mode.equals("PAPER", true)) {
+            // Use the actual fresh completed cache read, not a generic later mint-level
+            // capture. An absent/wrong-mode/stale read remains unknown.
+            val hot = assessCache["$mint|${canon(lane)}"]
+            hot?.takeIf { usableApprovalRead9865(it, "PAPER", lane, nowMs) }?.let { detachAssessment8386(it) }
+        } else null
+        val result = candidateHandoff9865.publish(k, candidateVersion, nowMs, paperAtApproval)
+        if (result.inserted) inc(if (result.hasRead) "ENTRY_READ_SEALED_8395" else "ENTRY_READ_SEAL_PENDING_8395")
         if (entrySeals8395.size() > 3_000) entrySeals8395.prune(nowMs, SEAL_MAX_AGE_MS_8395)
-        return sealed
+        return result.inserted
     }
     internal fun entrySealState8395(mint: String, mode: String, lane: String, candidateVersion: Long): CortexEntrySeal8395.State =
         entrySeals8395.resolve(readKey8395(mint, mode, lane), candidateVersion).state
@@ -5238,7 +5237,14 @@ object Cortex7885 {
                     entrySeals8395.release(rk, candidateVersion8395)
                     inc("ENTRY_BOUND_SEALED_8395")
                 }
-                CortexEntrySeal8395.State.PENDING -> deferBind8187(positionId, mint, normalized, m, laneKey8082, openedAtMs, candidateVersion8395)
+                CortexEntrySeal8395.State.PENDING -> {
+                    deferBind8187(positionId, mint, normalized, m, laneKey8082, openedAtMs, candidateVersion8395)
+                    // Callback may have filled the seal just before the deferred position was installed.
+                    // Recheck only this immutable version; never bind the latest lane/mint read.
+                    val exact = entrySeals8395.resolve(rk, candidateVersion8395)
+                    if (exact.state == CortexEntrySeal8395.State.SEALED && exact.read != null)
+                        retryDeferredBinds8187(rk, exact.read)
+                }
                 CortexEntrySeal8395.State.UNSEALED -> inc("ENTRY_BIND_UNRESOLVED_UNSEALED_8395")
             }
             return
@@ -5413,8 +5419,27 @@ object Cortex7885 {
                 }
                 return null
             }
+            if ((snap8332?.candidateVersion8090 ?: 0L) > 0L || (sealed?.candidateVersion ?: 0L) > 0L)
+                return@let // an old unversioned deferred record cannot override a versioned entry seal
             val a = entryReads[d.key]
             if (a != null && readBindable8187(entryDecisionAt8187(a, d.key), d.openedAtMs)) { inc("REALIZED_BOUND_DEFERRED_READ_8187"); return a }
+        }
+        val snapExact = snap8332?.takeIf { it.positionId == env.positionId && it.mint == env.mint &&
+            it.mode8090.equals(mode, true) && canon(it.entryLane) == canon(env.lane) &&
+            it.entryTimestampMs in 1L..env.atMs }
+        // On a restart or a fill/close race the deferred map can be absent while the exact
+        // execution seal remains. A versioned Solana position never borrows the legacy
+        // nearby decision record of a different candidate.
+        if (env.assetClassTag == com.lifecyclebot.engine.truth.AssetClass.SOLANA_TOKEN.tag &&
+            (snap8332?.candidateVersion8090 ?: 0L) > 0L) {
+            val s = snapExact ?: return null
+            val res = entrySeals8395.resolve(readKey8395(env.mint, mode, s.entryLane), s.candidateVersion8090)
+            return res.read?.takeIf { res.state == CortexEntrySeal8395.State.SEALED && readBindable8187(it.atMs, s.entryTimestampMs) }
+        }
+        if (env.assetClassTag == com.lifecyclebot.engine.truth.AssetClass.SOLANA_TOKEN.tag && (sealed?.candidateVersion ?: 0L) > 0L) {
+            // An exact execution identity without its fill timestamp is not permission to
+            // infer a pre-fill voter read from a hold-time estimate or the generic latest.
+            return null
         }
         if (gradeBook8144.trade(env.positionId) != null) return null
         val openedAt = env.atMs - env.holdingTimeMs.coerceAtLeast(0L)
@@ -5458,6 +5483,24 @@ object Cortex7885 {
         if (!gradeBook8144.openTrade(r)) { inc("REALIZED_RECOVERY_OLDER_THAN_BOOK_8187"); return null }
         inc("REALIZED_BOUND_FROM_DECISION_RECORD_8187")
         return a
+    }
+
+    /** An already-published exact prediction can be momentarily pending while its producer
+     * is publishing a completed pre-fill read. Keep the canonical close unacked for its
+     * existing worker until that read lands or the bounded grace expires. Never use a
+     * prediction completed after the actual fill. */
+    private fun pendingExactClose9865(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope,
+        mode: String, snap: com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot?, nowMs: Long): Boolean {
+        if (nowMs - env.atMs !in 0L..120_000L) return false
+        val d = deferredBinds8187[env.positionId]?.takeIf { it.version8395 > 0L && it.mint == env.mint &&
+            it.openedAtMs in 1L..env.atMs &&
+            it.key.substringBeforeLast('|').substringAfterLast('|') == mode }
+        if (d != null) return entrySeals8395.resolve(d.key, d.version8395).state == CortexEntrySeal8395.State.PENDING
+        val s = snap?.takeIf { it.positionId == env.positionId && it.mint == env.mint &&
+            it.mode8090.equals(mode, true) && canon(it.entryLane) == canon(env.lane) &&
+            it.entryTimestampMs in 1L..env.atMs && it.candidateVersion8090 > 0L } ?: return false
+        return entrySeals8395.resolve(readKey8395(env.mint, mode, s.entryLane), s.candidateVersion8090).state ==
+            CortexEntrySeal8395.State.PENDING
     }
 
     /**
@@ -5549,6 +5592,11 @@ object Cortex7885 {
                     val a: Assessment? = positionReads8076.peek(env.positionId, closeKey7931, mode)
                         ?: recoverRead8187(env, closeKey7931, mode, sealed8144, snap8332)
                     if (a == null) {
+                        if (pendingExactClose9865(env, mode, snap8332, System.currentTimeMillis())) {
+                            uncommittedCloseGrades8198.remove(tradeId)
+                            inc("REALIZED_WAITING_EXACT_ENTRY_9865")
+                            return CloseDelivery8198.RETRY
+                        }
                         // V5.0.8187 — a boot replay of a close the book already filed is not a missed binding.
                         val replay8187 = env.atMs in 1 until loadedAtMs8169
                         val filed8332 = gradeBook8144.trade(env.positionId) != null

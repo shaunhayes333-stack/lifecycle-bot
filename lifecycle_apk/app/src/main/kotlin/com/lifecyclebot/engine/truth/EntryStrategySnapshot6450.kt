@@ -323,6 +323,11 @@ object EntryStrategySnapshot6450 {
     private val missAt8867 = ConcurrentHashMap<String, Long>()
     private val missServed8867 = AtomicLong(0L)
 
+    /** A current authoritative negative entry read, not an unavailable store or a queued seal. */
+    internal fun confirmedMissing9864(positionId: String, nowMs: Long): Boolean =
+        missStands8867(missAt8867[positionId], nowMs) && EntrySnapPersist8332.pendingCount8332() == 0 &&
+            snapshots[positionId] == null
+
     /** Pure: is a remembered miss at [missAtMs] still the answer at [nowMs]? */
     internal fun missStands8867(missAtMs: Long?, nowMs: Long, ttlMs: Long = MISS_TTL_MS_8867): Boolean =
         missAtMs != null && nowMs - missAtMs in 0L until ttlMs

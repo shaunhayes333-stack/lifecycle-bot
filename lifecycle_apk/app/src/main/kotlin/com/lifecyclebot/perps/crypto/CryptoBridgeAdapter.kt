@@ -229,6 +229,17 @@ object CryptoBridgeAdapter {
     fun ownsPosition6649(positionId: String): Boolean =
         appContext?.let { loadPosition6649(it, positionId) != null } ?: false
 
+    /** Read-only chain binding for a canonical funded bridge lot and its exact opening receipt. */
+    internal fun heldIdentity9865(positionId: String, token: String, signature: String,
+                                  raw: BigInteger, decimals: Int): String? {
+        val ctx = appContext ?: return null
+        val p = loadPosition6649(ctx, positionId) ?: return null
+        return BridgeLotIdentity9865.canonical(
+            BridgeLotIdentity9865.Witness(p.positionId, p.chainKey, p.token, p.sourceSignature,
+                p.forwardOrderId, p.amountRaw, p.decimals, p.state),
+            p.chainKey in chains, positionId, token, signature, raw, decimals)
+    }
+
     sealed class Execution {
         data class Fulfilled(
             val sourceSignature: String, val orderId: String, val destinationChainId: Long,
@@ -296,6 +307,14 @@ object CryptoBridgeAdapter {
 
         val recovery = positionId.takeIf { it.isNotBlank() }?.let { loadPosition6649(ctx, it) }
         val prepared = if (recovery?.state == "FORWARD_PREPARED" && recovery.forwardSignedBase64.isNotBlank()) recovery else null
+        if (recovery != null && prepared == null)
+            return@withContext Execution.Rejected("BRIDGE_PRIOR_ORDER_NEEDS_RECONCILIATION_9865",
+                "Existing bridge order cannot authorize a second source swap for this lot")
+        if (prepared != null && (prepared.chainKey != targetChain?.trim()?.lowercase() ||
+                !prepared.token.equals(token, true) || prepared.positionId != positionId ||
+                prepared.sourceSignature.isBlank() || prepared.forwardOrderId.isBlank()))
+            return@withContext Execution.Rejected("BRIDGE_PREPARED_IDENTITY_MISMATCH_9865",
+                "Retain the previous signed order; never replay it under another chain or contract")
         val before: BigInteger
         val expectedRaw: BigInteger
         val decimals: Int

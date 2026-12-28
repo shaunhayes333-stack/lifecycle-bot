@@ -101,6 +101,8 @@ object LearningPnlSanitizer {
         // V5.0.8929 — a receipt rebuild (JournalEconomicReplay6619) is a journal repair carrying no exit price, and before 8929
         // it could set a sale's proceeds against the wrong lot's basis: cash keeps it, no record or learner grades it.
         if (requireTrainableLabel && t.reason == REBUILT_REASON_8929) return reject("RECEIPT_REBUILD_NOT_EVIDENCE_8929", t.pnlPct, context, emit = emit)
+        if (requireTrainableLabel && com.lifecyclebot.engine.truth.AccountingCorrection9865.isCorrection(t))
+            return reject(com.lifecyclebot.engine.truth.AccountingCorrection9865.EXCLUDED, t.pnlPct, context, emit = emit)
         if (t.entryCostSol <= 0.0 || !t.entryCostSol.isFinite()) return reject("MISSING_ENTRY_COST_BASIS", t.pnlPct, context, emit = emit)
         if (t.entryPriceSnapshot <= 0.0 || !t.entryPriceSnapshot.isFinite()) return reject("MISSING_ENTRY_PRICE_BASIS", t.pnlPct, context, emit = emit)
         // V5.0.8042 — the chain exemption skips the % checks only; a missing entry basis is not a % rule.

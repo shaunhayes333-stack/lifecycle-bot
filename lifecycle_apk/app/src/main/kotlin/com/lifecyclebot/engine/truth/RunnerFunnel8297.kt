@@ -132,6 +132,7 @@ object RunnerFunnel8297 {
 
     internal fun automatic9499(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean =
         env.terminal && env.positionId.isNotBlank() && env.mint.isNotBlank() &&
+            !AccountingCorrection9865.isCorrection(env.exitReason, env.economicEventId) &&
             env.exitReason.isNotBlank() && !env.exitReason.equals("UNKNOWN", true) &&
             !ExitEvidence9483.manual(env.exitReason) &&
             (env.mode.equals("paper", true) ||

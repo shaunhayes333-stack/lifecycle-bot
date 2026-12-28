@@ -73,4 +73,20 @@ class Aate8417CortexEntryContinuityTest {
             reads.remove(key); readTimes.remove(key)
         }
     }
+    @Test fun approvalReadMustBeFreshAndOwnModeAndLane() {
+        fun prediction(mode: String, lane: String = "MOONSHOT", at: Long = 10_000L, stale: Boolean = false) =
+            Cortex7885.Assessment(lane, true, doubleArrayOf(12.0), listOf("test"),
+                listOf(doubleArrayOf(0.0)), "TEST",
+                CortexLedger7885.Fused(12.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, emptyList()),
+                12.0, CortexScoreboard7885.Bucket.STRONG, 0, stale, at,
+                captureMode9865 = mode)
+        val c = Cortex7885
+        assertTrue(c.usableApprovalRead9865(prediction("PAPER"), "PAPER", "MOONSHOT", 10_001))
+        assertFalse(c.usableApprovalRead9865(prediction("LIVE"), "PAPER", "MOONSHOT", 10_001))
+        assertFalse(c.usableApprovalRead9865(prediction("UNKNOWN"), "PAPER", "MOONSHOT", 10_001))
+        assertFalse(c.usableApprovalRead9865(prediction("PAPER", "QUALITY"), "PAPER", "MOONSHOT", 10_001))
+        assertFalse(c.usableApprovalRead9865(prediction("PAPER", stale = true), "PAPER", "MOONSHOT", 10_001))
+        assertFalse(c.usableApprovalRead9865(prediction("PAPER"), "PAPER", "MOONSHOT", 40_001))
+        assertFalse(c.usableApprovalRead9865(prediction("PAPER", at = 10_002), "PAPER", "MOONSHOT", 10_001))
+    }
 }

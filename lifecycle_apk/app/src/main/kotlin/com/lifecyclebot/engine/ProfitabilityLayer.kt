@@ -308,7 +308,7 @@ object ProfitabilityLayer {
     // ════════════════════════════════════════════════════════════════════
     fun streakMultiplier(): Double {
         return try {
-            val trades = TradeHistoryStore.getAllSells().takeLast(6)
+            val trades = TradeHistoryStore.getStrategySells9865().takeLast(6)
             if (trades.size < 3) return 1.0
             val recent = trades.takeLast(3)
             val wins = recent.count { it.pnlPct > 0.5 }
@@ -333,7 +333,7 @@ object ProfitabilityLayer {
 
     fun dynamicTargets(staticTp: Double, staticSl: Double, mode: String?): DynamicTargets {
         return try {
-            val history = TradeHistoryStore.getAllSells().takeLast(200)
+            val history = TradeHistoryStore.getStrategySells9865().takeLast(200)
                 .filter { it.tradingMode.equals(mode ?: "", ignoreCase = true) }
             if (history.size < 20) {
                 return DynamicTargets(staticTp, staticSl, "static_fallback")

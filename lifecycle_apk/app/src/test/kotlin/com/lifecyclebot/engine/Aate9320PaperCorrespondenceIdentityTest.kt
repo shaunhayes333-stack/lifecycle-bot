@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.EntryStrategySnapshot6450
+import com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464
 import com.lifecyclebot.engine.truth.PaperCorrespondence9018
 import org.json.JSONArray
 import org.json.JSONObject
@@ -24,6 +25,91 @@ class Aate9320PaperCorrespondenceIdentityTest {
     private fun close(entry: EntryStrategySnapshot6450.Snapshot? = seal(), position: String = entry?.positionId ?: "paper-position-7",
                       net: Double = 12.0, mode: String = "PAPER", terminal: Boolean = true) =
         c.closeWithEntry9320(mode, terminal, mint, "MOONSHOT", net, 60_000L, at + 60_010L, position, entry)
+
+    private fun terminal(atMs: Long = at + 60010L, position: String = "paper-position-7", mode: String = "PAPER",
+                         eligible: Boolean = true, event: String = "exact-terminal-event"):
+        CanonicalFinalizedTradeBus6464.Envelope =
+        CanonicalFinalizedTradeBus6464.Envelope(position, atMs, 0.012, 12.0, mint, "MOONSHOT",
+            positionId = position, mode = mode, learningEligible = eligible, economicEventId = event)
+
+    @Test fun deferredExactSealFinallyLearnsOnceAndRestartsWithoutDoubleLearning() {
+        admit()
+        val env = terminal()
+        var durable = ""
+        val commit: (Long, String) -> Boolean = { _, raw -> durable = raw; true }
+        assertEquals(PaperCorrespondence9018.Delivery9864.RETRY,
+            c.deliverExact9864(env, null, env.atMs + 1, at, false, commit).result)
+        assertNull(c.proof9018("MOONSHOT"))
+        // The exact store was unavailable, not authoritative negative. Even beyond the grace it is still pending.
+        assertEquals(PaperCorrespondence9018.Delivery9864.RETRY,
+            c.deliverExact9864(env, null, env.atMs + 900_000, at, false, commit).result)
+        assertEquals(PaperCorrespondence9018.Delivery9864.APPLIED,
+            c.deliverExact9864(env, seal(), env.atMs + 900_001, at, false, commit).result)
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+        val checkpoint = durable
+        clear(); assertTrue(c.decode9018(checkpoint))
+        assertEquals(PaperCorrespondence9018.Delivery9864.DUPLICATE,
+            c.deliverExact9864(env, seal(), env.atMs + 900_002, at + 123456, false, commit).result)
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+    }
+
+    @Test fun failedCheckpointPublishesNeitherLessonNorDedupeAndRetryPreservesIdentity() {
+        admit()
+        val env=terminal()
+        assertTrue(c.prepareRetry9864(at, env.atMs) { _, _ -> true })
+        val unchanged=c.encode9018()
+        assertEquals(PaperCorrespondence9018.Delivery9864.RETRY,
+            c.deliverExact9864(env, seal(), env.atMs + 1, at, false) { _, _ -> false }.result)
+        assertEquals(unchanged, c.encode9018())
+        assertNull(c.proof9018("MOONSHOT"))
+        assertEquals(PaperCorrespondence9018.Delivery9864.APPLIED,
+            c.deliverExact9864(env, seal(), env.atMs + 2, at, false) { _, _ -> true }.result)
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+    }
+
+    @Test fun historicalCutoverAndKnownMissingOrInvalidSealsNeverBecomeWinEvidence() {
+        admit()
+        val env=terminal()
+        val commit: (Long, String) -> Boolean = { _, _ -> true }
+        assertTrue(c.prepareRetry9864(at + 50_000L, env.atMs, commit))
+        val old = terminal(at + 40_000L)
+        assertEquals(PaperCorrespondence9018.Delivery9864.EXCLUDED,
+            c.deliverExact9864(old, seal(), env.atMs, at, false, commit).result)
+        assertEquals(PaperCorrespondence9018.Delivery9864.RETRY,
+            c.deliverExact9864(env, null, env.atMs + 600_000L, at, true, commit).result)
+        assertEquals(PaperCorrespondence9018.Delivery9864.EXCLUDED,
+            c.deliverExact9864(env, null, env.atMs + 600_001L, at, true, commit).result)
+        for (bad in listOf(seal(0L), seal(mode = "LIVE"), seal(mint = "wrong"), seal(position = "wrong-pos"),
+            seal(lane = "QUALITY"), seal(entryAt = env.atMs + 1))) {
+            assertEquals(PaperCorrespondence9018.Delivery9864.EXCLUDED,
+                c.deliverExact9864(env, bad, env.atMs + 1, at, false, commit).result)
+        }
+        for (bad in listOf(terminal(mode = "LIVE"), terminal(eligible = false), terminal(event = ""))) {
+            assertEquals(PaperCorrespondence9018.Delivery9864.EXCLUDED,
+                c.deliverExact9864(bad, seal(), env.atMs + 1, at, false, commit).result)
+        }
+        assertNull(c.proof9018("MOONSHOT"))
+    }
+
+    @Test fun retiredDedupeIdentityCannotDoubleLearnAfterSeparateAckLoss() {
+        admit()
+        val env = terminal(at + 100_000L)
+        val checkpoint = JSONObject(c.encode9018()).put("retryCutover9864", at)
+        val old = JSONObject()
+        for(i in 1..6000) old.put("older-$i", at + i)
+        checkpoint.put("closedPositions9320", old)
+        clear(); assertTrue(c.decode9018(checkpoint.toString()))
+        assertEquals(PaperCorrespondence9018.Delivery9864.APPLIED,
+            c.deliverExact9864(env, seal(), env.atMs + 1, at, false) { _, _ -> true }.result)
+        val after = JSONObject(c.encode9018())
+        assertEquals(at + 1L, after.getLong("retiredBefore9864"))
+        assertEquals(6000, after.getJSONObject("closedPositions9320").length())
+        clear(); assertTrue(c.decode9018(after.toString()))
+        assertEquals(PaperCorrespondence9018.Delivery9864.EXCLUDED,
+            c.deliverExact9864(terminal(at + 1L, "older-1"), seal(position = "older-1", entryAt = at),
+                env.atMs + 2, at, false) { _, _ -> true }.result)
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+    }
 
     @Test fun capacityReclamationKeepsProtectedOldExactEvidenceAndRestoresFlow() {
         // Existing full checkpoint can contain positions older than the original 48h expiry.

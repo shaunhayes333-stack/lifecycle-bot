@@ -93,9 +93,10 @@ object ExitTruthArbiterLive8144 {
     }
 
     /** RunnerGrab7967.heldExit7967: a protective exit takes the ticket before it is dispatched. */
-    fun claimProtective8144(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()) {
-        if (!ts.position.isOpen || !ExitTruthArbiter8144.protective8144(reason)) return
-        tickets8144.admit8144(ts.mint, ts.position.entryTime, reason, ts.position.partialSoldPct, nowMs)
+    fun claimProtective8144(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (!ts.position.isOpen) return false
+        if (!ExitTruthArbiter8144.protective8144(reason)) return true
+        return tickets8144.claimProtectiveIntent9864(ts.mint, ts.position.entryTime, reason, ts.position.partialSoldPct, nowMs)
     }
 
     /** SpikeCapture7943: a print of a mint the bot no longer holds (post-exit opportunity of its last full exit). */

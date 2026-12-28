@@ -23,6 +23,50 @@ internal object CryptoBridgeReceipt9764 {
         return raw.toLong()
     }
 
+    /**
+     * V5.0.9865 — size a funding source against its own raw quantity and observed decimals,
+     * never a default token scale or 95% UI-balance tolerance. Round down the requested
+     * notional at the source's indivisible unit; no partial ticket or overflow.
+     */
+    fun fullFundingRaw9865(usd: Double, priceUsd: Double, available: BigInteger?, decimals: Int?): Long? {
+        if (!usd.isFinite() || usd <= 0.0 || !priceUsd.isFinite() || priceUsd <= 0.0 ||
+            available == null || decimals == null || decimals !in 0..18) return null
+        val raw = java.math.BigDecimal.valueOf(usd).movePointRight(decimals)
+            .divide(java.math.BigDecimal.valueOf(priceUsd), 0, java.math.RoundingMode.DOWN).toBigInteger()
+        if (raw.signum() <= 0 || raw.bitLength() > 63 || raw > available) return null
+        return raw.toLong()
+    }
+
+    private const val SOL_RESERVE_9865 = 0.012
+
+    /** Preserve the existing spot gas/rent reserve when an explicit collateral conversion spends SOL. */
+    fun spendableSolRaw9865(balanceSol: Double): BigInteger? =
+        if (!balanceSol.isFinite() || balanceSol < SOL_RESERVE_9865) null
+        else java.math.BigDecimal.valueOf(balanceSol).subtract(java.math.BigDecimal.valueOf(SOL_RESERVE_9865))
+            .movePointRight(9).toBigInteger()
+
+    /**
+     * Choose one already-supported source that covers the full USDC shortfall.
+     * USDC already owned contributes to the target balance, never a source for
+     * additional USDC. This is only a capacity hint; the bridge rechecks raw funds.
+     */
+    fun usdcFundingSource9865(shortfallUsd: Double, priority: List<String>,
+                             balances: Map<String, Double>, usdValues: Map<String, Double>,
+                             solMint: String, usdcMint: String): String? {
+        if (!shortfallUsd.isFinite() || shortfallUsd <= 0.0) return null
+        val sol = balances[solMint] ?: return null
+        if (spendableSolRaw9865(sol) == null) return null
+        return priority.firstOrNull { mint ->
+            if (mint == usdcMint) false
+            else {
+                val value = usdValues[mint]
+                val ui = balances[mint]
+                value != null && value.isFinite() && ui != null && ui.isFinite() && ui > 0.0 &&
+                    (if (mint == solMint) value * (sol - SOL_RESERVE_9865) / sol else value) >= shortfallUsd
+            }
+        }
+    }
+
     data class Fill(val raw: Long, val decimals: Int, val principalSol: Double, val feeSol: Double) {
         val ui: Double get() = java.math.BigDecimal.valueOf(raw).movePointLeft(decimals).toDouble()
     }

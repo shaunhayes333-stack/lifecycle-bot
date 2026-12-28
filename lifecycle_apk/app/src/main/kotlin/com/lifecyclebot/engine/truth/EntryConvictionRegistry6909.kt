@@ -4,25 +4,10 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * V5.0.6909 — carries the EVIDENCE-only sizing conviction from the site that
- * computes it to the authority that needs it.
- *
- * Executor.doBuy builds the full sizing stack and knows, by component name,
- * which multipliers are learned belief and which are capacity. The sizing
- * authority that decides whether to promote a sub-minimum order to the
- * minimum executable notional is several bridges downstream
- * (CanonicalSizingBridge6532, TraderSizingBridge6444,
- * CanonicalAssetEntryContract6551, FinalDecisionGate, EdgeOptimizer) and sees
- * only a single scalar size. Threading a parameter through every one of those
- * signatures would touch five call chains for one fact.
- *
- * OrderSizeResolver6441.resolve already accepts `mint`, so it reads this
- * registry itself when a caller has not supplied conviction explicitly. One
- * writer, one reader, no bridge changes.
- *
- * Bounded by construction: TTL'd to the life of an entry decision and hard
- * capped, because an unbounded per-mint map is the exact failure this
- * codebase keeps rediscovering.
+ * V5.0.9866 — local evidence is consumed in the resolver that computes it.
+ * The old mint/lane/mode map has no production reader and cannot identify
+ * overlapping candidate versions. Keep legacy lookup only for backward
+ * compatibility; never write that map on the active order sizing path.
  */
 object EntryConvictionRegistry6909 {
 
@@ -38,6 +23,28 @@ object EntryConvictionRegistry6909 {
     private val stamps = AtomicLong(0L)
     private val reads = AtomicLong(0L)
     private val hits = AtomicLong(0L)
+    private val localLive9866 = AtomicLong()
+    private val localPaper9866 = AtomicLong()
+    private val explicit9866 = AtomicLong()
+    private val unknown9866 = AtomicLong()
+
+    /**
+     * Exactly the prior resolver's choice, without a per-mint String/Stamp,
+     * CHM insertion, timer read or map sweep. Counters describe the value's
+     * source, not evidence strength; no new gate and no cross-candidate read.
+     */
+    fun resolveLocal9866(explicit: Double, local: Double, hasMint: Boolean, paperMode: Boolean): Double {
+        if (explicit.isFinite() && explicit < 1.0) {
+            explicit9866.incrementAndGet()
+            return explicit
+        }
+        if (hasMint) {
+            (if (paperMode) localPaper9866 else localLive9866).incrementAndGet()
+            return local
+        }
+        unknown9866.incrementAndGet()
+        return 1.0
+    }
 
     private fun sweep(nowMs: Long) {
         if (byMint.size < MAX_KEYS && nowMs - lastSweepMs.get() < SWEEP_INTERVAL_MS) return
@@ -81,9 +88,10 @@ object EntryConvictionRegistry6909 {
     }
 
     fun statusLine(): String =
-        "tracked=${byMint.size} stamps=${stamps.get()} reads=${reads.get()} hits=${hits.get()} ttlMs=$TTL_MS"
+        "tracked=${byMint.size} stamps=${stamps.get()} reads=${reads.get()} hits=${hits.get()} ttlMs=$TTL_MS localLive9866=${localLive9866.get()} localPaper9866=${localPaper9866.get()} explicit9866=${explicit9866.get()} unknown9866=${unknown9866.get()}"
 
     internal fun clearForTest() {
         byMint.clear(); stamps.set(0L); reads.set(0L); hits.set(0L); lastSweepMs.set(0L)
+        localLive9866.set(0L); localPaper9866.set(0L); explicit9866.set(0L); unknown9866.set(0L)
     }
 }

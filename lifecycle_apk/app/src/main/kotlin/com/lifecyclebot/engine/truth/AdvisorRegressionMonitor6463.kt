@@ -71,8 +71,8 @@ object AdvisorRegressionMonitor6463 {
      * per-apply (e.g. the advisor decision UUID).
      */
     fun registerApply(id: String, key: String, deltaApplied: Double, reason: String) {
-        val (wr, sol, n) = readWrEvSnapshot()
         val now = System.currentTimeMillis()
+        val (wr, sol, n) = readWrEvSnapshot(now)
         pending[id] = PendingAudit(
             id = id, key = key, deltaApplied = deltaApplied,
             baselineWr = wr, baselineRealizedSol = sol, baselineTrades = n,
@@ -100,7 +100,22 @@ object AdvisorRegressionMonitor6463 {
         for (audit in ripe) {
             checked.incrementAndGet()
             pending.remove(audit.id)
-            val (curWr, curSol, curN) = readWrEvSnapshot()
+            val (prior, current) = try {
+                TradeHistoryStore.getStrategyAuditPair9865(audit.appliedAtMs, now)
+            } catch (_: Throwable) {
+                skippedSample.incrementAndGet()
+                continue
+            }
+            val (priorWr, priorSol, priorN) = wrEvSnapshot9865(prior)
+            // Historical correction/eviction must not look like a post-tune loss.
+            // Skip if the exact baseline sample is no longer comparable.
+            if (priorN != audit.baselineTrades || kotlin.math.abs(priorWr - audit.baselineWr) > 1e-9 ||
+                kotlin.math.abs(priorSol - audit.baselineRealizedSol) > 1e-9 || priorN < 0) {
+                skippedSample.incrementAndGet()
+                PipelineHealthCollector.labelInc("ADVISOR_AUDIT_BASELINE_CHANGED_9865")
+                continue
+            }
+            val (curWr, curSol, curN) = wrEvSnapshot9865(current)
             val decisiveInWindow = curN - audit.baselineTrades
             if (decisiveInWindow < MIN_TRADES_IN_WINDOW) {
                 skippedSample.incrementAndGet()
@@ -193,13 +208,15 @@ object AdvisorRegressionMonitor6463 {
         } catch (_: Throwable) {}
     }
 
-    private fun readWrEvSnapshot(): Triple<Double, Double, Int> {
+    private fun readWrEvSnapshot(cutoffMs: Long): Triple<Double, Double, Int> {
         return try {
-            val s = TradeHistoryStore.getLifetimeStats()
-            val decisive = s.totalWins + s.totalLosses
-            Triple(s.winRate, s.realizedPnlSol, decisive)
-        } catch (_: Throwable) { Triple(0.0, 0.0, 0) }
+            val s = TradeHistoryStore.getStrategyAuditStats9865(cutoffMs)
+            wrEvSnapshot9865(s)
+        } catch (_: Throwable) { Triple(0.0, 0.0, -1) }
     }
+
+    private fun wrEvSnapshot9865(s: RetainedStrategyStats9865): Triple<Double, Double, Int> =
+        Triple(s.winRate, s.realizedPnlSol, s.totalWins + s.totalLosses)
 
     fun statusLine(): String =
         "pending=${pending.size} checked=${checked.get()} reverted=${reverted.get()} skippedSmallSample=${skippedSample.get()}"

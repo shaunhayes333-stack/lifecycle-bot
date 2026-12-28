@@ -310,7 +310,7 @@ object BehaviorAI {
                 // STILL happens — only the tilt/discipline reaction scales.
                 if (isPaperMode) {
                     val totalTrades = try {
-                        com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats().totalSells
+                        com.lifecyclebot.engine.TradeHistoryStore.getStrategyRetainedStats9865().totalSells
                     } catch (_: Throwable) { 0 }
                     val maturityScale = when {
                         totalTrades >= 5000 -> 1.0
@@ -351,7 +351,7 @@ object BehaviorAI {
                 // 5000 trades.
                 if (isPaperMode) {
                     val totalTrades = try {
-                        com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats().totalSells
+                        com.lifecyclebot.engine.TradeHistoryStore.getStrategyRetainedStats9865().totalSells
                     } catch (_: Throwable) { 0 }
                     val maturityScale = when {
                         totalTrades >= 5000 -> 1.0
@@ -567,7 +567,7 @@ object BehaviorAI {
                 com.lifecyclebot.v3.scoring.FluidLearningAI.getLearningProgress()
             } catch (_: Throwable) { 1.0 }
             val lifetime = try {
-                com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats().totalSells
+                com.lifecyclebot.engine.TradeHistoryStore.getStrategyRetainedStats9865().totalSells
             } catch (_: Throwable) { 0 }
             val bootstrap = learning < 0.40 || lifetime < 5000
             // Hard catastrophe override: a 85+ tilt or 8+ loss cluster is a real
@@ -584,7 +584,7 @@ object BehaviorAI {
         // Same trade-count thresholds used by V5.9.662d penalty ramp above so
         // the bot's self-shaping speeds up in lock-step with its sample size.
         val totalTrades = try {
-            com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats().totalSells
+            com.lifecyclebot.engine.TradeHistoryStore.getStrategyRetainedStats9865().totalSells
         } catch (_: Throwable) { 0 }
 
         val maxStep = when {
@@ -633,7 +633,7 @@ object BehaviorAI {
     // -30%. Wins drift +, losses drift -, both ×maturity×magnitude.
     private fun fluidDriftFromOutcome(pnlPct: Double, isPaperMode: Boolean) {
         val totalTrades = try {
-            com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats().totalSells
+            com.lifecyclebot.engine.TradeHistoryStore.getStrategyRetainedStats9865().totalSells
         } catch (_: Throwable) { 0 }
         // Same ramp shape as the paper disc/tilt deltas: ~5% pre-3000, linear to
         // 100% at 5000. Keeps the loop barely-on early (need sample size) and

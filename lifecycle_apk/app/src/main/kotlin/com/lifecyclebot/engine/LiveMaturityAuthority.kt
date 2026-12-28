@@ -24,7 +24,7 @@ object LiveMaturityAuthority {
 
     fun snapshot(): Snapshot {
         val liveCloses = liveTerminalCloseCount()
-        val lifetime = try { TradeHistoryStore.getLifetimeStats().totalSells } catch (_: Throwable) { liveCloses }
+        val lifetime = try { TradeHistoryStore.getStrategyRetainedStats9865().totalSells } catch (_: Throwable) { liveCloses }
         val mature = liveCloses >= LIVE_MATURE_MIN_CLOSES
         // V5.0.4021 — real capital has no bootstrap grace period. From the
         // first clean live terminal close, live sizing/routing must consume

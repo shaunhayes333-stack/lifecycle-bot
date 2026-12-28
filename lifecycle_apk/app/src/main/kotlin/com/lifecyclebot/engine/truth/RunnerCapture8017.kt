@@ -97,7 +97,7 @@ object RunnerCapture8017 {
                     locked.lockedAtMs in 1L..closeAtMs && locked.entryPriceUsd.isFinite() && locked.entryPriceUsd > 0.0)
                     entryPx = locked.entryPriceUsd
             }
-            bankedPct = env.realizedReturnPct
+            bankedPct = if (AccountingCorrection9865.isCorrection(env.exitReason, env.economicEventId)) Double.NaN else env.realizedReturnPct
             openNowPct = Double.NaN
             peakInHold = peakInHold8237(peakAtMs, closeAtMs, holdMs)
             return true
@@ -262,12 +262,12 @@ object RunnerCapture8017 {
 
     /** CanonicalFinalizedTradeBus6464: a position closed — if it was a runner, that is what the bot banked. */
     fun onClose8017(env: CanonicalFinalizedTradeBus6464.Envelope) {
+        val correction9865 = AccountingCorrection9865.isCorrection(env.exitReason, env.economicEventId)
         try { RunnerFunnel8297.onAnyClose8297(env) } catch (_: Throwable) {}  // V5.0.8297 — runner-admit outcomes / capped wins
-        try { EntryReceipt8500.onLiveClose8500(env.mint, env.mode, env.terminal, env.realizedReturnPct, env.mfePct, env.positionId, env.atMs, env.holdingTimeMs, env.lane, env.assetClassTag) } catch (_: Throwable) {}  // V5.0.8522
+        try { EntryReceipt8500.onLiveClose8500(env.mint, env.mode, env.terminal, env.realizedReturnPct, env.mfePct, env.positionId, env.atMs, env.holdingTimeMs, env.lane, env.assetClassTag, correction9865) } catch (_: Throwable) {}  // V5.0.8522
         // V5.0.9011 — the harvest ledger: every live position whose own peak reached +200 %, what it banked and what sold it
-        try { com.lifecyclebot.engine.DegenHarvest9011.onClose9011(env.mode, env.terminal, env.positionId, env.exitReason, env.realizedReturnPct, env.mfePct, env.holdingTimeMs, env.tradeId, env.atMs) } catch (_: Throwable) {}
-        // V5.0.9018 — a terminal PAPER close is filed by what the LIVE decision said of the same candidate
-        if (env.learningEligible) try { PaperCorrespondence9018.onClose9018(env.mode, env.terminal, env.mint, env.lane, env.realizedReturnPct, env.holdingTimeMs, env.atMs, env.positionId) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.DegenHarvest9011.onClose9011(env.mode, env.terminal, env.positionId, env.exitReason, env.realizedReturnPct, env.mfePct, env.holdingTimeMs, env.tradeId, env.atMs, correction9865) } catch (_: Throwable) {}
+        // V5.0.9864 — paper correspondence is now the exact terminal bus's named retry consumer.
         val r = runs[env.mint] ?: return
         if (!r.closed(env)) return
         if (!r.peakInHold) try { PipelineHealthCollector.labelInc("RUNNER_PEAK_OUTSIDE_HOLD_8237") } catch (_: Throwable) {}

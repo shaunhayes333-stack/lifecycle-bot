@@ -76,6 +76,55 @@ class Aate9764CryptoBridgeReceiptTest {
         assertEquals(2250000L, requireNotNull(stable("9500000")).raw)
     }
 
+    @Test fun partialUsdcBalanceCannotFundItsOwnShortfall() {
+        val usdt = "USDT-fixture"
+        fun fund(shortfall: Double, solUi: Double, solValue: Double,
+                 usdcUi: Double = 2.5, usdtUi: Double = 0.0) =
+            CryptoBridgeReceipt9764.usdcFundingSource9865(shortfall, listOf(usdc, usdt, sol),
+                mapOf(sol to solUi, usdc to usdcUi, usdt to usdtUi),
+                mapOf(sol to solValue, usdc to usdcUi, usdt to usdtUi), sol, usdc)
+        // 2.5 USDC is already owned; the remaining 2.5 USD must come from SOL.
+        assertEquals(sol, fund(2.5, 0.10, 10.0))
+        // A full existing stable source keeps priority, but dust cannot split the ticket.
+        assertEquals(usdt, fund(2.5, 0.10, 10.0, usdtUi = 2.5))
+        assertEquals(sol, fund(2.5, 0.10, 10.0, usdtUi = 2.49))
+        assertNull(fund(2.5, 0.03, 3.0)) // 1.8 USD beyond the existing SOL reserve
+        assertNull(fund(2.5, 0.011, 1.1, usdtUi = 5.0)) // no gas reserve
+        assertNull(fund(2.5, 0.10, Double.NaN))
+        assertNull(fund(Double.NaN, 0.10, 10.0))
+    }
+
+    @Test fun conversionAmountUsesTheObservedRawScaleAndWholeTicket() {
+        fun raw(scale: Int?, available: Long, usd: Double = 2.5, price: Double = 0.5) =
+            CryptoBridgeReceipt9764.fullFundingRaw9865(usd, price, BigInteger.valueOf(available), scale)
+        assertEquals(5_000_000L, raw(6, 5_000_000L))
+        assertEquals(500L, raw(2, 500L))
+        assertEquals(5_000_000_000L, raw(9, 5_000_000_000L))
+        assertNull(raw(6, 4_999_999L))
+        assertNull(raw(null, 5_000_000_000L))
+        assertNull(raw(19, Long.MAX_VALUE))
+        assertNull(raw(6, Long.MAX_VALUE, Double.MAX_VALUE))
+        assertNull(raw(6, 5_000_000L, price = Double.NaN))
+        assertEquals(BigInteger.valueOf(18_000_000L), CryptoBridgeReceipt9764.spendableSolRaw9865(0.03))
+        assertNull(CryptoBridgeReceipt9764.spendableSolRaw9865(0.011))
+    }
+
+    @Test fun flashFundsAndVerifiesExactlyTheSubmittedStableCollateral() {
+        val market = File("src/main/kotlin/com/lifecyclebot/perps/MarketsLiveExecutor.kt").readText()
+        val flash = market.substringAfter("private suspend fun executeFlashTradePerps(")
+            .substringBefore("private fun armFlashOpenFailure7690(")
+        assertTrue(flash.contains("collateralFundingSource9865(capacity, shortfallUsd9865)"))
+        assertTrue(flash.contains("bridgeToUsdc(wallet, source9865, shortfallUsd9865)"))
+        assertFalse(flash.contains("capacity.bestSourceMint"))
+        assertTrue(flash.contains("fundedRow9865.raw < requestedRaw9865"))
+        assertTrue(flash.contains("put(\"inputAmountUi\",      inputAmountUi9865)"))
+        val f = File("src/main/kotlin/com/lifecyclebot/engine/UniversalBridgeEngine.kt").readText()
+        val bridge = f.substringAfter("suspend fun bridgeToUsdc(").substringBefore("private data class VerifiedDelta6486")
+        assertTrue(bridge.contains("fullFundingRaw9865("))
+        assertFalse(bridge.contains("sourceAmount * 0.95"))
+        assertFalse(bridge.contains("TOKEN_DECIMALS[sourceMint] ?: 9"))
+    }
+
     @Test fun absentFailedUnrelatedOrMalformedMetadataRemainUnproved() {
         assertNull(buy(null))
         assertNull(buy(tx(), signer = "different"))

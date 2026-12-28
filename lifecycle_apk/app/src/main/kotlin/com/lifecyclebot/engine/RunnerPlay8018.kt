@@ -131,6 +131,7 @@ object RunnerPlay8018 {
         val entryMs = env.atMs - env.holdingTimeMs.coerceAtLeast(0L)
         val key = promos.keys.firstOrNull { it.startsWith(env.mint + "|") && kotlin.math.abs((it.substringAfter('|').toLongOrNull() ?: 0L) - entryMs) < 120_000L } ?: return
         val p = promos.remove(key) ?: return
+        if (com.lifecyclebot.engine.truth.AccountingCorrection9865.isCorrection(env.exitReason, env.economicEventId)) return
         val peak = maxOf(p.peak, if (env.mfePct.isFinite()) env.mfePct else 0.0)
         val ladder = SpikeCapture7943.realisableGrossPct(peak, p.last)
         if (!ladder.isFinite()) return

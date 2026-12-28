@@ -2099,7 +2099,9 @@ class GoldenTapeRegressionTest {
         // The existing numeric clamp remains; LIVE now uses its own terminal-close maturity.
         assertTrue(dd.contains("DD_CIRCUIT_BOOTSTRAP_LIFETIME"))
         assertTrue(dd.contains("DD_CIRCUIT_BOOTSTRAP_AGG_FLOOR"))
-        assertTrue(dd.contains("getLifetimeStats().totalSells"))
+        assertTrue(dd.contains("getStrategyRetainedStats9865().totalSells"))
+        assertFalse(dd.contains("getLifetimeStats().totalSells"))
+        assertTrue(dd.contains("readSells = { TradeHistoryStore.getAllSells() }"))
         assertTrue(dd.contains("coerceAtLeast(DD_CIRCUIT_BOOTSTRAP_AGG_FLOOR)"))
         // Floor must keep aggression in the -4-penalty band (>=0.70), never -10/-20.
         assertTrue(dd.contains("DD_CIRCUIT_BOOTSTRAP_AGG_FLOOR = 0.70"))

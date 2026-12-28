@@ -31,10 +31,10 @@ object GreenExitReturn9738 {
     }
 
     /** CanonicalFinalizedTradeBus6464.publish: every unique whole-position terminal, in its own mode. */
-    fun noteClose9738(mint: String, mode: String, realizedPnlSol: Double, realizedReturnPct: Double, exitReason: String) {
+    fun noteClose9738(mint: String, mode: String, realizedPnlSol: Double, realizedReturnPct: Double, exitReason: String, correction9865: Boolean = false) {
         if (mint.isBlank() || mode.isBlank()) return
         if (last.size > 4_000) last.clear()
-        val g = green9738(realizedPnlSol, realizedReturnPct, exitReason)
+        val g = !correction9865 && green9738(realizedPnlSol, realizedReturnPct, exitReason)
         last[key(mint, mode)] = Close(g, false)
         if (g) noted.incrementAndGet()
     }

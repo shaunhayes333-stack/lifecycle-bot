@@ -53,6 +53,8 @@ object PaperCorrespondence9018 {
     private const val STAMP_GRACE_MS_9863 = AdaptiveTicketTtl6626.TTL_CEILING_MS_6626
     private const val STAMP_RECLAIM_BATCH_9863 = 256
     private const val FILE = "paper_correspondence_9018.json"
+    internal const val CONSUMER_9864 = "PaperCorrespondence9018"
+    private const val SEAL_RETRY_MS_9864 = 10 * 60_000L
     internal const val BASIS_9320 = "EXACT_CANDIDATE_POSITION_9320"
 
     private data class Stamp(val verdict: String, val ageBand: String, val setup: String, val atMs: Long,
@@ -80,6 +82,12 @@ object PaperCorrespondence9018 {
     private val capacityHeld9863 = AtomicLong()
     @Volatile private var restored = false
     @Volatile private var savedAtMs = 0L
+    // Both are persisted with the aggregate: installation boundary prevents historical replay
+    // of rows the former one-shot learner may already have folded; retired IDs remain excluded
+    // by the timestamp watermark even if their separate bus ACK had not reached storage.
+    @Volatile private var retryCutover9864 = 0L
+    @Volatile private var retiredBefore9864 = 0L
+    private var lastCutoverAttempt9864 = 0L
 
     // ── pure rules ──
 
@@ -146,6 +154,9 @@ object PaperCorrespondence9018 {
         // unknown, rather than choosing whichever one happened to run last.
         stamps[key] = if (prior == null) next else prior.copy(ambiguous = prior.ambiguous || prior.verdict != next.verdict || prior.setup != next.setup)
         stamped.incrementAndGet()
+        // When the startup checkpoint could not be established, the first fresh stamp can retry
+        // the cutover+stamp together. Do not retry package/IO on every candidate.
+        if (retryCutover9864 <= 0L) ensureCutover9864(nowMs)
         if (nowMs - savedAtMs > 60_000L) save(nowMs)
     }
 
@@ -165,8 +176,12 @@ object PaperCorrespondence9018 {
             // the grace window, rather than reclaiming as the sell commits.
             val now = System.currentTimeMillis()
             for (p in CanonicalPositionAuthority6441.closedPositions()) {
-                if (p.mode.equals("PAPER", true) && p.lastMutationMs in (now - STAMP_GRACE_MS_9863)..now &&
-                    !closedPositions9320.containsKey(p.positionId)) add(p.mint)
+                if (!p.mode.equals("PAPER", true) || closedPositions9320.containsKey(p.positionId)) continue
+                val recent = p.lastMutationMs in (now - STAMP_GRACE_MS_9863)..now
+                val cutover = retryCutover9864
+                val unsettled = (cutover <= 0L || p.lastMutationMs > cutover) &&
+                    !CanonicalFinalizedTradeBus6464.paperCorrespondenceSettled9864(p.positionId)
+                if (recent || unsettled) add(p.mint)
             }
             addAll(com.lifecyclebot.engine.ExecutableOpenGate.paperRetainedTicketMints9863())
         }
@@ -184,64 +199,174 @@ object PaperCorrespondence9018 {
         return victims.size
     }
 
-    private fun add(key: String, netPct: Double, holdMs: Long, atMs: Long) {
-        if (cells.size >= MAX_CELLS && !cells.containsKey(key)) return
-        val c = cells.getOrPut(key) { Cell() }
+    private fun updatedCell9864(old: Cell?, netPct: Double, holdMs: Long, atMs: Long): Cell {
+        val c = Cell()
+        if (old != null) synchronized(old) {
+            c.n = old.n; c.wins = old.wins; c.runners = old.runners; c.sum = old.sum; c.sumSq = old.sumSq
+            c.evenN = old.evenN; c.evenSum = old.evenSum; c.oddN = old.oddN; c.oddSum = old.oddSum
+            c.holdWinMs = old.holdWinMs; c.holdLossMs = old.holdLossMs
+        }
         val hold = holdMs.coerceAtLeast(0L)
-        val evenDay = (atMs / 86_400_000L) % 2L == 0L
-        synchronized(c) {
-            if (netPct > 0.0) { c.wins += 1; c.holdWinMs += hold }
-            if (netPct <= 0.0) { c.holdLossMs += hold }
-            if (netPct >= 100.0) { c.runners += 1 }
-            if (evenDay) { c.evenN += 1; c.evenSum += netPct }
-            if (!evenDay) { c.oddN += 1; c.oddSum += netPct }
-            c.sum += netPct
-            c.sumSq += netPct * netPct
-            c.n += 1
+        if (netPct > 0.0) { c.wins += 1; c.holdWinMs += hold } else c.holdLossMs += hold
+        if (netPct >= 100.0) c.runners += 1
+        if ((atMs / 86_400_000L) % 2L == 0L) { c.evenN += 1; c.evenSum += netPct }
+        else { c.oddN += 1; c.oddSum += netPct }
+        c.sum += netPct; c.sumSq += netPct * netPct; c.n += 1
+        return c
+    }
+
+    internal enum class Delivery9864 { APPLIED, DUPLICATE, RETRY, EXCLUDED }
+    internal data class Receipt9864(val result: Delivery9864, val reason: String = "")
+
+    private fun installAt9864(nowMs: Long): Long? = try {
+        val context = com.lifecyclebot.AATEApp.appContextOrNull()
+        @Suppress("DEPRECATION")
+        if (context == null) null else context.packageManager.getPackageInfo(context.packageName, 0)
+            .lastUpdateTime.takeIf { it in 1L..nowMs }
+    } catch (_: Throwable) { null }
+
+    /** Freeze the first retry-capable install's timestamp, not the first close delivery and not every restart. */
+    @Synchronized internal fun prepareRetry9864(installAtMs: Long?, nowMs: Long,
+                                                  persist: (Long, String) -> Boolean = ::writeCheckpoint9864): Boolean {
+        if (!restore()) return false
+        if (retryCutover9864 > 0L) return true
+        val cutover = installAtMs?.takeIf { it in 1L..nowMs } ?: return false
+        // Publish only after the checkpoint is durable. A failed write leaves the old state intact.
+        if (!persist(nowMs, encodeProjected9864(cutover = cutover))) return false
+        retryCutover9864 = cutover
+        return true
+    }
+
+    /** Persist during startup, before any new terminal can be left pending across a later app upgrade. */
+    internal fun initializeRetryCutover9864(nowMs: Long = System.currentTimeMillis()) {
+        ensureCutover9864(nowMs, boot = true)
+    }
+
+    @Synchronized private fun ensureCutover9864(nowMs: Long, boot: Boolean = false): Boolean {
+        if (retryCutover9864 > 0L) return true
+        if (!restore()) return false
+        if (retryCutover9864 > 0L) return true
+        if (lastCutoverAttempt9864 > 0L && nowMs - lastCutoverAttempt9864 in 0L until 30_000L) return false
+        lastCutoverAttempt9864 = nowMs
+        return prepareRetry9864(installAt9864(nowMs), nowMs) { at, body ->
+            // Boot establishes only the boundary, without postponing the first new stamp's checkpoint.
+            writeCheckpoint9864(if (boot) 0L else at, body)
         }
     }
 
-    /** RunnerCapture8017.onClose8017: a terminal PAPER close of [mint] in [lane] at [netPct] %, held [holdMs]. */
-    fun onClose9018(mode: String, terminal: Boolean, mint: String, lane: String, netPct: Double, holdMs: Long, atMs: Long,
-                    positionId9320: String = "") {
-        if (!terminal || !mode.equals("paper", true)) return
-        val entry = if (positionId9320.isBlank()) null else EntryStrategySnapshot6450.snapshot(positionId9320)
-        closeWithEntry9320(mode, terminal, mint, lane, netPct, holdMs, atMs, positionId9320, entry)
+    /** Cheap, exact exclusion before the bridge asks for old terminal proofs. No admission or PnL mutation here. */
+    internal fun earlyExclusion9864(env: CanonicalFinalizedTradeBus6464.Envelope, nowMs: Long = System.currentTimeMillis()): String? {
+        if (!env.mode.equals("PAPER", true)) return "PAPER_CORRESPONDENCE_NOT_PAPER_9864"
+        if (!env.terminal || !env.learningEligible || !env.realizedReturnPct.isFinite() ||
+            !(env.realizedReturnPct * env.realizedReturnPct).isFinite() || env.positionId.isBlank() ||
+            env.mint.isBlank() || env.lane.isBlank() || env.atMs <= 0L || env.economicEventId.isBlank())
+            return "PAPER_CORRESPONDENCE_NO_EXACT_ELIGIBLE_TERMINAL_9864"
+        return historicalExclusion9864(env.atMs, nowMs)
     }
 
-    /** The production close uses the immutable seal of this exact canonical position, never latestFor(mint, lane). */
+    @Synchronized private fun historicalExclusion9864(atMs: Long, nowMs: Long): String? {
+        if (!ensureCutover9864(nowMs)) return null
+        return if (atMs <= maxOf(retryCutover9864, retiredBefore9864)) "PAPER_CORRESPONDENCE_HISTORICAL_UNKNOWN_9864" else null
+    }
+
+    /** Called only by the canonical bridge after its proof, epoch, quarantine and eligibility checks. */
+    internal fun deliverTerminal9864(env: CanonicalFinalizedTradeBus6464.Envelope, nowMs: Long = System.currentTimeMillis()): Receipt9864 {
+        earlyExclusion9864(env, nowMs)?.let { return Receipt9864(Delivery9864.EXCLUDED, it) }
+        if (retryCutover9864 <= 0L) return Receipt9864(Delivery9864.RETRY, "PAPER_CORRESPONDENCE_STORAGE_UNAVAILABLE_9864")
+        val entry = try { EntryStrategySnapshot6450.snapshot(env.positionId) } catch (_: Throwable) { null }
+        val missingConfirmed = entry == null && nowMs - env.atMs > SEAL_RETRY_MS_9864 &&
+            EntryStrategySnapshot6450.confirmedMissing9864(env.positionId, nowMs)
+        return deliverExact9864(env, entry, nowMs, retryCutover9864, missingConfirmed, ::writeCheckpoint9864)
+    }
+
+    /**
+     * A missing exact seal retries through the canonical bus. After the ten-minute grace, only
+     * an authoritative negative entry read can retire it; failed storage/restore stays pending.
+     * A present but invalid immutable seal is not a different position's lesson. Commit the
+     * aggregate and identity together before ACK.
+     */
+    @Synchronized internal fun deliverExact9864(env: CanonicalFinalizedTradeBus6464.Envelope,
+        entry: EntryStrategySnapshot6450.Snapshot?, nowMs: Long, installAtMs: Long?,
+        missingConfirmed: Boolean, persist: (Long, String) -> Boolean): Receipt9864 {
+        if (!env.mode.equals("PAPER", true)) return Receipt9864(Delivery9864.EXCLUDED, "PAPER_CORRESPONDENCE_NOT_PAPER_9864")
+        if (!env.terminal || !env.learningEligible || !env.realizedReturnPct.isFinite() ||
+            !(env.realizedReturnPct * env.realizedReturnPct).isFinite() || env.positionId.isBlank() ||
+            env.mint.isBlank() || env.lane.isBlank() || env.atMs <= 0L || env.economicEventId.isBlank())
+            return Receipt9864(Delivery9864.EXCLUDED, "PAPER_CORRESPONDENCE_NO_EXACT_ELIGIBLE_TERMINAL_9864")
+        // Storage/dependency loss is not evidence that an exact eligible close is unlearnable.
+        if (!prepareRetry9864(installAtMs, nowMs, persist))
+            return Receipt9864(Delivery9864.RETRY, "PAPER_CORRESPONDENCE_STORAGE_UNAVAILABLE_9864")
+        if (env.atMs <= maxOf(retryCutover9864, retiredBefore9864))
+            return Receipt9864(Delivery9864.EXCLUDED, "PAPER_CORRESPONDENCE_HISTORICAL_UNKNOWN_9864")
+        if (closedPositions9320.containsKey(env.positionId)) return Receipt9864(Delivery9864.DUPLICATE)
+        if (entry == null) {
+            missingSeal9320.incrementAndGet()
+            val permanent = missingConfirmed && nowMs - env.atMs > SEAL_RETRY_MS_9864
+            return Receipt9864(if (permanent) Delivery9864.EXCLUDED else Delivery9864.RETRY,
+                "PAPER_CORRESPONDENCE_ENTRY_SEAL_UNAVAILABLE_9864")
+        }
+        if (!validSeal9864(entry, env.positionId, env.mint, env.lane, env.atMs)) {
+            missingSeal9320.incrementAndGet()
+            return Receipt9864(Delivery9864.EXCLUDED, "PAPER_CORRESPONDENCE_ENTRY_SEAL_UNPROVEN_9864")
+        }
+        return grade9864(env.mint, env.lane, env.realizedReturnPct, env.holdingTimeMs,
+            env.atMs, env.positionId, entry, nowMs, persist)
+    }
+
+    private fun validSeal9864(entry: EntryStrategySnapshot6450.Snapshot, positionId: String, mint: String,
+                              lane: String, atMs: Long): Boolean =
+        positionId.isNotBlank() && entry.positionId == positionId && entry.mint == mint &&
+            CanonicalLaneIdentity6506.sameLane(entry.entryLane, lane) && entry.mode8090.equals("PAPER", true) &&
+            entry.candidateVersion8090 > 0L && entry.entryTimestampMs in 1L..atMs
+
+    /** Pure fixture entry. Production delivery above also requires canonical terminal proof and durable checkpoint. */
     @Synchronized internal fun closeWithEntry9320(mode: String, terminal: Boolean, mint: String, lane: String,
                                                  netPct: Double, holdMs: Long, atMs: Long, positionId: String,
                                                  entry: EntryStrategySnapshot6450.Snapshot?) {
         if (!terminal || !mode.equals("paper", true) || !netPct.isFinite() || !(netPct * netPct).isFinite() ||
-            mint.isBlank() || lane.isBlank() || atMs <= 0L) return
-        if (!restore()) return
+            mint.isBlank() || lane.isBlank() || atMs <= 0L || !restore()) return
         if (positionId.isNotBlank() && closedPositions9320.containsKey(positionId)) return
-        val l = lane9320(lane)
-        val seal = entry?.takeIf { positionId.isNotBlank() && it.positionId == positionId && it.mint == mint &&
-            CanonicalLaneIdentity6506.sameLane(it.entryLane, lane) && it.mode8090.equals("PAPER", true) &&
-            it.candidateVersion8090 > 0L && it.entryTimestampMs in 1L..atMs }
-        // A temporarily unavailable/mismatched seal cannot spend the canonical position's receipt. The canonical
-        // outcome remains owned by its bus; a replay can join this consumer once the exact entry becomes available.
+        val seal = entry?.takeIf { validSeal9864(it, positionId, mint, lane, atMs) }
         if (positionId.isNotBlank() && seal == null) { missingSeal9320.incrementAndGet(); return }
+        grade9864(mint, lane, netPct, holdMs, atMs, positionId, seal, atMs) { _, _ -> true }
+    }
+
+    private fun grade9864(mint: String, lane: String, netPct: Double, holdMs: Long, atMs: Long, positionId: String,
+                          seal: EntryStrategySnapshot6450.Snapshot?, nowMs: Long,
+                          persist: (Long, String) -> Boolean): Receipt9864 {
+        val l = lane9320(lane)
         val key = seal?.let { stampKey(l, mint, it.candidateVersion8090) }
-        val s = key?.let { stamps[it] }?.takeIf { !it.ambiguous && it.version == seal?.candidateVersion8090 &&
-            it.atMs <= requireNotNull(seal).entryTimestampMs }
+        val s = key?.let { stamps[it] }?.takeIf { !it.ambiguous && it.version == seal.candidateVersion8090 &&
+            it.atMs <= seal.entryTimestampMs }
         val verdict = s?.verdict ?: UNREAD_9018
         val cls = class9018(verdict)
-        add("$l|$verdict", netPct, holdMs, atMs)
+        val updates = LinkedHashMap<String, Cell>(3)
+        fun add(key: String): Boolean {
+            val before = cells[key]
+            if (before == null && cells.size + updates.keys.count { !cells.containsKey(it) } >= MAX_CELLS) return false
+            updates[key] = updatedCell9864(before, netPct, holdMs, atMs)
+            return true
+        }
+        if (!add("$l|$verdict")) return Receipt9864(Delivery9864.EXCLUDED, "PAPER_CORRESPONDENCE_CELL_CAPACITY_9864")
         if (s != null) {
-            add("$l|$cls|age=${s.ageBand}", netPct, holdMs, atMs)
-            if (s.setup.isNotBlank() && s.setup == setup9320(seal?.entrySetup)) add("$l|$cls|setup=${s.setup}", netPct, holdMs, atMs)
+            add("$l|$cls|age=${s.ageBand}")
+            if (s.setup.isNotBlank() && s.setup == setup9320(seal?.entrySetup)) add("$l|$cls|setup=${s.setup}")
         }
+        val retired = if (positionId.isNotBlank() && closedPositions9320.size >= MAX_STAMPS * 2)
+            closedPositions9320.entries.minWithOrNull(compareBy<Map.Entry<String, Long>> { it.value }.thenBy { it.key }) else null
+        // An old missing ACK may reappear after its ID is trimmed. Exclude rather than duplicate any
+        // late receipt inside the retired time boundary. No fabricated read or hindsight grade.
+        val nextWatermark = maxOf(retiredBefore9864, retired?.value ?: 0L)
+        val projected = encodeProjected9864(updates, positionId, atMs, retired?.key, nextWatermark)
+        if (!persist(nowMs, projected)) return Receipt9864(Delivery9864.RETRY, "PAPER_CORRESPONDENCE_CHECKPOINT_FAILED_9864")
+        cells.putAll(updates)
         if (positionId.isNotBlank()) {
+            retired?.let { closedPositions9320.remove(it.key) }
             closedPositions9320[positionId] = atMs
-            while (closedPositions9320.size > MAX_STAMPS * 2) closedPositions9320.remove(closedPositions9320.keys.first())
+            retiredBefore9864 = nextWatermark
         }
-        // Another position can legitimately enter under the same version. Keep the immutable candidate stamp until
-        // it until the bounded hot record reclaims it, rather than consuming it on whichever position closes first.
         filed.incrementAndGet()
-        save(atMs)
+        return Receipt9864(Delivery9864.APPLIED)
     }
 
     /** A lane's record under one stamp ([WOULD_ADMIT_9018] is the lane's CORRESPONDING record), or null when it has none. */
@@ -267,18 +392,28 @@ object PaperCorrespondence9018 {
         com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { java.io.File(it, FILE) }
     } catch (_: Throwable) { null }
 
-    @Synchronized internal fun encode9018(): String = JSONObject().also { root ->
+    @Synchronized internal fun encode9018(): String = encodeProjected9864()
+
+    private fun encodeProjected9864(overrides: Map<String, Cell> = emptyMap(),
+        newPositionId: String = "", positionAtMs: Long = 0L, retiredId: String? = null,
+        watermark: Long = retiredBefore9864, cutover: Long = retryCutover9864): String = JSONObject().also { root ->
         root.put("basis", BASIS_9320)
+        root.put("retryCutover9864", cutover).put("retiredBefore9864", watermark)
         val c = JSONObject()
-        for ((k, v) in cells) synchronized(v) {
+        fun putCell(k: String, v: Cell) = synchronized(v) {
             c.put(k, JSONArray().put(v.n).put(v.wins).put(v.runners).put(v.sum).put(v.sumSq).put(v.evenN).put(v.evenSum)
                 .put(v.oddN).put(v.oddSum).put(v.holdWinMs).put(v.holdLossMs))
         }
+        for ((k, v) in cells) putCell(k, overrides[k] ?: v)
+        for ((k, v) in overrides) if (!cells.containsKey(k)) putCell(k, v)
         root.put("cells", c)
         val s = JSONObject()
         for ((k, v) in stamps) s.put(k, JSONArray().put(v.verdict).put(v.ageBand).put(v.setup).put(v.atMs).put(v.version).put(v.ambiguous))
         root.put("stamps", s)
-        root.put("closedPositions9320", JSONObject(closedPositions9320 as Map<*, *>))
+        val closed = JSONObject()
+        for ((id, at) in closedPositions9320) if (id != retiredId) closed.put(id, at)
+        if (newPositionId.isNotBlank()) closed.put(newPositionId, positionAtMs)
+        root.put("closedPositions9320", closed)
         legacy9018?.let { root.put("legacy9018", it) }
     }.toString()
 
@@ -290,6 +425,9 @@ object PaperCorrespondence9018 {
             val restoredCells = LinkedHashMap<String, Cell>()
             val restoredStamps = LinkedHashMap<String, Stamp>()
             val restoredPositions = LinkedHashMap<String, Long>()
+            val cutover = root.optLong("retryCutover9864", 0L)
+            val watermark = root.optLong("retiredBefore9864", 0L)
+            require(cutover >= 0L && watermark >= 0L)
             root.optJSONObject("cells")?.let { c ->
                 require(c.length() <= MAX_CELLS)
                 for (k in c.keys()) {
@@ -317,6 +455,7 @@ object PaperCorrespondence9018 {
             }
             cells.clear(); cells.putAll(restoredCells); stamps.clear(); stamps.putAll(restoredStamps)
             closedPositions9320.clear(); closedPositions9320.putAll(restoredPositions); legacy9018 = root.optJSONObject("legacy9018")
+            retryCutover9864 = cutover; retiredBefore9864 = watermark
             true
         } catch (_: Throwable) { false }
     }
@@ -329,9 +468,22 @@ object PaperCorrespondence9018 {
     }
 
     @Synchronized private fun save(nowMs: Long) {
-        val f = file() ?: return
-        if (!restored) return
-        try { val tmp = java.io.File(f.parentFile, f.name + ".tmp"); tmp.writeText(encode9018()); if (tmp.renameTo(f)) savedAtMs = nowMs else tmp.delete() } catch (_: Throwable) {}
+        if (restored && file() != null) writeCheckpoint9864(nowMs, encode9018())
+    }
+
+    /** A successful ACK must mean the aggregate and its dedupe identity reached the same file. */
+    private fun writeCheckpoint9864(nowMs: Long, body: String): Boolean {
+        val f = file() ?: return false
+        if (!restored) return false
+        val tmp = java.io.File(f.parentFile, f.name + ".tmp")
+        return try {
+            java.io.FileOutputStream(tmp).use { out ->
+                out.write(body.toByteArray(Charsets.UTF_8))
+                out.fd.sync()
+            }
+            if (!tmp.renameTo(f)) { tmp.delete(); false }
+            else { savedAtMs = nowMs; true }
+        } catch (_: Throwable) { tmp.delete(); false }
     }
 
     // ── report ──
@@ -365,10 +517,10 @@ object PaperCorrespondence9018 {
             }.ifBlank { "-" }
         return "paperCorrespondence9018[closes=${filed.get()} liveWouldAdmit=${total("ADMIT")} liveWouldRefuse=${total("REFUSE")} unread=${total("UNREAD")} " +
             "corresponding{$corresponding} doorsProvenLosing{$doorsLosing} mirrorHeldByDoor=${doorHeld.get()} pocketHypotheses{$pockets} " +
-            "holds{$holds} stamped=${stamped.get()} retainedCandidates=${stamps.size} missingSealAttempts=${missingSeal9320.get()} reclaimed9863=${reclaimed9863.get()} capacityHeld9863=${capacityHeld9863.get()} basis=$BASIS_9320 legacyRetained=${legacy9018 != null} " +
+            "holds{$holds} stamped=${stamped.get()} retainedCandidates=${stamps.size} missingSealAttempts=${missingSeal9320.get()} reclaimed9863=${reclaimed9863.get()} capacityHeld9863=${capacityHeld9863.get()} retryCutover9864=$retryCutover9864 retiredBefore9864=$retiredBefore9864 basis=$BASIS_9320 legacyRetained=${legacy9018 != null} " +
             "rule=a PAPER close is filed by what the LIVE decision said of the same candidate; a lane's corresponding record is its WOULD_ADMIT closes; " +
             "a pocket here is a hypothesis (n$MIN_N_9018+, mean-2SE>0, both day halves positive), served to live only by its own research-row proof]"
     }
 
-    @Synchronized internal fun resetForTest9018() { stamps.clear(); cells.clear(); legacy9018 = null; closedPositions9320.clear(); stamped.set(0L); filed.set(0L); doorHeld.set(0L); missingSeal9320.set(0L); reclaimed9863.set(0L); capacityHeld9863.set(0L); restored = true; savedAtMs = 0L }
+    @Synchronized internal fun resetForTest9018() { stamps.clear(); cells.clear(); legacy9018 = null; closedPositions9320.clear(); stamped.set(0L); filed.set(0L); doorHeld.set(0L); missingSeal9320.set(0L); reclaimed9863.set(0L); capacityHeld9863.set(0L); retryCutover9864 = 0L; retiredBefore9864 = 0L; lastCutoverAttempt9864 = 0L; restored = true; savedAtMs = 0L }
 }

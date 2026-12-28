@@ -192,12 +192,11 @@ class BirdeyeApi(private val apiKey: String = "") {
     /**
      * V5.9.1123 — emergency-only open-position fallback. The caller must pass
      * BirdeyeBudgetGate.canAffordOpenPositionEmergency() before calling this;
-     * this method records the one allowed call and skips the generic gate, which
+     * the actual provider request records the allowed call and skips the generic gate, which
      * is intentionally closed during conservation mode.
      */
     fun getTokenPriceEmergency(mint: String): Double? {
-        com.lifecyclebot.engine.BirdeyeBudgetGate.recordCalls(1)
-        val body = getRaw("$BASE/defi/price?address=$mint") ?: return null
+        val body = getRaw("$BASE/defi/price?address=$mint", emergency9865 = true) ?: return null
         return parsePriceBody(body)
     }
 
@@ -608,17 +607,10 @@ class BirdeyeApi(private val apiKey: String = "") {
                     .isAuthTerminal(com.lifecyclebot.engine.truth.ProviderCircuitBreaker6402.Provider.BIRDEYE)
             } catch (_: Throwable) { false }
         ) return null
-        // V5.9.952 — global budget gate. Every normal BirdeyeApi call routes here.
-        if (!com.lifecyclebot.engine.BirdeyeBudgetGate.canAfford(1)) {
-            com.lifecyclebot.engine.BirdeyeBudgetGate.logThrottleIfDue()
-            return null
-        }
-        com.lifecyclebot.engine.BirdeyeBudgetGate.recordCalls(1)
-        try { com.lifecyclebot.engine.DataPipeline8191.noteBirdeye8191(url) } catch (_: Throwable) {}   // V5.0.8191 — spend by endpoint
         return getRaw(url)
     }
 
-    private fun getRaw(url: String): String? {
+    private fun getRaw(url: String, emergency9865: Boolean = false): String? {
         // V5.9.866 — KeyValidator entry gate. Birdeye is key-auth-class API.
         // (Converted from expression body — early returns aren't legal there.)
         if (apiKey.isBlank()) return null
@@ -630,6 +622,14 @@ class BirdeyeApi(private val apiKey: String = "") {
         // response code through ApiBackoff.markFailure / markSuccess so
         // consecutive 429s engage exponential backoff (5s → 5min cap).
         if (com.lifecyclebot.engine.ApiBackoff.isLockedOut("birdeye")) return null
+        val effectiveUrl = try { com.lifecyclebot.engine.AutoEndpointMigrator.rewrite(url) } catch (_: Throwable) { url }
+        val key = ProviderReadSingleFlight9865.Key("birdeye", effectiveUrl, apiKey, emergency9865)
+        return ProviderReadSingleFlight9865.read(key, 5_000L) { fetchRaw9865(url, effectiveUrl, emergency9865) }
+    }
+
+    private fun fetchRaw9865(url: String, effectiveUrl: String, emergency9865: Boolean): String? {
+        // Only the exact-request owner evaluates the probe and spends the budget.
+        if (!com.lifecyclebot.engine.KeyValidator.isLive("birdeye") || com.lifecyclebot.engine.ApiBackoff.isLockedOut("birdeye")) return null
         // V5.0.6402 §D — Birdeye 401 is terminal (auth). One `shouldSkip`
         // check here kills the entire per-token retry storm the moment
         // the circuit opens; every getRaw call short-circuits until the
@@ -640,16 +640,24 @@ class BirdeyeApi(private val apiKey: String = "") {
             return null
         }
 
+        // Normal read budget remains binding; the emergency call site has already taken its
+        // separate emergency allowance. No local refusal/blank key/follower reserves a wire charge.
+        if (!emergency9865 && !com.lifecyclebot.engine.BirdeyeBudgetGate.canAfford(1)) {
+            com.lifecyclebot.engine.BirdeyeBudgetGate.logThrottleIfDue()
+            return null
+        }
         return try {
-            val effectiveUrl = try { com.lifecyclebot.engine.AutoEndpointMigrator.rewrite(url) } catch (_: Throwable) { url }
             val builder = Request.Builder().url(effectiveUrl)
                 .header("accept", "application/json")
                 .header("x-chain", "solana")
             builder.header("X-API-KEY", apiKey)
 
+            val request = builder.build()
+            com.lifecyclebot.engine.BirdeyeBudgetGate.recordCalls(1)
+            if (!emergency9865) try { com.lifecyclebot.engine.DataPipeline8191.noteBirdeye8191(url) } catch (_: Throwable) {}   // V5.0.8191 — spend by endpoint
             val beStart = System.currentTimeMillis()
             val resp = try {
-                http.newCall(builder.build()).execute()
+                http.newCall(request).execute()
             } catch (e: Exception) {
                 try { com.lifecyclebot.engine.ApiHealthMonitor.recordNetworkError("birdeye", e.message) } catch (_: Throwable) {}
                 throw e

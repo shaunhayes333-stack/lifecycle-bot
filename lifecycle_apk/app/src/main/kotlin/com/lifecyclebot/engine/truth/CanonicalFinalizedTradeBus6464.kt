@@ -147,6 +147,8 @@ object CanonicalFinalizedTradeBus6464 {
         "CopyTrade9311",
         // V5.0.9465: entry-fact mode learning consumes this same whole-position terminal and retry owner.
         "ModeLearning9465",
+        // Paper correspondence shares this exact terminal/retry owner instead of the old one-shot runner callback.
+        PaperCorrespondence9018.CONSUMER_9864,
     )
     fun ensureCanonicalConsumers6485() { CANONICAL_CONSUMERS_6485.forEach(::registerConsumer) }
 
@@ -237,7 +239,14 @@ object CanonicalFinalizedTradeBus6464 {
         if (given.tradeId.isBlank() || given.positionId.isBlank() || !given.terminal) return false
         // V5.0.9727 (P1-10) — the owner's own buy or sale is settled, counted and never a lesson about the bot's choices.
         val owners9727 = given.learningEligible && ManualTrade9727.ownersTrade9727(given.exitReason, given.entrySource)
-        val env = if (owners9727) given.copy(learningEligible = false, learningEligibilityReason = ManualTrade9727.WHY_9727) else given
+        val accounting9865 = AccountingCorrection9865.isCorrection(given.exitReason, given.economicEventId)
+        // A corrected inventory/cash row still belongs to accounting and dashboard, never to a strategy.
+        // Stamp at publication so the direct hooks and canonical consumer bridge see the same eligibility.
+        val env = when {
+            accounting9865 -> given.copy(learningEligible = false, learningEligibilityReason = AccountingCorrection9865.EXCLUDED)
+            owners9727 -> given.copy(learningEligible = false, learningEligibilityReason = ManualTrade9727.WHY_9727)
+            else -> given
+        }
         // V5.0.8136 — one whole-position terminal per positionId, whatever tradeId a later producer stamps.
         if (!positionTerminals8136.admit(env.positionId, env.tradeId)) {
             positionDuplicates8136.incrementAndGet()
@@ -251,7 +260,7 @@ object CanonicalFinalizedTradeBus6464 {
         val prev = canonicalSeen.putIfAbsent(env.tradeId, env)
         publishes.incrementAndGet()
         // V5.0.9738 — a coin sold in profit goes back to probation (GreenExitReturn9738); once per unique terminal, in its own mode
-        if (prev == null) try { GreenExitReturn9738.noteClose9738(env.mint, env.mode, env.realizedPnlSol, env.realizedReturnPct, env.exitReason) } catch (_: Throwable) {}
+        if (prev == null) try { GreenExitReturn9738.noteClose9738(env.mint, env.mode, env.realizedPnlSol, env.realizedReturnPct, env.exitReason, accounting9865) } catch (_: Throwable) {}
         if (prev != null) {
             duplicates.incrementAndGet()
             try { PipelineHealthCollector.labelInc("FINALIZED_BUS_DUPLICATE_6464") } catch (_: Throwable) {}
@@ -389,7 +398,7 @@ object CanonicalFinalizedTradeBus6464 {
     // V5.0.9465: initial publication and commit listeners can run on the sell caller.
     // Supersedes the assumption that adding a canonical consumer made its I/O off-thread.
     // Only this new checkpoint consumer defers to the EXISTING retry worker; no new queue/worker.
-    private class ModeRetryPass9465(val held: Boolean, var bookAttempted: Boolean = false)
+    private class ModeRetryPass9465(val held: Boolean, var bookAttempted: Boolean = false, var correspondenceAttempts9864: Int = 0, var correspondenceWrites9864: Int = 0)
     private val retryWorker9465 = ThreadLocal<ModeRetryPass9465>()
     internal fun modeLearningWorkerEligible9465(): Boolean =
         retryWorker9465.get()?.let { !it.held && !it.bookAttempted } == true
@@ -400,6 +409,30 @@ object CanonicalFinalizedTradeBus6464 {
         pass.bookAttempted = true
         return true
     }
+
+    // A small independent budget; never add checkpoint fsync to a SELL caller or commit callback.
+    private const val PAPER_CORRESPONDENCE_BATCH_9864 = 32
+    private const val PAPER_CORRESPONDENCE_WRITES_9864 = 8
+    internal fun paperCorrespondenceWorkerEligible9864(): Boolean =
+        retryWorker9465.get()?.let { !it.held && it.correspondenceAttempts9864 < PAPER_CORRESPONDENCE_BATCH_9864 &&
+            it.correspondenceWrites9864 < PAPER_CORRESPONDENCE_WRITES_9864 } == true
+
+    private fun reservePaperCorrespondence9864(): Boolean {
+        val pass = retryWorker9465.get() ?: return false
+        if (!paperCorrespondenceWorkerEligible9864()) return false
+        pass.correspondenceAttempts9864++
+        return true
+    }
+
+    /** The bridge has passed all cheap exclusions and may attempt a durable grade. */
+    internal fun notePaperCorrespondenceWriteAttempt9864() {
+        retryWorker9465.get()?.let { it.correspondenceWrites9864++ }
+    }
+
+    /** Read-only protection for any still-unsettled canonical position's stamp. No extra queue or envelope store. */
+    internal fun paperCorrespondenceSettled9864(positionId: String): Boolean =
+        consumerAcks[PaperCorrespondence9018.CONSUMER_9864]?.contains(positionId) == true ||
+            isExcluded(PaperCorrespondence9018.CONSUMER_9864, positionId)
 
     /** Synchronous scope only: no suspension may retain permission on a pooled coroutine thread. */
     internal fun <T> withRetryWorker9465(block: () -> T): T {
@@ -422,6 +455,10 @@ object CanonicalFinalizedTradeBus6464 {
         // under the delivery claim, including persisted exclusions before ACKs.
         if (isExcluded(name, env.tradeId) || consumerAcks[name]?.contains(env.tradeId) == true) {
             settlePending9540(name, env.tradeId)
+            return
+        }
+        if (name == PaperCorrespondence9018.CONSUMER_9864 && !reservePaperCorrespondence9864()) {
+            rememberPending9540(name, env.tradeId)
             return
         }
         val key = name to env.tradeId
@@ -523,7 +560,9 @@ object CanonicalFinalizedTradeBus6464 {
             // Mode preserves its owner-priority/budget ordering below. Every other consumer receives
             // a fair bounded queue slice instead of the former complete history cross-product.
             if (name == "ModeLearning9465") continue
-            for (env in retryBatch9540(name))
+            if (name == PaperCorrespondence9018.CONSUMER_9864 && !paperCorrespondenceWorkerEligible9864()) continue
+            val limit = if (name == PaperCorrespondence9018.CONSUMER_9864) PAPER_CORRESPONDENCE_BATCH_9864 else RETRY_BATCH_9540
+            for (env in retryBatch9540(name, limit = limit))
                 deliverOne6734(name, env, FinalizedBusConsumerBridge6465::deliver)
         }
         if (retryWorker9465.get()?.held == false) {

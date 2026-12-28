@@ -31,7 +31,7 @@ object LivePaperDriftSentinel {
             val now = System.currentTimeMillis()
             val last = lastEmitByLane[lane] ?: 0L
             if (now - last < DEBOUNCE_MS) return
-            val sells = TradeHistoryStore.getAllSells().asReversed()
+            val sells = TradeHistoryStore.getStrategySells9865().asReversed()
                 .asSequence()
                 .filter { TradeHistoryStore.normalizeTradeModeName(it.tradingMode) == lane }
                 .take(WINDOW * 3)

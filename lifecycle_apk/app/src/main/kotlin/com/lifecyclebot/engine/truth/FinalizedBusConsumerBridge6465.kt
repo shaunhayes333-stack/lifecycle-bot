@@ -58,6 +58,14 @@ object FinalizedBusConsumerBridge6465 {
             return false
         }
 
+        if (consumer == PaperCorrespondence9018.CONSUMER_9864) {
+            PaperCorrespondence9018.earlyExclusion9864(env)?.let { reason ->
+                CanonicalFinalizedTradeBus6464.exclude(consumer, env.tradeId, reason)
+                excluded.incrementAndGet()
+                return false
+            }
+        }
+
         // Paper analytics and learning share the same exact committed event
         // cohort. Dashboard is intentionally included: it must not race ahead
         // and display a WR that the learners cannot consume.
@@ -166,6 +174,7 @@ object FinalizedBusConsumerBridge6465 {
             "AdaptiveLearningEngine8527" -> deliverToAdaptive8527(env)
             "CopyTrade9311" -> deliverToCopy9311(env)
             "ModeLearning9465" -> deliverToMode9465(env)
+            PaperCorrespondence9018.CONSUMER_9864 -> deliverToPaperCorrespondence9864(env)
             "ExactStrategyPerformance7429" -> deliverToExactStrategyPerformance7429(env)
             "MemeCausalLearning6568" -> deliverToMemeCausalLearning6568(env)
             "ForwardOutcomeModel" -> deliverToForwardOutcomeModel6696(env)
@@ -179,7 +188,9 @@ object FinalizedBusConsumerBridge6465 {
           }
         }
         if (ok) delivered.incrementAndGet() else refused.incrementAndGet()
-        retireIfPermanentlyRefused7169(consumer, env, ok)
+        // Correspondence owns its exact seal/confirmed-missing decision. Do not allocate another
+        // per-ID refusal streak for its already bounded canonical retry.
+        if (consumer != PaperCorrespondence9018.CONSUMER_9864) retireIfPermanentlyRefused7169(consumer, env, ok)
         // V5.0.7154 — per-consumer tallies the report can actually print.
         // The operator's snapshot said only "delivered=400 refused=522", which
         // names no consumer and no cause; the per-consumer labels below have
@@ -393,6 +404,20 @@ object FinalizedBusConsumerBridge6465 {
                 CanonicalFinalizedTradeBus6464.exclude("CopyTrade9311", env.tradeId, "COPY_OUTCOME_${result.name}_9311")
                 false
             }
+        }
+    }
+
+    private fun deliverToPaperCorrespondence9864(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean {
+        CanonicalFinalizedTradeBus6464.notePaperCorrespondenceWriteAttempt9864()
+        val receipt = PaperCorrespondence9018.deliverTerminal9864(env)
+        return when (receipt.result) {
+            PaperCorrespondence9018.Delivery9864.APPLIED, PaperCorrespondence9018.Delivery9864.DUPLICATE -> true
+            PaperCorrespondence9018.Delivery9864.EXCLUDED -> {
+                CanonicalFinalizedTradeBus6464.exclude(PaperCorrespondence9018.CONSUMER_9864, env.tradeId, receipt.reason)
+                excluded.incrementAndGet()
+                false
+            }
+            PaperCorrespondence9018.Delivery9864.RETRY -> false
         }
     }
 

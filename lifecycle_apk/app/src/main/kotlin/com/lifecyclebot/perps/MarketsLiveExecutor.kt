@@ -1169,18 +1169,32 @@ object MarketsLiveExecutor {
         val slippagePct = (configuredSlippageBps() / 100.0).coerceIn(0.1, 5.0)
 
         ErrorLogger.info(TAG, "⚡ Flash.trade PERPS: $symbol $tradeType ${leverage}x | \$${inputAmountUsd.fmt(2)} collateral")
-        val usdcBefore = try { wallet.getTokenAccountsWithDecimalsBounded()[USDC_MINT]?.first ?: 0.0 } catch (_: Throwable) { 0.0 }
-        if (usdcBefore + 1e-6 < inputAmountUsd) {
+        // Fund the exact amount sent to Flash; locale-dependent UI formatting and
+        // an unread wallet must not fabricate a zero USDC balance or a funding gap.
+        val inputAmountUi9865 = String.format(java.util.Locale.US, "%.2f", inputAmountUsd)
+        val requestedRaw9865 = try {
+            java.math.BigDecimal(inputAmountUi9865).movePointRight(6).toBigIntegerExact()
+        } catch (_: Exception) { return@withContext null }
+        if (requestedRaw9865.signum() <= 0 || requestedRaw9865.bitLength() > 63) return@withContext null
+        val beforeAccounts9865 = try { wallet.getTokenAccountsWithDecimalsBounded() }
+            catch (_: Throwable) { return@withContext null }
+        val beforeRow9865 = beforeAccounts9865[USDC_MINT]
+        if (beforeRow9865 != null && beforeRow9865.decimals != 6) return@withContext null
+        val beforeRaw9865 = beforeRow9865?.raw ?: java.math.BigInteger.ZERO
+        if (beforeRaw9865 < requestedRaw9865) {
+            val shortfallUsd9865 = requestedRaw9865.subtract(beforeRaw9865).toBigDecimal().movePointLeft(6).toDouble()
             val capacity = UniversalBridgeEngine.scanWalletCapacity(wallet)
-            val bridge = UniversalBridgeEngine.bridgeToUsdc(wallet, capacity.bestSourceMint, inputAmountUsd - usdcBefore)
+            val source9865 = UniversalBridgeEngine.collateralFundingSource9865(capacity, shortfallUsd9865)
+                ?: return@withContext null
+            val bridge = UniversalBridgeEngine.bridgeToUsdc(wallet, source9865, shortfallUsd9865)
             com.lifecyclebot.engine.LiveTradeLogStore.log(
                 tradeKey = forensicsKey,
                 mint = forensicsMint,
                 symbol = market.symbol,
                 side = "INFO",
                 phase = com.lifecyclebot.engine.LiveTradeLogStore.Phase.INFO,
-                message = "FLASH_COLLATERAL_FUNDING_7688 target=USDC source=${capacity.bestSourceMint} " +
-                    "requestedUsd=${inputAmountUsd - usdcBefore} success=${bridge.success} proof=${bridge.proofState} " +
+                message = "FLASH_COLLATERAL_FUNDING_7688 target=USDC source=$source9865 " +
+                    "requestedUsd=$shortfallUsd9865 success=${bridge.success} proof=${bridge.proofState} " +
                     "sig=${bridge.swapTxSig ?: "NONE"} error=${bridge.errorMsg ?: "NONE"}; funding does not prove perps opened",
                 sig = bridge.swapTxSig,
                 traderTag = "PERPS_COLLATERAL",
@@ -1190,9 +1204,10 @@ object MarketsLiveExecutor {
                 return@withContext null
             }
         }
-        val fundedUsdc = try { wallet.getTokenAccountsWithDecimalsBounded()[USDC_MINT]?.first ?: 0.0 } catch (_: Throwable) { 0.0 }
-        if (fundedUsdc + 1e-6 < inputAmountUsd) {
-            armFlashOpenFailure7690(symbol, forensicsKey, forensicsMint, "COLLATERAL_INSUFFICIENT_AFTER_BRIDGE", "have=$fundedUsdc need=$inputAmountUsd")
+        val fundedRow9865 = try { wallet.getTokenAccountsWithDecimalsBounded()[USDC_MINT] } catch (_: Throwable) { null }
+        if (fundedRow9865 == null || fundedRow9865.decimals != 6 || fundedRow9865.raw < requestedRaw9865) {
+            armFlashOpenFailure7690(symbol, forensicsKey, forensicsMint, "COLLATERAL_INSUFFICIENT_AFTER_BRIDGE",
+                "haveRaw=${fundedRow9865?.raw} needRaw=$requestedRaw9865")
             return@withContext null
         }
 
@@ -1200,7 +1215,7 @@ object MarketsLiveExecutor {
             val reqBody = org.json.JSONObject().apply {
                 put("inputTokenSymbol",   "USDC")       // pay with USDC
                 put("outputTokenSymbol",  symbol)        // open perp on this market
-                put("inputAmountUi",      inputAmountUsd.fmt(2))
+                put("inputAmountUi",      inputAmountUi9865)
                 put("leverage",           leverage)
                 put("tradeType",          tradeType)
                 put("owner",              walletAddress)
@@ -1421,6 +1436,14 @@ object MarketsLiveExecutor {
         val wallet = WalletManager.getWallet()
             ?: return@withContext MarketsClose6486(false, positionId, null, 0.0, java.math.BigInteger.ZERO, "NO_WALLET")
         if (com.lifecyclebot.perps.crypto.CryptoBridgeAdapter.ownsPosition6649(positionId)) {
+            // The reverse adapter sends the whole persisted bridge lot; do not use
+            // it for another receipt or a partially remaining canonical position.
+            val bridgeIdentity9865 = if (pos.entryPriceSource == "DLN_DESTINATION_BALANCE_CONFIRMED")
+                com.lifecyclebot.perps.crypto.CryptoBridgeAdapter.heldIdentity9865(positionId, pos.mint,
+                    pos.runId, pos.originalQtyRaw, pos.quantityScale) else null
+            if (bridgeIdentity9865 == null || pos.remainingQtyRaw != pos.originalQtyRaw)
+                return@withContext MarketsClose6486(false, positionId, null, 0.0, java.math.BigInteger.ZERO,
+                    "BRIDGE_CANONICAL_IDENTITY_OR_REMAINDER_UNPROVEN_9865")
             val bridgeExit = com.lifecyclebot.perps.crypto.CryptoBridgeAdapter.sellEvmToSol(wallet, positionId)
             when (bridgeExit) {
                 is com.lifecyclebot.perps.crypto.CryptoBridgeAdapter.Exit.Pending ->

@@ -2,7 +2,6 @@ package com.lifecyclebot.network
 
 import com.lifecyclebot.engine.truth.EconomicUnitInvariant7061
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -27,13 +26,25 @@ object QuoteRouteRate9744 {
     internal const val FRESH_MS_9744 = 60_000L
     internal const val REREAD_AFTER_MS_9744 = 25_000L
     private const val MIN_BATCH_GAP_MS_9744 = 2_000L
+    // A missing route is transient, not proof the asset cannot be traded. Pace a retry
+    // only for this exact quote asset; other requested assets never wait behind it.
+    internal const val UNPRICED_RETRY_MS_9865 = 5_000L
     private const val CAP_9744 = 1_024
 
     private class Rate(val usd: Double, val atMs: Long)
     private val rates = ConcurrentHashMap<String, Rate>()
-    private val wanted = ConcurrentHashMap<String, Long>()
-    private val running = AtomicBoolean(false)
-    @Volatile private var lastBatchAt = 0L
+    // One owner per exact quote mint across QUEUED and IN_FLIGHT. The monitor
+    // also owns worker handoff, so a caller cannot enqueue behind a retiring worker.
+    private val requestLock9865 = java.lang.Object()
+    private val wanted = LinkedHashMap<String, Long>()  // mint -> earliest retry time
+    private val inFlight9865 = HashSet<String>()
+    private val repeat9865 = HashSet<String>()          // real demand arrived during this read
+    private val unpricedAt9865 = LinkedHashMap<String, Long>()
+    private var running = false
+    private var generation9865 = 0L
+    private var lastBatchAt = 0L
+    private val coalesced9865 = AtomicLong(0L)
+    private val retried9865 = AtomicLong(0L)
     private val asks = AtomicLong(0L)
     private val batches = AtomicLong(0L)
     private val priced = AtomicLong(0L)
@@ -58,36 +69,118 @@ object QuoteRouteRate9744 {
         return rate
     }
 
-    /** Ask for [quote]'s routed price. Returns at once; one worker reads every asset waiting in one call. */
+    /** Ask for [quote]'s routed price. Returns at once; one worker reads every asset waiting in batches. */
     fun request9744(quote: String, nowMs: Long) {
         if (quote.isBlank() || !JupiterPriceIds8418.solanaMint8418(quote)) return
         if (rates[quote]?.let { fresh9744(it.atMs, nowMs, REREAD_AFTER_MS_9744) } == true) return
-        if (wanted.size >= CAP_9744 && !wanted.containsKey(quote)) return
-        wanted[quote] = nowMs
-        asks.incrementAndGet()
-        if (!running.compareAndSet(false, true)) return
+        synchronized(requestLock9865) {
+            // A concurrent response may have resolved it after the fast-path read above.
+            if (rates[quote]?.let { fresh9744(it.atMs, nowMs, REREAD_AFTER_MS_9744) } == true) return
+            if (quote in inFlight9865) {
+                repeat9865.add(quote)
+                coalesced9865.incrementAndGet()
+                return
+            }
+            if (quote in wanted) {
+                coalesced9865.incrementAndGet()
+                ensureWorker9865()
+                return
+            }
+            if (wanted.size + inFlight9865.size >= CAP_9744) return
+            // Preserve an ask made during backoff; do not need a later market tick to wake it.
+            val now = System.currentTimeMillis()
+            val lastMissing = unpricedAt9865[quote]
+            wanted[quote] = if (lastMissing != null && now - lastMissing in 0L until UNPRICED_RETRY_MS_9865)
+                lastMissing + UNPRICED_RETRY_MS_9865 else now
+            asks.incrementAndGet()
+            requestLock9865.notifyAll()
+            ensureWorker9865()
+        }
+    }
+
+    /** Called with requestLock9865 held. No network I/O runs under that monitor. */
+    private fun ensureWorker9865() {
+        if (running || wanted.isEmpty()) return
+        running = true
+        val generation = generation9865
         try {
-            Thread({
-                try {
-                    while (wanted.isNotEmpty()) {
-                        val wait = MIN_BATCH_GAP_MS_9744 - (System.currentTimeMillis() - lastBatchAt)
-                        if (wait > 0L) Thread.sleep(wait)
-                        lastBatchAt = System.currentTimeMillis()
-                        val batch = wanted.keys.take(50)
-                        batch.forEach { wanted.remove(it) }
-                        batches.incrementAndGet()
-                        val got = try { read9744(batch) } catch (_: Throwable) { emptyMap() }
-                        accept9744(batch, got, System.currentTimeMillis())
+            Thread({ runWorker9865(generation) }, "quote-route-rate-9744").apply { isDaemon = true }.start()
+        } catch (_: Throwable) { running = false }
+    }
+
+    private class Batch9865(val mints: List<String>, val reader: ((List<String>) -> Map<String, Double>)?)
+
+    private fun nextBatch9865(generation: Long): Batch9865? = synchronized(requestLock9865) {
+        while (generation == generation9865) {
+            if (wanted.isEmpty()) return@synchronized null
+            val now = System.currentTimeMillis()
+            if (lastBatchAt > now) lastBatchAt = 0L
+            // A wall-clock rewind cannot strand requests whose intended retry was only seconds away.
+            for (e in wanted.entries) if (e.value - now > UNPRICED_RETRY_MS_9865) e.setValue(now + UNPRICED_RETRY_MS_9865)
+            val earliest = wanted.values.minOrNull() ?: return@synchronized null
+            val gap = if (lastBatchAt > 0L) (MIN_BATCH_GAP_MS_9744 - (now - lastBatchAt)).coerceIn(0L, MIN_BATCH_GAP_MS_9744) else 0L
+            val wait = maxOf(gap, (earliest - now).coerceIn(0L, UNPRICED_RETRY_MS_9865))
+            if (wait > 0L) {
+                requestLock9865.wait(wait)
+                continue
+            }
+            val batch = wanted.entries.asSequence().filter { it.value <= now }.take(50).map { it.key }.toList()
+            if (batch.isEmpty()) continue
+            for (q in batch) { wanted.remove(q); inFlight9865.add(q) }
+            lastBatchAt = now
+            batches.incrementAndGet()
+            return@synchronized Batch9865(batch, readerForTest9744)
+        }
+        null
+    }
+
+    private fun runWorker9865(generation: Long) {
+        try {
+            while (true) {
+                val work = nextBatch9865(generation) ?: break
+                val batch = work.mints
+                val got = try { read9744(batch, work.reader) } catch (_: Throwable) { emptyMap() }
+                val now = System.currentTimeMillis()
+                synchronized(requestLock9865) {
+                    if (generation != generation9865) return
+                    accept9744(batch, got, now)
+                    for (q in batch) {
+                        val repeated = repeat9865.remove(q)
+                        inFlight9865.remove(q)
+                        val price = got[q]
+                        if (price != null && price.isFinite() && price > 0.0) {
+                            unpricedAt9865.remove(q)
+                        } else {
+                            // Bound transient bookkeeping independently of the pending queue.
+                            unpricedAt9865.remove(q)
+                            unpricedAt9865[q] = now
+                            while (unpricedAt9865.size > CAP_9744) unpricedAt9865.remove(unpricedAt9865.keys.first())
+                            if (repeated && wanted.size + inFlight9865.size < CAP_9744) {
+                                wanted[q] = now + UNPRICED_RETRY_MS_9865
+                                retried9865.incrementAndGet()
+                            }
+                        }
                     }
-                } catch (_: Throwable) {
-                } finally { running.set(false) }
-            }, "quote-route-rate-9744").apply { isDaemon = true }.start()
-        } catch (_: Throwable) { running.set(false) }
+                }
+            }
+        } finally {
+            synchronized(requestLock9865) {
+                if (generation == generation9865) {
+                    // If interrupted, preserve every exact outstanding request instead of dropping it.
+                    val now = System.currentTimeMillis()
+                    for (q in inFlight9865) wanted[q] = now + UNPRICED_RETRY_MS_9865
+                    inFlight9865.clear()
+                    repeat9865.clear()
+                    running = false
+                    ensureWorker9865()   // also catches ask arriving as the previous worker observed empty
+                }
+            }
+        }
     }
 
     @Volatile internal var readerForTest9744: ((List<String>) -> Map<String, Double>)? = null
-    private fun read9744(mints: List<String>): Map<String, Double> =
-        readerForTest9744?.invoke(mints) ?: com.lifecyclebot.engine.sell.PriceResolverFallback.jupiterBatchPrices7737(mints)
+    private fun read9744(mints: List<String>, reader: ((List<String>) -> Map<String, Double>)?): Map<String, Double> =
+        reader?.invoke(mints) ?: com.lifecyclebot.engine.sell.PriceResolverFallback.jupiterBatchPrices7737(mints)
 
     /** The batch's answer: a priced asset is kept with its clock, an unpriced one is only counted (no rate is invented). */
     internal fun accept9744(asked: List<String>, got: Map<String, Double>, nowMs: Long) {
@@ -100,10 +193,15 @@ object QuoteRouteRate9744 {
     }
 
     fun statusLine9744(): String = "quoteRouteRate9744{asks=${asks.get()} batches=${batches.get()} priced=${priced.get()} unpriced=${unpriced.get()} " +
-        "used=${used.get()} held=${rates.size} rule=a quote asset with no pool or curve rate in hand takes its routed USD price over SOL's, 60 s at most}"
+        "used=${used.get()} held=${rates.size} coalesced9865=${coalesced9865.get()} retried9865=${retried9865.get()} rule=a quote asset with no pool or curve rate in hand takes its routed USD price over SOL's, 60 s at most}"
 
-    internal fun resetForTest9744() {
-        rates.clear(); wanted.clear(); asks.set(0L); batches.set(0L); priced.set(0L); unpriced.set(0L); used.set(0L)
+    internal fun resetForTest9744() = synchronized(requestLock9865) {
+        generation9865++
+        running = false
+        rates.clear(); wanted.clear(); inFlight9865.clear(); repeat9865.clear(); unpricedAt9865.clear()
+        asks.set(0L); batches.set(0L); priced.set(0L); unpriced.set(0L); used.set(0L)
+        coalesced9865.set(0L); retried9865.set(0L)
         lastBatchAt = 0L; readerForTest9744 = null
+        requestLock9865.notifyAll()
     }
 }

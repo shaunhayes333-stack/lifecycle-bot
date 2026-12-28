@@ -321,7 +321,18 @@ object PriceResolverFallback {
         } catch (_: Throwable) { true }
     }
 
+    private val priceReads9865 = com.lifecyclebot.network.ExactProviderReads9865<JSONObject>()
+
     private fun getJson6914(host: String, url: String): JSONObject? {
+        // Exact read-only shape, not a quote/order: one freshly parsed tree per provider response.
+        // This private surface has four consumers (Jupiter single/batch, Raydium, Pump.fun):
+        // all only opt-read values and never mutate/expose the tree. CompletableFuture safely
+        // publishes that completed read, and none is cached for future independent requests.
+        val key = com.lifecyclebot.network.ProviderReadSingleFlight9865.Key("keyless-price:$host", url)
+        return priceReads9865.read(key, 1_200L) { fetchJson9865(host, url) }
+    }
+
+    private fun fetchJson9865(host: String, url: String): JSONObject? {
         if (!hostPaceOpen6969(host)) {
             try {
                 com.lifecyclebot.engine.PipelineHealthCollector

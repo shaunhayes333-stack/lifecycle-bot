@@ -123,7 +123,13 @@ class Aate9018PaperCorrespondsToLiveTest {
         assertTrue(adm.contains("val built9018 = candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223, liveOverride9018 = true)"))
         // superseded by V5.0.9256 — the what-if takes the same per-coin door test; was ::verifiedRecordDoor8650
         HistoricalSourceContracts9330.paperWhatIf(adm)
-        assertTrue(src("engine/truth/RunnerCapture8017.kt").contains("PaperCorrespondence9018.onClose9018(env.mode, env.terminal, env.mint, env.lane, env.realizedReturnPct, env.holdingTimeMs, env.atMs, env.positionId)"))
+        assertFalse(src("engine/truth/RunnerCapture8017.kt").contains("PaperCorrespondence9018.onClose9018("))
+        val bus = src("engine/truth/CanonicalFinalizedTradeBus6464.kt")
+        val bridge = src("engine/truth/FinalizedBusConsumerBridge6465.kt")
+        assertTrue(bus.substringAfter("private val CANONICAL_CONSUMERS_6485").substringBefore("fun ensureCanonicalConsumers6485")
+            .contains("PaperCorrespondence9018.CONSUMER_9864"))
+        assertTrue(bridge.contains("PaperCorrespondence9018.CONSUMER_9864 -> deliverToPaperCorrespondence9864(env)"))
+        assertTrue(bridge.indexOf("CanonicalTerminalProof6699.resolve") < bridge.indexOf("-> deliverToPaperCorrespondence9864(env)"))
         val mirror = src("engine/truth/PaperMirror8757.kt").substringAfter("fun mirror8757(").substringBefore("internal fun bookLosing8883(")
         val held = mirror.indexOf("PaperCorrespondence9018.doorProvenLosing9018(c.lane, d.reason)")
         assertTrue("after the hard list and the book's own stop, before the paper decision is asked",
@@ -132,6 +138,6 @@ class Aate9018PaperCorrespondsToLiveTest {
         // nothing else reads it: a paper pocket is reported, not served
         val readers = File("src/main/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" && it.name != "PaperCorrespondence9018.kt" }
             .filter { it.readText().contains("PaperCorrespondence9018.") }.map { it.name }.toSet()
-        assertEquals(setOf("CandidateAdmission8136.kt", "RunnerCapture8017.kt", "PaperMirror8757.kt", "DiagnosisBrief8438.kt"), readers)
+        assertEquals(setOf("CandidateAdmission8136.kt", "CanonicalFinalizedTradeBus6464.kt", "CanonicalRewardBootstrap6453.kt", "FinalizedBusConsumerBridge6465.kt", "PaperMirror8757.kt", "DiagnosisBrief8438.kt"), readers)
     }
 }

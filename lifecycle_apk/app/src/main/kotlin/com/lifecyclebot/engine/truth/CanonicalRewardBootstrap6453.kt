@@ -30,6 +30,9 @@ object CanonicalRewardBootstrap6453 {
         try { FinalizedFanoutParity6459.ensureInstalled() } catch (_: Throwable) {}
         if (!bootstrapped.compareAndSet(false, true)) return
         try {
+            // Establish the paper correspondence upgrade boundary before the first new canonical close.
+            // A failed storage write still leaves its terminal pending; it never authorizes a fabricated stamp.
+            try { PaperCorrespondence9018.initializeRetryCutover9864() } catch (_: Throwable) {}
             CanonicalFinalizedTradeBus6464.ensureCanonicalConsumers6485()
             try { PipelineHealthCollector.labelInc("CANONICAL_REWARD_BOOTSTRAP_INSTALLED_6453") } catch (_: Throwable) {}
         } catch (t: Throwable) {

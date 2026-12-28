@@ -199,8 +199,8 @@ object ExitTruthArbiter8144 {
         }
 
         /**
-         * A discretionary (or protective) tranche asks to sell. Protective ranks always pass and take the ticket; the
-         * same tranche re-entering its execution door passes; another tranche while a chosen exit holds it is refused.
+         * A discretionary (or protective) tranche asks to sell. A stronger protective rank takes the ticket;
+         * the same tranche re-entering its execution door passes; another while a chosen stronger/equal exit holds it waits.
          */
         @Synchronized
         fun admit8144(mint: String, entryTime: Long, reason: String, soldPctNow: Double, nowMs: Long): Boolean {
@@ -208,11 +208,25 @@ object ExitTruthArbiter8144 {
             val rank = ExitTruthArbiter8144.rankOf8144(reason).rank
             val tranche = ExitTruthArbiter8144.trancheKey8144(reason)
             val t = tickets[mint]
-            if (rank <= Rank8144.RUNNER_BREAKDOWN.rank || !live(mint, t, entryTime, soldPctNow, nowMs)) {
+            if (!live(mint, t, entryTime, soldPctNow, nowMs) ||
+                (rank <= Rank8144.RUNNER_BREAKDOWN.rank && rank < t!!.rank)) {
                 put(mint, Ticket(entryTime, tranche, rank, -1L, nowMs, soldPctNow))
                 return true
             }
+            // Execution of the same already-chosen tranche is not a second decision.
             return t!!.tranche == tranche
+        }
+
+        /** Runner stream intent (not execution reentry): collapse repeated/equal/less urgent requests
+         * while the chosen intent is live, and allow a stronger protective rank immediately. */
+        @Synchronized
+        fun claimProtectiveIntent9864(mint: String, entryTime: Long, reason: String, soldPctNow: Double, nowMs: Long): Boolean {
+            val rank = rankOf8144(reason).rank
+            if (rank > Rank8144.RUNNER_BREAKDOWN.rank) return true
+            val t = tickets[mint]
+            if (live(mint, t, entryTime, soldPctNow, nowMs) && rank >= t!!.rank) return false
+            put(mint, Ticket(entryTime, trancheKey8144(reason), rank, -1L, nowMs, soldPctNow))
+            return true
         }
 
         /** The tick's one decision: false when this tick already dispatched, or another chosen exit holds the ticket. */
@@ -223,7 +237,12 @@ object ExitTruthArbiter8144 {
             if (t != null && t.entryTime == entryTime && t.tick == tick && tick >= 0L) return false
             val rank = ExitTruthArbiter8144.rankOf8144(reason).rank
             val tranche = ExitTruthArbiter8144.trancheKey8144(reason)
-            if (rank > Rank8144.RUNNER_BREAKDOWN.rank && live(mint, t, entryTime, soldPctNow, nowMs) && t!!.tranche != tranche) return false
+            if (live(mint, t, entryTime, soldPctNow, nowMs)) {
+                if (t!!.tranche != tranche && (rank > Rank8144.RUNNER_BREAKDOWN.rank || rank >= t.rank)) return false
+                // A protective tick already dispatched its chosen same-intent exit. Same execution reentry is allowed
+                // by admit8144; a later mark is not a new dispatch while the intent/actual sale is still in flight.
+                if (rank <= Rank8144.RUNNER_BREAKDOWN.rank && t.tranche == tranche && t.tick >= 0L) return false
+            }
             put(mint, Ticket(entryTime, tranche, rank, tick, nowMs, soldPctNow))
             return true
         }

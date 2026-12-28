@@ -212,7 +212,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9864 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9866 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -344,4 +344,17 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_coinWin
         let o = match Pinned::<f64>::open(env, out, lengths[2]) { Some(v) => v, None => return -2 };
         coin_window::fold(i.all(), n as usize, s.all(), o.all())
     }
+}
+
+mod packed_addr;
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_addressBatch(
+ env:Env,_c:*mut c_void, input:*mut c_void,offset:i32,n:i32,out:*mut c_void)->i32{
+ if offset<0 || !(0..=512).contains(&n){return -1;}
+ unsafe {
+    let lengths=match array_lengths(env,[input,out]){Some(v)=>v,None=>return -1};
+    let i=match Pinned::<i64>::open(env,input,lengths[0]){Some(v)=>v,None=>return -2};
+    let o=match Pinned::<u8>::open(env,out,lengths[1]){Some(v)=>v,None=>return -2};
+    packed_addr::encode_many(i.all(),offset as usize,n as usize,o.all())
+ }
 }

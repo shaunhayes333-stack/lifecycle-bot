@@ -51,7 +51,7 @@ class Aate8500EntryReceiptTest {
         assertTrue(ex.contains("val pidLive6486 = if (canonicalOpen6486) committedReceipt9508.positionId"))
         assertTrue(src("engine/truth/EntryReceipt8500.kt").contains("if (bindCurrentStyle9508()) try"))
         val cap = src("engine/truth/RunnerCapture8017.kt")
-        assertTrue(cap.contains("EntryReceipt8500.onLiveClose8500(env.mint, env.mode, env.terminal, env.realizedReturnPct, env.mfePct, env.positionId, env.atMs, env.holdingTimeMs, env.lane, env.assetClassTag)"))
+        assertTrue(cap.contains("EntryReceipt8500.onLiveClose8500(env.mint, env.mode, env.terminal, env.realizedReturnPct, env.mfePct, env.positionId, env.atMs, env.holdingTimeMs, env.lane, env.assetClassTag, correction9865)"))
         assertTrue(cap.contains("EntryReceipt8500.line8500()"))
     }
 

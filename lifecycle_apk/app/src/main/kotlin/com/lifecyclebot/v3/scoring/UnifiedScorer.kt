@@ -225,7 +225,7 @@ class UnifiedScorer(
                 if (mcLayer != null) {
                     val raw = MetaCognitionAI.getTrustMultiplier(mcLayer).coerceIn(0.6, 1.4)
                     val totalTrades = try {
-                        com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats().totalSells
+                        com.lifecyclebot.engine.TradeHistoryStore.getStrategyRetainedStats9865().totalSells
                     } catch (_: Throwable) { 0 }
                     val blendFactor = when {
                         totalTrades >= 5000 -> 1.0
@@ -256,7 +256,7 @@ class UnifiedScorer(
                 // Sharpe -1.0 → 0.85x (mute), 0.0 → 1.0x (neutral), +1.5 → 1.15x (boost)
                 val mapped = (1.0 + raw * 0.10).coerceIn(0.85, 1.15)
                 val totalTrades = try {
-                    com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats().totalSells
+                    com.lifecyclebot.engine.TradeHistoryStore.getStrategyRetainedStats9865().totalSells
                 } catch (_: Throwable) { 0 }
                 val blendFactor = when {
                     totalTrades >= 5000 -> 1.0
@@ -953,7 +953,7 @@ class UnifiedScorer(
                 if (mcLayer != null) {
                     val raw = MetaCognitionAI.getTrustMultiplier(mcLayer).coerceIn(0.6, 1.4)
                     val totalTrades = try {
-                        com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats().totalSells
+                        com.lifecyclebot.engine.TradeHistoryStore.getStrategyRetainedStats9865().totalSells
                     } catch (_: Throwable) { 0 }
                     val blendFactor = when {
                         totalTrades >= 5000 -> 1.0
@@ -975,7 +975,7 @@ class UnifiedScorer(
                 val raw = com.lifecyclebot.v3.scoring.EducationSubLayerAI.getLayerSharpe(c.name)
                 val mapped = (1.0 + raw * 0.10).coerceIn(0.85, 1.15)
                 val totalTrades = try {
-                    com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats().totalSells
+                    com.lifecyclebot.engine.TradeHistoryStore.getStrategyRetainedStats9865().totalSells
                 } catch (_: Throwable) { 0 }
                 val blendFactor = when {
                     totalTrades >= 5000 -> 1.0

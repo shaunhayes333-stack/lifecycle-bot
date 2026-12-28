@@ -105,7 +105,9 @@ object UniversalBridgeEngine {
         val bestSourceMint: String,
         val bestSourceUsdValue: Double,
         val allBalances: Map<String, Double>,  // mint → UI amount
-        val allUsdValues: Map<String, Double>, // mint → USD value
+        val allUsdValues: Map<String, Double>, // mint → executable source USD value
+        val wrappedSolUi9865: Double = 0.0,    // separate SPL inventory, not native gas/capital
+        val wrappedSolUsd9865: Double = 0.0,
     )
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -119,6 +121,8 @@ object UniversalBridgeEngine {
     suspend fun scanWalletCapacity(wallet: SolanaWallet): WalletCapacity = withContext(Dispatchers.IO) {
         val balances  = mutableMapOf<String, Double>()
         val usdValues = mutableMapOf<String, Double>()
+        var wrappedSolUi9865 = 0.0
+        var wrappedSolUsd9865 = 0.0
 
         try {
             // Native SOL
@@ -140,6 +144,14 @@ object UniversalBridgeEngine {
             tokens.forEach { (mint, tokenAmount) ->
                 val amount = tokenAmount.uiDoubleForDisplay()
                 if (tokenAmount.raw.signum() > 0) {
+                    // Jupiter's SOL mint key names the native funding rail. A
+                    // separately held WSOL account cannot overwrite the actual
+                    // native SOL balance or satisfy its fee/rent reserve.
+                    if (mint == SOL_MINT) {
+                        wrappedSolUi9865 = amount
+                        wrappedSolUsd9865 = estimateUsdValue(mint, amount)
+                        return@forEach
+                    }
                     balances[mint] = amount
                     // Get USD value from known prices or Jupiter quote
                     val usdVal = estimateUsdValue(mint, amount)
@@ -155,7 +167,8 @@ object UniversalBridgeEngine {
             ?: balances.maxByOrNull { usdValues[it.key] ?: 0.0 }?.key
             ?: SOL_MINT
 
-        val totalUsd   = usdValues.values.sum()
+        // Wallet equity includes separately held WSOL; source selection does not.
+        val totalUsd   = usdValues.values.sum() + wrappedSolUsd9865
         val bestUsd    = usdValues[bestMint] ?: 0.0
 
         ErrorLogger.info(TAG, "💼 Wallet capacity: \$${"%.2f".format(totalUsd)} total | best=${mintLabel(bestMint)} \$${"%.2f".format(bestUsd)}")
@@ -166,8 +179,15 @@ object UniversalBridgeEngine {
             bestSourceUsdValue = bestUsd,
             allBalances        = balances.toMap(),
             allUsdValues       = usdValues.toMap(),
+            wrappedSolUi9865   = wrappedSolUi9865,
+            wrappedSolUsd9865  = wrappedSolUsd9865,
         )
     }
+
+    /** USDC already owned counts toward collateral, never as the source of an additional USDC top-up. */
+    internal fun collateralFundingSource9865(capacity: WalletCapacity, shortfallUsd: Double): String? =
+        CryptoBridgeReceipt9764.usdcFundingSource9865(shortfallUsd, SOURCE_PRIORITY,
+            capacity.allBalances, capacity.allUsdValues, SOL_MINT, USDC_MINT)
 
     /**
      * Convert any held token → USDC (intermediate step before buying target).
@@ -210,20 +230,22 @@ object UniversalBridgeEngine {
             return@withContext BridgeResult(false, sourceMint, USDC_MINT, 0, 0.0, null, "Cannot price $sourceMint")
         }
 
-        val sourceAmount = sizeUsd / sourcePrice
-        val sourceDecimals = TOKEN_DECIMALS[sourceMint] ?: 9
-        val sourceAmountRaw: Long
-
-        if (sourceMint == SOL_MINT) {
-            sourceAmountRaw = (sourceAmount * 1_000_000_000L).toLong()
-        } else {
-            val balance = try { wallet.getTokenAccountsWithDecimalsBounded()[sourceMint] } catch (_: Exception) { null }
-            if (balance == null || balance.first < sourceAmount * 0.95) {
-                return@withContext BridgeResult(false, sourceMint, USDC_MINT, 0, 0.0, null,
-                    "Insufficient ${mintLabel(sourceMint)}: have ${balance?.first ?: 0.0}, need $sourceAmount")
-            }
-            sourceAmountRaw = (sourceAmount * Math.pow(10.0, sourceDecimals.toDouble())).toLong()
-        }
+        val sourceAccount9865 = if (sourceMint == SOL_MINT) null
+            else try { wallet.getTokenAccountsWithDecimalsBounded()[sourceMint] } catch (_: Exception) { null }
+        val sourceDecimals = if (sourceMint == SOL_MINT) 9 else sourceAccount9865?.decimals
+            ?: return@withContext BridgeResult(false, sourceMint, USDC_MINT, 0, 0.0, null, "Source token decimals unproved")
+        val expectedDecimals9865 = TOKEN_DECIMALS[sourceMint]
+        if (expectedDecimals9865 != null && expectedDecimals9865 != sourceDecimals)
+            return@withContext BridgeResult(false, sourceMint, USDC_MINT, 0, 0.0, null, "Source token decimals mismatch")
+        val availableRaw9865 = if (sourceMint == SOL_MINT) {
+            val sol = try { wallet.getSolBalance() } catch (_: Exception) { Double.NaN }
+            CryptoBridgeReceipt9764.spendableSolRaw9865(sol)
+        } else sourceAccount9865?.raw
+        val sourceAmountRaw = CryptoBridgeReceipt9764.fullFundingRaw9865(
+            sizeUsd, sourcePrice, availableRaw9865, sourceDecimals)
+            ?: return@withContext BridgeResult(false, sourceMint, USDC_MINT, 0, 0.0, null,
+                "Full source amount unproved or SOL reserve unavailable")
+        val sourceAmount = java.math.BigDecimal.valueOf(sourceAmountRaw).movePointLeft(sourceDecimals).toDouble()
 
         ErrorLogger.info(TAG, "🌉 Bridging ${mintLabel(sourceMint)} → USDC | \$${"%.2f".format(sizeUsd)} | ${sourceAmount.fmt(6)} ${mintLabel(sourceMint)}")
 
@@ -352,7 +374,6 @@ object UniversalBridgeEngine {
             return@withContext BridgeResult(false, src, targetMint, 0, 0.0, null, "Cannot price ${mintLabel(src)}")
         }
         val sourceAmount = sizeUsd / sourcePrice
-        val sourceDecimals = TOKEN_DECIMALS[src] ?: 9
         // V5.0.7444 — if the caller already proved a binding quote for this
         // exact route, preserve its exact inAmount. Recomputing from USD/SOL
         // and then requesting a second quote created a route-proof/build race.
@@ -366,7 +387,12 @@ object UniversalBridgeEngine {
         } else if (src == SOL_MINT) {
             ((spotTicketSol9764 ?: sourceAmount) * 1_000_000_000L).toLong()
         } else {
-            (sourceAmount * Math.pow(10.0, sourceDecimals.toDouble())).toLong()
+            val row = try { wallet.getTokenAccountsWithDecimalsBounded()[src] } catch (_: Exception) { null }
+            val expectedDecimals9865 = TOKEN_DECIMALS[src]
+            if (row == null || (expectedDecimals9865 != null && row.decimals != expectedDecimals9865))
+                return@withContext BridgeResult(false, src, targetMint, 0, 0.0, null, "Source token identity/decimals unproved")
+            CryptoBridgeReceipt9764.fullFundingRaw9865(sizeUsd, sourcePrice, row.raw, row.decimals)
+                ?: return@withContext BridgeResult(false, src, targetMint, 0, 0.0, null, "Full source token amount unproved")
         }
         if (sourceAmountRaw <= 0) {
             return@withContext BridgeResult(false, src, targetMint, 0, 0.0, null,

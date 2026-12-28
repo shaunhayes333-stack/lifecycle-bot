@@ -4547,7 +4547,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-          "contains": "if (!bank9499) profitEscalated8189"
+          "contains": "if (!bank9499 && !paperBank9864) profitEscalated8189"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
@@ -4576,6 +4576,12 @@
           "change": "Amended by R261: no level pooled from graded operator sales; the climb bank is at ARM (+25 % net). A coin's own taught sale still decides its own bank.",
           "datamap": "## 5.0.9799. No pooled exit book decides a coin (R261; R131 and R250 amended)",
           "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"go\"."
+        },
+        {
+          "version": "5.0.9866",
+          "change": "Preserve never-escalate rule for the existing live bank and the one exact paper quarter. No live bank rule or fraction changed.",
+          "datamap": "## 5.0.9866 — Exact learning, paper runner bank, provider reuse and crypto bridging",
+          "approval": "Owner 29 Dec 06:43: \"it may still have run but im not stupidly greedy\"; 06:51 directive P0-10 repair runner promotion, partial-profit banking and residual position protection."
         }
       ]
     },

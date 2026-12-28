@@ -724,8 +724,10 @@ object TradeHistoryStore {
         val isCanonicalZeroProceedsLoss6663 = t.economicEventId.isNotBlank() &&
             t.soldCostBasisSol > 0.0 && t.grossProceedsSol == 0.0 &&
             t.pnlSol <= -t.soldCostBasisSol + 0.0000001 && t.pnlPct <= -99.0
+        val accountingProjection9865 = com.lifecyclebot.engine.truth.AccountingCorrection9865.projectedPaperClose(t)
+        if (t.proofState.equals(com.lifecyclebot.engine.truth.AccountingCorrection9865.PAPER_PROOF, true) && !accountingProjection9865) return false
         if (t.price <= 0.0 && kotlin.math.abs(t.pnlSol) > 0.0000001 &&
-            !isRugClose6382 && !isCanonicalZeroProceedsLoss6663) return false
+            !isRugClose6382 && !isCanonicalZeroProceedsLoss6663 && !accountingProjection9865) return false
         // SELL `sol` is gross proceeds throughout Executor (and typed rows
         // repeat that value in grossProceedsSol).  It is not cost basis.
         // Adding P&L to it a second time made every genuine loss beyond
@@ -982,6 +984,8 @@ object TradeHistoryStore {
 
     private fun normalizeProofState(t: Trade): String {
         val explicit = t.proofState.trim().uppercase()
+        if (t.mode.equals("paper", true) && com.lifecyclebot.engine.truth.AccountingCorrection9865.isCorrection(t) &&
+            explicit == com.lifecyclebot.engine.truth.AccountingCorrection9865.PAPER_PROOF) return explicit
         if (explicit in setOf("PAPER_SIMULATED", "LIVE_BROADCAST", "LIVE_SIG_CONFIRMED", "LIVE_BALANCE_CONFIRMED", "LIVE_FINALIZED")) return explicit
         val m = t.mode.trim().lowercase()
         if (m == "paper") return "PAPER_SIMULATED"
@@ -1026,7 +1030,8 @@ object TradeHistoryStore {
 
     fun recordTrade(inputTrade8422: Trade) {
         val trade = liveSellKey8422(inputTrade8422)?.let { inputTrade8422.copy(economicEventId = it) } ?: inputTrade8422
-        val historicalProjection9528 = HistoryRepairHive8339.isRepairRow8339(trade.reason)
+        val historicalProjection9528 = HistoryRepairHive8339.isRepairRow8339(trade.reason) ||
+            com.lifecyclebot.engine.truth.AccountingCorrection9865.isCorrection(trade)
         ensureInitialized()
         // V5.0.6653 — canonical economic identity outranks heuristic mint/time
         // dedupe.  The old 30-second mint+size filter could discard the real
@@ -1449,6 +1454,7 @@ object TradeHistoryStore {
     }
 
     private fun uploadCollectiveJournalRow(trade: Trade) {
+        if (com.lifecyclebot.engine.truth.AccountingCorrection9865.isCorrection(trade)) return
         try {
             // V5.0.3828 — canonical hive trade upload. Executor-side BUY uploads
             // pass pnl=0 and are intentionally skipped as scratch by the legacy
@@ -1749,7 +1755,8 @@ object TradeHistoryStore {
      */
     fun getRecentValidClosedTrades(limit: Int = 1000, includePartials: Boolean = true): List<Trade> {
         if (includePartials) {
-            return getRecentValidClosedTradesRaw(limit = (limit * 4).coerceAtLeast(limit), includePartials = true)
+            return com.lifecyclebot.engine.truth.AccountingCorrection9865.strategyRows(
+                getRecentValidClosedTradesRaw(limit = (limit * 4).coerceAtLeast(limit), includePartials = true)).take(limit)
         }
         // V5.0.7333 — the clean ledger needs the partial legs to price a
         // terminal row as the whole position; it still emits terminal rows only.
@@ -2611,6 +2618,73 @@ object TradeHistoryStore {
 
     private fun validationSnapshot8794(): List<Trade> = rawRowsFrame9324().rows
 
+    // Preserve the raw wallet/journal APIs. Strategy readers share correction-filtered
+    // membership from the same immutable revision, never cached PnL verdicts.
+    @Volatile private var strategyRowsMemo9865: RawRowsFrame9324? = null
+
+    private fun strategySnapshot9865(frame: RawRowsFrame9324 = rawRowsFrame9324()): List<Trade> {
+        strategyRowsMemo9865?.let { if (it.revision == frame.revision) return it.rows }
+        val clean = com.lifecyclebot.engine.truth.AccountingCorrection9865.strategyRows(frame.rows)
+        strategyRowsMemo9865 = RawRowsFrame9324(frame.revision, clean)
+        return clean
+    }
+
+    // Strategy maturity and recovery use an attributable retained sample, never
+    // raw lifetime totals that include reconciliation losses and unknown exits.
+    // Old history outside this frame is not silently asserted to be clean.
+    private class RetainedStatsMemo9865(val revision: Long, val stats: com.lifecyclebot.engine.truth.RetainedStrategyStats9865)
+    @Volatile private var strategyStatsMemo9865: RetainedStatsMemo9865? = null
+    private val strategyStatsComputing9865 = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun computeStrategyRetainedStats9865(): com.lifecyclebot.engine.truth.RetainedStrategyStats9865 {
+        val frame = rawRowsFrame9324()
+        strategyStatsMemo9865?.let { if (it.revision == frame.revision) return it.stats }
+        val stats = com.lifecyclebot.engine.truth.RetainedStrategyStats9865.summarize(
+            strategySnapshot9865(frame), Long.MAX_VALUE, ::isValidAccountingTrade, ::isWin, ::isLoss)
+        strategyStatsMemo9865 = RetainedStatsMemo9865(frame.revision, stats)
+        return stats
+    }
+
+    fun getStrategyRetainedStats9865(): com.lifecyclebot.engine.truth.RetainedStrategyStats9865 {
+        val memo = strategyStatsMemo9865
+        if (memo?.revision == journalRevision7343.get()) return memo.stats
+        if (strategyStatsComputing9865.compareAndSet(false, true)) {
+            // Scoring calls this for many components per candidate. Never scan
+            // journal/ledger on the decision thread, including non-UI callers.
+            val refresh = JournalIo8368.statsJob8368(Runnable {
+                try { computeStrategyRetainedStats9865() }
+                catch (_: Throwable) { /* keep last attributable sample */ }
+                finally { strategyStatsComputing9865.set(false) }
+            })
+            try {
+                if (ioHandler?.post(refresh) != true) Thread(refresh, "StrategyRetained9865").start()
+            } catch (_: Throwable) { strategyStatsComputing9865.set(false) }
+        }
+        return memo?.stats ?: com.lifecyclebot.engine.truth.RetainedStrategyStats9865.EMPTY
+    }
+
+    // Advisor audits are infrequent; exact cutoff comparison rejects changes
+    // to historical sample membership (trimmed rows or corrected provenance).
+    fun getStrategyAuditStats9865(cutoffMs: Long): com.lifecyclebot.engine.truth.RetainedStrategyStats9865 =
+        com.lifecyclebot.engine.truth.RetainedStrategyStats9865.summarize(
+            strategySnapshot9865(), cutoffMs, ::isValidAccountingTrade, ::isWin, ::isLoss)
+
+    fun getStrategyAuditPair9865(baselineMs: Long, currentMs: Long):
+            Pair<com.lifecyclebot.engine.truth.RetainedStrategyStats9865, com.lifecyclebot.engine.truth.RetainedStrategyStats9865> {
+        val rows = strategySnapshot9865()
+        return com.lifecyclebot.engine.truth.RetainedStrategyStats9865.summarize(
+            rows, baselineMs, ::isValidAccountingTrade, ::isWin, ::isLoss) to
+            com.lifecyclebot.engine.truth.RetainedStrategyStats9865.summarize(
+                rows, currentMs, ::isValidAccountingTrade, ::isWin, ::isLoss)
+    }
+
+    fun getStrategySells24h9865(): List<Trade> {
+        val midnight = midnightTs()
+        return strategySnapshot9865().filter {
+            isJournalSellLike(it.side) && it.ts >= midnight && isValidAccountingTrade(it)
+        }
+    }
+
     private fun computeAllSells(): List<Trade> {
         val copy = validationSnapshot8794()
         return copy.filter { isJournalSellLike(it.side) && isValidAccountingTrade(it) }
@@ -2636,16 +2710,18 @@ object TradeHistoryStore {
         }
     }
 
+    fun getStrategySells9865(): List<Trade> = com.lifecyclebot.engine.truth.AccountingCorrection9865.strategyRows(getAllSells())
+
     fun getRecentValidClosedForMode(mode: String, limit: Int = 50): List<Trade> {
         val norm = normalizeTradeModeName(mode)
-        return validationSnapshot8794().asReversed().asSequence()
+        return strategySnapshot9865().asReversed().asSequence()
                 .filter { isJournalSellLike(it.side) && normalizeTradeModeName(it.tradingMode) == norm && isValidAccountingTrade(it) }
                 .take(limit.coerceAtLeast(1))
                 .toList()
     }
 
     fun getWinRate24h(): Int {
-        val sells = getSells24h()
+        val sells = getStrategySells24h9865()
         if (sells.isEmpty()) return 0
         val wins   = sells.count { isWin(it) }
         val losses = sells.count { isLoss(it) }
@@ -2697,7 +2773,7 @@ object TradeHistoryStore {
     }
 
     private fun computeRollingWinRatePct(n: Int): Double {
-        val sample = validationSnapshot8794().run {
+        val sample = strategySnapshot9865().run {
             // Newest-first window of the most recent N sells.
             // V5.9.1346 — include PARTIAL_SELL closes (was == "SELL", dropped partials).
             // V5.0.3836 — same validity filter as canonical totals/readiness.
@@ -2747,7 +2823,7 @@ object TradeHistoryStore {
             } catch (_: Throwable) {}
             return ModeDecisive7706(0, 0, 0)
         }
-        val sample = validationSnapshot8794().filter {
+        val sample = strategySnapshot9865().filter {
             isLiveRow7706(it) && isJournalSellLike(it.side) && isValidAccountingTrade(it)
         }
         val out = ModeDecisive7706(
@@ -2781,7 +2857,7 @@ object TradeHistoryStore {
     }
 
     private fun computeRollingWinRatePctLive7706(n: Int): Double {
-        val sample = validationSnapshot8794().run {
+        val sample = strategySnapshot9865().run {
             asReversed().asSequence()
                 .filter { isLiveRow7706(it) && isJournalSellLike(it.side) && isValidAccountingTrade(it) }
                 .take(n)
@@ -2814,7 +2890,7 @@ object TradeHistoryStore {
     }
 
     private fun computeRollingWinRatePctSlice(offset: Int, width: Int): Double {
-        val sample = validationSnapshot8794().run {
+        val sample = strategySnapshot9865().run {
             asReversed().asSequence()
                 // V5.9.1346 — include PARTIAL_SELL closes (was == "SELL").
                 // V5.0.3836 — same validity filter as canonical totals.
@@ -2957,7 +3033,7 @@ object TradeHistoryStore {
             try { getRecentValidClosedTradesRaw(limit = limit, includePartials = true) } catch (_: Throwable) { emptyList() },
             mode,
         )
-        val clean = try { StrategyTruthLedger.clean(raw, limit).rows } catch (_: Throwable) { raw }
+        val clean = try { StrategyTruthLedger.clean(raw, limit).rows } catch (_: Throwable) { com.lifecyclebot.engine.truth.AccountingCorrection9865.strategyRows(raw) }
             .filter { it.side.equals("SELL", true) }
         val cutoff24h = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
         val clean24h = clean.filter { it.ts >= cutoff24h }
@@ -3090,7 +3166,7 @@ object TradeHistoryStore {
      * for this mode (caller should treat no-data as neutral).
      */
     fun getLaneWinRate(mode: String, minTrades: Int = 10): Double {
-        val t = validationSnapshot8794().filter { isValidAccountingTrade(it) }
+        val t = strategySnapshot9865().filter { isValidAccountingTrade(it) }
         val modeTrades = t.filter { it.tradingMode.equals(mode, ignoreCase = true) && isJournalSellLike(it.side) }
         if (modeTrades.size < minTrades) return -1.0
         val wins = modeTrades.count { isWin(it) }
@@ -3209,6 +3285,11 @@ object TradeHistoryStore {
                 ?.any { it.mode.equals("paper", true) && it.mint == trade.mint &&
                     "REBUILT7360:${it.idempotencyKey}" == key } == true) {
             PipelineHealthCollector.labelInc("JOURNAL_RECEIPT_PROJECTION_DURABLE_7863")
+            return
+        }
+        if (com.lifecyclebot.engine.truth.AccountingCorrection9865.projectedPaperClose(trade) &&
+            com.lifecyclebot.engine.truth.PaperEconomicAtomicCommit6632.hasLedgerStamp7407(key)) {
+            PipelineHealthCollector.labelInc("JOURNAL_ACCOUNTING_PROJECTION_DURABLE_9865")
             return
         }
         com.lifecyclebot.engine.truth.CanonicalEconomicEvent6635.markCommitted(

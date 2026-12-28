@@ -110,13 +110,29 @@ object QuoteTruth8952 {
         }
     }
 
-    /** CurveReserves7951 and every SOL-curve reader: [mint]'s curve is not quoted in SOL (the 30-SOL math does not apply). */
-    fun nonSol8952(mint: String): Boolean {
-        if (!loaded9107) loadSoon9107()
+    private const val NON_SOL_UNNAMED_9865 = "!NON_SOL_WITHOUT_MINT"
+    /**
+     * One denomination decision: read the restore-complete bit BEFORE the pair
+     * snapshot, so a concurrent disk restore cannot turn a formerly unread
+     * absence into default SOL. A known non-SOL kind without its mint remains
+     * non-SOL and unpriceable. Null means unknown, never a guessed SOL quote.
+     */
+    private fun quoteBasis9865(mint: String): String? {
+        val restored = loaded9107
+        if (!restored) loadSoon9107()
         val m = mint.trim()
-        // Authenticated create/pool facts can name the quote before any priced trade arrives. The kind cache is
-        // bounded independently, so the retained exact quote mapping remains authoritative if that cache evicts it.
-        return nonSol.containsKey(m) || quoteOf9105[m]?.let { kind8952(it) != SOL } == true
+        quoteOf9105[m]?.let { return it }
+        if (nonSol.containsKey(m)) return NON_SOL_UNNAMED_9865
+        return if (restored) ChainLaunchFeed8179.WSOL_8179 else null
+    }
+
+    /** Curve readers derive SOL-only math from this one exact identity decision. */
+    fun solCurveKnown9865(mint: String): Boolean = quoteBasis9865(mint) == ChainLaunchFeed8179.WSOL_8179
+
+    /** Preserve the distinction: unknown is not evidence of a non-SOL curve. */
+    fun nonSol8952(mint: String): Boolean {
+        val basis = quoteBasis9865(mint) ?: return false
+        return basis != ChainLaunchFeed8179.WSOL_8179
     }
 
     // ── V5.0.9107 — the pairs outlive a restart: a held paired coin's curve account must never be read as lamports while
@@ -147,10 +163,7 @@ object QuoteTruth8952 {
 
     /** An unread persisted quote registry cannot certify the default SOL denomination. Explicit observed pairs can. */
     fun quoteIdentityReady9320(mint: String): Boolean {
-        val m = mint.trim()
-        if (quoteOf9105.containsKey(m) || nonSol.containsKey(m)) return true
-        if (!loaded9107) loadSoon9107()
-        return loaded9107
+        return quoteBasis9865(mint) != null
     }
 
     internal fun restorePairs9320(file: java.io.File?): Boolean = synchronized(pairIo9320) {
@@ -166,7 +179,7 @@ object QuoteTruth8952 {
                 }
             }
             // Live create/pool observations received during restore own their mapping; old disk cannot overwrite them.
-            pairs.forEach { (mint, quote) -> quoteOf9105.putIfAbsent(mint, quote) }
+            quoteOf9105.restoreAbsent9865(pairs)
             loaded9107 = true; pairFailure9320 = null
             true
         } catch (_: Throwable) { pairFailure9320 = "LOAD_FAILED"; false }
@@ -193,10 +206,11 @@ object QuoteTruth8952 {
         dirty9107 = false
         val tmp = java.io.File(target.parentFile, target.name + ".tmp")
         try {
-            val rows = quoteOf9105.rows()
             java.io.FileOutputStream(tmp).use { stream ->
                 val out = stream.bufferedWriter()
-                for ((mint, quote) in rows) { out.write("$mint $quote"); out.write("\n") }
+                quoteOf9105.forEachSnapshot9865 { mint, quote ->
+                    out.write(mint); out.write(" "); out.write(quote); out.newLine()
+                }
                 out.flush(); stream.fd.sync()
             }
             if (!replace(tmp, target)) throw java.io.IOException("PAIR_CHECKPOINT_REPLACE_FAILED")
@@ -255,29 +269,180 @@ object QuoteTruth8952 {
     private val quoteOf9105 = PairBook9729()   // base mint -> its quote mint
 
     /**
-     * V5.0.9729 — base mint -> quote mint, 40 bytes a pair outside the heap (23,332 pairs were 3.6 MB of map nodes). The quote is
-     * a number into the few quote assets seen; the rest of the value is the order the pair was last written in, so a full book
-     * drops its oldest pairs (it dropped arbitrary ones).
+     * 9862's intake was observed waiting in get(). Each published book is a frontier
+     * into an append-only native arena. A writer fully initialises a row before it
+     * publishes its bucket head, then publishes the frontier. Readers never take
+     * the writer lock: heads newer than their captured frontier lead back through
+     * immutable older links. Neither checkpoint encoding nor pruning blocks reads.
      */
     internal class PairBook9729 {
-        private val pairs = com.lifecyclebot.engine.truth.AddressMap9729()
-        private val quotes = ArrayList<String>()
-        private val numberOf = HashMap<String, Int>()
-        private var order = 0L
-        private fun code(quote: String): Long = (++order shl 24) or numberOf.getOrPut(quote) { quotes.add(quote); quotes.size - 1 }.toLong()
-        private fun text(v: Long): String? = if (v == com.lifecyclebot.engine.truth.AddressMap9729.ABSENT) null else quotes[(v and 0xffffffL).toInt()]
-        val size: Int get() = pairs.size()
-        @Synchronized operator fun get(base: String): String? = text(pairs.get(base))
-        fun containsKey(base: String): Boolean = pairs.contains(base)
-        @Synchronized fun put(base: String, quote: String): String? = text(pairs.put(base, code(quote)))
-        @Synchronized fun putIfAbsent(base: String, quote: String): String? = text(pairs.putIfAbsent(base, code(quote)))
-        @Synchronized fun dropOldest(n: Int) {
-            val at = pairs.values().also { it.sort() }
-            if (n >= at.size) clear() else { val from = at[n]; pairs.retain { it >= from } }
+        private companion object {
+            const val MAX = 48_000 // validated checkpoint capacity (8 * CAP_8952)
+            const val BLOCK = 512
+            const val STRIDE = 56  // 32 key, quote id, bucket link, writer-only age, replaced row id, padding
+            const val BUCKETS = 4096
+            const val MAX_SLOTS = MAX + MAX / 4 + 4096
         }
-        @Synchronized fun rows(): List<Pair<String, String>> = ArrayList<Pair<String, String>>(pairs.size()).also { out -> pairs.forEach { b, v -> out.add(b to text(v)!!) } }
-        @Synchronized fun clear() { pairs.clear(); quotes.clear(); numberOf.clear(); order = 0L }
-        fun bytes(): Long = pairs.bytes()
+        private class Extra(val q: String,var age: Long)
+        private class Arena {
+            // NativeMemory9729 owns shared/mapped lifetime; an old snapshot keeps
+            // its arena reachable and no code explicitly unmaps it during a read.
+            private val pages=arrayOfNulls<java.nio.ByteBuffer>((MAX_SLOTS+BLOCK-1)/BLOCK)
+            private val heads=java.util.concurrent.atomic.AtomicIntegerArray(BUCKETS)
+            private val quoteIds=HashMap<String,Int>()
+            @Volatile private var texts=arrayOfNulls<String>(16)
+            @Volatile private var pageBytes=0L
+            fun bytes()=pageBytes
+            private fun base(i:Int)=(i% BLOCK)*STRIDE
+            private fun page(i:Int)=pages[i/BLOCK]!!
+            private fun bucket(k:LongArray):Int {
+                var h=(k[0] xor (k[1]*31) xor (k[2]*961) xor (k[3]*29791))*-0x61c8864680b583ebL
+                h=h xor (h ushr 32)
+                return h.toInt() and (BUCKETS-1)
+            }
+            fun find(k:LongArray,end:Int):Int {
+                var i=heads.get(bucket(k))-1
+                while(i>=0) {
+                    val p=page(i); val o=base(i)
+                    if(i<end && p.getLong(o)==k[0] && p.getLong(o+8)==k[1] &&
+                        p.getLong(o+16)==k[2] && p.getLong(o+24)==k[3]) return i
+                    i=p.getInt(o+36)
+                }
+                return -1
+            }
+            fun getQuote(i:Int):String = texts[page(i).getInt(base(i)+32)]!!
+            fun age(i:Int)=page(i).getLong(base(i)+40)
+            fun touch(i:Int,v:Long) { page(i).putLong(base(i)+40,v) }
+            fun replaced(i:Int)=page(i).getInt(base(i)+48)
+            fun key(i:Int,k:LongArray,to:Int=0) {
+                val p=page(i); val o=base(i)
+                for(j in 0..3)k[to+j]=p.getLong(o+8*j)
+            }
+            fun append(i:Int,k:LongArray,q:String,stamp:Long,prior:Int) {
+                require(i in 0 until MAX_SLOTS)
+                val b=bucket(k);val o=base(i)
+                val p=pages[i/BLOCK] ?: com.lifecyclebot.engine.truth.NativeMemory9729.block(BLOCK*STRIDE).also{
+                    pages[i/BLOCK]=it;pageBytes+=it.capacity().toLong()
+                }
+                var id=quoteIds[q]
+                if(id==null){
+                    id=quoteIds.size
+                    if(id==texts.size) texts=texts.copyOf(id*2)
+                    texts[id]=q;quoteIds[q]=id
+                }
+                for(j in 0..3)p.putLong(o+8*j,k[j])
+                p.putInt(o+32,id);p.putInt(o+36,heads.get(b)-1)
+                p.putLong(o+40,stamp);p.putInt(o+48,prior)
+                heads.set(b,i+1)
+            }
+        }
+        private class Snapshot(val a:Arena,val end:Int,val valid:Int,val extra:Map<String,Extra>) {
+            val size:Int get()=valid+extra.size
+            // Derive liveness from immutable replacement links as of THIS frontier;
+            // no reader sees later replacement/deletion, even if its callback stalls.
+            inline fun validRows(f:(Int)->Unit) {
+                val replaced=if(valid<end) BooleanArray(end) else null
+                for(i in end-1 downTo 0){
+                    val prev=a.replaced(i)
+                    if(prev>=0) replaced!![prev]=true
+                    if(replaced==null || !replaced[i])f(i)
+                }
+            }
+        }
+        private val scratch=object:ThreadLocal<LongArray>(){ override fun initialValue()=LongArray(12) }
+        @Volatile private var snap=Snapshot(Arena(),0,0,emptyMap())
+        private var order=0L
+        val size:Int get()=snap.size
+        fun bytes():Long=snap.a.bytes()
+        operator fun get(base:String):String? {
+            val s=snap; val k=scratch.get()!!
+            if(!com.lifecyclebot.engine.truth.AddressMap9729.decode(base,k))return s.extra[base]?.q
+            val i=s.a.find(k,s.end);return if(i<0)null else s.a.getQuote(i)
+        }
+        fun containsKey(base:String)=get(base)!=null
+        @Synchronized fun put(base:String,quote:String)=store(base,quote,true)
+        @Synchronized fun putIfAbsent(base:String,quote:String)=store(base,quote,false)
+        private fun store(base:String,q:String,replace:Boolean):String? {
+            var s=snap;val k=scratch.get()!!
+            if(!com.lifecyclebot.engine.truth.AddressMap9729.decode(base,k)){
+                val old=s.extra[base]
+                if(old!=null && (!replace || old.q==q)){if(replace) old.age=++order;return old.q}
+                if(old==null && s.size>=MAX){dropOldest(CAP_8952/2);s=snap}
+                val m=HashMap(s.extra);m[base]=Extra(q,++order)
+                snap=Snapshot(s.a,s.end,s.valid,m);return old?.q
+            }
+            var prev=s.a.find(k,s.end)
+            val prior=if(prev<0)null else s.a.getQuote(prev)
+            if(prev>=0 && (!replace || prior==q)){if(replace)s.a.touch(prev,++order);return prior}
+            if(prev<0 && s.size>=MAX){dropOldest(CAP_8952/2);s=snap;prev=-1}
+            if(s.end >= s.valid + maxOf(BLOCK*2,s.valid/4)){
+                s=copyKept(s,Long.MIN_VALUE);snap=s;prev=s.a.find(k,s.end)
+            }
+            s.a.append(s.end,k,q,++order,prev)
+            snap=Snapshot(s.a,s.end+1,s.valid+(if(prev<0)1 else 0),s.extra)
+            return prior
+        }
+        private fun copyKept(s:Snapshot,threshold:Long):Snapshot {
+            val a=Arena();val k=LongArray(4);var end=0
+            s.validRows { i->
+                val stamp=s.a.age(i)
+                if(stamp>=threshold){s.a.key(i,k);a.append(end++,k,s.a.getQuote(i),stamp,-1)}
+            }
+            return Snapshot(a,end,end,s.extra.filterValues{it.age>=threshold})
+        }
+        /** Build a new native arena once, not a copy per disk row. On malformed/
+         * over-capacity restore publish nothing. Existing live mappings always win. */
+        @Synchronized fun restoreAbsent9865(rows:Map<String,String>){
+            if(rows.isEmpty())return
+            require(rows.size<=MAX)
+            val merged=copyKept(snap,Long.MIN_VALUE)
+            val a=merged.a;var end=merged.end;val extra=HashMap(merged.extra)
+            val k=LongArray(12);var stamp=order
+            for((base,q) in rows){
+                if(com.lifecyclebot.engine.truth.AddressMap9729.decode(base,k)){
+                    if(a.find(k,end)>=0)continue
+                    require(end+extra.size<MAX)
+                    a.append(end++,k,q,++stamp,-1)
+                }else if(base !in extra){
+                    require(end+extra.size<MAX);extra[base]=Extra(q,++stamp)
+                }
+            }
+            order=stamp;snap=Snapshot(a,end,end,extra)
+        }
+        @Synchronized fun dropOldest(n:Int){
+            val s=snap;if(n<=0||s.size==0)return
+            if(n>=s.size){clear();return}
+            val ages=LongArray(s.size);var at=0
+            s.validRows{ages[at++]=s.a.age(it)}
+            for(v in s.extra.values)ages[at++]=v.age
+            ages.sort();snap=copyKept(s,ages[n])
+        }
+        fun forEachSnapshot9865(each:(String,String)->Unit){
+            val s=snap
+            val native=com.lifecyclebot.engine.truth.NativeCore9765
+            if(s.valid<16 || !native.loaded()){
+                val k=LongArray(4)
+                s.validRows { i->s.a.key(i,k);each(com.lifecyclebot.engine.truth.AddressMap9729.encode(k,0),s.a.getQuote(i)) }
+            }else{
+                // Stack of bounded staging buffers is private to this checkpoint, never a shared JNI scratch.
+                val block=128
+                val words=LongArray(block*4);val ids=IntArray(block);val encoded=ByteArray(block*45);var n=0
+                fun flush(){
+                    if(n==0)return
+                    val ok=native.addressBatch(words,0,n,encoded)==n
+                    for(j in 0 until n){
+                        val key=if(ok)String(encoded,45*j+1,encoded[45*j].toInt(),Charsets.US_ASCII)
+                            else com.lifecyclebot.engine.truth.AddressMap9729.encode(words,j*4)
+                        each(key,s.a.getQuote(ids[j]))
+                    }
+                    n=0
+                }
+                s.validRows { i->s.a.key(i,words,n*4);ids[n++]=i;if(n==block)flush() };flush()
+            }
+            for((b,v) in s.extra)each(b,v.q)
+        }
+        fun rows():List<Pair<String,String>> = ArrayList<Pair<String,String>>(size).also{out->forEachSnapshot9865{b,q->out.add(b to q)}}
+        @Synchronized fun clear(){snap=Snapshot(Arena(),0,0,emptyMap());order=0L}
     }
     init { com.lifecyclebot.engine.truth.NativeMemory9729.holder("quotePairs") { quoteOf9105.bytes() } }
 
@@ -320,10 +485,9 @@ object QuoteTruth8952 {
      * the quote asset's decimals and chain rate for a paired one, null when that asset has no rate now (the read is not used).
      */
     fun lamportFactor9106(mint: String, nowMs: Long = System.currentTimeMillis()): Double? {
-        val m = mint.trim()
-        if (!quoteIdentityReady9320(m)) return null
-        if (!nonSol8952(m)) return 1.0
-        val q = quoteOf9105[m]
+        val basis = quoteBasis9865(mint) ?: return null
+        if (basis == ChainLaunchFeed8179.WSOL_8179) return 1.0
+        val q = basis.takeUnless { it == NON_SOL_UNNAMED_9865 }
         val stable = q == ChainLaunchFeed8179.USDC_8179 || q == ChainLaunchFeed8179.USDT_8179
         val dec = if (q == null) null else if (stable) 6 else mintDecimals9101(q)
         // Start both independent requests on the first observation. Neither missing input is a price.

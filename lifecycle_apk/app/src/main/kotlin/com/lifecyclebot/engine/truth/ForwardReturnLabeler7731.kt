@@ -2478,6 +2478,8 @@ object ForwardReturnLabeler7731 {
 
     private fun gradeTiming8528(o: Obs, mark: LabelMark8386?, nowMs: Long) = synchronized(checkpointLock8401) {
         val plan = o.timingPlan8528 ?: return@synchronized
+        if (!LabelHorizonWork9866.needed(plan.horizons, o.timingDone8528, o.atMs,
+                mark?.observedAtMs ?: 0L, nowMs, grace = SetupTimingGrades8528::grace)) return@synchronized
         val eligible = mark != null && entryFill8521(o) && liveMark8454(mark) &&
             LabelEvidence8386.eligible(o.basis8386.mark, mark)
         timingBook8528.observe(o.lane, plan, o.timingDone8528, o.atMs, o.basis8386.mark.observedAtMs,
@@ -2491,6 +2493,13 @@ object ForwardReturnLabeler7731 {
      * a coverage count, not a loss. The 15m runner target can now coexist with its 1/5m formation labels.
      */
     private fun gradeTrajectory8851(o: Obs, mark: LabelMark8386?, nowMs: Long) = synchronized(checkpointLock8401) {
+        if (!LabelHorizonWork9866.needed(TrajectoryGrades8851.HORIZONS, o.trajectoryDone8851, o.atMs,
+                mark?.observedAtMs ?: 0L, nowMs,
+                if (o.qualifiedLong8851) Long.MAX_VALUE else TrajectoryGrades8851.FIFTEEN_MIN, ::graceFor7946)) {
+            // Gate attachment can mature independently of any new horizon; keep its exact original path.
+            followTrajectoryGate9866(o, nowMs)
+            return@synchronized
+        }
         val net = if (mark != null && o.entryPrice > 0.0) netPct(o.entryPrice, mark.usd, o.costPct) else Double.NaN
         val witnessed = mark != null && mark.usd > 0.0 &&
             markWitnesses8418(mark, mark.usd, mark.observedAtMs)
@@ -2537,6 +2546,11 @@ object ForwardReturnLabeler7731 {
                 o.pathNet8855 = now8855; o.pathStopped8855 = stopped8855
             }
         }
+        followTrajectoryGate9866(o, nowMs)
+    }
+
+    // Caller owns checkpointLock8401, whether a horizon was graded this pass or not.
+    private fun followTrajectoryGate9866(o: Obs, nowMs: Long) {
         // V5.0.8856 — the gate that ruled on this decision is graded on the same outcome, once the gate can no longer change
         // (it attaches within GateOutcome8418.ATTACH_MAX_AGE_MS_8418) and whenever the outcome has moved since it was filed
         if (o.pathNet8855.isFinite() && nowMs - o.atMs >= GateOutcome8418.ATTACH_MAX_AGE_MS_8418 && o.gateNet8856 != o.pathNet8855 &&
