@@ -51,7 +51,10 @@ object LabelClock8442 {
         if (com.lifecyclebot.engine.LiveFirst9269.holds9453("LABEL_CLOCK_8442", PERIOD_MS_8442, path = true, nowMs = now)) { heldForMemory9453.incrementAndGet(); return }
         try {
             val tokens = com.lifecyclebot.engine.BotService.status.tokens
-            ForwardReturnLabeler7731.tick({ m -> tokens[m]?.takeIf { now - it.lastPriceUpdate < FRESH_PRICE_MS_8442 }?.lastPrice }, now)
+            // V5.0.9850 — timed as its own learner slice (LearnerRuntimeBudgetGuard6441) on this clock's thread.
+            LearnerRuntimeBudgetGuard6441.slice("LABEL_CLOCK_8442", com.lifecyclebot.engine.BotService.LEARN_JOB_BUDGET_MS_9850) {
+                ForwardReturnLabeler7731.tick({ m -> tokens[m]?.takeIf { now - it.lastPriceUpdate < FRESH_PRICE_MS_8442 }?.lastPrice }, now)
+            }
             ticks.incrementAndGet()
         } catch (_: Throwable) { failed.incrementAndGet() }   // a thrown task would cancel the schedule
     }

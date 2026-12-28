@@ -140,7 +140,7 @@ class Aate7809LearningAttributionTest {
         assertTrue(labeler.contains("rotateDue7809("))
         assertTrue(labeler.contains("for (m in batch) offWatchAttemptAt7809[m] = nowMs"))
         val bs = read("engine/BotService.kt")
-        assertTrue(bs.indexOf("ForwardReturnLabeler7731.tick({ m ->") < bs.indexOf("executor.checkShadowPositions(tokenStatesCopy)"))
+        assertTrue(bs.indexOf("ForwardReturnLabeler7731.tick(price9850") < bs.indexOf("executor.checkShadowPositions(tokenStatesCopy)"))
     }
 
     // ── 26: hunters / resident books graded by the owner that produced the entry ──

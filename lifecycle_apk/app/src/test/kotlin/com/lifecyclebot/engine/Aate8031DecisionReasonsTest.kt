@@ -23,7 +23,7 @@ class Aate8031DecisionReasonsTest {
         for (g in listOf("RUNNER_HOLD_7967", "BASIS_BREAK_8019", "NET_PROFIT_8030", "NET_PROFIT_PARTIAL_8030"))
             assertTrue(g, e.contains("DecisionReasons8031.hold8031(ts, \"$g\", reason)"))
         assertTrue(src("engine/truth/CanonicalFinalizedTradeBus6464.kt").contains("DecisionReasons8031.sell8031(env)"))
-        assertTrue(src("engine/truth/ExitRegret7752.kt").contains("DecisionReasons8031.tick8031(priceFor, nowMs)"))
+        assertTrue(src("engine/BotService.kt").contains("learnJob9850(\"DECISION_REASONS_8031\") { com.lifecyclebot.engine.DecisionReasons8031.tick8031(price9850, nowShadow7307) }"))   // V5.0.9850 — its own learning job
     }
 
     @Test fun huntersPickWhatTheirLaneCanBuy() {

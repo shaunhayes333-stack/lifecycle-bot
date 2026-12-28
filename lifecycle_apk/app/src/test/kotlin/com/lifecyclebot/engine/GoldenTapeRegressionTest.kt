@@ -14339,10 +14339,10 @@ class GoldenTapeRegressionTest {
         assertTrue(rec.contains("ForwardReturnLabeler7731.observe("))
         assertTrue(rec.contains("mint, lane, canExecute && hardNoReasons.isEmpty(), reason ?: preFdgVerdict,"))
         val bs = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
-        assertTrue(bs.contains("ForwardReturnLabeler7731.tick({ m ->"))
+        assertTrue(bs.contains("ForwardReturnLabeler7731.tick(price9850, nowShadow7307)"))
         assertTrue(bs.contains("ForwardReturnLabeler7731.attach(applicationContext)"))
         assertTrue(bs.contains("ForwardReturnLabeler7731.persistNow7731()"))
-        assertTrue(bs.indexOf("LaneShadowProof7307.tick({ m ->") < bs.indexOf("ForwardReturnLabeler7731.tick({ m ->"))
+        assertTrue(bs.indexOf("LaneShadowProof7307.tick(price9850") < bs.indexOf("ForwardReturnLabeler7731.tick(price9850"))
 
         // FDG: the ladder's refusal is built outside evaluate() (7720 budget) and
         // runs right after the Field Manual; paper is never refused.
@@ -14961,7 +14961,7 @@ class GoldenTapeRegressionTest {
         val bus = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt").readText()
         assertTrue(bus.contains("try { ExitRegret7752.onClose(env) } catch (_: Throwable) {}"))
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
-        assertTrue(bot.contains("com.lifecyclebot.engine.truth.ExitRegret7752.tick({ m ->"))
+        assertTrue(bot.contains("com.lifecyclebot.engine.truth.ExitRegret7752.tick(price9850, nowShadow7307)"))
         val phc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt").readText()
         assertTrue(phc.contains("Exit regret (§7752)"))
         assertEquals(java.io.File("../../AATE_VERSION").readText().trim(), java.io.File("../AATE_VERSION").readText().trim())

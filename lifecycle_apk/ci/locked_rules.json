@@ -10490,6 +10490,39 @@
           "datamap": "## 5.0.9847. The live floor reads a sell quote as fresh as the quote is (R309)"
         }
       ]
+    },
+    {
+      "id": "R303_LEARNER_BUDGET_RUNS_9850",
+      "rule": "Each learning job runs on a learning thread inside its own LearnerRuntimeBudgetGuard6441 slice and AllocMeter9261 meter under its own name (2 s budget, one slice per name at a time); ExitRegret7752 keeps the rest of its due lots for its next tick once over budget; no learning clock rides inside another job's tick.",
+      "owner": "Owner 28 Dec 2026: \"they should just train on the out of trading loop cycle\"",
+      "evidence": "29 Dec 01:16 report: Learner budget slices=0 NO_CALLERS_7035; EXIT_REGRET_7752 11,439 KB/run carrying six other clocks; learning-ticks scope 504 MB in 27 runs.",
+      "datamap": "## 5.0.9850. The learner budget runs: every learning job is its own timed slice off the bot loop (R303)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "com.lifecyclebot.engine.truth.LearnerRuntimeBudgetGuard6441.slice(name, LEARN_JOB_BUDGET_MS_9850) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "learnJob9850(\"CORTEX_EXIT_7897\") { com.lifecyclebot.engine.cortex.CortexExit7897.tick(price9850, nowShadow7307) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt",
+          "contains": "if (LearnerRuntimeBudgetGuard6441.shouldStop()) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LabelClock8442.kt",
+          "contains": "LearnerRuntimeBudgetGuard6441.slice(\"LABEL_CLOCK_8442\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9850",
+          "change": "Added.",
+          "datamap": "## 5.0.9850. The learner budget runs: every learning job is its own timed slice off the bot loop (R303)",
+          "approval": "Owner 28 Dec 2026: \"they should just train on the out of trading loop cycle\" and \"great fi dings. fix everything you find along the way\"; the lab's H2 find relayed by the coordinator."
+        }
+      ]
     }
   ]
 }

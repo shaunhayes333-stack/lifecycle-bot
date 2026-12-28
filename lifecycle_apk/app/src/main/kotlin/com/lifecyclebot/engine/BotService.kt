@@ -34,6 +34,8 @@ private val base58Solana6724 = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
 class BotService : Service() {
 
     companion object {
+        /** V5.0.9850 — a learning job's slice budget (LearnerRuntimeBudgetGuard6441): over it the job is counted, and ExitRegret7752 keeps the rest of its due lots for its next tick. */
+        const val LEARN_JOB_BUDGET_MS_9850 = 2_000L
         // V5.0.8450 — the loop's sleep bounds (seconds); see pollMs8450.
         const val POLL_MIN_S_8450 = 3
         // V5.0.8772 — code audit (discovery F3): 5 s, the BotConfig default (was 8: the tuned value sat at the clamp, so every
@@ -1733,19 +1735,22 @@ class BotService : Service() {
             scope.launch(learningTickDispatcher9678 + CoroutineName("learning-ticks-8020")) {
                 val t0 = System.currentTimeMillis()
                 try {
-                    // V5.0.9263 — each tick metered for the bytes it allocates (AllocMeter9261 windows)
-                    AllocMeter9261.meter9263("SHADOW_PROOF_7307") { com.lifecyclebot.engine.truth.LaneShadowProof7307.tick({ m ->
-                        tokenStatesCopy[m]?.takeIf { nowShadow7307 - it.lastPriceUpdate < 120_000L }?.lastPrice
-                    }, nowShadow7307) }
-                    // V5.0.7731 — forward-return labels for every FDG verdict,
-                    // priced from the same closure (canonical mark as fallback).
-                    AllocMeter9261.meter9263("LABELER_7731") { com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.tick({ m ->
-                        tokenStatesCopy[m]?.takeIf { nowShadow7307 - it.lastPriceUpdate < 120_000L }?.lastPrice
-                    }, nowShadow7307) }
+                    // V5.0.9263 — each tick metered for the bytes it allocates (AllocMeter9261 windows).
+                    // V5.0.9850 — and each runs as its own learner slice (LearnerRuntimeBudgetGuard6441), timed against its
+                    // budget on this learning thread. The five clocks that rode inside ExitRegret7752.tick (exit cortex,
+                    // decision reasons, timing cortex, cortex invariants, launch tape) are their own jobs, so each one's time
+                    // and bytes are its own; RentReclaimer7927 already runs on the live loop and is not ticked here again.
+                    val price9850: (String) -> Double? = { m -> tokenStatesCopy[m]?.takeIf { nowShadow7307 - it.lastPriceUpdate < 120_000L }?.lastPrice }
+                    learnJob9850("SHADOW_PROOF_7307") { com.lifecyclebot.engine.truth.LaneShadowProof7307.tick(price9850, nowShadow7307) }
+                    // V5.0.7731 — forward-return labels for every FDG verdict, priced from the same closure.
+                    learnJob9850("LABELER_7731") { com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.tick(price9850, nowShadow7307) }
                     // V5.0.7752 — price closed live trades at their sixty-minute mark.
-                    AllocMeter9261.meter9263("EXIT_REGRET_7752") { com.lifecyclebot.engine.truth.ExitRegret7752.tick({ m ->
-                        tokenStatesCopy[m]?.takeIf { nowShadow7307 - it.lastPriceUpdate < 120_000L }?.lastPrice
-                    }, nowShadow7307) }
+                    learnJob9850("EXIT_REGRET_7752") { com.lifecyclebot.engine.truth.ExitRegret7752.tick(price9850, nowShadow7307) }
+                    learnJob9850("CORTEX_EXIT_7897") { com.lifecyclebot.engine.cortex.CortexExit7897.tick(price9850, nowShadow7307) }
+                    learnJob9850("DECISION_REASONS_8031") { com.lifecyclebot.engine.DecisionReasons8031.tick8031(price9850, nowShadow7307) }
+                    learnJob9850("CORTEX_TIMING_7900") { com.lifecyclebot.engine.cortex.CortexTiming7900.tick(price9850, nowShadow7307) }
+                    learnJob9850("CORTEX_INVARIANTS_7911") { com.lifecyclebot.engine.cortex.CortexInvariants7911.check(nowShadow7307) }
+                    learnJob9850("LAUNCH_TAPE_7921") { com.lifecyclebot.engine.market.LaunchTape7921.tick() }
                 } catch (e: Exception) {
                     ErrorLogger.debug("BotService", "Learning tick error: ${e.message}")
                 } finally {
@@ -1755,6 +1760,15 @@ class BotService : Service() {
                 }
             }
         } else try { PipelineHealthCollector.labelInc("LEARNING_TICK_SKIPPED_IN_FLIGHT_8020") } catch (_: Throwable) {}
+    }
+
+    /** V5.0.9850 — one learning job: metered for its bytes, timed as its own learner slice; a failure stays inside its job. */
+    private inline fun learnJob9850(name: String, crossinline block: () -> Unit) {
+        try {
+            com.lifecyclebot.engine.truth.LearnerRuntimeBudgetGuard6441.slice(name, LEARN_JOB_BUDGET_MS_9850) {
+                AllocMeter9261.meter9263(name) { block() }
+            }
+        } catch (e: Throwable) { ErrorLogger.debug("BotService", "Learning job $name error: ${e.message}") }
     }
 
     private val shadowEvidenceTickJob8372 = java.util.concurrent.atomic.AtomicReference<Job?>(null)

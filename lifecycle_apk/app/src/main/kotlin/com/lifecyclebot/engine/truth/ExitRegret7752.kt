@@ -253,13 +253,9 @@ object ExitRegret7752 {
 
     /** Called from the loop with its fresh-price closure. */
     fun tick(priceFor: (String) -> Double?, nowMs: Long = System.currentTimeMillis()) {
-        // V5.0.7897 — the exit cortex grades its hold/sell samples on the same clock.
-        try { com.lifecyclebot.engine.cortex.CortexExit7897.tick(priceFor, nowMs) } catch (_: Throwable) {}
-        try { com.lifecyclebot.engine.DecisionReasons8031.tick8031(priceFor, nowMs) } catch (_: Throwable) {}  // V5.0.8031
-        try { com.lifecyclebot.engine.cortex.CortexTiming7900.tick(priceFor, nowMs) } catch (_: Throwable) {}
-        try { com.lifecyclebot.engine.cortex.CortexInvariants7911.check(nowMs) } catch (_: Throwable) {}
-        try { com.lifecyclebot.engine.market.LaunchTape7921.tick() } catch (_: Throwable) {}
-        try { com.lifecyclebot.engine.RentReclaimer7927.maybeRun() } catch (_: Throwable) {}
+        // V5.0.9850 — the exit cortex, decision reasons, timing cortex, cortex invariants and launch tape clocks that rode here
+        // are their own learning jobs in BotService's learning tick (learnJob9850), each timed and metered by name; the rent
+        // reclaimer runs on the live loop.
         ensureLoaded()
         if (pendingDirty9746) persistPending9746()
         val unpriced = ArrayList<String>()
@@ -267,8 +263,15 @@ object ExitRegret7752 {
         if (pending.isEmpty()) { if (unpriced.isNotEmpty()) fetch(unpriced, nowMs); return }
         var eventSnapshot9678: List<EconomicEventSchema6464.Event>? = null
         var dirty9678 = false
+        var done9850 = 0L
         for ((id, p) in pending.entries) {
             if (nowMs < p.dueMs) continue
+            // V5.0.9850 — over its learner budget the tick keeps the rest of its due lots for the next tick (20 min grace).
+            if (LearnerRuntimeBudgetGuard6441.shouldStop()) {
+                LearnerRuntimeBudgetGuard6441.noteProgress(done9850, pending.values.count { nowMs >= it.dueMs }.toLong())
+                break
+            }
+            done9850++
             val due = p.dueMs
             if (!ExitEvidence9483.inWindow(nowMs, due, LOST_GRACE_MS_7752)) {
                 if (pending.remove(id, p)) {

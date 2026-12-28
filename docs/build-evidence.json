@@ -1,15 +1,17 @@
 {
-  "version": "5.0.9847",
-  "baseline": "4b5b88c4f5870dd8832f950e7f1731980fcb4d32",
+  "version": "5.0.9850",
+  "baseline": "8809278ae6db0485cbf375f8120e008f2a8be99a",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The floor never armed on live because a Jupiter-priced held quote is over 5 s old on arrival; taking it while the quote is fresh lets the floor arm and sell.",
+  "hypothesis": "The learner budget guard had no caller and the exit-regret tick hid six other clocks, so the learning work that allocates the most per run (exit regret 11 MB, labeler 7.6 MB) had no per-job time and no owner for its bytes. Running each job as its own slice and meter on the learning thread names each one's cost, and lets the exit-regret book stop at its budget.",
   "authority": {
     "entry": "No change.",
-    "exit": "The live floor and bank arm and sell on a held quote up to 20 s old.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "The floor can trigger on a quote up to 20 s old; the sale re-quotes at send, and the floor's re-check uses the same 20 s window."
+    "The five clocks that rode in ExitRegret7752.tick now run after it rather than before it, in the same learning tick",
+    "Once its slice is over 2 s the exit-regret tick books its remaining due lots on its next tick (inside their 20-minute grace)",
+    "The rent reclaimer is no longer also called from the learning tick; it runs from the live loop's wallet reconcile"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +39,10 @@
       "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
     },
     "speed": {
-      "mechanism": "Copy verdict: one Rust scan of up to 8,192 rows per unsettled ask, settled verdicts cached. Fuel fade: one tape fold per held coin per bucket close on a background thread.",
-      "measure": "Per held coin: fuelFade9844 reads per bucket close and fold time; per launch: copy verdict asks and cache hits (copyLaunch9844 line).",
-      "acceptance": "No added work on the mark thread: the fold runs on its own thread; settled copy verdicts are not recomputed.",
-      "missing": "No phone run of 5.0.9844."
+      "mechanism": "One timed slice and one allocation meter per learning job on the learning thread; no change to what each job computes.",
+      "measure": "Per-job learner slices (runs, hits, worst and last ms) and allocJobs9449 bytes per run, same device and mode, before and after.",
+      "acceptance": "Every learning job appears under its own name with runs > 0; EXIT_REGRET_7752 bytes per run fall by what the five clocks now report under their own names.",
+      "missing": "No phone run of 5.0.9850 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "FuelFade9844 sells the whole position at the first bucket close after the buy with a new high, 1.3x+ entry, 3+ buys and a buy rate under half the bucket before.",
@@ -56,11 +58,10 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BankedRunnerFloor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerRuntimeBudgetGuard6441.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LabelClock8442.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,26 +72,29 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499FloorBookTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9850LearnerBudgetRunsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9263JobAllocTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8031DecisionReasonsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7809LearningAttributionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7565ExitStaleLedgerAndHelperTruthTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499FloorBookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BankedRunnerFloor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9850LearnerBudgetRunsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9850LearnerBudgetRunsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LabelClock8442.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9850LearnerBudgetRunsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerRuntimeBudgetGuard6441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9850LearnerBudgetRunsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "fb932c13eb43e9ce040008f5a64a01db3c0e0ccc2a13478e179edc4c68b47b78",
+    "tested_change": "c4d775b92216cb2d40f44fd627d6b4e80727f1a4532bc770bb8b0e0d27823023",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "28 Dec 16:20 live: 645 floor waits vs 356 verified 30 s reads on the same positions.",
-    "No phone run of 5.0.9847 exists."
+    "29 Dec 01:16 report: Learner budget slices=0; EXIT_REGRET_7752 11,439 KB/run, LABELER_7731 7,625 KB/run.",
+    "No phone run of 5.0.9850 exists."
   ]
 }
