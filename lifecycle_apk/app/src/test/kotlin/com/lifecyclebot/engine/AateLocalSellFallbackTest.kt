@@ -19,7 +19,7 @@ class AateLocalSellFallbackTest {
 
     @Test fun theUnsignedResultKeepsTheRequestedRawAmountAndFallsBackOnce() {
         val sell = source.substringAfter("private fun tryPumpPortalSell(").substringBefore("\n    private fun ")
-        val local = sell.indexOf("localPumpSell9118(ts, wallet, tokenUnits, slipPct, priorityFeeSol)")
+        val local = sell.indexOf("localPumpSell9118(ts, wallet, tokenUnits, slipPct, fee9837)")   // V5.0.9839 — the urgent sale's own fee level
         val portal = sell.indexOf("val built = localSell9118 ?: com.lifecyclebot.network.PumpFunDirectApi.buildSellTx(")
         assertTrue(sell.indexOf("ProfitExitTruth8163.preflight(") in 0 until local)
         assertTrue(local in 0 until portal)

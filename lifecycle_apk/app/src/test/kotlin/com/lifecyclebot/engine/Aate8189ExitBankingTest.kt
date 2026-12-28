@@ -249,8 +249,8 @@ class Aate8189ExitBankingTest {
         ExitHotPath7809.resetForTest()
         val k = "wedged8189"
         assertTrue(ExitHotPath7809.tryBegin(k, 1_000L))
-        assertFalse(ExitHotPath7809.tryBegin(k, 60_000L, true, false))
-        assertTrue(ExitHotPath7809.tryBegin(k, 121_000L, true, false))
+        assertFalse(ExitHotPath7809.tryBegin(k, 30_000L, true, false))   // V5.0.9836 — 29 s is not wedged (40 s is)
+        assertTrue(ExitHotPath7809.tryBegin(k, 42_000L, true, false))
         assertFalse(ExitHotPath7809.tryBegin(k, 400_000L, true, true))
         assertTrue(ExitHotPath7809.statusLine().contains("wedgedReplaced8189=1"))
         ExitHotPath7809.resetForTest()

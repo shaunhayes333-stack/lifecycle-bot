@@ -1,67 +1,70 @@
 {
-  "version": "5.0.9857",
-  "baseline": "4ed59cf8f0127f0e14070ae7d617064eb4baf609",
+  "version": "5.0.9858",
+  "baseline": "f3de7dd506a5fef4cf221027d561eb6c012dfc29",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Main has not compiled since 5.0.9847 (a comment swallowed a line in PositionDisplayTruth8078) and four unit-test pins predate R284, R287, R288, R300 and R305; repairing the line and the pins, with no trading logic change, lets the release build and the unit suite pass.",
+  "hypothesis": "CI is red on test pins that still name lines the code changed in 5.0.9836, 9838, 9839, 9842 and 9844-9835; the pins now name the current lines. No production change.",
   "authority": {
     "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A repaired pin could hide a real regression: each still checks the guarded behaviour (swqos_only endpoint, fresh mark before every rung call, distinct wallets, strategy on every crypto backing read, the recorder deciding nothing)"
+    "None in production; test pins only."
   ],
   "metrics": {
     "discovery": {
       "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
       "acceptance": "Unit regression delta reports no new failure.",
       "missing": "No phone run; test-only build."
     },
     "buys": {
       "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
       "acceptance": "Unit regression delta reports no new failure.",
       "missing": "No phone run; test-only build."
     },
     "decision_delay": {
       "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
       "acceptance": "Unit regression delta reports no new failure.",
       "missing": "No phone run; test-only build."
     },
     "buy_delay": {
       "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
       "acceptance": "Unit regression delta reports no new failure.",
       "missing": "No phone run; test-only build."
     },
     "speed": {
       "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
       "acceptance": "Unit regression delta reports no new failure.",
       "missing": "No phone run; test-only build."
     },
     "profit_capture": {
       "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
       "acceptance": "Unit regression delta reports no new failure.",
       "missing": "No phone run; test-only build."
     },
     "net_equity": {
       "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the three named tests pass and no new failure appears.",
+      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
       "acceptance": "Unit regression delta reports no new failure.",
       "missing": "No phone run; test-only build."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8331RunnerTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDemandBurstTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9618TradeCostTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate8910MajorsPlaybookTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8806ManualReadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8857CryptoSignalEngineTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9124PairedBuyTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9118LocalPumpRouteTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLocalSellFallbackTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8189ExitBankingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094EmergencyExitDeterminismTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -72,23 +75,26 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8331RunnerTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDemandBurstTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9618TradeCostTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartWiringTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate8910MajorsPlaybookTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8806ManualReadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8857CryptoSignalEngineTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9124PairedBuyTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9118LocalPumpRouteTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLocalSellFallbackTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8189ExitBankingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094EmergencyExitDeterminismTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "5c44aed15a5c89fb58e58c02f4b46d9f391ce6d98ead997f06d0a68dc091eb7a",
+    "tested_change": "fb3cf9b927d666697c19a9cb2c8d36fc72756c8161ce1b6cbe54b5a92d09ce82",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Aate9846GrabIsTheCoinsOwnRunTest: a grab needs both the observed forming run and own buyers now; no proven-cell line or pooled stand-down remains in grab7967; a losing cell counts and does not refuse."
+  "controlled_comparison": [
+    "5.0.9842 CI (run 52350151231): 9 unit failures named; each pin now matches its current source line. No phone run."
+  ]
 }

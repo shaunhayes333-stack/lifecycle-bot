@@ -62,7 +62,8 @@ class Aate9124PairedBuyTest {
     @Test fun wired() {
         val ex = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertTrue(ex.contains("if (resolved9118 == null && why == \"LOCAL_PUMP_PAIRED_COIN_9117\" && curve != null)"))
-        assertTrue(ex.contains("val spendable = q.raw.optString(\"otherAmountThreshold\").toLongOrNull()?.takeIf { it > 0L } ?: return null"))
+        // V5.0.9842 (R302) — a stopped paired build is counted by why
+        assertTrue(ex.contains("val spendable = q.raw.optString(\"otherAmountThreshold\").toLongOrNull()?.takeIf { it > 0L } ?: return paired9842(\"NO_SWAP_MINIMUM\")"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt").readText().contains("postOrThrow(\"\$base/swap-instructions\""))
     }
 }

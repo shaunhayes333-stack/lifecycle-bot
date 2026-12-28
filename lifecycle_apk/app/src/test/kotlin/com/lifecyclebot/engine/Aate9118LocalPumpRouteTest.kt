@@ -130,7 +130,8 @@ class Aate9118LocalPumpRouteTest {
 
     @Test fun wired() {
         val ex = src("engine/Executor.kt")
-        assertTrue(ex.contains("val localSell9118 = try { localPumpSell9118(ts, wallet, tokenUnits, slipPct, priorityFeeSol) } catch (_: Throwable) { null }"))
+        // V5.0.9839 — an urgent sale pays at least its own coin's accounts' fee level (fee9837)
+        assertTrue(ex.contains("val localSell9118 = try { localPumpSell9118(ts, wallet, tokenUnits, slipPct, fee9837) } catch (_: Throwable) { null }"))
         assertTrue(ex.contains("val localRoute9118 = try { localPumpBuild9117(ts, wallet, buySol, slipPct, priorityFeeSol) } catch (_: Throwable) { null }"))
         assertTrue(ex.contains("\"PUMPSWAP_LOCAL_9118\""))
         assertTrue(ex.contains("(onActivePumpCurve8693(ts.mint) || localPumpPool9118(ts.mint))"))
