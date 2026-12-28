@@ -257,7 +257,7 @@ object CoinExit9452 {
 
     private fun key(ts: TokenState) = ts.position.let { "${ts.mint}|${it.positionId}|${it.entryTime}|${it.entryPrice.toBits()}" }
 
-    /** Does this exit own [ts]'s open live position AND run its exit (V5.0.9456: a mark here in the last 15 s)? */
+    /** Does this exit own [ts]'s open position, paper or live, AND run its exit (V5.0.9456: a mark here in the last 15 s)? */
     private fun ownsRunning9456(ts: TokenState): Boolean {
         if (!owns9452(ts)) return false
         val st9587 = states[key(ts)]
@@ -271,10 +271,19 @@ object CoinExit9452 {
         return false
     }
 
-    /** Does this exit own [ts]'s open live position? */
+    /**
+     * Does this exit own [ts]'s open meme position, paper or live?
+     * V5.0.9820 §PAPER_RIDES_THE_ONE_EXIT (R279, amends R100) — owner, 28 Dec 2026: "the paper meme trader used to hit wins into the
+     * thousands of per cent so what evers killing huge trades is everywhere". Since 9452 one exit owns a LIVE coin and holds every
+     * other ordinary exit at the sell doors; a PAPER coin had none of that, so the first of the old layers to fire sold it. 29 Dec
+     * 00:41 report (5.0.9803): paper closes named RAPID_TRAILING_STOP (PT -5.9 % after +32 % over its buy), RUNNER_GREEN_FLOOR_8363
+     * (47 % peak sold at -3 %), TICK_PROFIT_LOCK, PEAK_CAPTURE_TRAIL_6394 (peak +10 % sold at +3 %), CHART_STOP_7950_TOP_MOTIF and
+     * SETTLE_MFE_FLOOR. A paper coin is now owned the same way: its stop at -R, the doctrine ladder and trail on a runner lane (held
+     * while its own buyers arrive, R270), every other ordinary exit held; safety, catastrophe and the lifecycle hold pass as live.
+     */
     private fun owns9452(ts: TokenState): Boolean {
         val pos = ts.position
-        if (!pos.isOpen || pos.isPaperPosition || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false
+        if (!pos.isOpen || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false
         if (try { com.lifecyclebot.engine.guard.BaseQuoteMintGuard.isBlockedMint(ts.mint) } catch (_: Throwable) { false }) return false
         return !(try { LifecycleHold8065.holding8065(ts) } catch (_: Throwable) { false })
     }

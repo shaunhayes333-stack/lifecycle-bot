@@ -137,7 +137,7 @@ object SpikeCapture7943 {
             try { chartExit7950(ts, px, nowMs, tick8144.tier1Only8144) } catch (_: Throwable) {}
             return px
         }
-        // V5.0.9452 — every other live position is owned by the per-coin exit (CoinExit9452): its stop / 2R take / trail
+        // V5.0.9452 — every other position, paper and live (V5.0.9820, R279), is owned by the per-coin exit (CoinExit9452): its stop / 2R take / trail
         // only; the chart reader's tier-1 exits (dev sold, rug) are still offered beside it.
         if (try { CoinExit9452.onMark9452(ts, px, nowMs, sell) } catch (_: Throwable) { false }) {
             // Raw stops and tier-one exits keep priority. Price the remaining

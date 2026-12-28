@@ -12601,3 +12601,11 @@ Owner, 28 December 2026 (his plan, relayed): export only what's new since the la
 - ChartDirection9607.waveOfCoin9735 now passes the coin's wave through boostless9819: for 5 minutes after this process first saw the coin graduate (PumpCurveKeys7269.graduatedAtMs8546), its wave carries no buyers and keeps its sellers, so R276 reads it as no buyers arriving and a live buy waits.
 - Downside: a coin with real buyers in its first five pool minutes waits until the window ends; a coin first seen graduated late waits five minutes from then.
 - 5.0.9818's build-evidence.json listed its tests by class name; the release check takes file paths. 9819 lists them as paths.
+
+## 5.0.9820. A paper coin rides the same one exit as a live coin (R279, amends R100)
+
+Owner 28 Dec 2026 23:30 (Brisbane): "the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere"; 00:39: "work thru the full list ... redesign as needed as you go".
+
+Replaced code: CoinExit9452.owns9452 no longer excludes paper positions, so SpikeCapture7943.rapidMark gives a paper coin the per-coin exit's branch (its stop, the doctrine rungs on a runner lane, the chart reader's tier-1 exits) and Executor.requestSellCore7948 / doSellCore9510 hold every other ordinary paper exit through CoinExit9452.defer9452, exactly as for live. Not changed: LiveProfitLock9499 (needs the live net-SOL return) and the latched scheduler stop (live latch) stay live.
+
+Coin by coin on the 00:41 report (5.0.9803): PT (FWZwAj, SHITCOIN) sold on RAPID_TRAILING_STOP at -5.9 % after +32 % over its buy; under R279 that layer is held and the doctrine trail (armed at +25 %, line 70 % of the peak multiple, about -8 %) or its -R stop decides, so PT is about the same or a few points worse. J86dCf (MOONSHOT, peak +47 %) sold on RUNNER_GREEN_FLOOR_8363 at -3 %; the doctrine line would sell near +3 %. SPEED (5ikSNV) and Wick (zRGY1u) were bought at +598 % and +298 % from their starts with peaks only +11 % and +19 % over the buy: the thousands of per cent were before the buy, not lost by the exit. HBmEsQ lot 45 peaked +112 % over its buy (screen 23:06, doctrine line +50 %). No phone run of 5.0.9820 exists.

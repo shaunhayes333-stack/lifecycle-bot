@@ -1275,3 +1275,9 @@ Before: every Save read the whole permanent coin grades table in key order and w
 
 ## R278. pump.fun's buy-and-burn after graduation is not buyers arriving (5.0.9819, part of R276)
 For 5 minutes after the bot first sees a pump.fun coin graduate, its trade wave counts no buyers (its sellers stay), because pump.fun's own BOOST buy-and-burn fills that window. Mayhem coins, which get no boost, are read as they are. Owner, 28 Dec 2026: "buys are in the wrong wave". Check: Aate9819BoostIsNotBuyersTest.
+
+## R279. A paper coin rides the same one exit as a live coin (5.0.9820, amends R100)
+
+Owner, 28 December 2026 23:30: "the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere".
+
+Before: CoinExit9452 owned only LIVE meme positions; on a PAPER position about a dozen older exit layers raced, and the first to fire sold it (00:41 report: RAPID_TRAILING_STOP x15, RUNNER_GREEN_FLOOR_8363, TICK_PROFIT_LOCK, PEAK_CAPTURE_TRAIL_6394, CHART_STOP_7950, SETTLE_MFE_FLOOR). After: a paper coin is owned the same way as a live one (stop at -R from its own swings; on a runner lane the doctrine ladder and trail, held while its own buyers arrive; every other ordinary exit held at both sell doors). Safety, catastrophe and the lifecycle hold pass. Downside: a paper loss now runs to the coin's own -R line (15-25 % on a runner lane) instead of the tighter paper fluid stops, as a live loss does. Test: Aate9820PaperRidesOneExitTest.

@@ -3290,7 +3290,7 @@
     },
     {
       "id": "R100_ONE_PER_COIN_EXIT_OWNS_LIVE_MEME_9452",
-      "rule": "AMENDED 5.0.9456 (owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"): on a runner-doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane) CoinExit9452 is the loss side only (stop -R, R starting at 15 % (the coin's own swings widen it to 25 %) from this coin alone; the lane's exit regret, followed from 5.0.9462 to 5.0.9725, moves nothing since 5.0.9726, no break-even, no 2R half, no trail of its own) and the 9060 doctrine ladder (TIERS_7967 rungs) and trails (RunnerDoctrine8584.ownExit8630) sell the green side; it holds other exits only while its own mark loop ran for the position in the last 15 s, except a time exit (TIME_EXIT, TIMEOUT, FLAT_EXIT), which it holds while it owns the coin whether or not its mark loop runs (R249, 5.0.9786). Other lanes unchanged: One per-coin exit (CoinExit9452) owns every open live meme position the lifecycle hold does not: R from the coin's own 10 s swings (3x median move, 8-15 %), stop -R, break-even after +R, half at +2R, the rest trails max(R, 30 % of the peak gain). Every other ordinary exit is held at the sell doors; integrity, money-safety, manual, reconciler and rotation exits pass. It is graded beside R10 in the shadow book (PC9452).",
+      "rule": "AMENDED 5.0.9456 (owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"): on a runner-doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane) CoinExit9452 is the loss side only (stop -R, R starting at 15 % (the coin's own swings widen it to 25 %) from this coin alone; the lane's exit regret, followed from 5.0.9462 to 5.0.9725, moves nothing since 5.0.9726, no break-even, no 2R half, no trail of its own) and the 9060 doctrine ladder (TIERS_7967 rungs) and trails (RunnerDoctrine8584.ownExit8630) sell the green side; it holds other exits only while its own mark loop ran for the position in the last 15 s, except a time exit (TIME_EXIT, TIMEOUT, FLAT_EXIT), which it holds while it owns the coin whether or not its mark loop runs (R249, 5.0.9786). Other lanes unchanged: One per-coin exit (CoinExit9452) owns every open meme position, paper and live (paper since 5.0.9820, R279), the lifecycle hold does not: R from the coin's own 10 s swings (3x median move, 8-15 %), stop -R, break-even after +R, half at +2R, the rest trails max(R, 30 % of the peak gain). Every other ordinary exit is held at the sell doors; integrity, money-safety, manual, reconciler and rotation exits pass. It is graded beside R10 in the shadow book (PC9452).",
       "owner": "Owner 12 Dec: \"it needs wins to be double the size of loses\"; \"just replace it .\"; \"we interpret data incorrectly and grade coins in aggregate data which is wrong\"",
       "evidence": "37 live positions 11-12 Dec closed by ~25 layers, none by R10; payoff 0.58. 31 hold paths: actual -189.1 (0.89), R10 10 s -111.7 (1.36), CoinExit9452 10 s -123.1 (1.22) / at line -70.8 (1.59); vs R10 -0.37 +-0.74 per position (not separated).",
       "datamap": "## 5.0.9452. One per-coin exit owns every live meme position; R10 is replaced live (9452)",
@@ -3350,6 +3350,12 @@
           "change": "Amended (R249): a pause in the coin's prices no longer releases it to a time exit; 2egvfkeD was sold on FALLBACK_SHITCOIN_TIME_EXIT at 378 s during a 39 s gap in its marks.",
           "datamap": "## 5.0.9786. A price pause hands a coin to no clock, and the runner bank sells on the climb (R249, R250)",
           "approval": "Owner 28 Dec 2026 (phone time): \"I need to start seeing win with a return of over 100%-1000%!!! this is a mandate\"; approval: \"Build 9785\" (built as 5.0.9786)."
+        },
+        {
+          "version": "5.0.9820",
+          "change": "Amended (R279): CoinExit9452 owns PAPER meme positions as it owns live ones; paper's ordinary exit layers are held at the sell doors as live's are.",
+          "approval": "Owner 28 Dec 2026 23:30 (Brisbane): \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"; 00:39: \"work thru the full list ... redesign as needed as you go\".",
+          "datamap": "## 5.0.9820. A paper coin rides the same one exit as a live coin (R279, amends R100)"
         }
       ]
     },
@@ -9545,6 +9551,27 @@
           "change": "Added.",
           "datamap": "## 5.0.9819 — pump.fun's buy-and-burn after graduation is not buyers arriving (R278)",
           "approval": "Owner 29 Dec 2026 01:21 (Brisbane): \"buys are in the wrong wave\"; research E2 relayed by the coordinator 01:42."
+        }
+      ]
+    },
+    {
+      "id": "R279_PAPER_RIDES_THE_ONE_EXIT_9820",
+      "rule": "CoinExit9452 owns every open meme position the lifecycle hold does not, PAPER as well as LIVE: the same stop at -R from the coin's own swings, on a runner-doctrine lane the doctrine ladder and trail on the green side (held while the coin's own buyers arrive, R270), and every other ordinary exit (RAPID_TRAILING_STOP, RAPID_PEAK_LOCK_BREACH, PEAK_CAPTURE_TRAIL_6394, TICK_PROFIT_LOCK, RUNNER_GREEN_FLOOR_8363, CHART_STOP_7950, SETTLE_MFE_FLOOR and the rest) held at both sell doors while its mark loop runs. Integrity, catastrophe, money-safety, manual, reconciler, rotation and lifecycle-hold exits pass. The live profit floor (LiveProfitLock9499) and the latched scheduler stop stay live only (they need the live net-SOL return and the live latch).",
+      "owner": "Owner 28 Dec 2026 23:30 (Brisbane): \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"; 00:39: \"work thru the full list ... redesign as needed as you go\".",
+      "evidence": "29 Dec 00:41 report (5.0.9803, PAPER): paper closes named RAPID_TRAILING_STOP (15, incl. PT FWZwAj -5.9 % after +32 % over its buy), RUNNER_GREEN_FLOOR_8363 (J86dCf 47 % peak sold at -3 %), TICK_PROFIT_LOCK (Hmonn6 peak 7 now 5), PEAK_CAPTURE_TRAIL_6394 (AHAsan peak 10 now 3), CHART_STOP_7950_TOP_MOTIF (4), SETTLE_MFE_FLOOR_PEAK_40 (ZBaJmd): about a dozen layers, none of which can sell a LIVE coin CoinExit9452 owns. Per coin, the room after the buy on the four named coins was small: SPEED bought at x26.5 of its start, peak x29.5 (+11 %), then -78 % in the crash; Wick bought +298 % from start, peak +19 % over the buy, banked +35.6 %; PT peak +32 % over the buy; HBmEsQ lot 45 peak +112 % over the buy, doctrine line +48 %.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (!pos.isOpen || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false"
+        }
+      ],
+      "datamap": "## 5.0.9820. A paper coin rides the same one exit as a live coin (R279, amends R100)",
+      "history": [
+        {
+          "version": "5.0.9820",
+          "change": "Added.",
+          "approval": "Owner 28 Dec 2026 23:30 (Brisbane): \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"; 00:39: \"work thru the full list ... redesign as needed as you go\".",
+          "datamap": "## 5.0.9820. A paper coin rides the same one exit as a live coin (R279, amends R100)"
         }
       ]
     }
