@@ -1158,3 +1158,9 @@ Before: TokenSafetyChecker.check read the top-holder list itself, 23 reads holdi
 Owner, 28 December 2026: "ok go".
 
 Before: only a fresh curve coin skipped the Dexscreener pair read; every other coin waited on it in the pass (18 reads, 27.6 s in his 16:20 sample). After: a coin paired once whose price is a chain reading under 5 s old uses its cached pair or asks for one behind the pass. Open positions, never-paired coins and provider-priced coins are unchanged. Downside: such a coin's liquidity and pair metadata can be up to one batch-lane round old.
+
+## R260. Last run's hosts are held DNS answers at start, refreshed at once (5.0.9798)
+
+Owner, 28 December 2026: "ok go".
+
+Before: the DNS cache started empty, so the first call to each host waited on the system resolver (76 cold lookups over 63 hosts, slowest 8,988 ms, in his 16:20 report). After: the newest 256 hosts and answers are kept in the app's files, loaded at start and refreshed behind the call at once; only a host the app has never named waits. Downside: an address that changed since the last run is served once before its refresh lands.

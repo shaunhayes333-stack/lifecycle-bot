@@ -64,6 +64,7 @@ class AATEApp : Application() {
         try { com.lifecyclebot.engine.HeapMap8866.sweep8866(this) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.CpuSample8892.sweep8892(this) } catch (_: Throwable) {}   // V5.0.8892
         try { com.lifecyclebot.engine.HotFrames9031.start9031() } catch (_: Throwable) {}   // V5.0.9031 — the running-code sampler
+        try { com.lifecyclebot.network.CachedDns9157.warm9798(filesDir) } catch (_: Throwable) {}   // V5.0.9798 — last run's hosts, refreshed now
         // V5.0.7717 — load the previous process's crash verdict first, so a
         // startup crash in the last run keeps optional doctrine layers off in
         // this one and the report can print the trace.

@@ -8939,6 +8939,31 @@
           "approval": "Owner 28 Dec 2026 (phone time): \"ok go\" (plan step 3: network calls out of the decision pass)."
         }
       ]
+    },
+    {
+      "id": "R260_DNS_HOSTS_WARM_AT_START_9798",
+      "rule": "CachedDns9157 keeps its newest 256 hosts and answers in the app's files; at app start they are loaded as held answers and each is refreshed behind the call at once, so only a host the app has never named waits on the resolver.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"ok go\" (plan step 3: network calls out of the decision pass, and the DNS fix).",
+      "evidence": "His 16:20 report (5.0.9785): 76 cold lookups over 63 hosts, slowest 8,988 ms.",
+      "datamap": "## 5.0.9798. The hosts are known before the first call: last run's DNS answers are loaded at start (R260)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/AATEApp.kt",
+          "contains": "com.lifecyclebot.network.CachedDns9157.warm9798(filesDir)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt",
+          "contains": "cache.putIfAbsent(host, Entry(addrs, v.second))"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9798",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9798. The hosts are known before the first call: last run's DNS answers are loaded at start (R260)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"ok go\" (plan step 3: network calls out of the decision pass, and the DNS fix)."
+        }
+      ]
     }
   ]
 }

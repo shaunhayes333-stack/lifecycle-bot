@@ -1,63 +1,63 @@
 {
-  "version": "5.0.9797",
-  "baseline": "8e5d450024c3af88b73e01b3d14b447771c99e97",
+  "version": "5.0.9798",
+  "baseline": "83d2401ab576f15f3f16496e9851f455c27773c9",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Coins with a fresh chain price no longer wait on the Dexscreener pair read inside the decision pass (18 reads, 27.6 s in the 16:20 sample).",
+  "hypothesis": "Hosts resolved in the last run are held answers at start, so their first calls do not wait on the system resolver (76 cold lookups, slowest 8,988 ms, in the 16:20 report).",
   "authority": {
-    "entry": "R259: the pair read moves behind the pass for chain-priced paired coins; no buy rule changes.",
-    "exit": "No change (open positions still read the pair).",
+    "entry": "No change.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A chain-priced coin's liquidity and pair metadata can be one batch-lane round old."
+    "An address that changed since the last run is served once before its refresh lands."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "See R259; otherwise unchanged from 5.0.9796.",
+      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "See R259; otherwise unchanged from 5.0.9796.",
+      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "See R259; otherwise unchanged from 5.0.9796.",
+      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "See R259; otherwise unchanged from 5.0.9796.",
+      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "See R259; otherwise unchanged from 5.0.9796.",
+      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "See R259; otherwise unchanged from 5.0.9796.",
+      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "See R259; otherwise unchanged from 5.0.9796.",
+      "mechanism": "See R260; otherwise unchanged from 5.0.9797.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnTape9727.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/AATEApp.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -196,22 +196,23 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9796SafetyHolderAsyncTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9797ChainPricedPairTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9797ChainPricedPairTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9798DnsWarmTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9797ChainPricedPairTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnTape9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9797ChainPricedPairTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/AATEApp.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9798DnsWarmTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9798DnsWarmTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "82bb16c70ff0aa554a17aa6646b267fc4b1af05b5fe7215f3ed649c0abe866ef",
+    "tested_change": "70f2dfe73780bbdbd8573698acc3b4d7f2dc2cb99d28f468379578fc04ff75a5",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "16:20 CPU sample (5.0.9785): 18 pair reads in processTokenCycle, 27.6 s wall.",
-    "No phone run of 5.0.9797 exists."
+    "16:20 report (5.0.9785): dnsCache9157 76 cold lookups over 63 hosts, systemMaxMs 8,988.",
+    "No phone run of 5.0.9798 exists."
   ]
 }

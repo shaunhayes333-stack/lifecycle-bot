@@ -88,7 +88,7 @@ object CachedDns9157 : Dns {
         val found = if (dohFirst9216(sysSlowUntilMs9216.get(), System.currentTimeMillis())) doh9216(hostname) ?: system9216(hostname)
                     else system9216(hostname) ?: doh9216(hostname)
         val now = System.currentTimeMillis()
-        if (found != null) { cache[hostname] = Entry(found, now); retryAtMs9216.remove(hostname); refreshOk9216.incrementAndGet() }
+        if (found != null) { cache[hostname] = Entry(found, now); retryAtMs9216.remove(hostname); refreshOk9216.incrementAndGet(); saveSoon9798() }
         else { retryAtMs9216[hostname] = now + RETRY_MS_9216; refreshFailed9216.incrementAndGet() }
     }
 
@@ -130,7 +130,8 @@ object CachedDns9157 : Dns {
                 Dns.SYSTEM.lookup(hostname).also { if (it.isNotEmpty()) {
                     if (cache.size > 512) cache.entries.removeIf { now - it.value.atMs > STALE_MS_9157 }
                     cache[hostname] = Entry(it, System.currentTimeMillis())
-                } }.also { noteColdLookup9216(System.currentTimeMillis() - t0, it.isEmpty()) }
+                    saveSoon9798()
+                } }.also { noteColdLookup9216(System.currentTimeMillis() - t0, it.isEmpty()); coldLookups9798.incrementAndGet() }
             } catch (t: java.net.UnknownHostException) {
                 noteColdLookup9216(System.currentTimeMillis() - t0, true)
                 refreshBehind9182(hostname)
@@ -162,7 +163,79 @@ object CachedDns9157 : Dns {
         } catch (_: Throwable) { refreshing9182.remove(hostname) }
     }
 
+    /**
+     * V5.0.9798 §THE_HOSTS_ARE_KNOWN_BEFORE_THE_FIRST_CALL (R260) — owner, 28 Dec 2026: "ok go" (plan step 3, the DNS fix). His
+     * 16:20 report: 76 cold lookups over 63 hosts, the slowest 8,988 ms, each one a call (often in the decision pass) waiting on the
+     * system resolver because the host had not been resolved since the app started. The hosts and their last answers are now
+     * kept in the app's files ([FILE_9798], at most [MAX_HOSTS_9798], written at most every [SAVE_GAP_MS_9798] after a change);
+     * at start they are loaded as held answers (served at once, as any held answer is) and every one is refreshed behind the
+     * call straight away, so only a host this app has never named waits on the resolver.
+     */
+    private const val FILE_9798 = "dns_hosts_9798.txt"
+    internal const val MAX_HOSTS_9798 = 256
+    internal const val SAVE_GAP_MS_9798 = 5L * 60_000L
+    @Volatile private var dir9798: java.io.File? = null
+    private val lastSaveMs9798 = AtomicLong(0L)
+    private val saveQueued9798 = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val warmed9798 = AtomicLong(0L)
+    private val coldLookups9798 = AtomicLong(0L)
+
+    /** Pure (V5.0.9798): one host per line, its addresses as literals. */
+    internal fun encode9798(hosts: Map<String, Pair<List<String>, Long>>): String = hosts.entries
+        .sortedByDescending { it.value.second }.take(MAX_HOSTS_9798)
+        .joinToString("\n") { (h, v) -> "$h\t${v.second}\t${v.first.joinToString(",")}" }
+
+    /** Pure (V5.0.9798): host -> (address literals, answered at); a malformed line is skipped. */
+    internal fun decode9798(text: String): Map<String, Pair<List<String>, Long>> = text.lineSequence().mapNotNull { line ->
+        val f = line.split('\t')
+        if (f.size != 3 || f[0].isBlank() || f[0].contains(' ')) return@mapNotNull null
+        val at = f[1].toLongOrNull() ?: return@mapNotNull null
+        val ips = f[2].split(',').filter { ip -> ip.isNotBlank() && ip.all { it.isDigit() || it == '.' || it == ':' || it in 'a'..'f' || it in 'A'..'F' } }
+        if (ips.isEmpty()) null else f[0] to (ips to at)
+    }.toMap()
+
+    /** At app start: load the kept hosts as held answers and refresh each behind the call. */
+    fun warm9798(filesDir: java.io.File?) {
+        dir9798 = filesDir ?: return
+        try {
+            refresher9182.execute {
+                try {
+                    val f = java.io.File(filesDir, FILE_9798)
+                    if (!f.isFile) return@execute
+                    for ((host, v) in decode9798(f.readText())) {
+                        if (cache.containsKey(host)) continue
+                        val addrs = v.first.mapNotNull { ip ->
+                            try { InetAddress.getByAddress(host, InetAddress.getByName(ip).address) } catch (_: Throwable) { null }
+                        }
+                        if (addrs.isEmpty()) continue
+                        cache.putIfAbsent(host, Entry(addrs, v.second))
+                        warmed9798.incrementAndGet()
+                        refreshBehind9182(host)
+                    }
+                } catch (_: Throwable) {}
+            }
+        } catch (_: Throwable) {}
+    }
+
+    private fun saveSoon9798() {
+        val dir = dir9798 ?: return
+        if (System.currentTimeMillis() - lastSaveMs9798.get() < SAVE_GAP_MS_9798 || !saveQueued9798.compareAndSet(false, true)) return
+        try {
+            refresher9182.execute {
+                try {
+                    lastSaveMs9798.set(System.currentTimeMillis())
+                    val text = encode9798(cache.entries.associate { (h, e) -> h to (e.addresses.mapNotNull { it.hostAddress } to e.atMs) })
+                    val tmp = java.io.File(dir, "$FILE_9798.tmp")
+                    tmp.writeText(text)
+                    if (!tmp.renameTo(java.io.File(dir, FILE_9798))) tmp.delete()
+                } catch (_: Throwable) {
+                } finally { saveQueued9798.set(false) }
+            }
+        } catch (_: Throwable) { saveQueued9798.set(false) }
+    }
+
     fun line9157(): String = "dnsCache9157[hosts=${cache.size} hits=${hits.get()} lookups=${misses.get()} " +
+        "warmedAtStart9798=${warmed9798.get()} coldLookups9798=${coldLookups9798.get()} " +
         "servedWhileRefreshing9182=${servedWhileRefreshing9182.get()} joinedMiss9197=${joinedMiss9197.get()} ttlS=${TTL_MS_9157 / 1000} " +
         "refresh9216{ok=${refreshOk9216.get()} failed=${refreshFailed9216.get()} viaDoh=${viaDoh9216.get()} " +
         "systemSlowNow=${dohFirst9216(sysSlowUntilMs9216.get(), System.currentTimeMillis())} slowMarks=${sysSlowMarks9216.get()} systemMaxMs=${sysMaxMs9216.get()} " +

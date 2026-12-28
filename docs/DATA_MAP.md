@@ -12458,3 +12458,11 @@ His 16:20 CPU sample (5.0.9785): 18 Dexscreener pair reads on the decision threa
 The sample does not show how many of the 18 had a fresh chain price, so the saving on a phone run is not known yet.
 
 Replaced code: the DEX_PAIR_READ condition in BotService.processTokenCycle; OwnTape9727.kt gains LocalCurveChart9756.chainPriced9797. No phone run of 5.0.9797 exists.
+
+## 5.0.9798. The hosts are known before the first call: last run's DNS answers are loaded at start (R260)
+
+Owner, 28 December 2026 (phone time): "ok go" to the plan whose third step includes the DNS fix.
+
+His 16:20 report (5.0.9785): dnsCache9157 counted 76 cold lookups over 63 hosts, the slowest (systemMaxMs) 8,988 ms. A cold lookup is a host not resolved since the app started, and the call that needs it (often in the decision pass: the pair read, the holder read, the quote) waits on the system resolver. Every held answer was already served at once and refreshed behind the call (since 5.0.9216); the cache was simply empty at each start. Change: CachedDns9157 keeps the hosts and their last answers in the app's files (dns_hosts_9798.txt, newest 256, written at most every 5 minutes after a change). AATEApp.onCreate loads them as held answers and refreshes every one behind the call straight away. The report's dnsCache9157 line gains warmedAtStart9798 and coldLookups9798.
+
+Replaced code: none removed; CachedDns9157's cold-lookup and refresh paths now mark the file for a save. No phone run of 5.0.9798 exists.
