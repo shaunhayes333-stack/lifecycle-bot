@@ -9628,7 +9628,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "if (inBoost9819(grad, mayhem, nowMs)) w.copy(buys = 0, buySol = 0.0) else w"
+          "contains": "return if (boostNow9857(chain, grad, mayhem, nowMs)) w.copy(buys = 0, buySol = 0.0) else w"
         }
       ],
       "history": [
@@ -9643,6 +9643,12 @@
           "change": "The boost is read inside ownBuyers9826, at admission and now at signing too.",
           "datamap": "## 5.0.9827 — buyers arriving are distinct wallets, at admission and at signing (R284)",
           "approval": "Owner 29 Dec 2026 01:21: \"buys are in the wrong wave\"."
+        },
+        {
+          "version": "5.0.9861",
+          "change": "Before: buyers blanked for a fixed 5 minutes after graduation. After: the coin's own boost window from its chain events answers first (R402); with no record the 5 minutes stay.",
+          "datamap": "## 5.0.9861 — Each graduated coin's own boost window from its chain events, and boost buys are never buyers (R402)",
+          "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\""
         }
       ]
     },
@@ -10737,6 +10743,39 @@
           "change": "added",
           "datamap": "## 5.0.9856 — A curve before its first buyers waits and is asked again, not refused for good (R401)",
           "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; goal list item 3 (refusals against missed runners)"
+        }
+      ]
+    },
+    {
+      "id": "R402_EACH_COINS_BOOST_WINDOW_9861",
+      "rule": "A graduated coin's PumpSwap boost events, decoded from its own transactions, set its boost window (running while its vault has SOL and it bought inside 60 s); that replaces R278's fixed 5 minutes where the chain answers; a boost transaction is never a buyer's print; whole transaction reads only on Wi-Fi or with the mobile switch on.",
+      "owner": "Owner 28 Dec 2026: \"fix everything you find along the way\"; R274 (his mobile stream switch) decides whole transaction reads",
+      "evidence": "pump_amm IDL (pump-public-docs e244b35 = pump-rust-client 0.5.0): BoostBuyAndBurnEvent 200-byte body with boost_vault_remaining; R278 blanked buyers for a fixed 5 minutes.",
+      "datamap": "## 5.0.9861 — Each graduated coin's own boost window from its chain events, and boost buys are never buyers (R402)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/BoostEvents9857.kt",
+          "contains": "private val DISC_BOOST = byteArrayOf(63, 69, 28, 22, 48, 92, 194.toByte(), 185.toByte())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/BoostEvents9857.kt",
+          "contains": "if (fullReads9857(nowMs)) readTx9857(mint, sig, nowMs) else { note(mint, null, nowMs); timeOnly.incrementAndGet() }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "if (chain != null) chain && !mayhem else inBoost9819(graduatedAtMs, mayhem, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
+          "contains": "if (BoostEvents9857.boostTx9857(logs)) return emptyList()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9861",
+          "change": "added",
+          "datamap": "## 5.0.9861 — Each graduated coin's own boost window from its chain events, and boost buys are never buyers (R402)",
+          "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; R274 (his mobile stream switch) decides whole transaction reads"
         }
       ]
     }

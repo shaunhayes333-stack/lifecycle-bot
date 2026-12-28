@@ -694,8 +694,14 @@ object ChartDirection9607 {
         if (w === absentTape || w === failedTape || w.buys == 0) return w
         val grad = try { com.lifecyclebot.network.PumpCurveKeys7269.graduatedAtMs8546(mint) } catch (_: Throwable) { null }
         val mayhem = try { com.lifecyclebot.network.MayhemMark9726.banned(mint) } catch (_: Throwable) { false }
-        return if (inBoost9819(grad, mayhem, nowMs)) w.copy(buys = 0, buySol = 0.0) else w
+        // V5.0.9861 (R402): the coin's own boost window from its chain events answers first; no record keeps R278's 5 minutes
+        val chain = try { com.lifecyclebot.network.BoostEvents9857.running9857(mint, nowMs) } catch (_: Throwable) { null }
+        return if (boostNow9857(chain, grad, mayhem, nowMs)) w.copy(buys = 0, buySol = 0.0) else w
     }
+
+    /** Pure (V5.0.9861, R402): the chain's answer when it has one (Mayhem never boosts), else R278's fixed window. */
+    internal fun boostNow9857(chain: Boolean?, graduatedAtMs: Long?, mayhem: Boolean, nowMs: Long): Boolean =
+        if (chain != null) chain && !mayhem else inBoost9819(graduatedAtMs, mayhem, nowMs)
 
     const val SHORT_MS_9607 = 60_000L
     const val LONG_MS_9607 = 300_000L
@@ -1092,7 +1098,8 @@ object ChartDirection9607 {
         appendLine("  wave (9735): read as weak with under $MIN_BUYS_9735 buys or no more SOL bought than sold in ${LAUNCH_FLOW_MS_9735 / 1000} s (${OLDER_FLOW_MS_9735 / 60_000} min past the first hour), within 5 % of its high with no 10 % pullback, or with no trades on the tape.")
         appendLine("  ${seenLine9771()}")
         appendLine("  ${SameLeg9847.line9847()}")
-        appendLine("  ${com.lifecyclebot.network.JupiterHolders8128.line9854(nowMs)}")   // V5.0.9855 (R400)   // V5.0.9851 (R310)
+        appendLine("  ${com.lifecyclebot.network.JupiterHolders8128.line9854(nowMs)}")
+        appendLine("  ${com.lifecyclebot.network.BoostEvents9857.line9857(nowMs)}")   // V5.0.9861 (R402)   // V5.0.9855 (R400)   // V5.0.9851 (R310)
         appendLine("  reads=${reads.get()} green=${greens.get()} source{tape=${tapeReads.get()} polled=${polledReads.get()} unread=${unreadReads.get()}} waits{${waits.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} heldAfterClear=${heldClear.get()} coinsWaited=${waited.size}")
         appendLine("  run (9744): a pump.fun coin under an hour old, past ${FIRST_WAVE_MS_9744 / 1000} s from its third buy, reads late unless its run has reset (no ${(SWING_9744 * 100).toInt()} % swing high completed yet, or its last swing high under the one before). firstWave=${firstWavePasses9744.get()} reset=${resetPasses9744.get()} sameRunWaits=${sameRunWaits9744.get()}")
         appendLine("  " + EarlyProbation9751.line())

@@ -387,6 +387,7 @@ object PumpSwapTape8307 {
 
     /** Pure: the PumpSwap swaps in one transaction's logs, each with the pool it executed on. */
     internal fun swapsInLogs8307(logs: List<String>, alreadyOwned: Boolean = false): List<PumpSwapEvent8191> {
+        if (BoostEvents9857.boostTx9857(logs)) return emptyList()   // V5.0.9861 (R402): a boost buy is never a buyer's print
         val out = ArrayList<PumpSwapEvent8191>(2)
         val owned by lazy { SolanaSwapEvidence8506.ownedLogs(logs)[ChainLaunchFeed8179.PUMPSWAP_AMM_8179].orEmpty().toHashSet() }
         for (line in logs) {

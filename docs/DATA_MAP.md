@@ -12888,3 +12888,12 @@ Owner, 29 December 2026 (goal item 16): main to an accepted APK. GitHub's unit s
 - Aate8910MajorsPlaybookTest: 5.0.9842 (R300) reads the coin's own trend under CryptoTrend8886.READ_9842 instead of "trend8886"; the seven backing reads still carry the strategy, and the pin now reads the new key.
 
 GitHub runs read: 5.0.9844 and 9845 (unit suite: the wiring, majors and fee pins), 9847, 9851, 9852 (compile), 9850 (new dead-code guard on its own additions; later builds' additions pass). No trading logic changes.
+
+## 5.0.9861 — Each graduated coin's own boost window from its chain events, and boost buys are never buyers (R402)
+- Source: research F5 and /mnt/project-files/aate/research/pump_amm_boost_events.json (pump.fun's pump_amm IDL, pump-public-docs commit e244b35, identical in pump-rust-client 0.5.0): BoostBuyAndBurnEvent (200-byte body, boost_vault_remaining at 192) and InitBoostEvent (128 bytes). R278 blanked buyers for a fixed 5 minutes after the bot first saw a coin graduate.
+- network/BoostEvents9857.kt (new): decode9857 reads either form (log line: discriminator + body; inner instruction: Anchor tag + discriminator + body). onLogs9857, on each coin's Helius per-mint log stream (the coins held or near a decision): a decoded event sets the coin's window (each boost buy's time and the vault's remaining amount); a transaction that logs "Instruction: BoostBuyAndBurn" with no event line is read whole (getTransaction, its inner instructions) on Wi-Fi or on mobile with the whole-stream switch on (R274), else only its time is kept. runningPure9857: running while the vault has SOL left and a boost bought inside 60 s (or set up and not yet buying, 10 min); over when the vault is empty or the boost is quiet. Each coin's boost buys, vault left, state, data in KB and transaction reads print on the chart section (boost9857[...]).
+- network/HeliusWebSocket.kt: a boost transaction on the per-mint stream is not a swap print. network/PumpSwapTape8307.kt: nor on the PumpSwap program stream (swapsInLogs8307).
+- network/FreeTape9725.kt: fullBoostReads9857, the same Wi-Fi / switch answer as R274.
+- engine/truth/ChartDirection9607.kt: boostless9819 asks the coin's chain window first (boostNow9857); a coin with no boost record keeps R278's 5 minutes.
+- Still: while a coin's boost runs, the wave's buys are blanked as before (a boost buy can reach the tape first from a feed that does not mark it); the window now starts and ends on the coin's own chain record.
+- Test: BoostEvents9857Test.

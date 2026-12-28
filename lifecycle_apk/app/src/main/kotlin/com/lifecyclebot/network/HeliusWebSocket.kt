@@ -1036,6 +1036,9 @@ class HeliusWebSocket(
         // V5.0.8801 — a route through several pools carries several events; only the pool chain proved is this mint's
         // (PumpSwapTape8307.mintForPool8307). Any other pool is a hint that asks chain, never a print of this mint.
         var pumpSwapSeen8801 = false
+        // V5.0.9861 (R402): a boost buy-and-burn is the protocol buying, never a buyer; its event sets the coin's own boost window
+        if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) &&
+            BoostEvents9857.onLogs9857(mint, sig, (0 until logs.length()).map { logs.optString(it, "") }, value.toString().length)) return
         if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) for (i in 0 until logs.length()) {
             val line = logs.optString(i, "")
             if (!line.startsWith("Program data: ")) continue

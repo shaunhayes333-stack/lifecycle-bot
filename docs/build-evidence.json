@@ -1,15 +1,12 @@
 {
-  "version": "5.0.9860",
-  "baseline": "0621a0eba9e999290a05a2edbe57fa9f3a24236e",
+  "version": "5.0.9861",
+  "baseline": "87ee7ac07860143c434074e02f368d906da26f3f",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Two test pins still named the lines 5.0.9854 changed; they now name the new lines, so CI's required regression list passes.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "R278 guessed a fixed 5-minute boost window; PumpSwap logs each boost buy-and-burn with the vault left, so each coin's own window can be read from its chain events, and boost buys kept out of the tape.",
+  "authority": "Owner 28 Dec 2026: fix everything you find along the way. Coordinator 29 Dec: option 1 on Wi-Fi and with the mobile switch on, option 2 otherwise.",
   "regression_risks": [
-    "None: tests only."
+    "A whole transaction read per boost buy with no event line on Wi-Fi or switch on (one small getTransaction each, only during that coin's boost)",
+    "A boost transaction's buy is dropped from the per-mint and PumpSwap program streams"
   ],
   "metrics": {
     "discovery": {
@@ -56,8 +53,11 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9304TicketRetryContinuityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ProtectiveSellTest.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/BoostEvents9857.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,19 +69,23 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9304TicketRetryContinuityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ProtectiveSellTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ProtectiveSellTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/BoostEvents9857.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "060e04dee86a78b27b138cb321a4d3bd8e28d90ab76251149452eb0f4e9a1e8b",
+    "tested_change": "d27101c3c2294b81b918556201c5a0cdd6639dfe93ef2bc7910a5b78d51cd4e8",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "Aate9304: signTracked8085 calls guardDuplicate8085(intent, tx9852) and signs tx9852; signAndSend passes nonce9852 = true; Ultra unchanged.",
-    "Aate9727: the confirmation wait's expiry proof reads validity9852 (R500, R236 amended)."
-  ]
+  "controlled_comparison": "BoostEvents9857Test: a built 200-byte body decodes the same in log and inner-instruction form; a short body is not read; a boost transaction yields no swap print; the window runs, ends on an empty vault or a quiet minute, and answers before the fixed 5 minutes."
 }

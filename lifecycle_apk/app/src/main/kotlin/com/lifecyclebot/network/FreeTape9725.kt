@@ -331,6 +331,9 @@ object FreeTape9725 {
     }
 
     /** HeliusCurveTape8354.sync8354 (every 10 s): stop or restart this stream for the link; true while it may run. */
+    /** V5.0.9861 (R402): may a boost transaction be read whole on this link (Wi-Fi, or mobile with the switch on)? */
+    internal fun fullBoostReads9857(nowMs: Long): Boolean = wholeStreamAllowed9813(meteredNow9813(nowMs), mobileOn9813)
+
     fun applyMobile9813(nowMs: Long): Boolean {
         val allowed = wholeStreamAllowed9813(meteredNow9813(nowMs), mobileOn9813)
         if (!allowed && !heldForMobile9813) { heldForMobile9813 = true; relay.stop() }
