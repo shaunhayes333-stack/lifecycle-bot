@@ -13677,41 +13677,8 @@ class BotService : Service() {
                     try {
                         com.lifecyclebot.v3.scoring.QualityTraderAI.updateLivePrice(mint, priceUsd)
                     } catch (_: Throwable) {}
-                    // V5.9.965 — FEED THE DORMANT SCORERS (audit V5.9.962 Tier 1).
-                    // OrderFlowImbalanceAI / SmartMoneyDivergenceAI /
-                    // VolatilityRegimeAI all had .score() wired into
-                    // UnifiedScorer but .analyze() had ZERO callers — so
-                    // their internal state never updated and they reported
-                    // neutral votes forever, diluting genuine layer signals.
-                    // We have fresh ts.history here; pull the last ~30
-                    // candles and feed each feeder. Each analyze() call is
-                    // cheap (math on ≤30 doubles) and fail-open.
-                    try {
-                        val hist = synchronized(ts.history) { ts.history.toList() }
-                        if (hist.size >= 5) {
-                            val recent = hist.takeLast(30)
-                            val highs   = recent.map { it.highUsd }
-                            val lows    = recent.map { it.lowUsd }
-                            val closes  = recent.map { it.priceUsd }
-                            val buys    = recent.map { it.buysH1.toDouble() }
-                            val sells   = recent.map { it.sellsH1.toDouble() }
-                            try {
-                                com.lifecyclebot.v3.scoring.VolatilityRegimeAI.analyze(
-                                    mint, ts.symbol, highs, lows, closes
-                                )
-                            } catch (_: Throwable) {}
-                            try {
-                                com.lifecyclebot.v3.scoring.OrderFlowImbalanceAI.analyze(
-                                    mint, ts.symbol, buys, sells, closes
-                                )
-                            } catch (_: Throwable) {}
-                            try {
-                                com.lifecyclebot.v3.scoring.SmartMoneyDivergenceAI.analyze(
-                                    mint, ts.symbol, closes
-                                )
-                            } catch (_: Throwable) {}
-                        }
-                    } catch (_: Throwable) { /* never break the tick loop */ }
+                    // V5.0.9838 — the volatility, order-flow and smart-money layers read the coin's own decoded trades
+                    // (CoinTapeWindow9838) when asked; nothing feeds them here (this fed hourly buy/sell COUNTS as volumes).
 
                     // ═══════════════════════════════════════════════════════════════
                     // V5.9.1455 — TICK-TIME HARD-FLOOR + PROFIT-LOCK (sub-second exit)
@@ -28549,58 +28516,9 @@ if (hotExitHandledSweep) {
     // observations and corrupted the acceleration window.
     // ═══════════════════════════════════════════════════════════════════
 
-    // ═══════════════════════════════════════════════════════════════════
-    // V5.9.978 — TIER 1 FEEDER-CONSUMER ASYMMETRY FIX
-    // Three V3 scoring layers (OrderFlowImbalanceAI, SmartMoneyDivergenceAI,
-    // VolatilityRegimeAI) had dormant analyze() feeders — their score()
-    // methods were aggregating neutral defaults forever, diluting real
-    // layers. Doctrine #31: scoring layers without feeders are dead weight.
-    // Feed them all from the candle history at the same tick frequency
-    // as MomentumPredictorAI.
-    // ═══════════════════════════════════════════════════════════════════
-    try {
-        val hist = ts.history
-        if (hist.size >= 5) {
-            // Take last 20 candles — enough for ATR(14) + flow window
-            val window = hist.takeLast(20)
-
-            // OrderFlowImbalanceAI: needs buy/sell volume + price series
-            try {
-                val buyVols  = window.map { it.vol * it.buyRatio }
-                val sellVols = window.map { it.vol * (1.0 - it.buyRatio) }
-                val prices   = window.map { it.priceUsd }
-                com.lifecyclebot.v3.scoring.OrderFlowImbalanceAI.analyze(
-                    mint = mint, symbol = ts.symbol,
-                    buyVolumes = buyVols, sellVolumes = sellVols, prices = prices,
-                )
-            } catch (_: Throwable) {}
-
-            // SmartMoneyDivergenceAI: needs price series + whale recommendation
-            try {
-                val prices = window.map { it.priceUsd }
-                com.lifecyclebot.v3.scoring.SmartMoneyDivergenceAI.analyze(
-                    mint = mint, symbol = ts.symbol,
-                    recentPrices = prices,
-                    whaleRecommendation = null,  // analyze() looks it up if null
-                    topHolderPctChange = 0.0,
-                    holderCountChange = 0,
-                )
-            } catch (_: Throwable) {}
-
-            // VolatilityRegimeAI: needs OHLC arrays for ATR
-            try {
-                val highs  = window.map { if (it.highUsd > 0) it.highUsd else it.priceUsd }
-                val lows   = window.map { if (it.lowUsd  > 0) it.lowUsd  else it.priceUsd }
-                val closes = window.map { it.priceUsd }
-                com.lifecyclebot.v3.scoring.VolatilityRegimeAI.analyze(
-                    mint = mint, symbol = ts.symbol,
-                    recentHighs = highs, recentLows = lows, recentCloses = closes,
-                )
-            } catch (_: Throwable) {}
-        }
-    } catch (e: Exception) {
-        ErrorLogger.debug("BotService", "V3-scorer feeder error: ${e.message}")
-    }
+    // V5.0.9838 — OrderFlowImbalanceAI, SmartMoneyDivergenceAI and VolatilityRegimeAI read the coin's own bars from its
+    // decoded trades (CoinTapeWindow9838) when asked. The DexScreener-candle feeder that stood here (vol × hourly buy ratio)
+    // was a second, conflicting copy of the tick-loop feeder, and each call re-appended the same candles to their history.
     
     val modeConfForEval = if (cfg.autoMode) modeConf else null
     // V5.9.58: Gentle self-heal if the scanner has choked itself off.

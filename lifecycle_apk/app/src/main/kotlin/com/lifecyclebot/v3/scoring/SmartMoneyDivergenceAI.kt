@@ -84,9 +84,11 @@ object SmartMoneyDivergenceAI {
         val priceChanges: ArrayDeque<Double> = ArrayDeque(30),
         var lastDivergence: DivergenceType = DivergenceType.NEUTRAL,
         var consecutiveDivergence: Int = 0,
-        @Volatile var lastUpdate: Long = 0
+        var lastUpdate: Long = 0
     )
-    private val tokenSmartMoney = ConcurrentHashMap<String, SmartMoneyHistory>()
+    /** V5.0.9838 — the last signal per coin, and the bar it was read at (0 for a signal from a caller's own window). */
+    private class Held9838(val atMs: Long, val signal: DivergenceSignal, val barEndMs: Long = 0L)
+    private val tokenSmartMoney = ConcurrentHashMap<String, Held9838>()
     /** V5.0.8309 — per-mint residue: MintResidue8309 drops keys of mints that are no longer live (MemoryGuard7977). */
     internal fun residueMap8309(): java.util.concurrent.ConcurrentHashMap<String, *> = tokenSmartMoney
     
@@ -101,7 +103,12 @@ object SmartMoneyDivergenceAI {
     // ═══════════════════════════════════════════════════════════════════════════
     
     /**
-     * Analyze smart money divergence for a token.
+     * Analyze smart money against price for a token.
+     *
+     * V5.0.9838 — one whale reading for the whole window (the old call form). [forCoin9838] reads the coin's own large
+     * prints bar by bar instead. Either way the result depends only on what is passed in: before, every call appended one
+     * whale score and one price change to a per-coin list, so the insider pattern ("whales bought, then price moved")
+     * was read across calls, not across time.
      */
     fun analyze(
         mint: String,
@@ -111,115 +118,118 @@ object SmartMoneyDivergenceAI {
         topHolderPctChange: Double = 0.0,     // Change in top holder %
         holderCountChange: Int = 0             // Change in holder count
     ): DivergenceSignal {
-        totalAnalyses.incrementAndGet()
-        
-        
-        // Get whale signal if not provided
         val whaleSignal = whaleRecommendation ?: try {
             WhaleTrackerAI.getWhaleSignal(mint, symbol)?.recommendation ?: "NEUTRAL"
         } catch (e: Exception) { "NEUTRAL" }
-        
-        // Convert whale recommendation to scores
-        val (whaleBuyScore, whaleSellScore) = parseWhaleSignal(whaleSignal)
-        
-        // Calculate price direction. V5.9.1116: invalid/zero price history must
-        // be NEUTRAL, never bullish/bearish divergence. Previous price=0/-1 logs
-        // produced STRONG_BULLISH whale signals from missing price data.
-        val validPrices = recentPrices.filter { it.isFinite() && it > 0.0 }
+        val (b, s) = parseWhaleSignal(whaleSignal)
+        val n = recentPrices.size.coerceAtLeast(1)
+        return compute9838(mint, symbol, recentPrices, List(n) { b }, List(n) { s }, topHolderPctChange, holderCountChange, "whale=$whaleSignal")
+    }
+
+    /** Pure (V5.0.9838): per-bar whale buy / sell scores (0..100) from the SOL of a coin's large buy and sell prints; 40/40 in a bar with none. */
+    internal fun whaleScores9838(whaleBuySol: DoubleArray, whaleSellSol: DoubleArray): Pair<List<Double>, List<Double>> {
+        val b = ArrayList<Double>(whaleBuySol.size); val s = ArrayList<Double>(whaleBuySol.size)
+        for (i in whaleBuySol.indices) {
+            val t = whaleBuySol[i] + whaleSellSol[i]
+            if (t > 0.0) { val share = whaleBuySol[i] / t * 100.0; b += share; s += 100.0 - share } else { b += 40.0; s += 40.0 }
+        }
+        return b to s
+    }
+
+    /**
+     * V5.0.9838 — the coin's own smart money now: its large prints (see [CoinTapeWindow9838]) over its last bars against its
+     * own price. The whale reading is the last five bars' large-print SOL split; the price direction is the last ten bars.
+     */
+    fun forCoin9838(mint: String, symbol: String = "", nowMs: Long = System.currentTimeMillis()): DivergenceSignal {
+        val w = CoinTapeWindow9838.read(mint, nowMs) ?: return neutral9838("No tape window (fewer than ${CoinTapeWindow9838.MIN_TRADED_BARS} traded bars)")
+        tokenSmartMoney[mint]?.let { if (it.barEndMs == w.endMs) return it.signal }
+        val (buys, sells) = whaleScores9838(w.whaleBuySol, w.whaleSellSol)
+        val sig = compute9838(mint, symbol, w.close.asList(), buys, sells, 0.0, 0,
+            "whales>=${"%.2f".format(w.whaleMinSol)}SOL", recentWhaleBuySol = w.whaleBuySol.takeLast(5).sum(), recentWhaleSellSol = w.whaleSellSol.takeLast(5).sum())
+        tokenSmartMoney[mint]?.let { tokenSmartMoney[mint] = Held9838(it.atMs, it.signal, w.endMs) }
+        return sig
+    }
+
+    private fun neutral9838(reason: String) = DivergenceSignal(DivergenceType.NEUTRAL, SmartMoneyBehavior.NEUTRAL, 40.0, 40.0, 0,
+        0.0, 0.0, 0, 0.0, reason)
+
+    /** One pass over a window: [prices] per bar, [whaleBuy] / [whaleSell] scores per bar (same length or shorter), oldest first. */
+    internal fun compute9838(
+        mint: String, symbol: String, prices: List<Double>, whaleBuy: List<Double>, whaleSell: List<Double>,
+        topHolderPctChange: Double, holderCountChange: Int, source: String,
+        recentWhaleBuySol: Double = Double.NaN, recentWhaleSellSol: Double = Double.NaN,
+    ): DivergenceSignal {
+        totalAnalyses.incrementAndGet()
+        // The current whale reading: the last five bars' large-print SOL when known, else the last bar's score.
+        val (whaleBuyScore, whaleSellScore) = if (recentWhaleBuySol.isFinite() && recentWhaleSellSol.isFinite()) {
+            val t = recentWhaleBuySol + recentWhaleSellSol
+            if (t > 0.0) (recentWhaleBuySol / t * 100.0).let { it to 100.0 - it } else 40.0 to 40.0
+        } else (whaleBuy.lastOrNull() ?: 40.0) to (whaleSell.lastOrNull() ?: 40.0)
+
+        // V5.9.1116: invalid/zero price history must be NEUTRAL, never bullish/bearish divergence.
+        val validPrices = prices.filter { it.isFinite() && it > 0.0 }.takeLast(10)
         val hasValidPriceTrend = validPrices.size >= 2
-        val priceChange = if (hasValidPriceTrend && validPrices.first() > 0.0) {
-            ((validPrices.last() - validPrices.first()) / validPrices.first()) * 100.0
-        } else 0.0
-        
+        val priceChange = if (hasValidPriceTrend) ((validPrices.last() - validPrices.first()) / validPrices.first()) * 100.0 else 0.0
         val priceDirection = when {
             !hasValidPriceTrend -> 0
-            priceChange > 3 -> 1   // Up
-            priceChange < -3 -> -1 // Down
-            else -> 0              // Flat
+            priceChange > 3 -> 1
+            priceChange < -3 -> -1
+            else -> 0
         }
-        
-        val history = tokenSmartMoney.getOrPut(mint) { SmartMoneyHistory() }
-        // V5.0.8513: the map protects keys, not mutable deque/derived-state rows.
-        // Tick and V3 callers share this mint. Publish one coherent signal per update;
-        // unrelated mints retain independent locks and existing LayerBrain authority.
-        return synchronized(history) {
-            history.lastUpdate = System.currentTimeMillis()
 
-            // Update history
-            history.whaleBuyScores.addLast(whaleBuyScore)
-            history.whaleSellScores.addLast(whaleSellScore)
-            history.priceChanges.addLast(priceChange)
-
-            if (history.whaleBuyScores.size > 30) history.whaleBuyScores.removeFirst()
-            if (history.whaleSellScores.size > 30) history.whaleSellScores.removeFirst()
-            if (history.priceChanges.size > 30) history.priceChanges.removeFirst()
-
-            // Detect smart money behavior
-            val behavior = detectBehavior(whaleBuyScore, whaleSellScore, topHolderPctChange, holderCountChange)
-
-            // Detect divergence
-            val divergenceType = if (!hasValidPriceTrend) DivergenceType.NEUTRAL else detectDivergence(behavior, priceDirection, whaleBuyScore, whaleSellScore)
-
-            // Calculate divergence strength
-            val divergenceStrength = calculateDivergenceStrength(
-                whaleBuyScore, whaleSellScore, priceDirection, priceChange
-            )
-
-            // Detect insider patterns
-            val insiderScore = detectInsiderPattern(history, behavior, priceChange)
-
-            // Track consecutive divergences
-            if (divergenceType in listOf(DivergenceType.BULLISH, DivergenceType.STRONG_BULLISH,
-                                          DivergenceType.BEARISH, DivergenceType.STRONG_BEARISH)) {
-                if (divergenceType == history.lastDivergence) {
-                    history.consecutiveDivergence++
-                } else {
-                    history.consecutiveDivergence = 1
-                }
-            } else {
-                history.consecutiveDivergence = 0
-            }
-            history.lastDivergence = divergenceType
-
-            // Track stats
-            when (divergenceType) {
-                DivergenceType.BULLISH, DivergenceType.STRONG_BULLISH -> bullishDivergences.incrementAndGet()
-                DivergenceType.BEARISH, DivergenceType.STRONG_BEARISH -> bearishDivergences.incrementAndGet()
-                else -> {}
-            }
-
-            if (insiderScore > 60) insiderPatternsDetected.incrementAndGet()
-
-            // Calculate signals
-            val entryBoost = calculateEntryBoost(divergenceType, divergenceStrength, insiderScore)
-            val exitUrgency = calculateExitUrgency(divergenceType, divergenceStrength)
-
-            val reason = buildReason(divergenceType, behavior, divergenceStrength, insiderScore)
-
-            if (divergenceType in listOf(DivergenceType.STRONG_BULLISH, DivergenceType.STRONG_BEARISH)) {
-                ErrorLogger.info(TAG, "🐋 DIVERGENCE: $symbol | ${divergenceType.name} | whale=$whaleSignal price=$priceDirection")
-            }
-
-            DivergenceSignal(
-                divergenceType = divergenceType,
-                smartMoneyBehavior = behavior,
-                whaleBuyScore = whaleBuyScore,
-                whaleSellScore = whaleSellScore,
-                priceDirection = priceDirection,
-                divergenceStrength = divergenceStrength,
-                insiderScore = insiderScore,
-                entryBoost = entryBoost,
-                exitUrgency = exitUrgency,
-                reason = reason
-            )
+        // History = the window's bars: whale scores and bar-to-bar price change.
+        val history = SmartMoneyHistory()
+        history.lastUpdate = System.currentTimeMillis()
+        whaleBuy.takeLast(30).forEach { history.whaleBuyScores.addLast(it) }
+        whaleSell.takeLast(30).forEach { history.whaleSellScores.addLast(it) }
+        val px = prices.takeLast(31)
+        for (i in 1 until px.size) {
+            val p0 = px[i - 1]
+            history.priceChanges.addLast(if (p0.isFinite() && p0 > 0.0 && px[i].isFinite()) (px[i] - p0) / p0 * 100.0 else 0.0)
         }
+
+        val behavior = detectBehavior(whaleBuyScore, whaleSellScore, topHolderPctChange, holderCountChange)
+        val divergenceType = if (!hasValidPriceTrend) DivergenceType.NEUTRAL else detectDivergence(behavior, priceDirection, whaleBuyScore, whaleSellScore)
+        val divergenceStrength = calculateDivergenceStrength(whaleBuyScore, whaleSellScore, priceDirection, priceChange)
+        val insiderScore = detectInsiderPattern(history, behavior, priceChange)
+        history.lastDivergence = divergenceType
+
+        when (divergenceType) {
+            DivergenceType.BULLISH, DivergenceType.STRONG_BULLISH -> bullishDivergences.incrementAndGet()
+            DivergenceType.BEARISH, DivergenceType.STRONG_BEARISH -> bearishDivergences.incrementAndGet()
+            else -> {}
+        }
+        if (insiderScore > 60) insiderPatternsDetected.incrementAndGet()
+
+        val entryBoost = calculateEntryBoost(divergenceType, divergenceStrength, insiderScore)
+        val exitUrgency = calculateExitUrgency(divergenceType, divergenceStrength)
+        val reason = buildReason(divergenceType, behavior, divergenceStrength, insiderScore) + " | $source"
+
+        if (divergenceType in listOf(DivergenceType.STRONG_BULLISH, DivergenceType.STRONG_BEARISH)) {
+            ErrorLogger.debug(TAG, "🐋 DIVERGENCE: $symbol | ${divergenceType.name} | $source price=$priceDirection")
+        }
+
+        val signal = DivergenceSignal(
+            divergenceType = divergenceType,
+            smartMoneyBehavior = behavior,
+            whaleBuyScore = whaleBuyScore,
+            whaleSellScore = whaleSellScore,
+            priceDirection = priceDirection,
+            divergenceStrength = divergenceStrength,
+            insiderScore = insiderScore,
+            entryBoost = entryBoost,
+            exitUrgency = exitUrgency,
+            reason = reason
+        )
+        tokenSmartMoney[mint] = Held9838(history.lastUpdate, signal)
+        return signal
     }
     
     /**
      * Quick check for divergence type.
      */
     fun getDivergence(mint: String): DivergenceType {
-        return tokenSmartMoney[mint]?.let { synchronized(it) { it.lastDivergence } } ?: DivergenceType.NEUTRAL
+        return forCoin9838(mint).divergenceType
     }
     
     /**
@@ -496,26 +506,18 @@ object SmartMoneyDivergenceAI {
     // ═══════════════════════════════════════════════════════════════════════════
     
     fun score(candidate: CandidateSnapshot, ctx: TradingContext): ScoreComponent {
-        @Suppress("UNCHECKED_CAST")
-        val prices = candidate.extra["recentCloses"] as? List<Double> ?: emptyList()
-        val whaleRec = candidate.extra["whaleRecommendation"] as? String
-        val holderPctChange = candidate.extra["topHolderPctChange"] as? Double ?: 0.0
-        val holderCountChange = candidate.extra["holderCountChange"] as? Int ?: 0
-        
-        val signal = analyze(
-            candidate.mint,
-            candidate.symbol,
-            prices,
-            whaleRec,
-            holderPctChange,
-            holderCountChange
-        )
-        
+        // V5.0.9838 — the coin's own large prints against its own price (whaleRecommendation, topHolderPctChange and
+        // holderCountChange were never set on the candidate, so this was one wallet-list whale reading against DexScreener closes).
+        val now = ctx.clockMs.takeIf { it > 0L } ?: System.currentTimeMillis()
+        val signal = forCoin9838(candidate.mint, candidate.symbol, now)
+        val w = CoinTapeWindow9838.read(candidate.mint, now)
+        val vol5 = w?.let { it.buySol.takeLast(5).sum() + it.sellSol.takeLast(5).sum() } ?: 0.0
+        val whale5 = w?.let { it.whaleBuySol.takeLast(5).sum() + it.whaleSellSol.takeLast(5).sum() } ?: 0.0
         // V5.0.4121 — apply learned bias and stamp for outcome training
         val feats = doubleArrayOf(
-            (holderPctChange / 20.0).coerceIn(-1.0, 1.0),
-            (holderCountChange / 50.0).coerceIn(-1.0, 1.0),
-            when (whaleRec) { "STRONG_BUY" -> 1.0; "BUY" -> 0.5; "SELL" -> -0.5; "STRONG_SELL" -> -1.0; else -> 0.0 }
+            ((signal.whaleBuyScore - signal.whaleSellScore) / 100.0).coerceIn(-1.0, 1.0),
+            (signal.priceDirection.toDouble()),
+            if (vol5 > 0.0) (whale5 / vol5).coerceIn(0.0, 1.0) else 0.0,
         )
         val biasedValue = brain.applyBias(signal.entryBoost.toDouble(), feats).toInt()
         try { brain.stamp(candidate.mint, feats) } catch (_: Throwable) {}
@@ -557,6 +559,6 @@ object SmartMoneyDivergenceAI {
     fun cleanup() {
         val now = System.currentTimeMillis()
         val staleThreshold = 30 * 60 * 1000L
-        tokenSmartMoney.entries.removeIf { (_, v) -> now - v.lastUpdate > staleThreshold }
+        tokenSmartMoney.entries.removeIf { (_, v) -> now - v.atMs > staleThreshold }
     }
 }

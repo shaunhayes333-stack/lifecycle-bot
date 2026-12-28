@@ -61,7 +61,8 @@ object BundleDetector {
         if (fb == null) return tapeReads9826[mint]?.takeIf { nowMs - it.analyzedAt in 0L..KNOWN_CACHE_DURATION_MS_7881 }
         if (tapeReads9826.size >= TAPE_MAX_9826) tapeReads9826.entries.removeIf { nowMs - it.value.analyzedAt !in 0L..KNOWN_CACHE_DURATION_MS_7881 }
         if (tapeReads9826.size >= TAPE_MAX_9826) tapeReads9826.entries.minByOrNull { it.value.analyzedAt }?.let { tapeReads9826.remove(it.key) }
-        return classify9826(mint, "", fb, fromTape = true, analyzedAt = nowMs).also { tapeReads9826[mint] = it }
+        return classify9826(mint, "", fb, fromTape = true, analyzedAt = nowMs,
+            supplyTokens = com.lifecyclebot.engine.truth.LaunchFacts8840.SUPPLY_TOKENS).also { tapeReads9826[mint] = it }
     }
 
 
@@ -311,8 +312,17 @@ object BundleDetector {
 
         val fb9826 = scanFirstBlock9826(transactions)
             ?: return createUnknownAnalysis(mint, symbol, "No first-slot transfers found")
-        return classify9826(mint, symbol, fb9826)
+        return classify9826(mint, symbol, fb9826, supplyTokens = pumpSupply9838(mint))
     }
+
+    /** Pure (V5.0.9838): the first block's share of [supplyTokens] (all its wallets' tokens); [fallbackPct] when the supply is unknown. */
+    internal fun supplySharePct9838(walletTokens: DoubleArray, supplyTokens: Double, fallbackPct: Double): Double =
+        if (supplyTokens.isFinite() && supplyTokens > 0.0) (walletTokens.sum() / supplyTokens * 100.0).coerceIn(0.0, 100.0) else fallbackPct
+
+    /** V5.0.9838 — the supply a first block is a share of: a pump.fun coin's fixed 1e9 tokens, else unknown (NaN). */
+    internal fun pumpSupply9838(mint: String): Double =
+        if (try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false })
+            com.lifecyclebot.engine.truth.LaunchFacts8840.SUPPLY_TOKENS else Double.NaN
 
     /** V5.0.9826 — Pure: the first block of a Helius scan ([transactions] in slot order), or null with no first-slot rows. */
     internal fun scanFirstBlock9826(transactions: List<TokenTx>): FirstBlock9826? {
@@ -361,7 +371,7 @@ object BundleDetector {
 
     /** Pure: the bundle analysis of [fb] — the rule 7431/7763 used on the Helius scan, unchanged, for both producers. */
     fun classify9826(mint: String, symbol: String, fb: FirstBlock9826, fromTape: Boolean = false,
-                     analyzedAt: Long = System.currentTimeMillis()): BundleAnalysis {
+                     analyzedAt: Long = System.currentTimeMillis(), supplyTokens: Double = Double.NaN): BundleAnalysis {
         val totals = fb.walletTokens
         val firstBlockTotalFlow = totals.sum().coerceAtLeast(1.0)
         val firstBlockBuyers = totals.size
@@ -373,11 +383,16 @@ object BundleDetector {
         // share of early flow held by the top three first-slot wallets: still a
         // heuristic (not literal token supply), but now it measures the thing
         // its name/consumers expect instead of manufacturing maximum risk.
-        val firstBlockSupplyPct = totals.sortedDescending()
+        val top3SharePct = totals.sortedDescending()
             .take(3)
             .sum()
             .let { it / firstBlockTotalFlow * 100.0 }
             .coerceIn(0.0, 100.0)
+        // V5.0.9838 — every reader (HolderSafetyAI's bundledPct, the early moonshot hunter, the shitcoin and MANIPULATED lanes,
+        // CanonicalFeaturesBuilder, the Cortex voter, the learners) reads this as the share of the coin's SUPPLY bought in its first
+        // block. Where the supply is known (a pump.fun coin: 1e9 tokens) it is exactly that; otherwise the 7431 top-three share
+        // of first-block flow stands. The classification below keeps the top-three share it was built on.
+        val firstBlockSupplyPct = supplySharePct9838(totals, supplyTokens, top3SharePct)
 
         val uniqueWalletsFirst10 = fb.uniqueFirst10
 
@@ -390,7 +405,7 @@ object BundleDetector {
             sellHoldDurationsMin.average()
         } else 0.0
 
-        val concentrationTop3Pct = firstBlockSupplyPct
+        val concentrationTop3Pct = top3SharePct
 
         val rapidExitRatio = if (firstBlockBuyers > 0) {
             bundledWalletsSold.toDouble() / firstBlockBuyers.toDouble()

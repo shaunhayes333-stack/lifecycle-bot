@@ -9737,7 +9737,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt",
-          "contains": "return classify9826(mint, symbol, fb9826)"
+          "contains": "return classify9826(mint, symbol, fb9826, supplyTokens = pumpSupply9838(mint))"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
@@ -9754,6 +9754,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9826. Each launch's first block is read from the bot's own decoded trades, for every reader (R283)",
           "approval": "Owner 28 Dec 2026: \"ensure tbe already built trading tools are actually put to use\", relayed by the coordinator."
+        },
+        {
+          "version": "5.0.9838",
+          "change": "Both producers now pass the coin's supply, so a pump.fun first block's firstBlockSupplyPct is its tokens over the billion-token supply (R295); the one shared classification stands.",
+          "datamap": "## 5.0.9838. The volatility, order flow and smart money votes read the coin's own trades, and a first block is a share of supply (R295)",
+          "approval": "Owner 28 Dec 2026: \"check what they actually do and redesigned them so they do what they were built for or actually give a real benefit\", relayed by the coordinator."
         }
       ]
     },
@@ -10003,6 +10009,43 @@
           "change": "Added.",
           "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
           "datamap": "## 5.0.9836. Sell waits follow the 215 ms block clock (R292)"
+        }
+      ]
+    },
+    {
+      "id": "R295_COIN_TAPE_LAYERS_AND_SUPPLY_SHARE_9838",
+      "rule": "VolatilityRegimeAI, OrderFlowImbalanceAI and SmartMoneyDivergenceAI (votes, Cortex readers, executor size shape) read one window of the coin's own decoded trades: the last 30 completed 30-second bars, built once per bar; analyze() is pure on its window and keeps only the last signal per coin. No DexScreener-candle feeder. A pump.fun coin's firstBlockSupplyPct is its first-block tokens over its 1e9 supply.",
+      "owner": "Owner 28 Dec 2026: \"check what they actually do and redesigned them so they do what they were built for or actually give a real benefit\"",
+      "evidence": "Code read: VolatilityRegimeAI.score read recentHighs/recentLows that nothing set; four feeders passed DexScreener candles (volume split by hourly trade-count ratio, or hourly counts as volume) and every analyze() re-appended its window; firstBlockSupplyPct was the top-three share of the block (100 % with three or fewer buyers).",
+      "datamap": "## 5.0.9838. The volatility, order flow and smart money votes read the coin's own trades, and a first block is a share of supply (R295)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/CoinTapeWindow9838.kt",
+          "contains": "of(com.lifecyclebot.engine.truth.TradeTape8100.prints8128(mint, end, BARS * BAR_MS), nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/VolatilityRegimeAI.kt",
+          "contains": "val signal = forCoin9838(candidate.mint, candidate.symbol, ctx.clockMs.takeIf { it > 0L } ?: System.currentTimeMillis())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/OrderFlowImbalanceAI.kt",
+          "contains": "history.cumulativeDelta = netSharePct9838(buys, sells)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/SmartMoneyDivergenceAI.kt",
+          "contains": "val signal = forCoin9838(candidate.mint, candidate.symbol, now)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt",
+          "contains": "val firstBlockSupplyPct = supplySharePct9838(totals, supplyTokens, top3SharePct)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9838",
+          "change": "Added.",
+          "datamap": "## 5.0.9838. The volatility, order flow and smart money votes read the coin's own trades, and a first block is a share of supply (R295)",
+          "approval": "Owner 28 Dec 2026: \"doing nothing with the 120 plus brain modules etc?\", \"check what they actually do and redesigned them so they do what they were built for or actually give a real benefit\" and \"great fi dings. fix everything you find along the way\", relayed by the coordinator."
         }
       ]
     }

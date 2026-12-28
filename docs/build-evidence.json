@@ -1,15 +1,17 @@
 {
-  "version": "5.0.9836",
-  "baseline": "b78ee179aa8e5488ff44bb76c960cb08b6bf7d10",
+  "version": "5.0.9838",
+  "baseline": "fec4348099088676bfc457b6852e1c1f6aa8bb6d",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Stuck sells waited on a blockhash clock from 400 ms slots; at 215 ms a dead signature is dead after about 32 s, so the next attempt can go out two to three times sooner with no double-sale risk.",
+  "hypothesis": "The V3 volatility, order-flow and smart-money layers were built to read a coin's own chart and flow but read DexScreener candles split by hourly trade counts, from four feeders that re-appended the same candles on every call, and the volatility vote never had its inputs. Reading one window of the coin's own decoded trades, once per bar, gives each its intended input. A pump.fun first block measured against the supply gives the holder, hunter and lane readers the share they test.",
   "authority": {
-    "entry": "No change.",
-    "exit": "Sell retries and stale-claim recovery wait on the measured block clock.",
+    "entry": "The V3 volatility, order-flow and smart-money votes and the six Cortex voters they feed read the coin's own trades; HolderSafetyAI, the early moonshot hunter and the lanes read a pump.fun first block as a share of supply.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "If slot time rose back to ~400 ms, a signature could still be valid at 65 s; the ledger and the fresh wallet read still prevent selling more than is held."
+    "The volatility vote now votes (-15..+15) where it always gave 0; EXTREME per-bar ranges score -8",
+    "Coins with fewer than five traded 30-second bars in 15 minutes get neutral reads from the three layers",
+    "Most pump.fun launches now read a small first-block supply share, so HolderSafetyAI's bundle penalty and the hunter's FIRST_BLOCK_CONCENTRATION fire only on real concentration"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +39,10 @@
       "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
     },
     "speed": {
-      "mechanism": "Two map reads per frame for the creator record; one small file write every five minutes for the SOL samples.",
-      "measure": "Learner coverage of devTokens, devRugRate, solChg1h and solChg24h, same device and mode, before and after.",
-      "acceptance": "devTokens rises toward creatorKnown's coverage; solChg1h is read within minutes of a restart.",
-      "missing": "No phone run of 5.0.9829 exists. No measured operational or financial gain."
+      "mechanism": "One tape window read per coin per 30-second bar, shared by three layers, their Cortex readers and the size shape; four candle feeders and their per-call history appends removed.",
+      "measure": "Per-coin V3 component values for volatility, orderflow and smartmoney and heap of the three layers' maps, same device and mode, before and after.",
+      "acceptance": "Each layer's value is the same for every read inside one bar; the volatility vote is non-zero on coins with a window.",
+      "missing": "No phone run of 5.0.9838 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
@@ -56,9 +58,16 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ExitHotPath7809.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteFinality8144.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionStateLedger6454.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CoinTapeWindow9838.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/VolatilityRegimeAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/OrderFlowImbalanceAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SmartMoneyDivergenceAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/bridge/V3Adapter.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RegimeVolatilityExecutorBridge.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemeTraderFullAuditSweeper.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,25 +78,35 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144SellRouteTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8189ExitBankingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8513ConcurrentScoringBaselineTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8309MemoryResidueTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7597V3AccessorPredicateTrancheTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteFinality8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144SellRouteTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionStateLedger6454.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ExitHotPath7809.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8189ExitBankingTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemeTraderFullAuditSweeper.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RegimeVolatilityExecutorBridge.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/bridge/V3Adapter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CoinTapeWindow9838.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/OrderFlowImbalanceAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SmartMoneyDivergenceAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/VolatilityRegimeAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9838CoinTapeLayersTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "1afce7ff3d38659ce8ff363e4894687cd221518c2e70c1bcd02ebcef35b8bb94",
+    "tested_change": "4856a9d460d0244706aeb3c3f1a5054af903b5d1cc084294f7fa2eaed91265e8",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Blockhash life: 150 blocks x 215 ms = 32 s (was assumed 60-90 s).",
-    "No phone run of 5.0.9836 exists."
+    "No named coin's trades are saved in the project files, so the three layers were checked on the cases they were built for (Aate9838CoinTapeLayersTest), not replayed coin by coin.",
+    "No phone run of 5.0.9838 exists."
   ]
 }

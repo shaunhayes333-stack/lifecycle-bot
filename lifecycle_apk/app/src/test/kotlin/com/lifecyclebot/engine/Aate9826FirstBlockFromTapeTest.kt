@@ -150,7 +150,7 @@ class Aate9826FirstBlockFromTapeTest {
     @Test fun everyReaderGetsTheTapeReadThroughTheOneCachedAnalysis() {
         val b = src("engine/BundleDetector.kt")
         assertTrue(b.contains("return paid?.takeIf { it.bundleRisk != BundleRisk.UNKNOWN } ?: tape9826(mint) ?: paid"))
-        assertTrue("one rule for both producers", b.contains("return classify9826(mint, symbol, fb9826)"))
+        assertTrue("one rule for both producers", b.contains("return classify9826(mint, symbol, fb9826, supplyTokens = pumpSupply9838(mint))"))
         assertTrue(b.contains("classify9826(mint, \"\", fb, fromTape = true, analyzedAt = nowMs)"))
         assertFalse("the tape read is never saved as a paid scan", b.contains("analysisCache[mint] = classify9826"))
     }

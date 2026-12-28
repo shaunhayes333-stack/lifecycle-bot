@@ -90,9 +90,11 @@ object VolatilityRegimeAI {
         val atrValues: ArrayDeque<Double> = ArrayDeque(50),
         var lastRegime: VolatilityRegime = VolatilityRegime.NORMAL,
         var squeezeCandles: Int = 0,
-        @Volatile var lastUpdate: Long = 0
+        var lastUpdate: Long = 0
     )
-    private val tokenVolatility = ConcurrentHashMap<String, VolHistory>()
+    /** V5.0.9838 — the last signal per coin, and the bar it was read at (0 for a signal from a caller's own window). */
+    private class Held9838(val atMs: Long, val squeezeCandles: Int, val signal: VolatilitySignal, val barEndMs: Long = 0L)
+    private val tokenVolatility = ConcurrentHashMap<String, Held9838>()
     /** V5.0.8309 — per-mint residue: MintResidue8309 drops keys of mints that are no longer live (MemoryGuard7977). */
     internal fun residueMap8309(): java.util.concurrent.ConcurrentHashMap<String, *> = tokenVolatility
     
@@ -106,8 +108,12 @@ object VolatilityRegimeAI {
     // ═══════════════════════════════════════════════════════════════════════════
     
     /**
-     * Analyze volatility regime for a token.
-     * Call with recent candle data.
+     * Analyze volatility regime for a token from one window of its bars (oldest first).
+     *
+     * V5.0.9838 — pure on the window it is given: the ATR history is the window's own bar-by-bar true range, and the
+     * squeeze count is the run of the window's newest bars whose range sits under 60% of the window's average. Before,
+     * each call appended its window's last ATR to a per-coin list and bumped a squeeze counter, so the history counted
+     * calls (four feeders plus every score), not bars. The signal is kept per coin for [getRegime] / [isInSqueeze].
      */
     fun analyze(
         mint: String,
@@ -124,76 +130,76 @@ object VolatilityRegimeAI {
         
         // Calculate ATR (Average True Range as %)
         val atrValues = calculateAtrPct(recentHighs, recentLows, recentCloses)
-        val currentAtr = atrValues.lastOrNull() ?: 5.0
+        if (atrValues.size < 4) return defaultSignal("Insufficient data")
+        val currentAtr = atrValues.last()
         val avgAtr = if (atrValues.size >= 10) atrValues.takeLast(20).average() else currentAtr
-        
-        // Update history
-        val history = tokenVolatility.getOrPut(mint) { VolHistory() }
-        // V5.0.8513: the map protects keys, not mutable deque/derived-state rows.
-        // Tick and V3 callers share this mint. Publish one coherent signal per update;
-        // unrelated mints retain independent locks and existing LayerBrain authority.
-        return synchronized(history) {
-            history.atrValues.addLast(currentAtr)
-            if (history.atrValues.size > 50) history.atrValues.removeFirst()
-            history.lastUpdate = System.currentTimeMillis()
+        val history = VolHistory()
+        atrValues.takeLast(50).forEach { history.atrValues.addLast(it) }
+        history.squeezeCandles = squeezeRun9838(atrValues, avgAtr)
+        history.lastRegime = classifyRegime(atrValues[atrValues.size - 2])
+        history.lastUpdate = System.currentTimeMillis()
 
-            // Determine regime
-            val regime = classifyRegime(currentAtr)
+        val regime = classifyRegime(currentAtr)
+        val atrRatio = if (avgAtr > 0) currentAtr / avgAtr else 1.0
+        val pattern = detectPattern(history, atrRatio, regime)
+        val squeezeScore = calculateSqueezeScore(history, atrRatio)
+        if (regime != history.lastRegime) regimeTransitions.incrementAndGet()
+        history.lastRegime = regime
 
-            // Detect pattern
-            val atrRatio = if (avgAtr > 0) currentAtr / avgAtr else 1.0
-            val pattern = detectPattern(history, atrRatio, regime)
+        val (stopMult, targetMult, sizeMult) = getRegimeAdjustments(regime, pattern, squeezeScore)
+        val entryBoost = calculateEntryBoost(regime, pattern, squeezeScore)
+        val reason = buildReason(regime, pattern, currentAtr, squeezeScore)
 
-            // Calculate squeeze score
-            val squeezeScore = calculateSqueezeScore(history, atrRatio)
-
-            // Track regime transitions
-            if (regime != history.lastRegime) {
-                regimeTransitions.incrementAndGet()
-                history.lastRegime = regime
-            }
-
-            // Calculate trading adjustments
-            val (stopMult, targetMult, sizeMult) = getRegimeAdjustments(regime, pattern, squeezeScore)
-
-            // Calculate entry score adjustment
-            val entryBoost = calculateEntryBoost(regime, pattern, squeezeScore)
-
-            val reason = buildReason(regime, pattern, currentAtr, squeezeScore)
-
-            if (pattern == VolatilityPattern.SQUEEZE && squeezeScore > 70) {
-                ErrorLogger.info(TAG, "🔥 SQUEEZE DETECTED: $symbol | ATR=${currentAtr.toInt()}% | squeeze=$squeezeScore")
-            }
-
-            VolatilitySignal(
-                regime = regime,
-                pattern = pattern,
-                currentAtr = currentAtr,
-                avgAtr = avgAtr,
-                atrRatio = atrRatio,
-                squeezeScore = squeezeScore,
-                recommendedStopMult = stopMult,
-                recommendedTargetMult = targetMult,
-                recommendedSizeMult = sizeMult,
-                entryBoost = entryBoost,
-                reason = reason
-            )
+        if (pattern == VolatilityPattern.SQUEEZE && squeezeScore > 70) {
+            squeezeBreakouts.incrementAndGet()
+            ErrorLogger.info(TAG, "🔥 SQUEEZE DETECTED: $symbol | ATR=${currentAtr.toInt()}% | squeeze=$squeezeScore")
         }
+
+        val signal = VolatilitySignal(
+            regime = regime,
+            pattern = pattern,
+            currentAtr = currentAtr,
+            avgAtr = avgAtr,
+            atrRatio = atrRatio,
+            squeezeScore = squeezeScore,
+            recommendedStopMult = stopMult,
+            recommendedTargetMult = targetMult,
+            recommendedSizeMult = sizeMult,
+            entryBoost = entryBoost,
+            reason = reason
+        )
+        tokenVolatility[mint] = Held9838(history.lastUpdate, history.squeezeCandles, signal)
+        return signal
+    }
+
+    /** Pure (V5.0.9838): how many of the newest bars in a row have a true range under [SQUEEZE_THRESHOLD] of [avgAtr]. */
+    internal fun squeezeRun9838(atrValues: List<Double>, avgAtr: Double): Int {
+        if (avgAtr <= 0.0) return 0
+        var n = 0
+        for (i in atrValues.indices.reversed()) { if (atrValues[i] < avgAtr * SQUEEZE_THRESHOLD) n++ else break }
+        return n
+    }
+
+    /** V5.0.9838 — [mint]'s volatility on its own trades now (its last [CoinTapeWindow9838.BARS] bars). */
+    fun forCoin9838(mint: String, symbol: String = "", nowMs: Long = System.currentTimeMillis()): VolatilitySignal {
+        val w = CoinTapeWindow9838.read(mint, nowMs) ?: return defaultSignal("No tape window (fewer than ${CoinTapeWindow9838.MIN_TRADED_BARS} traded bars)")
+        tokenVolatility[mint]?.let { if (it.barEndMs == w.endMs) return it.signal }
+        val sig = analyze(mint, symbol, w.high.asList(), w.low.asList(), w.close.asList())
+        tokenVolatility[mint]?.let { tokenVolatility[mint] = Held9838(it.atMs, it.squeezeCandles, it.signal, w.endMs) }
+        return sig
     }
     
     /**
      * Quick regime check without full analysis.
      */
-    fun getRegime(mint: String): VolatilityRegime {
-        return tokenVolatility[mint]?.let { synchronized(it) { it.lastRegime } } ?: VolatilityRegime.NORMAL
-    }
+    fun getRegime(mint: String): VolatilityRegime = forCoin9838(mint).regime
     
     /**
      * Check if token is in a squeeze setup.
      */
     fun isInSqueeze(mint: String): Boolean {
-        val history = tokenVolatility[mint] ?: return false
-        return synchronized(history) { history.squeezeCandles >= 3 }
+        val sig = forCoin9838(mint)
+        return sig.pattern == VolatilityPattern.SQUEEZE
     }
     
     // ═══════════════════════════════════════════════════════════════════════════
@@ -238,14 +244,10 @@ object VolatilityRegimeAI {
         val recentAtrs = history.atrValues.toList().takeLast(10)
         if (recentAtrs.size < 5) return VolatilityPattern.STABLE
         
-        // Squeeze detection: Current ATR significantly below average
-        if (atrRatio < SQUEEZE_THRESHOLD) {
-            history.squeezeCandles++
-            if (history.squeezeCandles >= 3) {
-                return VolatilityPattern.SQUEEZE
-            }
-        } else {
-            history.squeezeCandles = 0
+        // Squeeze detection: current ATR well below average for 3+ bars in a row (V5.0.9838: the run is counted on the
+        // window's bars in analyze(), not by incrementing once per call).
+        if (atrRatio < SQUEEZE_THRESHOLD && history.squeezeCandles >= 3) {
+            return VolatilityPattern.SQUEEZE
         }
         
         // Spike detection: Sudden jump in ATR
@@ -402,16 +404,12 @@ object VolatilityRegimeAI {
      * Score for UnifiedScorer integration.
      */
     fun score(candidate: CandidateSnapshot, ctx: TradingContext): ScoreComponent {
-        // Get recent price data from extra
-        val recentHighs = candidate.extra["recentHighs"] as? List<Double> ?: emptyList()
-        val recentLows = candidate.extra["recentLows"] as? List<Double> ?: emptyList()
-        val recentCloses = candidate.extra["recentCloses"] as? List<Double> ?: emptyList()
-        
-        val signal = analyze(candidate.mint, candidate.symbol, recentHighs, recentLows, recentCloses)
-        
+        // V5.0.9838 — the coin's own bars from its decoded trades (recentHighs / recentLows were never set: always "Insufficient data").
+        val signal = forCoin9838(candidate.mint, candidate.symbol, ctx.clockMs.takeIf { it > 0L } ?: System.currentTimeMillis())
+        val bars = CoinTapeWindow9838.read(candidate.mint, ctx.clockMs.takeIf { it > 0L } ?: System.currentTimeMillis())?.size ?: 0
         val feats = doubleArrayOf(
             ((signal.entryBoost + 15.0) / 30.0).coerceIn(0.0, 1.0),
-            (recentCloses.size.toDouble() / 30.0).coerceIn(0.0, 1.0),
+            (bars.toDouble() / 30.0).coerceIn(0.0, 1.0),
         )
         val biased = brain.applyBias(signal.entryBoost.toDouble(), feats).toInt()
         try { brain.stamp(candidate.mint, feats) } catch (_: Throwable) {}
@@ -457,6 +455,7 @@ object VolatilityRegimeAI {
     fun cleanup() {
         val now = System.currentTimeMillis()
         val staleThreshold = 30 * 60 * 1000L // 30 minutes
-        tokenVolatility.entries.removeIf { (_, v) -> now - v.lastUpdate > staleThreshold }
+        tokenVolatility.entries.removeIf { (_, v) -> now - v.atMs > staleThreshold }
+        CoinTapeWindow9838.cleanup(now)
     }
 }

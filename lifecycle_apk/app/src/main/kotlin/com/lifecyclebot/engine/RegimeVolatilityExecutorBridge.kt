@@ -10,16 +10,10 @@ object RegimeVolatilityExecutorBridge {
 
     fun sizeShape(ts: TokenState): Shape {
         return try {
-            val candles = ts.history.toList().takeLast(30)
-            val volSignal = if (candles.size >= 5) {
-                VolatilityRegimeAI.analyze(
-                    mint = ts.mint,
-                    symbol = ts.symbol,
-                    recentHighs = candles.map { if (it.highUsd > 0.0) it.highUsd else it.priceUsd },
-                    recentLows = candles.map { if (it.lowUsd > 0.0) it.lowUsd else it.priceUsd },
-                    recentCloses = candles.map { it.priceUsd },
-                )
-            } else null
+            // V5.0.9838 — the coin's own bars from its decoded trades, the same window the V3 volatility vote reads
+            // (was a fourth copy fed from DexScreener snapshot candles).
+            val volSignal = if (com.lifecyclebot.v3.scoring.CoinTapeWindow9838.read(ts.mint) != null)
+                VolatilityRegimeAI.forCoin9838(ts.mint, ts.symbol) else null
             val transition = RegimeTransitionAI.analyzeTransition(
                 mint = ts.mint,
                 symbol = ts.symbol,

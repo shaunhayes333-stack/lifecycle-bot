@@ -503,7 +503,13 @@ object V3Adapter {
 
         // V5.9.202: Wire HoldTimeOptimizerAI — pass setupQuality and volatility regime
         extras["setupQuality"] = meta.setupQuality.ifBlank { "C" }
+        // V5.0.9838 — the coin's own volatility regime on its decoded trades when it has enough of them; meta.volScore otherwise.
+        val tapeVol9838 = try {
+            if (com.lifecyclebot.v3.scoring.CoinTapeWindow9838.read(ts.mint) != null)
+                com.lifecyclebot.v3.scoring.VolatilityRegimeAI.forCoin9838(ts.mint, ts.symbol).regime else null
+        } catch (_: Throwable) { null }
         extras["volatilityRegime"] = when {
+            tapeVol9838 != null -> volatilityRegimeName9838(tapeVol9838)
             meta.volScore >= 80 -> "EXTREME"
             meta.volScore >= 65 -> "HIGH"
             meta.volScore >= 45 -> "NORMAL"
@@ -512,23 +518,9 @@ object V3Adapter {
         }
         extras["totalEntryScore"] = (meta.pressScore + meta.momScore + meta.volScore).toInt().coerceIn(0, 100)
 
-        // V5.9.202: Wire OrderFlowImbalanceAI — build buy/sell volume lists from candle history
-        // Use last 10 candles to compute per-bar buy/sell volumes
-        val candles = ts.history.toList().takeLast(10)
-        if (candles.size >= 3) {
-            val buyVols = candles.map { c ->
-                val total = c.vol.coerceAtLeast(0.0)
-                total * (c.buyRatio.coerceIn(0.0, 1.0))
-            }
-            val sellVols = candles.map { c ->
-                val total = c.vol.coerceAtLeast(0.0)
-                total * (1.0 - c.buyRatio.coerceIn(0.0, 1.0))
-            }
-            val closes = candles.map { it.priceUsd }
-            extras["buyVolumes"]  = buyVols
-            extras["sellVolumes"] = sellVols
-            extras["recentCloses"] = closes
-        }
+        // V5.0.9838 — OrderFlowImbalanceAI / SmartMoneyDivergenceAI / VolatilityRegimeAI read the coin's own bars from its
+        // decoded trades themselves (CoinTapeWindow9838); the DexScreener candle lists (vol × hourly buy ratio) that stood
+        // here as buyVolumes / sellVolumes / recentCloses are gone.
 
         // V5.9.202: Wire LiquidityCycleAI — feed current token pool data so it can
         // update market-wide state when it hasn't been seeded yet
@@ -573,5 +565,13 @@ object V3Adapter {
             ts.symbol.length <= 1 || ts.symbol.all { it.isDigit() }
 
         return extras
+    }
+
+    /** Pure (V5.0.9838): VolatilityRegimeAI's regime in the names MomentumAI and HoldTimeOptimizerAI read (ELEVATED reads as HIGH). */
+    internal fun volatilityRegimeName9838(r: com.lifecyclebot.v3.scoring.VolatilityRegimeAI.VolatilityRegime): String = when (r) {
+        com.lifecyclebot.v3.scoring.VolatilityRegimeAI.VolatilityRegime.CALM -> "CALM"
+        com.lifecyclebot.v3.scoring.VolatilityRegimeAI.VolatilityRegime.NORMAL -> "NORMAL"
+        com.lifecyclebot.v3.scoring.VolatilityRegimeAI.VolatilityRegime.ELEVATED -> "HIGH"
+        com.lifecyclebot.v3.scoring.VolatilityRegimeAI.VolatilityRegime.EXTREME -> "EXTREME"
     }
 }

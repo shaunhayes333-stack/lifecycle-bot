@@ -518,9 +518,11 @@ object MemoryGuard7977 {
         res.register8309("smartChartCandles", 14_000L, { SmartChartScanner.residueMap8309() }) { SmartChartScanner.residueBytes8309() }
         res.register8309("regimeHistory", 3_000L, { com.lifecyclebot.v3.scoring.RegimeTransitionAI.residueHistory8309() })
         res.register8309("regimeTransitions", 220L, { com.lifecyclebot.v3.scoring.RegimeTransitionAI.residueTransitions8309() })
-        res.register8309("volatilityRegime", 1_100L, { com.lifecyclebot.v3.scoring.VolatilityRegimeAI.residueMap8309() })
-        res.register8309("orderFlow", 5_500L, { com.lifecyclebot.v3.scoring.OrderFlowImbalanceAI.residueMap8309() })
-        res.register8309("smartMoneyDivergence", 1_800L, { com.lifecyclebot.v3.scoring.SmartMoneyDivergenceAI.residueMap8309() })
+        // V5.0.9838 — the three layers keep one signal per coin (no per-call history); the coin's bar window is held once.
+        res.register8309("volatilityRegime", 320L, { com.lifecyclebot.v3.scoring.VolatilityRegimeAI.residueMap8309() })
+        res.register8309("orderFlow", 320L, { com.lifecyclebot.v3.scoring.OrderFlowImbalanceAI.residueMap8309() })
+        res.register8309("smartMoneyDivergence", 360L, { com.lifecyclebot.v3.scoring.SmartMoneyDivergenceAI.residueMap8309() })
+        res.register8309("coinTapeWindow", 2_100L, { com.lifecyclebot.v3.scoring.CoinTapeWindow9838.residueMap8309() })
         res.register8309("exitScoreHistory", 700L, { DistributionDetector.residueMap8309() })
         res.register8309("structureClass", 260L, { com.lifecyclebot.v3.modes.MarketStructureRouter.residueMap8309() })
         res.register8309("commonSense", 420L, { CommonSenseTradePlaybook.residueMap8309() })
