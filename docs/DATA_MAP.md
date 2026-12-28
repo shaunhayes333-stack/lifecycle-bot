@@ -12869,3 +12869,8 @@ Replaced code. smartMoney8756 is one of EngineBudget9133's live learners: it run
 - engine/truth/ChartDirection9607.kt: the chart section prints jupiterTokens9854[batches coinsRead missed watched cached].
 - Not done here: moving slow reads to a free RPC (no read named yet).
 - Test: Aate9854JupiterBatchTest.
+
+## 5.0.9856 — A curve before its first buyers waits and is asked again, not refused for good (R401)
+- Source: the 29 Dec 01:16 report's runners. chill frog (GhMHMmMd, +9,703 %, MOONSHOT; HSzbEWJz, +9,556 %, EXPRESS) read liquidity $1 and $2 on curve reads 0.6 to 0.8 s old, one to three seconds after birth, and were refused NATIVE_LANE_LIQ_BELOW_FLOOR. R15's bar (real SOL 4x the stake, or 3+ prints in the last minute) cannot be met before a launch's first buyers, so the refusal was final.
+- engine/LaneAgeLiquidityTruth8140.kt: in a launch lane (CURVE_FLOOR_LANES_8319), a below-floor refusal on a fresh read (30 s) of an ACTIVE, not-graduated pump.fun curve now returns LANE_LIQ_UNHYDRATED_DEFER_8140 (counted LANE_LIQ_CURVE_UNBOUGHT_DEFER_9856_<lane>). HydrationReeval8343 asks the lanes again on the coin's next curve reads (5 minutes, inside the launch window), where R15 answers on its prints or real SOL. Pools, graduated coins and established lanes keep the refusal.
+- Test: Aate9856CurveUnboughtTest.

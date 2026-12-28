@@ -1430,3 +1430,6 @@ SmartMoney8756 is an EngineBudget9133 live learner: it grades wallets on the lau
 
 ## R400. Every watched coin's Jupiter token read every 3 s in one request (5.0.9855)
 Each 3 s Jupiter /tokens/v2/search request carries up to 100 watched coins (asked about in the last 2 minutes), the stalest first, at api.jup.ag. Each coin's holders, organic score, top-holder share and 5-minute buys, sells and volumes are kept at their own time; a missing field stays missing. Source: Jupiter's Tokens docs; research top 10, item 8. Owner 28 Dec 2026: "fix everything you find along the way". Test: Aate9854JupiterBatchTest.
+
+## R401. A curve before its first buyers waits and is asked again (5.0.9856)
+In a launch lane, a below-floor liquidity refusal on a fresh read of an active, not-graduated pump.fun curve is a wait (LANE_LIQ_UNHYDRATED_DEFER_8140), and the lanes are asked again on the coin's next curve reads; R15's bar still answers then. Pools, graduated coins and established lanes keep the refusal. Source: chill frog +9,703 % / +9,556 % refused at 1 to 3 s with liquidity $1 to $2. Owner 28 Dec 2026: "fix everything you find along the way"; goal list item 3. Test: Aate9856CurveUnboughtTest.

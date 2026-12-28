@@ -355,8 +355,30 @@ object LaneAgeLiquidityTruth8140 {
             count8140("LANE_LIQ_STALE_CURVE_READ_DEFER_9591_$l")
             return "LANE_LIQ_UNHYDRATED_DEFER_8140_$l"
         }
+        // V5.0.9856 §A_CURVE_BEFORE_ITS_BUYERS_IS_LOOKED_AT_AGAIN (R401) — the 29 Dec 01:16 report's runners: chill frog
+        //    (GhMHMmMd, +9,703 % MOONSHOT; HSzbEWJz, +9,556 % EXPRESS) read liq \$1 and \$2 on a curve read 0.6 to 0.8 s old, one to
+        //    three seconds after birth, and were REFUSED on NATIVE_LANE_LIQ_BELOW_FLOOR: an active curve before its first buyers holds
+        //    almost no real SOL, so R15's stake bar refuses every launch it sees that early, for good. A fresh read of an ACTIVE,
+        //    not-graduated pump.fun curve below the bar is a launch not yet bought into, not a thin pool: it now defers on the
+        //    unhydrated path, and HydrationReeval8343 asks the lanes again on its next curve reads (5 minutes, inside the launch
+        //    window), where R15 answers on its prints or its real SOL. Pools and graduated coins keep the refusal.
+        if (refusal9591 != null && curveUnbought9856(refusal9591, l in CURVE_FLOOR_LANES_8319, curveActiveFresh9856(mint, System.currentTimeMillis()))) {
+            count8140("LANE_LIQ_CURVE_UNBOUGHT_DEFER_9856_$l")
+            return "LANE_LIQ_UNHYDRATED_DEFER_8140_$l"
+        }
         return refusal9591
     }
+
+    /** Pure (V5.0.9856, R401): a launch lane's below-floor refusal on a fresh, active, not-graduated curve waits instead. */
+    fun curveUnbought9856(refusal: String, curveLane: Boolean, activeFreshCurve: Boolean): Boolean =
+        curveLane && activeFreshCurve && refusal.startsWith("LANE_LIQ_BELOW_FLOOR_8140")
+
+    private fun curveActiveFresh9856(mint: String, nowMs: Long): Boolean = try {
+        mint.isNotBlank() && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) &&
+            !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) &&
+            com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(mint, nowMs) != null &&
+            !curveReadStale9591(mint, nowMs)
+    } catch (_: Throwable) { false }
 
     private const val CURVE_READ_FRESH_MS_9591 = 30_000L
 

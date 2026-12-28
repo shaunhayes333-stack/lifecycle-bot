@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9855",
-  "baseline": "d2e4f3c3d81021af5f11cb30a77dc71cfe7ed9aa",
+  "version": "5.0.9856",
+  "baseline": "fc16dce490274621e8b5b616cf5145725eeabf70",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Jupiter's token search takes 100 mints per call; carrying every watched coin in each 3 s request refreshes each coin's holders, organic score, top-holder share and 5-minute flow every 3 s at the same request rate, where one mint per request left most coins 10 minutes stale.",
-  "authority": "Owner 28 Dec 2026: fix everything you find along the way; research top 10 item 8. Jupiter Tokens docs read 29 Dec.",
+  "hypothesis": "A launch's curve before its first buyers holds almost no real SOL, so the lane liquidity floor refused chill frog (+9,703 %) at 1 s for good; a wait on the unhydrated path lets the lanes look again when its curve fills.",
+  "authority": "Owner 28 Dec 2026: fix everything you find along the way; goal list item 3.",
   "regression_risks": [
-    "A larger response body per request (up to 100 tokens) on mobile data",
-    "api.jup.ag keyless is 0.5 requests a second; one request in 3 s stays under it"
+    "More launch-lane deferrals and re-looks on young curves (bounded by HydrationReeval8343's 5-minute memory and the launch window)",
+    "A curve that never fills keeps waiting until the memory ends, then is no longer asked"
   ],
   "metrics": {
     "discovery": {
@@ -53,8 +53,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterHolders8128.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,19 +68,19 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854JupiterBatchTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094ClosedPositionAndPretradeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094ClosedPositionAndPretradeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9856CurveUnboughtTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterHolders8128.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854JupiterBatchTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854JupiterBatchTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9856CurveUnboughtTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "10ba4b8814d0928c032ad9a0bcc6e47e5c90355971431157affd2423ad38a90f",
+    "tested_change": "98c82b340185bf4aed471de7cc198d83f1245b6914fb5624ce8baba1fd6ff151",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Aate9854JupiterBatchTest: one body yields each coin's own fields and nulls for fields left out; a batch takes the stalest 100 watched coins and drops coins unasked for 2 minutes; the request goes to api.jup.ag with the key. Aate8094 holder tests unchanged."
+  "controlled_comparison": "Aate9856CurveUnboughtTest: a fresh active curve below the bar waits; stale or non-curve, established lanes and other refusals keep their answer; the wait is the reason HydrationReeval8343 re-asks."
 }

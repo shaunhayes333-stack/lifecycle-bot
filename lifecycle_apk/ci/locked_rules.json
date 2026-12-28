@@ -10704,6 +10704,35 @@
           "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; research top 10 item 8 relayed 29 Dec"
         }
       ]
+    },
+    {
+      "id": "R401_CURVE_BEFORE_ITS_BUYERS_WAITS_9856",
+      "rule": "In a launch lane, a below-floor liquidity refusal on a fresh read of an active, not-graduated pump.fun curve is a wait on the unhydrated path, asked again on the next curve reads; pools, graduated coins and established lanes keep the refusal.",
+      "owner": "Owner 28 Dec 2026: \"fix everything you find along the way\"; goal list item 3 (refusals against missed runners)",
+      "evidence": "29 Dec 01:16 report: chill frog +9,703 % (MOONSHOT) and +9,556 % (EXPRESS) refused NATIVE_LANE_LIQ_BELOW_FLOOR at 1 to 3 s, liquidity $1 and $2, curve read 0.6 to 0.8 s old.",
+      "datamap": "## 5.0.9856 — A curve before its first buyers waits and is asked again, not refused for good (R401)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "if (refusal9591 != null && curveUnbought9856(refusal9591, l in CURVE_FLOOR_LANES_8319, curveActiveFresh9856(mint, System.currentTimeMillis()))) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "curveLane && activeFreshCurve && refusal.startsWith(\"LANE_LIQ_BELOW_FLOOR_8140\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "!com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) &&"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9856",
+          "change": "added",
+          "datamap": "## 5.0.9856 — A curve before its first buyers waits and is asked again, not refused for good (R401)",
+          "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; goal list item 3 (refusals against missed runners)"
+        }
+      ]
     }
   ]
 }
