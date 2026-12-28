@@ -616,6 +616,13 @@ object RunnerGrab7967 {
         peakPct.isFinite() && grossPct.isFinite() && peakPct >= 200.0 &&
             (1.0 + grossPct / 100.0) <= 0.65 * (1.0 + peakPct / 100.0)
 
+    /** Same accepted, fresh post-entry mark contract as CoinExit9452 (R9489). Historical chart prices remain
+     *  evidence, not permission to sell a present holding. R9311 retired curves cannot drive a held exit. */
+    internal fun currentAcceptedMark9863(ts: TokenState, px: Double?, observedAtMs: Long, nowMs: Long): Boolean =
+        px != null && observedAtMs == ts.lastPriceUpdate &&
+            CoinExit9452.observed9489(px, ts.lastPrice, observedAtMs, ts.position.entryTime, nowMs) &&
+            !com.lifecyclebot.engine.truth.LaunchpadMigration8911.completedCurve9311(ts.mint, ts.lastPriceSource, ts.lastPricePoolAddr)
+
     /** SpikeCapture7943.rapidMark: a held runner's own exits — structure break or the -35% stop. */
     fun heldExit7967(ts: TokenState, px: Double?, nowMs: Long, sell: (TokenState, Double, String) -> Unit) {
         if (!holding7967(ts, nowMs)) return

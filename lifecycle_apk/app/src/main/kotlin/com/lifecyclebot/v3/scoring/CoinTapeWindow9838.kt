@@ -1,6 +1,10 @@
 package com.lifecyclebot.v3.scoring
 
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import com.lifecyclebot.engine.truth.NativeCore9765
+import com.lifecyclebot.engine.truth.TradeTape8100
 
 /**
  * V5.0.9838 — one coin's own recent chart, built from the trades the bot decoded for that coin (TradeTape8100), for the
@@ -67,6 +71,90 @@ internal object CoinTapeWindow9838 {
         return Window(end, h, l, c, b, s, wb, ws, traded, whaleMin)
     }
 
+    // Scratch is capped at the existing ring's 800 prints. No array references escape to the Window.
+    private const val NATIVE_PRINT_CAP_9864 = 800
+    // On the host, checked JNI was slower at 32 prints while ordinary JNI won
+    // at 128+. Preserve the existing cheap path on small rings.
+    private const val NATIVE_MIN_PRINTS_9864 = 128
+    private class Scratch9864 {
+        val input = LongArray(4 * NATIVE_PRINT_CAP_9864)
+        val sizes = DoubleArray(NATIVE_PRINT_CAP_9864)
+        val work = DoubleArray(7 * BARS + 2)
+    }
+    private val scratch9864 = ThreadLocal.withInitial { Scratch9864() }
+    private val attempted9864 = AtomicLong()
+    private val equivalent9864 = AtomicLong()
+    private val disabled9864 = AtomicBoolean(false)
+    private val liveNative9864 = AtomicLong()
+
+    // Actual Rust entry point over primitive rows. Negative status is not "missing data"; it
+    // means retry the unchanged Kotlin reader. Zero is the oracle's genuine insufficient window.
+    private fun packed9864(s: Scratch9864, n: Int, end: Long): NativeWindow9864 {
+        if (n !in 0..NATIVE_PRINT_CAP_9864) return NativeWindow9864(false, null)
+        val len = NativeCore9765.coinWindow(s.input, n, s.sizes, s.work)
+        if (len !in 0..BARS) return NativeWindow9864(false, null)
+        if (len == 0) return NativeWindow9864(true, null)
+        val w = s.work
+        fun col(i: Int) = w.copyOfRange(i * BARS, i * BARS + len)
+        return NativeWindow9864(true, Window(end, col(0), col(1), col(2), col(3),
+            col(4), col(5), col(6), w[7 * BARS].toInt(), w[7 * BARS + 1]))
+    }
+    internal data class NativeWindow9864(val valid: Boolean, val window: Window?)
+
+    // Test/host benchmark seam: identical method/serialization. Production takes the
+    // primitive ring copy directly, avoiding even the Print8128 list used by this oracle.
+    internal fun packedFromPrints9864(prints: List<TradeTape8100.Print8128>, nowMs: Long): NativeWindow9864 {
+        val end = nowMs - Math.floorMod(nowMs, BAR_MS)
+        val start = end - BARS * BAR_MS
+        val s = requireNotNull(scratch9864.get())
+        var n = 0
+        for (p in prints) {
+            if (p.priceOnly || p.atMs !in start until end) continue
+            if (n >= NATIVE_PRINT_CAP_9864) return NativeWindow9864(false, null)
+            val i = n++ * 4
+            s.input[i] = p.atMs - start
+            s.input[i + 1] = p.priceSol.toRawBits()
+            s.input[i + 2] = p.sol.toRawBits()
+            s.input[i + 3] = if (p.isBuy) 1L else 0L
+        }
+        return packed9864(s, n, end)
+    }
+
+    internal fun same9864(a: Window?, b: Window?): Boolean {
+        if (a == null || b == null) return a == null && b == null
+        return a.endMs == b.endMs && a.tradedBars == b.tradedBars && a.whaleMinSol.toRawBits() == b.whaleMinSol.toRawBits() &&
+            a.high.contentEquals(b.high) && a.low.contentEquals(b.low) && a.close.contentEquals(b.close) &&
+            a.buySol.contentEquals(b.buySol) && a.sellSol.contentEquals(b.sellSol) &&
+            a.whaleBuySol.contentEquals(b.whaleBuySol) && a.whaleSellSol.contentEquals(b.whaleSellSol)
+    }
+
+    internal fun line9864(): String = "coinWindow9864{mode=${if (disabled9864.get()) "KOTLIN_AFTER_MISMATCH" else if (equivalent9864.get() < 64L) "PROVING" else "RUST"} checked=${equivalent9864.get()} native=${liveNative9864.get()} attempted=${attempted9864.get()}}"
+
+    private fun build9864(mint: String, end: Long, nowMs: Long): Window? {
+        fun kotlin() = of(TradeTape8100.prints8128(mint, end, BARS * BAR_MS), nowMs)
+        if (disabled9864.get() || !NativeCore9765.loaded()) return kotlin()
+        val attempt = attempted9864.incrementAndGet()
+        // Sample a stable tape under a version witness; concurrent new prints must not
+        // falsely disable an exact port (and are never used to certify equivalence).
+        val check = equivalent9864.get() < 64L || attempt % 64L == 0L
+        val before = if (check) TradeTape8100.state9727(mint)?.stamp else null
+        val s = requireNotNull(scratch9864.get())
+        val v = try { packed9864(s, TradeTape8100.copyCoinWindow9864(mint, end, BARS * BAR_MS, s.input, NATIVE_MIN_PRINTS_9864), end) }
+            catch (_: Throwable) { NativeWindow9864(false, null) }
+        if (!v.valid) return kotlin()
+        if (check) {
+            val reference = kotlin()
+            val after = TradeTape8100.state9727(mint)?.stamp
+            if (before != after) return reference
+            if (!same9864(v.window, reference)) disabled9864.set(true)
+            else if (reference != null) equivalent9864.incrementAndGet()
+            return reference
+        }
+        if (disabled9864.get()) return kotlin()
+        liveNative9864.incrementAndGet()
+        return v.window
+    }
+
     private class Held(val endMs: Long, val w: Window?)
     private val held = ConcurrentHashMap<String, Held>()
     /** Per-mint residue for MintResidue8309 (MemoryGuard7977). */
@@ -78,7 +166,7 @@ internal object CoinTapeWindow9838 {
         val end = nowMs - Math.floorMod(nowMs, BAR_MS)
         held[mint]?.let { if (it.endMs == end) return it.w }
         val w = try {
-            of(com.lifecyclebot.engine.truth.TradeTape8100.prints8128(mint, end, BARS * BAR_MS), nowMs)
+            build9864(mint, end, nowMs)
         } catch (_: Throwable) { null }
         held[mint] = Held(end, w)
         return w

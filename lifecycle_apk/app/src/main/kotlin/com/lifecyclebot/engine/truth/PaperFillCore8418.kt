@@ -66,6 +66,23 @@ object PaperFillCore8418 {
     }
 
     /**
+     * Exact route output is already denominated in lamports, not a USD return on original SOL principal.
+     * The original ratio ignores SOL/USD drift and the lot's actual quantity. Do not re-price that quote
+     * from entry basis or a stale liquidity cap. Preserve the simulator's existing explicit fee policy.
+     */
+    fun closeQuoted9863(
+        remainingCostSol: Double, entryPrice: Double, effectivePrice: Double, outLamports: Long, feePct: Double,
+    ): Close8418 {
+        require(remainingCostSol.isFinite() && remainingCostSol > 0.0 && outLamports > 0L)
+        require(entryPrice.isFinite() && entryPrice > 0.0 && effectivePrice.isFinite() && effectivePrice > 0.0)
+        val gross = outLamports / 1e9
+        val rawValue = (gross * (1.0 - feePct / 100.0) - PaperVenueCost7287.FIXED_SOL_PER_SIDE).coerceAtLeast(0.0)
+        val fee = (gross - rawValue).coerceAtLeast(0.0)
+        val pnl = rawValue - remainingCostSol
+        return Close8418(pct(entryPrice, effectivePrice), rawValue, Double.NaN, rawValue, gross, fee, pnl, pct(remainingCostSol, rawValue))
+    }
+
+    /**
      * Cost-basis paper proceeds, exactly as paperSell books them: the price return from [entryPrice] to the executable
      * [effectivePrice] (already moved by latency and impact), clamped to -100 %..the learnable ceiling, less [feePct] and
      * the fixed leg, capped at [maxValueSol] (paperSell passes half the pool's USD liquidity in SOL when liquidity and

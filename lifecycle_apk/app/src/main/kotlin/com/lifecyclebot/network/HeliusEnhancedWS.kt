@@ -50,6 +50,37 @@ object HeliusEnhancedWS {
     private val reconnectPending8795 = AtomicBoolean(false)
     private val lifecycleEpoch8795 = AtomicLong(0L)
     private val nextRpcId = AtomicLong(420L)
+    // A superseded/expired subscribe request can still create a server stream. Retire only
+    // its exact numeric ACK; unsubscribe RPC IDs are never candidates for this cleanup.
+    private val subscribeRequests9863 = LinkedHashSet<Long>()
+    private val orphanAttempt9863 = LinkedHashMap<Long, Long>()
+
+    private fun trackSubscribe9863(id: Long) = synchronized(subscribeRequests9863) {
+        subscribeRequests9863.add(id)
+        while (subscribeRequests9863.size > 256) subscribeRequests9863.remove(subscribeRequests9863.first())
+    }
+
+    private fun finishSubscribe9863(id: Long): Boolean = synchronized(subscribeRequests9863) {
+        subscribeRequests9863.remove(id)
+    }
+
+    @Synchronized
+    private fun retireUnknown9863(socket: WebSocket, id: Long, exactLateAck: Boolean) {
+        if (!socketOpen8795 || ws !== socket ||
+            !EnhancedSubscriptionFence9863.retireUnknown(id, curveSubId8354, tapeSubId8307, subscriptionId,
+                curveReqId8354 >= 0L || tapeReqId8307 >= 0L || whaleReqId8307 >= 0L, exactLateAck)) return
+        val now = System.currentTimeMillis()
+        synchronized(orphanAttempt9863) {
+            val last = orphanAttempt9863[id]
+            if (last != null && now - last in 0L until 5_000L) return
+            if (!socket.send(JSONObject().put("jsonrpc", "2.0").put("id", nextRpcId.getAndIncrement())
+                    .put("method", "transactionUnsubscribe").put("params", JSONArray().put(id)).toString())) return
+            orphanAttempt9863[id] = now
+            while (orphanAttempt9863.size > 128) orphanAttempt9863.remove(orphanAttempt9863.keys.first())
+        }
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_ENHANCED_ORPHAN_UNSUBSCRIBE_9863") } catch (_: Throwable) {}
+    }
+
     @Volatile private var ws: WebSocket? = null
     // 8795 — a non-null OkHttp WebSocket is not proof it is connected.
     // onFailure/onClosed formerly left the dead socket object and ACK ids
@@ -128,6 +159,7 @@ object HeliusEnhancedWS {
     internal fun curveAckOverdue8794(requestId: Long, sentAtMs: Long, nowMs: Long): Boolean =
         requestId >= 0L && sentAtMs > 0L && nowMs - sentAtMs >= 90_000L
 
+    @Synchronized
     private fun recoverTransientCurveRefusal8794(nowMs: Long = System.currentTimeMillis()) {
         if (curveAckOverdue8794(curveReqId8354, curveReqAtMs8794, nowMs)) {
             curveReqId8354 = -1L
@@ -194,6 +226,7 @@ object HeliusEnhancedWS {
     }
 
     /** HeliusCurveTape8354: the program subscription on (sent once, re-sent on every new socket) or off. */
+    @Synchronized
     fun setCurveProgram8354(on: Boolean) {
         val was = curveWanted8354
         curveWanted8354 = on
@@ -204,11 +237,13 @@ object HeliusEnhancedWS {
         } catch (_: Throwable) {}
     }
 
+    @Synchronized
     private fun sendCurveSubscribe8354(socket: WebSocket) {
         if (capability8307 == "UNSUPPORTED_PLAN" || curveRefused8354 != "-") return
         val id = nextRpcId.getAndIncrement()
         curveReqId8354 = id
         curveReqAtMs8794 = System.currentTimeMillis()
+        trackSubscribe9863(id)
         val queued8794 = socket.send(JSONObject().apply {
             put("jsonrpc", "2.0")
             put("id", id)
@@ -231,6 +266,7 @@ object HeliusEnhancedWS {
         // OkHttp returns false when a frame was never queued. An unacknowledged
         // request ID otherwise leaves the program subscription PENDING forever.
         if (!queued8794) {
+            finishSubscribe9863(id)
             curveReqId8354 = -1L
             curveReqAtMs8794 = 0L
             curveRefused8354 = "SOCKET_SEND_NOT_QUEUED_8794"
@@ -238,6 +274,7 @@ object HeliusEnhancedWS {
         }
     }
 
+    @Synchronized
     private fun sendCurveUnsubscribe8354(socket: WebSocket) {
         val sub = curveSubId8354
         curveSubId8354 = -1L
@@ -252,6 +289,7 @@ object HeliusEnhancedWS {
      * DataOrchestrator (every 10 s): the mints whose every swap should arrive parsed. Re-subscribes at most once a minute
      * (a set that only reorders never re-subscribes). No socket / not running: remembered for the next open.
      */
+    @Synchronized
     fun updateTapeAccounts8307(accounts: List<String>, nowMs: Long = System.currentTimeMillis()) {
         // V5.0.9369 — the per-mint full-transaction tape runs only while the day is under its 2 GB pace (DataBudget9369)
         val next = if (!DataBudget9369.perMintTapeAllowed9369(nowMs)) emptyList()
@@ -260,13 +298,14 @@ object HeliusEnhancedWS {
         // with a lost whale ACK cannot otherwise recover: whale filters may
         // remain unchanged indefinitely after the original request.
         recoverMissingSubscriptionAcks8795(nowMs)
-        if (next.toSet() == tapeAccounts8307.toSet() && (tapeSubId8307 >= 0 || next.isEmpty())) return
+        if (next.toSet() == tapeAccounts8307.toSet() && (EnhancedSubscriptionFence9863.liveOrPending(tapeSubId8307, tapeReqId8307) || next.isEmpty())) return
         if (!tapeResubDue8307(tapeAccounts8307.isEmpty(), tapeSubscribedAtMs8307, nowMs)) return
         tapeAccounts8307 = next
         val sock = ws?.takeIf { socketOpen8795 } ?: return
         try { sendTapeSubscribe8307(sock, nowMs) } catch (_: Throwable) {}
     }
 
+    @Synchronized
     private fun sendTapeSubscribe8307(socket: WebSocket, nowMs: Long = System.currentTimeMillis()) {
         if (capability8307 == "UNSUPPORTED_PLAN") return
         if (nowMs < tapeRetryAtMs8794) return // Quota refill retry, not a permanent plan refusal.
@@ -275,6 +314,8 @@ object HeliusEnhancedWS {
                 .put("method", "transactionUnsubscribe").put("params", JSONArray().put(tapeSubId8307)).toString())
             tapeSubId8307 = -1L
         }
+        tapeReqId8307 = -1L
+        tapeReqAtMs8795 = 0L
         tapeIncluded8307 = tapeAccounts8307.toSet()
         tapeSubscribedAtMs8307 = nowMs
         if (tapeAccounts8307.isEmpty()) return
@@ -282,6 +323,7 @@ object HeliusEnhancedWS {
         tapeReqId8307 = id
         tapeReqAtMs8795 = nowMs
         tapeResubs8307.incrementAndGet()
+        trackSubscribe9863(id)
         val queued8795 = socket.send(JSONObject().apply {
             put("jsonrpc", "2.0")
             put("id", id)
@@ -298,6 +340,7 @@ object HeliusEnhancedWS {
             })
         }.toString())
         if (!queued8795) {
+            finishSubscribe9863(id)
             tapeReqId8307 = -1L
             tapeReqAtMs8795 = 0L
             tapeRetryAtMs8794 = nowMs + 60_000L
@@ -308,6 +351,7 @@ object HeliusEnhancedWS {
     /** A missing JSON-RPC ACK is not a live subscription. Re-probe at most
      * once per 90 seconds, observing provider quota/plan backoff on the same
      * connected socket, and ignore any late ACK from an expired request. */
+    @Synchronized
     private fun recoverMissingSubscriptionAcks8795(nowMs: Long) {
         val sock = ws?.takeIf { connectedFeed8795(running.get(), socketOpen8795, true) } ?: return
         if (capability8307 == "UNSUPPORTED_PLAN" || nowMs < tapeRetryAtMs8794) return
@@ -327,6 +371,7 @@ object HeliusEnhancedWS {
         }
     }
 
+    @Synchronized
     fun start(
         heliusApiKey: String,
         watchAccounts: List<String>,
@@ -396,21 +441,26 @@ object HeliusEnhancedWS {
             com.lifecyclebot.engine.ExpertWallets7962.prioritise7962(requested)) { n -> com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.streamWidth(n) }
     } catch (_: Throwable) { requested }
 
+    @Synchronized
     fun updateWatchlist(newAccounts: List<String>) {
         requestedAccounts = newAccounts.distinct()
         val next = affordable7881(requestedAccounts)
-        if (next == watchedAccounts && subscriptionId >= 0) return
+        if (next == watchedAccounts && EnhancedSubscriptionFence9863.liveOrPending(subscriptionId, whaleReqId8307)) return
         watchedAccounts = next
         // Re-subscribe with new filter (Helius doesn't support live filter mutation
         // on an existing subscription — easiest is unsubscribe + subscribe).
         ws?.takeIf { socketOpen8795 }?.let { sock ->
             try {
-                if (subscriptionId >= 0) {
+                val retired = subscriptionId
+                subscriptionId = -1L
+                whaleReqId8307 = -1L
+                whaleReqAtMs8795 = 0L
+                if (retired >= 0) {
                     sock.send(JSONObject().apply {
                         put("jsonrpc", "2.0")
                         put("id", nextRpcId.getAndIncrement())
                         put("method", "transactionUnsubscribe")
-                        put("params", JSONArray().put(subscriptionId))
+                        put("params", JSONArray().put(retired))
                     }.toString())
                 }
                 sendSubscribe(sock)
@@ -420,6 +470,7 @@ object HeliusEnhancedWS {
         }
     }
 
+    @Synchronized
     fun stop() {
         running.set(false)
         lifecycleEpoch8795.incrementAndGet()
@@ -432,6 +483,7 @@ object HeliusEnhancedWS {
         ErrorLogger.info(TAG, "stopped")
     }
 
+    @Synchronized
     private fun connect() {
         if (!running.get()) return
         socketOpen8795 = false
@@ -441,6 +493,7 @@ object HeliusEnhancedWS {
         ws = client?.newWebSocket(req, listener)
     }
 
+    @Synchronized
     private fun sendSubscribe(socket: WebSocket, nowMs: Long = System.currentTimeMillis()) {
         if (watchedAccounts.isEmpty()) return
         // V5.0.9369 — the watched-wallet firehose (SMART_MONEY_STREAM 2,236 MB in 6.25 h, 4 buys seen) never streams (DataBudget9369)
@@ -466,7 +519,9 @@ object HeliusEnhancedWS {
             put("method", "transactionSubscribe")
             put("params", params)
         }
+        trackSubscribe9863(whaleId8307)
         if (!socket.send(req.toString())) {
+            finishSubscribe9863(whaleId8307)
             whaleReqId8307 = -1L
             whaleReqAtMs8795 = 0L
             tapeRetryAtMs8794 = nowMs + 60_000L
@@ -476,17 +531,24 @@ object HeliusEnhancedWS {
 
     private val listener = object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
-            if (!running.get()) { try { webSocket.close(1000, "stopped") } catch (_: Throwable) {}; return }
-            if (ws !== webSocket) { try { webSocket.close(1000, "obsolete") } catch (_: Throwable) {}; return }
-            socketOpen8795 = true
-            reconnectAttempt.set(0)
-            opens9246.incrementAndGet(); openedAtMs9246 = System.currentTimeMillis()
-            ErrorLogger.info(TAG, "✅ connected — subscribing to ${watchedAccounts.size} whale wallets")
-            sendSubscribe(webSocket)
-            tapeSubId8307 = -1L   // V5.0.8307 — a new socket: the tape subscription is sent again
-            try { sendTapeSubscribe8307(webSocket) } catch (_: Throwable) {}
-            curveSubId8354 = -1L; curveReqId8354 = -1L; curveReqAtMs8794 = 0L   // V5.0.8354 — and the program subscription, when wanted
-            if (curveWanted8354) try { sendCurveSubscribe8354(webSocket) } catch (_: Throwable) {}
+            synchronized(HeliusEnhancedWS) {
+                if (!running.get()) { try { webSocket.close(1000, "stopped") } catch (_: Throwable) {}; return }
+                if (ws !== webSocket) { try { webSocket.close(1000, "obsolete") } catch (_: Throwable) {}; return }
+                // Clear the old generation BEFORE publishing OPEN. DataOrchestrator can configure the
+                // program/tape during this callback; it must never send a request then have startup erase it.
+                synchronized(subscribeRequests9863) { subscribeRequests9863.clear() }
+                synchronized(orphanAttempt9863) { orphanAttempt9863.clear() }
+                subscriptionId = -1L; whaleReqId8307 = -1L; whaleReqAtMs8795 = 0L
+                tapeSubId8307 = -1L; tapeReqId8307 = -1L; tapeReqAtMs8795 = 0L
+                curveSubId8354 = -1L; curveReqId8354 = -1L; curveReqAtMs8794 = 0L
+                socketOpen8795 = true
+                reconnectAttempt.set(0)
+                opens9246.incrementAndGet(); openedAtMs9246 = System.currentTimeMillis()
+                ErrorLogger.info(TAG, "✅ connected — subscribing to ${watchedAccounts.size} whale wallets")
+                sendSubscribe(webSocket)
+                try { sendTapeSubscribe8307(webSocket) } catch (_: Throwable) {}
+                if (curveWanted8354) try { sendCurveSubscribe8354(webSocket) } catch (_: Throwable) {}
+            }
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
@@ -540,55 +602,65 @@ object HeliusEnhancedWS {
                 val parsed9209 = System.nanoTime()   // V5.0.9209 — the parse is one timed step of a program frame
                 // Subscription confirmation
                 if (msg.has("result") && msg.opt("result") is Number) {
-                    // V5.0.8307 — the tape subscription's ack is told apart by its request id.
-                    // V5.0.8354 — and the program subscription's by its own.
-                    val ackId8354 = msg.optLong("id", -1L)
-                    if (curveReqId8354 >= 0L && ackId8354 == curveReqId8354) {
-                        curveSubId8354 = msg.getLong("result"); curveReqId8354 = -1L; curveReqAtMs8794 = 0L
-                    } else if (tapeReqId8307 >= 0L && ackId8354 == tapeReqId8307) {
-                        tapeSubId8307 = msg.getLong("result"); tapeReqId8307 = -1L; tapeReqAtMs8795 = 0L
-                    } else if (whaleReqId8307 >= 0L && ackId8354 == whaleReqId8307) {
-                        subscriptionId = msg.getLong("result"); whaleReqId8307 = -1L; whaleReqAtMs8795 = 0L
-                    } else {
-                        // A delayed ACK for an expired request is not proof
-                        // that the whale stream subscribed. Previously EVERY
-                        // unmatched numeric result became subscriptionId.
-                        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_STALE_SUB_ACK_8794") } catch (_: Throwable) {}
+                    synchronized(HeliusEnhancedWS) {
+                        if (!socketOpen8795 || ws !== webSocket) return
+                        // V5.0.8307 — the tape subscription's ack is told apart by its request id.
+                        // V5.0.8354 — and the program subscription's by its own.
+                        val ackId8354 = msg.optLong("id", -1L)
+                        val exactSubscribe9863 = finishSubscribe9863(ackId8354)
+                        if (curveReqId8354 >= 0L && ackId8354 == curveReqId8354) {
+                            curveSubId8354 = msg.getLong("result"); curveReqId8354 = -1L; curveReqAtMs8794 = 0L
+                        } else if (tapeReqId8307 >= 0L && ackId8354 == tapeReqId8307) {
+                            tapeSubId8307 = msg.getLong("result"); tapeReqId8307 = -1L; tapeReqAtMs8795 = 0L
+                        } else if (whaleReqId8307 >= 0L && ackId8354 == whaleReqId8307) {
+                            subscriptionId = msg.getLong("result"); whaleReqId8307 = -1L; whaleReqAtMs8795 = 0L
+                        } else {
+                            // A delayed ACK for an expired request is not proof
+                            // that the whale stream subscribed. Previously EVERY
+                            // unmatched numeric result became subscriptionId.
+                            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_STALE_SUB_ACK_8794") } catch (_: Throwable) {}
+                            if (exactSubscribe9863)
+                                retireUnknown9863(webSocket, msg.optLong("result", -1L), exactLateAck = true)
+                            return
+                        }
+                        capability8307 = "OK"
+                        tapeRetryAtMs8794 = 0L
                         return
                     }
-                    capability8307 = "OK"
-                    tapeRetryAtMs8794 = 0L
-                    return
                 }
                 // V5.0.8307 — a refused subscribe names the plan capability (reported, and the tape is not re-sent).
                 if (msg.has("error") && msg.has("id")) {
-                    val e8307 = msg.optJSONObject("error")
-                    val code8307 = e8307?.optInt("code", 0) ?: 0
-                    val m8307 = e8307?.optString("message", "").orEmpty()
-                    lastError8307 = "$code8307:${m8307.take(48).replace(' ', '_')}"
-                    // V5.0.8354 — a refused program subscription parks only itself (the whale and tape streams stand).
-                    if (curveReqId8354 >= 0L && msg.optLong("id", -1L) == curveReqId8354) {
-                        curveRefused8354 = "$code8307:${m8307.take(32).replace(' ', '_')}"
-                        curveReqId8354 = -1L
-                        curveReqAtMs8794 = 0L
-                        curveRetryAtMs8794 = if (retryableSubscriptionRefusal8794(code8307, m8307))
-                            System.currentTimeMillis() + CURVE_RETRY_MS_8794 else 0L
-                        if (curveRetryAtMs8794 > 0L) try {
-                            com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_CURVE_QUOTA_RETRY_SCHEDULED_8794")
-                        } catch (_: Throwable) {}
-                        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CURVE_TAPE_ENHANCED_SUB_REFUSED_8354") } catch (_: Throwable) {}
+                    synchronized(HeliusEnhancedWS) {
+                        if (!socketOpen8795 || ws !== webSocket) return
+                        finishSubscribe9863(msg.optLong("id", -1L))
+                        val e8307 = msg.optJSONObject("error")
+                        val code8307 = e8307?.optInt("code", 0) ?: 0
+                        val m8307 = e8307?.optString("message", "").orEmpty()
+                        lastError8307 = "$code8307:${m8307.take(48).replace(' ', '_')}"
+                        // V5.0.8354 — a refused program subscription parks only itself (the whale and tape streams stand).
+                        if (curveReqId8354 >= 0L && msg.optLong("id", -1L) == curveReqId8354) {
+                            curveRefused8354 = "$code8307:${m8307.take(32).replace(' ', '_')}"
+                            curveReqId8354 = -1L
+                            curveReqAtMs8794 = 0L
+                            curveRetryAtMs8794 = if (retryableSubscriptionRefusal8794(code8307, m8307))
+                                System.currentTimeMillis() + CURVE_RETRY_MS_8794 else 0L
+                            if (curveRetryAtMs8794 > 0L) try {
+                                com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_CURVE_QUOTA_RETRY_SCHEDULED_8794")
+                            } catch (_: Throwable) {}
+                            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CURVE_TAPE_ENHANCED_SUB_REFUSED_8354") } catch (_: Throwable) {}
+                            return
+                        }
+                        val refusedId8794 = msg.optLong("id", -1L)
+                        if ((tapeReqId8307 >= 0L && refusedId8794 == tapeReqId8307) ||
+                            (whaleReqId8307 >= 0L && refusedId8794 == whaleReqId8307)) {
+                            if (refusedId8794 == tapeReqId8307) { tapeReqId8307 = -1L; tapeReqAtMs8795 = 0L }
+                            if (refusedId8794 == whaleReqId8307) { whaleReqId8307 = -1L; whaleReqAtMs8795 = 0L }
+                            capability8307 = capabilityFromError8307(code8307, m8307)
+                            if (retryableSubscriptionRefusal8794(code8307, m8307))
+                                tapeRetryAtMs8794 = System.currentTimeMillis() + CURVE_RETRY_MS_8794
+                        }
                         return
                     }
-                    val refusedId8794 = msg.optLong("id", -1L)
-                    if ((tapeReqId8307 >= 0L && refusedId8794 == tapeReqId8307) ||
-                        (whaleReqId8307 >= 0L && refusedId8794 == whaleReqId8307)) {
-                        if (refusedId8794 == tapeReqId8307) { tapeReqId8307 = -1L; tapeReqAtMs8795 = 0L }
-                        if (refusedId8794 == whaleReqId8307) { whaleReqId8307 = -1L; whaleReqAtMs8795 = 0L }
-                        capability8307 = capabilityFromError8307(code8307, m8307)
-                        if (retryableSubscriptionRefusal8794(code8307, m8307))
-                            tapeRetryAtMs8794 = System.currentTimeMillis() + CURVE_RETRY_MS_8794
-                    }
-                    return
                 }
                 // Transaction notification
                 if (msg.optString("method", "") != "transactionNotification") return
@@ -603,6 +675,14 @@ object HeliusEnhancedWS {
                     com.lifecyclebot.engine.truth.FanoutClock9209.add(com.lifecyclebot.engine.truth.FanoutClock9209.PARSE, parsed9209 - t9208)
                     HeliusCurveTape8354.onEnhancedTx8354(result)   // V5.0.8354 — the program tape: filtered, then the curve tape
                     HeliusCurveTape8354.noteFrameWork9208(System.nanoTime() - t9208)   // V5.0.9208 — parse + the whole fan-out, on this thread
+                    return
+                }
+                // A retired/unacknowledged transaction stream is not a whale trade. Keep all
+                // acknowledged stream events and ask the server to retire only unknown IDs.
+                val observedSubscription9863 = params.optLong("subscription", -1L)
+                if (EnhancedSubscriptionFence9863.owner(observedSubscription9863, curveSubId8354,
+                        tapeSubId8307, subscriptionId) != EnhancedSubscriptionFence9863.Owner.WHALE) {
+                    retireUnknown9863(webSocket, observedSubscription9863, exactLateAck = false)
                     return
                 }
                 val sig = result.optString("signature", "")
@@ -628,12 +708,14 @@ object HeliusEnhancedWS {
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            if (ws !== webSocket) return // obsolete connection must not clear the replacement's health.
-            socketOpen8795 = false
-            subscriptionId = -1L   // V5.0.8361 — a dead socket holds no subscription (whaleSubLive8361 reads false)
-            tapeSubId8307 = -1L; tapeReqId8307 = -1L; whaleReqId8307 = -1L
-            tapeReqAtMs8795 = 0L; whaleReqAtMs8795 = 0L
-            curveSubId8354 = -1L; curveReqId8354 = -1L; curveReqAtMs8794 = 0L
+            synchronized(HeliusEnhancedWS) {
+                if (ws !== webSocket) return // obsolete connection must not clear the replacement's health.
+                socketOpen8795 = false
+                subscriptionId = -1L   // V5.0.8361 — a dead socket holds no subscription (whaleSubLive8361 reads false)
+                tapeSubId8307 = -1L; tapeReqId8307 = -1L; whaleReqId8307 = -1L
+                tapeReqAtMs8795 = 0L; whaleReqAtMs8795 = 0L
+                curveSubId8354 = -1L; curveReqId8354 = -1L; curveReqAtMs8794 = 0L
+            }
             val msg = t.message ?: ""
             noteDown9246(downReason9246("FAILURE", response?.code ?: 0, t.javaClass.simpleName, msg))
             // V5.9.953 — auth-fatal detection. 403 Forbidden means the API
@@ -672,12 +754,14 @@ object HeliusEnhancedWS {
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-            if (ws !== webSocket) return
-            socketOpen8795 = false
-            subscriptionId = -1L   // V5.0.8361
-            tapeSubId8307 = -1L; tapeReqId8307 = -1L; whaleReqId8307 = -1L
-            tapeReqAtMs8795 = 0L; whaleReqAtMs8795 = 0L
-            curveSubId8354 = -1L; curveReqId8354 = -1L; curveReqAtMs8794 = 0L
+            synchronized(HeliusEnhancedWS) {
+                if (ws !== webSocket) return
+                socketOpen8795 = false
+                subscriptionId = -1L   // V5.0.8361
+                tapeSubId8307 = -1L; tapeReqId8307 = -1L; whaleReqId8307 = -1L
+                tapeReqAtMs8795 = 0L; whaleReqAtMs8795 = 0L
+                curveSubId8354 = -1L; curveReqId8354 = -1L; curveReqAtMs8794 = 0L
+            }
             noteDown9246("CLOSED_$code")
             if (running.get()) scheduleReconnect()
         }

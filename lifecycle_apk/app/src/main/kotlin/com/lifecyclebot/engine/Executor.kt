@@ -25237,6 +25237,41 @@ class Executor(
         return true
     }
 
+    /** Exact paper partial execution: the quote and commit are both bound to the chosen lot's raw remainder. */
+    private data class PaperPartialPricing9863(
+        val positionId: String,
+        val preRaw: java.math.BigInteger,
+        val soldRaw: java.math.BigInteger,
+        val originalRaw: java.math.BigInteger,
+        val basisSol: Double,
+        val proceedsSol: Double,
+        val priceUsd: Double,
+        val solUsd: Double,
+    )
+
+    private fun paperPartialPricing9863(ts: TokenState, pos: Position, pct: Double, mark: Double): PaperPartialPricing9863? {
+        val eligible = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.exitEligibility6570(
+            positionId = pos.positionId, mint = ts.mint, expectedMode = "paper",
+        )
+        val lot = eligible.position?.takeIf { eligible.eligible } ?: return null
+        val slice = com.lifecyclebot.engine.truth.PaperPartialQuoteLot9863.slice(
+            lot.remainingQtyRaw, lot.quantityScale, lot.entryCostSol - lot.soldCostBasisSol, pct,
+        ) ?: return null
+        val solUsd = WalletManager.lastKnownSolPrice
+        if (!solUsd.isFinite() || solUsd < 50.0) return null
+        val quote = com.lifecyclebot.engine.truth.PaperQuote9189.sell9189(
+            ts.mint, slice.raw, lot.quantityScale, solUsd,
+            com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint)
+                ?: lot.tokenDecimals.takeIf { it in 0..18 },
+        )
+        val effective = quote?.priceUsd ?: mark
+        val gross = quote?.let { it.outAmountRaw / 1e9 }
+            ?: com.lifecyclebot.engine.truth.PaperPartialQuoteLot9863.modelProceeds(slice, mark, solUsd)
+            ?: return null
+        if (!com.lifecyclebot.engine.sell.SellLot.matches(pos, ts.position)) return null
+        return PaperPartialPricing9863(lot.positionId, lot.remainingQtyRaw, slice.raw, lot.originalQtyRaw, slice.basisSol, gross, effective, solUsd)
+    }
+
     private fun requestPartialSellWithDelivery8527(
         ts: TokenState,
         sellPercentage: Double,
@@ -25424,49 +25459,34 @@ class Executor(
                 } catch (_: Throwable) {}
                 return
             }
-            val soldValueSol = pos.costSol * pct
-            val profitSol = soldValueSol * (economicPnlPct7029 / 100.0)
-            // V5.0.7062 §5 — composition, not addition. See 7062.
-            val newSoldPct = com.lifecyclebot.engine.truth.PartialLadderSemantics7062
-                .compose7062(pos.partialSoldPct, pct)
-            val partialSellFee = soldValueSol * MEME_TRADING_FEE_PERCENT
-            val manualReason6510 = if (newSoldPct >= 99.9) "FULL_EXIT_100PCT" else "partial_${newSoldPct.toInt().coerceAtMost(100)}pct"
-            val pid6510 = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(ts.mint)
+            val pricing9863 = paperPartialPricing9863(ts, pos, pct, currentPrice)
+                ?: return rejectPartial9539(receipt6566, "PAPER_PARTIAL_EXACT_LOT_UNPRICEABLE_9863")
+            val soldValueSol = pricing9863.basisSol
+            val profitSol = pricing9863.proceedsSol - soldValueSol
+            val partialPrice9863 = pricing9863.priceUsd
+            // Compute cumulative sold percentage from the actual rounded raw slice, not its requested float.
+            val newSoldPct = if (pricing9863.originalRaw.signum() > 0)
+                ((1.0 - (pricing9863.preRaw - pricing9863.soldRaw).toDouble() / pricing9863.originalRaw.toDouble()) * 100.0).coerceIn(0.0, 100.0)
+                else return rejectPartial9539(receipt6566, "PAPER_PARTIAL_ORIGINAL_RAW_INVALID_9863")
+            val partialSellFee = paperPartialFeeSol7287(ts, pricing9863.proceedsSol).coerceAtMost(pricing9863.proceedsSol)
+            val manualReason6510 = if (pricing9863.soldRaw == pricing9863.preRaw) "FULL_EXIT_100PCT" else "partial_${newSoldPct.toInt().coerceAtMost(99)}pct"
+            val pid6510 = pricing9863.positionId
             val partial6510 = com.lifecyclebot.engine.truth.CanonicalPaperPartialOperation6510.commit(
-                pid6510, ts.mint, ts.symbol, pct, soldValueSol + profitSol, partialSellFee, manualReason6510,
-                // V5.0.7029 — hand the commit the two figures it needs to
-                // reconstruct these proceeds independently. Without them
-                // grossProceeds is an opaque number that every ledger simply
-                // agrees with, which is how 46.59 SOL of unsupported profit
-                // passed conservation, qtyMismatch and arithDivergences.
-                // V5.0.7101 — V5.0.7092 also named this site. Traced, and it
-                // needs no change either, for a different reason than :6233.
-                // These proceeds are not derived from a price at all:
-                // soldValueSol = pos.costSol * pct, and profitSol scales it by
-                // economicPnlPct7029, which is pnlVerdict6038.pnlPct — computed
-                // by OpenPnlSanity.inspectPosition from THIS currentPrice. So the
-                // percentage and the mark come from one number, not two.
-                //
-                // The residual question is a cross-basis one: proceeds are
-                // costFraction x (mark/entry) while the 7061 reconstruction is
-                // mark x qty / solUsd, and those agree only if SOL/USD has not
-                // moved since entry. Real in principle, and with no symptom: the
-                // device's §7061 rejected=140 was a 1:1 match with
-                // CLOSE_ON_MEASURED_CAP_7077=140, which is the :9084 site alone.
-                // Changing paper-partial arithmetic on a theory with no
-                // measurement, inside the accounting the HERO directive protects,
-                // is how V5.0.7084 wasted a build. Recorded, not touched.
-                markPriceUsd7029 = currentPrice,
-                solUsd7029 = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 },
+                pid6510, ts.mint, ts.symbol, pct, pricing9863.proceedsSol, partialSellFee, manualReason6510,
+                markPriceUsd7029 = partialPrice9863,
+                solUsd7029 = pricing9863.solUsd,
+                expectedPreRaw9863 = pricing9863.preRaw,
             )
-            if (!partial6510.applied) return
+            if (!partial6510.applied) return rejectPartial9539(receipt6566, partial6510.reason)
+            val partialPnlPct9863 = if (partial6510.soldCostBasis > 0.0)
+                partial6510.realizedPnl / partial6510.soldCostBasis * 100.0 else 0.0
             val decimals6510 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(pid6510)?.quantityScale ?: 0
 
             // Update position state to reflect the partial sell so that subsequent
             // exits operate on the correct remaining size, not the full original.
             // V5.9.1328 — ROOT FIX A: Ghost-hold leak.
-            // When cumulative partials cross 99% (rounding) or the residual qty
-            // is below dust, finalize the position the same way paperSell does:
+            // When a partial consumes the exact final raw unit, finalize the
+            // position the same way paperSell does:
             // ts.position = Position() + remove from PositionPersistence +
             // close in GlobalTradeRegistry. Otherwise the entry stays in the
             // internal token map with qtyToken > 0 forever and AntiChoke has
@@ -25474,18 +25494,19 @@ class Executor(
             val cumulativeSoldPct = newSoldPct
             val residualQty = com.lifecyclebot.engine.truth.PaperTokenQuantityAuthority6509.decode(partial6510.postQty, decimals6510)
             val residualSol = partial6510.postCost
-            val fullyExited = partial6510.postQty <= java.math.BigInteger.ZERO || residualSol <= 0.000_001
+            // A positive raw remainder is still a canonical open position, even below a rounded 99.9% / dust display.
+            val fullyExited = partial6510.postQty.signum() == 0
             if (fullyExited) {
                 ts.position = Position()
                 ts.lastExitTs = System.currentTimeMillis()
-                ts.lastExitPrice = currentPrice
-                ts.lastExitPnlPct = pnlPct
-                ts.lastExitWasWin = pnlPct >= 1.0
+                ts.lastExitPrice = partialPrice9863
+                ts.lastExitPnlPct = partialPnlPct9863
+                ts.lastExitWasWin = partial6510.realizedPnl > 0.0
                 try { PositionPersistence.removePosition(ts.mint) } catch (_: Exception) {}
                 try { GlobalTradeRegistry.closePosition(ts.mint) } catch (_: Exception) {}
                 try { com.lifecyclebot.v4.meta.PortfolioHeatAI.removePosition(ts.mint) } catch (_: Throwable) {}
                 try { BotService.recentlyClosedMs[ts.mint] = System.currentTimeMillis() } catch (_: Throwable) {}
-                try { ForensicLogger.lifecycle("PAPER_SELL_POSITION_CLOSED", "mint=${ts.mint.take(10)} symbol=${ts.symbol} pnlPct=${pnlPct.toInt()} reason=partial_finalize_${cumulativeSoldPct.toInt()}pct stage=partial_cumulative persisted=removed") } catch (_: Throwable) {}
+                try { ForensicLogger.lifecycle("PAPER_SELL_POSITION_CLOSED", "mint=${ts.mint.take(10)} symbol=${ts.symbol} pnlPct=${partialPnlPct9863.toInt()} reason=partial_finalize_${cumulativeSoldPct.toInt()}pct stage=partial_cumulative persisted=removed") } catch (_: Throwable) {}
             } else {
                 ts.position = pos.copy(
                     qtyToken       = residualQty,
@@ -25504,16 +25525,16 @@ class Executor(
             // reason=FULL_EXIT_100PCT. This is the operator's impossible-
             // event fix: eventType=PARTIAL_SELL reason=FULL_EXIT_100PCT
             // becomes structurally unreachable.
-            val partialSideBySemantics6458 = if (newSoldPct >= 99.9 || fullyExited) "SELL" else "PARTIAL_SELL"
+            val partialSideBySemantics6458 = if (fullyExited) "SELL" else "PARTIAL_SELL"
             val trade = Trade(
                 side             = partialSideBySemantics6458,
                 mode             = "paper",
-                sol              = soldValueSol,
-                price            = currentPrice,
+                sol              = partial6510.grossProceeds,
+                price            = partialPrice9863,
                 ts               = System.currentTimeMillis(),
-                reason           = if (newSoldPct >= 99.9) "FULL_EXIT_100PCT" else "partial_${newSoldPct.toInt().coerceAtMost(100)}pct",
-                pnlSol           = profitSol,
-                pnlPct           = pnlPct.coerceAtLeast(-100.0),
+                reason           = manualReason6510,
+                pnlSol           = partialSellNetPnl,
+                pnlPct           = partialPnlPct9863.coerceAtLeast(-100.0),
                 feeSol           = partialSellFee,
                 netPnlSol        = partialSellNetPnl,
                 tradingMode      = pos.tradingMode,
@@ -25534,33 +25555,33 @@ class Executor(
             // full paperSell): meme wins 70/30, treasury scalps 100%, losers
             // contribute nothing. soldValueSol includes principal+profit share
             // of the sold slice; we deduct treasuryShare before crediting.
-            val partialTreasuryShare = if (profitSol > 0) {
+            val partialTreasuryShare = if (partialSellNetPnl > 0) {
                 try {
                     if (pos.isTreasuryPosition || pos.tradingMode == "TREASURY") {
                         com.lifecyclebot.engine.TreasuryManager.contributeFullyFromTreasuryScalp(
-                            profitSol, com.lifecyclebot.engine.WalletManager.lastKnownSolPrice, isPaper = true)
+                            partialSellNetPnl, com.lifecyclebot.engine.WalletManager.lastKnownSolPrice, isPaper = true)
                     } else {
                         com.lifecyclebot.engine.TreasuryManager.contributeFromMemeSell(
-                            profitSol, com.lifecyclebot.engine.WalletManager.lastKnownSolPrice, isPaper = true)
+                            partialSellNetPnl, com.lifecyclebot.engine.WalletManager.lastKnownSolPrice, isPaper = true)
                     }
                 } catch (e: Exception) {
                     ErrorLogger.debug("Executor", "Treasury split error (partial paper): ${e.message}")
                     0.0
                 }
             } else 0.0
-            onPaperBalanceChange?.invoke((soldValueSol + profitSol) - partialTreasuryShare)
+            onPaperBalanceChange?.invoke(partial6510.grossProceeds - partial6510.fees - partialTreasuryShare)
 
             try { ForensicLogger.lifecycle("PARTIAL_SELL_ACCOUNTING",
-                "mode=paper mint=${ts.mint.take(10)} symbol=${ts.symbol} soldPct=${(pct*100).fmt(1)} cost=${soldValueSol.fmtSol()} gross=${(soldValueSol + profitSol).fmtSol()} pnl=${profitSol.fmtSignedSol()} net=${partialSellNetPnl.fmtSignedSol()} pct=${pnlPct.fmtPctPrecise()} reason=${trade.reason}") } catch (_: Throwable) {}
+                "mode=paper mint=${ts.mint.take(10)} symbol=${ts.symbol} soldPct=${(pct*100).fmt(1)} cost=${soldValueSol.fmtSol()} gross=${(soldValueSol + profitSol).fmtSol()} pnl=${profitSol.fmtSignedSol()} net=${partialSellNetPnl.fmtSignedSol()} pct=${partialPnlPct9863.fmtPctPrecise()} reason=${trade.reason}") } catch (_: Throwable) {}
             ErrorLogger.info("Executor", "📄 PAPER PARTIAL SELL: ${ts.symbol} | " +
-                "sold=${(pct * 100).toInt()}% @ ${pnlPct.fmtPctPrecise()} | cost=${soldValueSol.fmtSol()} gross=${(soldValueSol + profitSol).fmtSol()} profit=${profitSol.fmtSignedSol()}SOL net=${partialSellNetPnl.fmtSignedSol()}SOL | " +
+                "sold=${(pct * 100).toInt()}% @ ${partialPnlPct9863.fmtPctPrecise()} | cost=${soldValueSol.fmtSol()} gross=${(soldValueSol + profitSol).fmtSol()} profit=${profitSol.fmtSignedSol()}SOL net=${partialSellNetPnl.fmtSignedSol()}SOL | " +
                 "remaining=${((1-pct) * 100).toInt()}%")
 
             onNotify("📊 Partial Profit (PAPER)",
-                "${ts.symbol}: sold ${(pct * 100).toInt()}% | PnL ${pnlPct.fmtPctPrecise()} (${profitSol.fmtSignedSol()} SOL)",
+                "${ts.symbol}: sold ${(pct * 100).toInt()}% | PnL ${partialPnlPct9863.fmtPctPrecise()} (${partialSellNetPnl.fmtSignedSol()} SOL)",
                 com.lifecyclebot.engine.NotificationHistory.NotifEntry.NotifType.INFO)
             if (partial6510.canonicalSlice8527?.terminal == true)
-                com.lifecyclebot.engine.truth.NativeTerminalClose8527.close8527(partial6510.canonicalSlice8527, currentPrice)
+                com.lifecyclebot.engine.truth.NativeTerminalClose8527.close8527(partial6510.canonicalSlice8527, partialPrice9863)
             receipt6566?.invoke(PartialSellReceipt6566(
                 true, partial6510.postQty.signum() == 0, partial6510.reason, partial6510.operationId,
                 confirmedConsumedRaw8527 = partial6510.soldQty, confirmedRemainingRaw8527 = partial6510.postQty,
@@ -27429,6 +27450,8 @@ class Executor(
         val sellQuoteReceipt9545 = if (reason.startsWith(POOL_GONE_9188)) null
             else com.lifecyclebot.engine.truth.PaperQuote9189.sell9189(
                 ts.mint, terminalRemainingRaw6492, terminalDecimals6492, solUsdForImpact7287,
+                com.lifecyclebot.engine.truth.MintDecimalsAuthority6392.get(ts.mint)
+                    ?: canonicalTerminalPosition6492.tokenDecimals.takeIf { it in 0..18 },
             )
         var effectivePrice = sellQuoteReceipt9545?.priceUsd
             ?: (executablePrice8223 * slippageMultiplier)
@@ -27481,7 +27504,12 @@ class Executor(
         // its price up to the learnable ceiling. Pool liquidity still caps proceeds.
         // V5.0.8418 — the close arithmetic below is PaperFillCore8418.close8418 (moved unchanged, JVM-tested).
         val solPriceUsd8418 = WalletManager.lastKnownSolPrice
-        val close8418 = com.lifecyclebot.engine.truth.PaperFillCore8418.close8418(
+        // A valid exact-sized quote already states the SOL output. Applying the USD price return
+        // to the old SOL cost basis can change its cash result when SOL/USD changed since entry.
+        // The model fallback keeps the existing conservative liquidity/impact/fee behavior.
+        val close8418 = if (sellQuoteReceipt9545 != null) com.lifecyclebot.engine.truth.PaperFillCore8418.closeQuoted9863(
+            terminalRemainingCost6492, pos.entryPrice, effectivePrice, sellQuoteReceipt9545.outAmountRaw, simulatedFeePct,
+        ) else com.lifecyclebot.engine.truth.PaperFillCore8418.close8418(
             terminalRemainingCost6492, pos.entryPrice, effectivePrice, simulatedFeePct,
             if (com.lifecyclebot.engine.truth.PaperFillCore8418.liquidityCapUsable8567(ts.lastLiquidityUsd, ts.lastMcap) && solPriceUsd8418 > 0.0)
                 (ts.lastLiquidityUsd * 0.5) / solPriceUsd8418 else Double.NaN,

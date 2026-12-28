@@ -98,6 +98,7 @@ class Aate8870CryptoDecisionClockTest {
         assertEquals(CryptoSpotPaperBacking8788.Availability8870.RECORD_NOT_BACKING, state(false, false, 4, 0))
         assertTrue(CryptoAltTrader.retryableEntryWait8870("CANONICAL_DEFERRED:CRYPTO_PAPER_BACKING_CAPACITY_8870"))
         assertTrue(CryptoAltTrader.retryableEntryWait8870("CRYPTO_LIVE_PRICE_REFRESH_WAIT_8870"))
+        assertTrue(CryptoAltTrader.retryableEntryWait8870("CRYPTO_PAPER_ENTRY_BASIS_UNOBSERVED_7275"))
         assertTrue(CryptoAltTrader.retryableEntryWait8870(CryptoLiveQuoteBoundary8870.WAIT_REASON))
         assertFalse(CryptoAltTrader.retryableEntryWait8870("CANONICAL_BLOCKED:SAFETY_REFUSED_8136"))
         assertFalse(CryptoAltTrader.retryableEntryWait8870("CANONICAL_BLOCKED:LIVE_NON_POSITIVE_EXPECTANCY_7828"))
@@ -116,4 +117,32 @@ class Aate8870CryptoDecisionClockTest {
         assertFalse("an old signal cannot release a newer owner's lease", DynamicAltTokenRegistry.releaseEvaluationForRetry7418(original, "CAPACITY"))
         assertTrue(DynamicAltTokenRegistry.releaseEvaluationForRetry7418(refreshed, "CAPACITY"))
     }
+
+    @Test fun paperBasisMissReleasesExactPassForSameGenerationRetry() {
+        val row = DynamicAltTokenRegistry.DynToken(mint = "Aate9863PaperWait111111111111111111111",
+            chainId = "solana", symbol = "WAIT", name = "WAIT", price = 1.0)
+        val reason = "CRYPTO_PAPER_ENTRY_BASIS_UNOBSERVED_7275"
+        assertTrue(DynamicAltTokenRegistry.markEvaluationStarted6567(row))
+        assertTrue("absence of a fresh basis is recoverable, not a trading verdict",
+            CryptoAltTrader.retryableEntryWait8870(reason))
+        assertTrue(DynamicAltTokenRegistry.releaseEvaluationForRetry7418(row, reason))
+        assertTrue("the same generation may be checked after a fresh observation arrives",
+            DynamicAltTokenRegistry.markEvaluationStarted6567(row))
+        DynamicAltTokenRegistry.markEvaluationDisposition6567(row, "CANONICAL_BLOCKED_ORACLE_HARD_SAFETY_REFUSE_7287")
+        assertFalse("a true hard safety terminal remains final for exactly this generation",
+            DynamicAltTokenRegistry.markEvaluationStarted6567(row))
+    }
+
+    @Test fun bothBooksRehydrateExactIdentityAndReturnBeforeSubmissionOnBasisMiss() {
+        val source = java.io.File("src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt").readText()
+        val branch = source.substringAfter("if (wantsFreshBasis7275 && basis7275 == null) {")
+            .substringBefore("val entryBasisSource7275")
+        assertTrue(branch.contains("if (!paper7803) try")) // ChainConfirm remains LIVE only
+        assertTrue(branch.contains("val identity7275 = cryptoAssetKey(signal, isSpot).trim()"))
+        assertTrue(branch.contains("refreshDeferredInputs8957(identity7275)"))
+        assertTrue(!branch.contains("if (!paper7803) refreshDeferredInputs8957"))
+        assertTrue(branch.contains("terminalDisposition6613(reason8870, \"PRE_SUBMIT\")"))
+        assertTrue(branch.contains("return"))
+    }
+
 }

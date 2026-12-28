@@ -10079,7 +10079,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/CoinTapeWindow9838.kt",
-          "contains": "of(com.lifecyclebot.engine.truth.TradeTape8100.prints8128(mint, end, BARS * BAR_MS), nowMs)"
+          "contains": "fun kotlin() = of(TradeTape8100.prints8128(mint, end, BARS * BAR_MS), nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/VolatilityRegimeAI.kt",
@@ -10096,6 +10096,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt",
           "contains": "val firstBlockSupplyPct = supplySharePct9838(totals, supplyTokens, top3SharePct)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/CoinTapeWindow9838.kt",
+          "contains": "TradeTape8100.copyCoinWindow9864(mint, end, BARS * BAR_MS, s.input, NATIVE_MIN_PRINTS_9864)"
         }
       ],
       "history": [
@@ -10104,6 +10108,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9838. The volatility, order flow and smart money votes read the coin's own trades, and a first block is a share of supply (R295)",
           "approval": "Owner 28 Dec 2026: \"doing nothing with the 120 plus brain modules etc?\", \"check what they actually do and redesigned them so they do what they were built for or actually give a real benefit\" and \"great fi dings. fix everything you find along the way\", relayed by the coordinator."
+        },
+        {
+          "version": "5.0.9864",
+          "change": "Kotlin fallback and native packed snapshot use the same bounded per-mint venue/time source; exact randomized parity and sampled observed tape comparisons. No new market aggregate or signal threshold.",
+          "datamap": "## 5.0.9864 — Exact runner marks, paper receipts, candidate learning and Rust per-coin chart folding",
+          "approval": "Owner 29 Dec 06:34 Brisbane: \"and the rust work. all workers must be aware of each other\"; prior mandate to test Kotlin interoperability and reduce CPU/allocation."
         }
       ]
     },

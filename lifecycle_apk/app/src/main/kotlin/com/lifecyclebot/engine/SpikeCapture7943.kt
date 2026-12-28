@@ -169,7 +169,9 @@ object SpikeCapture7943 {
         }
         try { chartExit7950(ts, px, nowMs, sell) } catch (_: Throwable) {}
         // V5.0.7967 — a grabbed runner's own exits (1m structure break, -35%).
-        try { RunnerGrab7967.heldExit7967(ts, px, nowMs, sell) } catch (_: Throwable) {}
+        // The history fallback still feeds diagnostics/frozen-price recovery, but cannot pretend to be a fresh post-entry stop mark.
+        if (RunnerGrab7967.currentAcceptedMark9863(ts, px, ts.lastPriceUpdate, nowMs))
+            try { RunnerGrab7967.heldExit7967(ts, px, nowMs, sell) } catch (_: Throwable) {}
         // V5.0.7962 — structure break (first lower low after a run): shadow until its own record proves it.
         try { com.lifecyclebot.engine.chart.StructureTracker7962.heldExit7962(ts, px, nowMs, sell) } catch (_: Throwable) {}
         return px

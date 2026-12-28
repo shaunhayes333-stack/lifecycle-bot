@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 /** V5.0.9765 — native/aate_core (Rust, about 6 KB, no libc): the entry points. It makes no Java object: every buffer is the caller's and is reused where it can be. */
 object NativeCore9765 {
-    const val ABI = 9863   // V5.0.9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
+    const val ABI = 9864   // V5.0.9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
     external fun abi(): Int
     external fun hunterScore(model: ByteBuffer, work: ByteBuffer, n: Int, thrIdx: Int, lnCap: Double): Double
     /** The key as four little-endian longs: 1 on the ed25519 curve, 0 off it. */
@@ -34,6 +34,8 @@ object NativeCore9765 {
     external fun pumpTradeFields(input: ByteArray, out: LongArray): Int
     external fun walletBumps(wallet: IntArray, sol: DoubleArray, buy: BooleanArray, n: Int,
                              keys: IntArray, counts: IntArray, totals: DoubleArray, out: IntArray): Int
+    /** Exact V3 coin window. Input rows: clock offset, price bits, SOL bits, side. Caller-owned scratch/output. */
+    external fun coinWindow(input: LongArray, n: Int, sizes: DoubleArray, out: DoubleArray): Int
     /** One tree of TreeRanker8737, grown in the caller's buffers; the node count, or -1. */
     external fun growTree(d: ByteBuffer, ix: ByteBuffer, bins: ByteBuffer): Int
 

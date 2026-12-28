@@ -1018,6 +1018,12 @@ object ExecutableOpenGate {
         }
     }
 
+    /** A read-only conservative protection set for paper learning stamp reclamation.
+     * Retained tickets include held/resealed attempts; do not expire or otherwise mutate
+     * execution authority from the learning path. */
+    internal fun paperRetainedTicketMints9863(): Set<String> = executionTickets.values.asSequence()
+        .filter { it.mode.equals("PAPER", true) }.map { it.mint }.toSet()
+
     fun ticketForAttempt(attemptId: String): ExecutionIntent? = executionTickets[attemptId]?.takeIf { ticketLive(it) }
 
     /** Revoke only the named attempt; mint/lane alone cannot identify an owner. */

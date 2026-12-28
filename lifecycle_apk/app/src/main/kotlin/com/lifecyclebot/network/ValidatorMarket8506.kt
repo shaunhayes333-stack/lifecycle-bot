@@ -7,7 +7,7 @@ import org.json.JSONObject
 import kotlin.math.abs
 
 internal object ValidatorMarket8506 {
-    @Volatile var onConfirmed: ((KineticFlow8506.Swap) -> Unit)? = null
+    @Volatile var onConfirmed: ((KineticFlow8506.Swap, Boolean) -> Unit)? = null
     private val pools = object : LinkedHashMap<String, String>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 1024
     }
@@ -116,10 +116,10 @@ internal object ValidatorMarket8506 {
             val signed = unique && event.buyer in signers && payer in signers
             val s = event.copy(sponsor = if (signed && payer != event.buyer) payer else "",
                 pool = pool, tip = if (signed) SolanaSwapEvidence8506.buyerTip(ixs, event.buyer, payer) else 0L)
-            TradeTape8100.note8285(s.mint, s.sol / s.qty, s.sol, s.qty, s.isBuy, source,
+            val accepted9863 = TradeTape8100.note8285(s.mint, s.sol / s.qty, s.sol, s.qty, s.isBuy, source,
                 pool = pool, signature = sig, eventMs = if (s.sourceTime) s.atMs else 0L, recvMs = now, wallet = s.buyer)
             KineticFlow8506.observe(s, now)
-            if (source == "yellowstone" && s.sourceTime && now - s.atMs in 0L..2_000L) onConfirmed?.invoke(s)
+            if (source == "yellowstone" && s.sourceTime && now - s.atMs in 0L..2_000L) onConfirmed?.invoke(s, accepted9863)
         }
     }
     private val rayCompanions = setOf(SolanaSwapEvidence8506.SYSTEM, "ComputeBudget111111111111111111111111111111", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",

@@ -8,6 +8,7 @@ use core::ffi::c_void;
 mod cases;
 mod chain;
 mod copies;
+mod coin_window;
 mod curve;
 mod flow;
 mod fuel;
@@ -211,7 +212,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9863 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9864 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -326,5 +327,21 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_pumpTra
         let b = match Pinned::<u8>::open(env, input, lengths[0]) { Some(v) => v, None => return -2 };
         let o = match Pinned::<i64>::open(env, out, lengths[1]) { Some(v) => v, None => return -2 };
         chain::pump_trade(b.all(), o.all())
+    }
+}
+
+/// Exact V3 CoinTapeWindow9838 fold, over an already selected bounded tape snapshot.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_coinWindow(
+    env: Env, _c: *mut c_void, input: *mut c_void, n: i32, sizes: *mut c_void, out: *mut c_void) -> i32 {
+    if n < 0 || n > 800 || env.is_null() || sizes.is_null() || out.is_null() { return -1; }
+    unsafe {
+        let same: extern "system" fn(Env, *mut c_void, *mut c_void) -> u8 = core::mem::transmute((&**env)[24]);
+        if same(env, sizes, out) != 0 { return -1; }
+        let lengths = match array_lengths(env, [input, sizes, out]) { Some(v) => v, None => return -2 };
+        let i = match Pinned::<i64>::open(env, input, lengths[0]) { Some(v) => v, None => return -2 };
+        let s = match Pinned::<f64>::open(env, sizes, lengths[1]) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<f64>::open(env, out, lengths[2]) { Some(v) => v, None => return -2 };
+        coin_window::fold(i.all(), n as usize, s.all(), o.all())
     }
 }

@@ -19,7 +19,7 @@ object ChainFedMarks8418 {
 
     fun note8418(mint: String, nowMs: Long) {
         if (mint.isBlank()) return
-        at[mint] = nowMs
+        at.merge(mint, nowMs) { prior, incoming -> maxOf(prior, incoming) }
         if (at.size > MAX_8418) at.entries.removeIf { nowMs - it.value > CHAIN_FED_MS_8418 }
     }
 

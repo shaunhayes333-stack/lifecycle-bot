@@ -988,6 +988,35 @@ object TradeTape8100 {
         return synchronized(q) { printsOf9211(q, nowMs, windowMs) }   // V5.0.9211 — one pass, only the window's prints are built
     }
 
+    /**
+     * V3's completed 30s bars use exactly prints8128's own selected venue and end-clock.
+     * Copy primitive rows under the existing tape lock; Rust runs only after releasing it.
+     * No Print8128 allocation, no source/venue strings. Includes inferred rows exactly as
+     * prints8128 does. A full scratch buffer is a fallback, never a truncated window.
+     */
+    internal fun copyCoinWindow9864(mint: String, end: Long, windowMs: Long, out: LongArray, minRows: Int): Int {
+        val q = tapes[mint] ?: return 0
+        return synchronized(q) { copyCoinWindowOf9864(q, end, windowMs, out, minRows) }
+    }
+
+    /** Caller holds the tape lock. Pure snapshot, also exercised against printsOf9211 in wrapped rings. */
+    internal fun copyCoinWindowOf9864(q: TapeBuf9652, end: Long, windowMs: Long, out: LongArray, minRows: Int): Int {
+        // Small rings stay on Kotlin to avoid JNI overhead. This is a performance switch,
+        // NOT a minimum-print or admission gate; -1 always means rerun the original reader.
+        if (q.size < minRows) return -1
+        val start = end - windowMs
+        var n = 0
+        q.forEachExecution(end, windowMs, includeInferred = true) { at, price, sol, buy ->
+            if (n >= out.size / 4) return -1
+            val i = n++ * 4
+            out[i] = at - start
+            out[i + 1] = price.toRawBits()
+            out[i + 2] = sol.toRawBits()
+            out[i + 3] = buy.toLong()
+        }
+        return if (n < minRows) -1 else n
+    }
+
     /*
      * V5.0.9211 §A_TAPE_READ_BUILDS_ONLY_WHAT_IT_RETURNS — owner, 3 Dec: "getting pretty annoyed with you knowing about
      * stuff and not fixing it". The 3 Dec 03:08 report (5.0.9207, 626 s up): GC count=880 blocking=125 blockingMs=94587

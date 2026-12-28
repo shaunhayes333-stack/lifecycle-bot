@@ -3852,6 +3852,8 @@ object CryptoAltTrader {
     /** A transient supply/capacity wait completes the pass, not the candidate's market thesis. */
     internal fun retryableEntryWait8870(reason: String): Boolean =
         reason == "CRYPTO_LIVE_PRICE_REFRESH_WAIT_8870" ||
+            // PAPER, too: a missing/contested current observation is not an evaluated market thesis.
+            reason == "CRYPTO_PAPER_ENTRY_BASIS_UNOBSERVED_7275" ||
             reason == com.lifecyclebot.engine.CryptoLiveQuoteBoundary8870.WAIT_REASON ||
             com.lifecyclebot.engine.truth.DataWaitRecovery8957.retryableCanonical(reason) ||
             reason.startsWith("CANONICAL_DEFERRED:CRYPTO_PAPER_BACKING_CAPACITY_8870")
@@ -4130,7 +4132,13 @@ object CryptoAltTrader {
                 com.lifecyclebot.engine.truth.ChainConfirm8950.confirmMint8950(
                     cryptoAssetKey(signal, isSpot), listOf("PRICE"), "DECISION")
             } catch (_: Exception) {}
-            if (!paper7803) refreshDeferredInputs8957(cryptoAssetKey(signal, isSpot))
+            // Either book can lose a source-dated price while waiting for an execution slot.
+            // Rehydrate the exact asset and release the original evaluation pass; no order is
+            // submitted and the next scan must build a new signal. Keep the existing hydration
+            // concurrency / per-identity cooldown, rather than opening with the stale scan price.
+            val identity7275 = cryptoAssetKey(signal, isSpot).trim()
+            if (identity7275.isNotBlank() && !identity7275.startsWith("unresolved:") && !identity7275.startsWith("perps:"))
+                refreshDeferredInputs8957(identity7275)
             val reason8870 = if (paper7803) "CRYPTO_PAPER_ENTRY_BASIS_UNOBSERVED_7275" else "CRYPTO_LIVE_PRICE_REFRESH_WAIT_8870"
             terminalDisposition6613(reason8870, "PRE_SUBMIT")
             try {

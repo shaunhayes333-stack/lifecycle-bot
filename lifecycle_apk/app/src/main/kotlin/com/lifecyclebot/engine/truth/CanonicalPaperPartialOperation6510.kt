@@ -157,9 +157,15 @@ object CanonicalPaperPartialOperation6510 {
                //
                // These commits are NOT unchecked. They are checked by the
                // invariant that actually applies to them — see below.
-               basisDerivedProceeds7066: Boolean = false): Receipt {
+               basisDerivedProceeds7066: Boolean = false,
+               expectedPreRaw9863: BigInteger? = null): Receipt {
         val pre = CanonicalPositionAuthority6441.getPosition(positionId)
             ?: return empty(positionId, "", 0L, "UNKNOWN_POSITION")
+        // A quote was sized against an exact canonical remainder. It cannot consume a changed lot.
+        // The terminal bridge also checks this pre-quantity atomically at the actual mutation.
+        if (pre.mint != mint) return empty(positionId, "", 0L, "PARTIAL_MINT_MISMATCH_9863")
+        if (expectedPreRaw9863 != null && pre.remainingQtyRaw != expectedPreRaw9863)
+            return empty(positionId, "", 0L, "PARTIAL_REMAINDER_CHANGED_9863")
         if (pre.mode != "paper" || fraction <= 0.0 || fraction > 1.0 || pre.remainingQtyRaw <= BigInteger.ZERO)
             return empty(positionId, "", 0L, "INVALID_PARTIAL")
         if (try { MarkIdentityExecutionGate7230.isExecutionSuppressed7243(mint) } catch (_: Throwable) { false }) {

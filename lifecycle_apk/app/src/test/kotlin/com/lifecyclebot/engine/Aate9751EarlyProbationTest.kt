@@ -129,7 +129,7 @@ class Aate9751EarlyProbationTest {
     @Test fun theLiveReadThePassAndProbationAllUseIt() {
         val chart = src("engine/truth/ChartDirection9607.kt")
         assertTrue("V5.0.9805 (R265/R266): one function the replay runs", chart.contains("val flowWait = flowWait9805(early, direction, wave, share)") && chart.contains("early ?: wave?.let { liveDemandWait(it)"))
-        assertTrue(chart.contains("return earlyWait9751(run) ?: runWait9744(run.fromMoney9751(), nowMs)"))
+        assertTrue(chart.contains("val early = if (completeLaunchHistory) earlyWait9751(run) else null") && chart.contains("return early ?: runWait9744(run.fromMoney9751(), nowMs)"))
         val reg = src("engine/GlobalTradeRegistry.kt")
         assertTrue(reg.substringAfter("fun promoteFromProbation(").substringBefore("probation.remove(mint)").contains("EarlyProbation9751.holds("))
         val bot = src("engine/BotService.kt")

@@ -25,6 +25,42 @@ class Aate9320PaperCorrespondenceIdentityTest {
                       net: Double = 12.0, mode: String = "PAPER", terminal: Boolean = true) =
         c.closeWithEntry9320(mode, terminal, mint, "MOONSHOT", net, 60_000L, at + 60_010L, position, entry)
 
+    @Test fun capacityReclamationKeepsProtectedOldExactEvidenceAndRestoresFlow() {
+        // Existing full checkpoint can contain positions older than the original 48h expiry.
+        val stale = at - 49 * 3_600_000L
+        admit(time = stale)
+        for (i in 1..2998)
+            c.noteAdmission9018("discardable-mint-$i", "MOONSHOT", true, "", 0.5, "LAUNCH", stale + i, i.toLong())
+        c.noteAdmission9018("recent-mint", "MOONSHOT", true, "", 0.5, "LAUNCH", at, 9L)
+        assertEquals(3000, JSONObject(c.encode9018()).getJSONObject("stamps").length())
+        // The old lot and the entire current ticket interval survive capacity pressure.
+        assertEquals(256, c.reclaim9863(at + 1L, setOf(mint)))
+        c.noteAdmission9018("new-mint", "MOONSHOT", false, "EDGE_DOOR", 0.5, "LAUNCH", at + 2L, 10L)
+        val checkpoint = c.encode9018()
+        val stampBook = JSONObject(checkpoint).getJSONObject("stamps")
+        assertEquals(2745, stampBook.length())
+        assertTrue(stampBook.has("MOONSHOT|$mint|7"))
+        assertTrue(stampBook.has("MOONSHOT|recent-mint|9"))
+        assertTrue(stampBook.has("MOONSHOT|new-mint|10"))
+        assertFalse(stampBook.has("MOONSHOT|discardable-mint-1|1"))
+        clear(); assertTrue(c.decode9018(checkpoint))
+        close()
+        assertEquals(12.0, c.proof9018("MOONSHOT")!!.mean, 0.0)
+        c.closeWithEntry9320("PAPER", true, "new-mint", "MOONSHOT", -15.0, 6000L,
+            at + 60_010L, "new-position", seal(10L, "new-position", mint = "new-mint", entryAt = at + 3L))
+        assertEquals(-15.0, c.proof9018("MOONSHOT", "WOULD_REFUSE:EDGE_DOOR")!!.mean, 0.0)
+    }
+
+    @Test fun noCapacityReclaimOfActiveMintsOrStillExecutableTicketHorizon() {
+        admit(time = at - 3_600_000L)
+        c.noteAdmission9018("recent-mint", "MOONSHOT", true, "", 0.5, "LAUNCH", at - 600_000L, 9L)
+        assertEquals(0, c.reclaim9863(at, setOf(mint)))
+        assertEquals(1, c.reclaim9863(at + 1L, setOf(mint)))
+        assertEquals(1, JSONObject(c.encode9018()).getJSONObject("stamps").length())
+        close()
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+    }
+
     @Test fun laterCandidateCannotRelabelTheEarlierPosition() {
         admit(7L, true)
         admit(8L, false, at + 20L)

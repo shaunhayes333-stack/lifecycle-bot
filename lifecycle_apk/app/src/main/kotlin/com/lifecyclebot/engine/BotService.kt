@@ -11675,12 +11675,16 @@ class BotService : Service() {
         val validatorEndpoint = feeds8506[0].ifBlank { "https://laserstream-mainnet-tyo.helius-rpc.com" }
         val validatorKey = if (feeds8506[0].isBlank()) feeds8506[1].ifBlank { cfg.heliusApiKey } else feeds8506[1]
         com.lifecyclebot.network.ValidatorFeed8506.start(if (validatorKey.isBlank()) "" else validatorEndpoint, validatorKey)
-        com.lifecyclebot.network.ValidatorMarket8506.onConfirmed = { event ->
+        com.lifecyclebot.network.ValidatorMarket8506.onConfirmed = { event, accepted9863 ->
             if (status.running && streamGeneration == BotRuntimeController.currentGeneration()) {
-                if (orchestrator?.onValidatorTrade8506(event) == true) {
+                if (orchestrator?.onValidatorTrade8506(event) == true && accepted9863 &&
+                    status.tokens[event.mint]?.position?.isOpen != true) {
+                    // A held mint already received the accepted, newest witnessed print via setOnExecutedTrade.
+                    // Preserve the discovery mark, never resurrect a rejected/duplicate print at delivery time.
                     val pool = if (event.venue == "CURVE") "" else event.pool
                     if (event.venue == "CURVE" || com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(pool))
-                        applyPumpTradeMark7278(event.mint, event.sol / event.qty, 0.0, "YELLOWSTONE_TRADE_8506_" + event.venue, pool)
+                        applyPumpTradeMark7278(event.mint, event.sol / event.qty, 0.0, "YELLOWSTONE_TRADE_8506_" + event.venue, pool,
+                            observedAtMs9729 = event.atMs)
                 }
             }
         }
@@ -26164,8 +26168,11 @@ if (hotExitHandledSweep) {
     ) {
         // V5.0.8658 — a PumpPortal/Helius curve mark cannot become a non-pump mint's price or sell trigger.
         // Actual pool/vault/swap marks retain their original venue routing.
-        val curveMark8658 = (source8018 == "PUMP_PORTAL_TRADE_WS_7278" || source8018.contains("CURVE", ignoreCase = true)) &&
-            (pool8018.isBlank() || pool8018 == com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285)
+        val curveMark8658 = pool8018 == com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285 ||
+            ((source8018 == "PUMP_PORTAL_TRADE_WS_7278" || source8018.contains("CURVE", ignoreCase = true)) && pool8018.isBlank())
+        // A proven retired curve is history (R9311), not today's held price.
+        if (com.lifecyclebot.engine.truth.LaunchpadMigration8911.completedCurve9311(mint, source8018,
+                if (curveMark8658) com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285 else pool8018)) return
         if (curveMark8658 && !com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) {
             PipelineHealthCollector.labelInc("NON_PUMP_CURVE_MARK_REFUSED_8658")
             return
@@ -26199,10 +26206,25 @@ if (hotExitHandledSweep) {
                 MarkGate8418.Decision8418.ACCEPT -> {}
             }
         }
-        ChainFedMarks8418.note8418(mint, now)   // V5.0.8418 — a chain tick: the polls stop overwriting this row
+        val pricePool9863 = if (curveMark8658)
+            com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint).orEmpty().ifBlank { com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285 }
+            else pool8018
         val cross9645 = synchronized(ts) {
-            val acceptedPrice9645 = TokenFacts.writePrice(ts, px, source8018, TokenFacts.Rank.CHAIN, now, pool = pool8018,
-                dex = if (pool8018.isNotBlank()) com.lifecyclebot.network.GradTicks8018.dexFor8419(source8018) else null)   // V5.0.8419 — the tick's venue; V5.0.8552 the one price write
+            val acceptedPrice9645 = TokenFacts.writePrice(ts, px, source8018, TokenFacts.Rank.CHAIN, now,
+                nowMs = wall9729, pool = pricePool9863,
+                dex = if (curveMark8658) "PUMP_FUN" else if (pool8018.isNotBlank()) com.lifecyclebot.network.GradTicks8018.dexFor8419(source8018) else null)
+            // Rejected observations have no authority over any downstream mark consumer, not just entry wake.
+            // The previously accepted price (including a newer provider mark) must keep its clock and stop/rung authority.
+            if (!acceptedPrice9645) return
+            ChainFedMarks8418.note8418(mint, now)   // V5.0.8418 — accepted chain tick: the polls stop overwriting this row
+            try {
+                com.lifecyclebot.engine.truth.QuoteFreshnessGuard6452.note(
+                    mint = mint, priceUsd = px,
+                    source = com.lifecyclebot.engine.truth.QuoteFreshnessGuard6452.Provenance.WS_LIVE,
+                    quoteAgeMs = (System.currentTimeMillis() - now).coerceAtLeast(0L),
+                )
+                PipelineHealthCollector.labelInc("PUMP_TRADE_MARK_APPLIED_7278")
+            } catch (_: Throwable) {}
             // superseded by V5.0.8418 — the venue's marketCapSol (price x an assumed 1e9 supply) is not written:
             // every print prices the mint account's verified supply; unread supply leaves the row's cap as it was (unknown stays unknown).
             val acceptedCap9645 = com.lifecyclebot.engine.truth.MintSupply8418.capUsd8418(mint, px).takeIf { it.isFinite() }?.let { com.lifecyclebot.engine.truth.TokenFacts.writeSnapshot(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.MCAP_USD, it, "CHAIN_PRINT_X_SUPPLY", com.lifecyclebot.engine.truth.TokenFacts.Rank.CHAIN, now) } == true
@@ -26210,6 +26232,31 @@ if (hotExitHandledSweep) {
             if (acceptedPrice9645 && acceptedCap9645 && !ts.position.isOpen && RuntimeModeAuthority.isLive())
                 com.lifecyclebot.engine.truth.EntryZone9627.claim9645(mint, ts.lastMcap, wall9729) else null
         }
+        // V5.0.7279 — the executor reads the canonical mark registry, not
+        // ts.lastPrice. 7278 wrote the trade mark to the token row only, so a
+        // curve mint could be freshly marked and still be refused at the door
+        // (EXECUTION_BLOCKED_NO_CANONICAL_MARK_6613=484). The curve's depth is
+        // not in the frame as a dollar figure, so this publishes with liquidity
+        // unknown: the registry routes that to the observation slot, which is
+        // the slot paper execution reads; live keeps its strict slot.
+        try {
+            val curve7279 = pricePool9863.ifBlank { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint).orEmpty() }
+            val promotion7279 = com.lifecyclebot.engine.truth.CanonicalPriceMarkRegistry6522.resolveExecutableFromSourceEvidence6616(
+                mint = mint,
+                observedBaseMint = mint,
+                pairOrPool = curve7279,
+                quoteMint = "So11111111111111111111111111111111111111112",
+                source = source8018,
+                priceUsd = px,
+                liquidityUsd = if (liquidityUsd8418.isFinite() && liquidityUsd8418 > 0.0) liquidityUsd8418 else 0.0,
+                evidenceTimestampMs = now,
+                nowMs = wall9729,
+            )
+            PipelineHealthCollector.labelInc(
+                if (promotion7279.promoted) "PUMP_TRADE_MARK_REGISTRY_PUBLISHED_7279"
+                else "PUMP_TRADE_MARK_REGISTRY_REFUSED_7279",
+            )
+        } catch (_: Throwable) {}
         if (cross9645 != null) {
             val generation = BotRuntimeController.currentGeneration()
             try {
@@ -26230,15 +26277,10 @@ if (hotExitHandledSweep) {
                 try { PipelineHealthCollector.labelInc("ZONE_CROSS_10K_WAKE_9628") } catch (_: Throwable) {}
             } catch (_: Throwable) { cross9645.release() }
         }
-        try {
-            com.lifecyclebot.engine.truth.QuoteFreshnessGuard6452.note(
-                mint = mint, priceUsd = px,
-                source = com.lifecyclebot.engine.truth.QuoteFreshnessGuard6452.Provenance.WS_LIVE,
-            )
-            PipelineHealthCollector.labelInc("PUMP_TRADE_MARK_APPLIED_7278")
-        } catch (_: Throwable) {}
         // V5.0.7948 — held-curve and PumpPortal trade marks feed the plan's mark bars.
         try { com.lifecyclebot.engine.truth.MarkBars7948.note7948(mint, px, now) } catch (_: Throwable) {}
+        // A replay or concurrent newer observation must not become a present held-lot trigger.
+        if (ts.position.isOpen && !RunnerGrab7967.currentAcceptedMark9863(ts, px, now, wall9729)) return
         // V5.0.7982 — a runner's peak capture / hard stop fires on the print too, not on the next
         // 500 ms sweep (heldExit7967's own per-position retry gap stops a double sell).
         // V5.0.8144 — first: it takes the arbitration ticket, so the spike rung below waits instead of racing it.
@@ -26246,31 +26288,6 @@ if (hotExitHandledSweep) {
         // V5.0.7943 — a spike is sold into on the print that carries it.
         try { SpikeCapture7943.onMark(ts, px) { t, frac, reason -> sellIntoSpike7943(t, frac, reason) } } catch (_: Throwable) {}
         try { wakeRapidOnFall8008(ts, px) } catch (_: Throwable) {}
-        // V5.0.7279 — the executor reads the canonical mark registry, not
-        // ts.lastPrice. 7278 wrote the trade mark to the token row only, so a
-        // curve mint could be freshly marked and still be refused at the door
-        // (EXECUTION_BLOCKED_NO_CANONICAL_MARK_6613=484). The curve's depth is
-        // not in the frame as a dollar figure, so this publishes with liquidity
-        // unknown: the registry routes that to the observation slot, which is
-        // the slot paper execution reads; live keeps its strict slot.
-        try {
-            val curve7279 = pool8018.ifBlank { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint).orEmpty() }
-            val promotion7279 = com.lifecyclebot.engine.truth.CanonicalPriceMarkRegistry6522.resolveExecutableFromSourceEvidence6616(
-                mint = mint,
-                observedBaseMint = mint,
-                pairOrPool = curve7279,
-                quoteMint = "So11111111111111111111111111111111111111112",
-                source = source8018,
-                priceUsd = px,
-                liquidityUsd = if (liquidityUsd8418.isFinite() && liquidityUsd8418 > 0.0) liquidityUsd8418 else 0.0,
-                evidenceTimestampMs = now,
-                nowMs = wall9729,
-            )
-            PipelineHealthCollector.labelInc(
-                if (promotion7279.promoted) "PUMP_TRADE_MARK_REGISTRY_PUBLISHED_7279"
-                else "PUMP_TRADE_MARK_REGISTRY_REFUSED_7279",
-            )
-        } catch (_: Throwable) {}
     }
 
     /** V5.0.7950 — the daily corpus refresh and the in-app chart library (load + build in the background). */

@@ -135,12 +135,29 @@ object PaperQuote9189 {
         return ok
     }
 
-    /** Executor.paperSell: quote the canonical raw remainder at its canonical scale; never reconstruct raw from a Double. */
-    fun sell9189(mint: String, qtyRaw: BigInteger, quantityScale: Int, solUsd: Double): Receipt9545? {
+    /**
+     * PAPER's ledger scale is independent of the mint account's decimals. Jupiter wants mint raw units,
+     * not ledger raw units. Convert exactly, and do not label an unrepresentable fraction or overflow an exact quote.
+     */
+    internal fun sellQuoteRaw9863(qtyRaw: BigInteger, quantityScale: Int, mintDecimals: Int?): Long? {
+        if (qtyRaw.signum() <= 0 || quantityScale !in 0..18 || mintDecimals == null || mintDecimals !in 0..18) return null
+        return try {
+            val delta = mintDecimals - quantityScale
+            val mintRaw = if (delta >= 0) qtyRaw.multiply(BigInteger.TEN.pow(delta)) else {
+                val parts = qtyRaw.divideAndRemainder(BigInteger.TEN.pow(-delta))
+                if (parts[1].signum() != 0) return null
+                parts[0]
+            }
+            mintRaw.longValueExact().takeIf { it > 0L }
+        } catch (_: ArithmeticException) { null }
+    }
+
+    /** Executor.paperSell: quote the exact canonical remainder converted to chain mint units. */
+    fun sell9189(mint: String, qtyRaw: BigInteger, quantityScale: Int, solUsd: Double, mintDecimals: Int?): Receipt9545? {
         val receipt = try {
-            val raw = qtyRaw.longValueExact()
-            if (raw <= 0L) null else jupiter()?.getQuote(mint, SOL_MINT_9189, raw, SELL_SLIP_BPS_9189)?.let {
-                receipt9545(Side9545.SELL, mint, raw, quantityScale, solUsd, it, System.currentTimeMillis())
+            val raw = sellQuoteRaw9863(qtyRaw, quantityScale, mintDecimals)
+            if (raw == null) null else jupiter()?.getQuote(mint, SOL_MINT_9189, raw, SELL_SLIP_BPS_9189)?.let {
+                receipt9545(Side9545.SELL, mint, raw, mintDecimals, solUsd, it, System.currentTimeMillis())
             }
         } catch (_: Throwable) { null }
         return note(receipt)

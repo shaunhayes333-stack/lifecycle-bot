@@ -18,3 +18,8 @@ pub unsafe extern "C" fn memcmp(a: *const u8, b: *const u8, n: usize) -> i32 {
     while i < n { let (x, y) = (rd(a.add(i)), rd(b.add(i))); if x != y { return x as i32 - y as i32; } i += 1; }
     0
 }
+
+// Core's selection kernels can lower an equality compare to bcmp. Supply the same
+// volatile, allocation-free byte comparison rather than relying on a platform libc.
+#[no_mangle]
+pub unsafe extern "C" fn bcmp(a: *const u8, b: *const u8, n: usize) -> i32 { memcmp(a, b, n) }

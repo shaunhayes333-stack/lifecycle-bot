@@ -47,7 +47,11 @@ object PaperCorrespondence9018 {
     const val UNREAD_9018 = "LIVE_UNREAD"
     private const val MAX_STAMPS = 3_000
     private const val MAX_CELLS = 900
-    private const val STAMP_KEEP_MS = 48L * 3_600_000L
+    // Candidate identities are a bounded hot record, not a FIFO that stops for 48 hours.
+    // Keep a full ticket-ceiling interval even for unbound candidates. Active lots and
+    // retained execution intents have no age-based eviction (including older open lots).
+    private const val STAMP_GRACE_MS_9863 = AdaptiveTicketTtl6626.TTL_CEILING_MS_6626
+    private const val STAMP_RECLAIM_BATCH_9863 = 256
     private const val FILE = "paper_correspondence_9018.json"
     internal const val BASIS_9320 = "EXACT_CANDIDATE_POSITION_9320"
 
@@ -72,6 +76,8 @@ object PaperCorrespondence9018 {
     private val closedPositions9320 = LinkedHashMap<String, Long>()
     private val stamped = AtomicLong(); private val filed = AtomicLong(); private val doorHeld = AtomicLong()
     private val missingSeal9320 = AtomicLong()
+    private val reclaimed9863 = AtomicLong()
+    private val capacityHeld9863 = AtomicLong()
     @Volatile private var restored = false
     @Volatile private var savedAtMs = 0L
 
@@ -125,8 +131,15 @@ object PaperCorrespondence9018 {
         if (mint.isBlank() || lane.isBlank() || candidateVersion9320 <= 0L || nowMs <= 0L) return
         if (!restore()) return
         val key = stampKey(lane, mint, candidateVersion9320)
-        if (stamps.size >= MAX_STAMPS) stamps.entries.removeIf { nowMs - it.value.atMs > STAMP_KEEP_MS }
-        if (stamps.size >= MAX_STAMPS && !stamps.containsKey(key)) return
+        if (!stamps.containsKey(key) && stamps.size >= MAX_STAMPS) {
+            // If the canonical inventory has not been loaded, do not assume an empty book.
+            val protected = protectedMints9863()
+            if (protected != null) reclaim9863(nowMs, protected)
+            if (stamps.size >= MAX_STAMPS) {
+                capacityHeld9863.incrementAndGet()
+                return
+            }
+        }
         val next = Stamp(verdictKey9018(liveAdmitted, liveReason), TuningReport8618.ageBand8618(ageMin), setup9320(setup), nowMs, candidateVersion9320)
         val prior = stamps[key]
         // Repeated evaluations cannot rewrite an executed candidate. Conflicting results under the same identity are
@@ -134,6 +147,41 @@ object PaperCorrespondence9018 {
         stamps[key] = if (prior == null) next else prior.copy(ambiguous = prior.ambiguous || prior.verdict != next.verdict || prior.setup != next.setup)
         stamped.incrementAndGet()
         if (nowMs - savedAtMs > 60_000L) save(nowMs)
+    }
+
+    /**
+     * Protection is conservative by mint, not an alternative verdict lookup. This includes
+     * the fill-to-snapshot window, where the canonical position exists but the precise
+     * candidate version is not available yet. No new or old stamp can be transferred
+     * between positions as a result of this protection.
+     */
+    private fun protectedMints9863(): Set<String>? = try {
+        if (!CanonicalPositionAuthority6441.bookLoaded9729()) null
+        else HashSet<String>().apply {
+            for (p in CanonicalPositionAuthority6441.openPositions()) if (p.mode.equals("PAPER", true)) add(p.mint)
+            for (p in CanonicalPositionAuthority6441.pendingEntryPositions6461()) if (p.mode.equals("PAPER", true)) add(p.mint)
+            // A recently closed receipt may still be waiting for its entry seal or a
+            // replay of the exact terminal. Keep its stamp until receipt settlement or
+            // the grace window, rather than reclaiming as the sell commits.
+            val now = System.currentTimeMillis()
+            for (p in CanonicalPositionAuthority6441.closedPositions()) {
+                if (p.mode.equals("PAPER", true) && p.lastMutationMs in (now - STAMP_GRACE_MS_9863)..now &&
+                    !closedPositions9320.containsKey(p.positionId)) add(p.mint)
+            }
+            addAll(com.lifecyclebot.engine.ExecutableOpenGate.paperRetainedTicketMints9863())
+        }
+    } catch (_: Throwable) { null }
+
+    /** Reclaim in batches so a saturated book does not repeatedly scan 3,000 rows per candidate. */
+    @Synchronized internal fun reclaim9863(nowMs: Long, protected: Set<String>): Int {
+        val victims = stamps.entries.asSequence().filter { (key, stamp) ->
+            val mint = key.substringAfter('|').substringBeforeLast('|')
+            nowMs - stamp.atMs > STAMP_GRACE_MS_9863 && mint.isNotBlank() && mint !in protected
+        }.sortedWith(compareBy<Map.Entry<String, Stamp>> { it.value.atMs }.thenBy { it.key })
+            .take(STAMP_RECLAIM_BATCH_9863).map { it.key }.toList()
+        for (key in victims) stamps.remove(key)
+        reclaimed9863.addAndGet(victims.size.toLong())
+        return victims.size
     }
 
     private fun add(key: String, netPct: Double, holdMs: Long, atMs: Long) {
@@ -191,7 +239,7 @@ object PaperCorrespondence9018 {
             while (closedPositions9320.size > MAX_STAMPS * 2) closedPositions9320.remove(closedPositions9320.keys.first())
         }
         // Another position can legitimately enter under the same version. Keep the immutable candidate stamp until
-        // its existing expiry/cap, rather than consuming it on whichever of those positions closes first.
+        // it until the bounded hot record reclaims it, rather than consuming it on whichever position closes first.
         filed.incrementAndGet()
         save(atMs)
     }
@@ -317,10 +365,10 @@ object PaperCorrespondence9018 {
             }.ifBlank { "-" }
         return "paperCorrespondence9018[closes=${filed.get()} liveWouldAdmit=${total("ADMIT")} liveWouldRefuse=${total("REFUSE")} unread=${total("UNREAD")} " +
             "corresponding{$corresponding} doorsProvenLosing{$doorsLosing} mirrorHeldByDoor=${doorHeld.get()} pocketHypotheses{$pockets} " +
-            "holds{$holds} stamped=${stamped.get()} retainedCandidates=${stamps.size} missingSealAttempts=${missingSeal9320.get()} basis=$BASIS_9320 legacyRetained=${legacy9018 != null} " +
+            "holds{$holds} stamped=${stamped.get()} retainedCandidates=${stamps.size} missingSealAttempts=${missingSeal9320.get()} reclaimed9863=${reclaimed9863.get()} capacityHeld9863=${capacityHeld9863.get()} basis=$BASIS_9320 legacyRetained=${legacy9018 != null} " +
             "rule=a PAPER close is filed by what the LIVE decision said of the same candidate; a lane's corresponding record is its WOULD_ADMIT closes; " +
             "a pocket here is a hypothesis (n$MIN_N_9018+, mean-2SE>0, both day halves positive), served to live only by its own research-row proof]"
     }
 
-    @Synchronized internal fun resetForTest9018() { stamps.clear(); cells.clear(); legacy9018 = null; closedPositions9320.clear(); stamped.set(0L); filed.set(0L); doorHeld.set(0L); missingSeal9320.set(0L); restored = true; savedAtMs = 0L }
+    @Synchronized internal fun resetForTest9018() { stamps.clear(); cells.clear(); legacy9018 = null; closedPositions9320.clear(); stamped.set(0L); filed.set(0L); doorHeld.set(0L); missingSeal9320.set(0L); reclaimed9863.set(0L); capacityHeld9863.set(0L); restored = true; savedAtMs = 0L }
 }
