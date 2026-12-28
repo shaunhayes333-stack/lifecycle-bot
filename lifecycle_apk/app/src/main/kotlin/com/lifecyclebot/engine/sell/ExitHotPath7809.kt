@@ -46,7 +46,8 @@ object ExitHotPath7809 {
     private val stuckReplaced7809 = AtomicLong(0L)
     private val maxUnitMs7809 = AtomicLong(0L)
     // Report a close that holds the unit for minutes without starting another sell.
-    private const val SELL_PENDING_STALE_MS_8174 = 120_000L
+    // V5.0.9836 (R292) — nothing is signed in this state, so nothing can land late: 40 s (was 120 s) frees a wedged unit.
+    private const val SELL_PENDING_STALE_MS_8174 = 40_000L
     private val staleSellAlerts8174 = AtomicLong(0L)
     private val staleSellKeys8174 = ConcurrentHashMap.newKeySet<String>()
 

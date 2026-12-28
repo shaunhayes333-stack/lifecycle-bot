@@ -12718,3 +12718,9 @@ The live profit floor (LiveProfitLock9499) waited on the verified net return on 
 Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way"; goal list item 9 (distribution exit).
 
 New code: truth/DistributionExit9835.kt (windows9835, distribution9835, offer), offered from SpikeCapture7943.rapidMarkOffers8144 for every open position before the owners' exits; CoinExit9452.passes9452 and LifecycleHold8065.passes8065 pass its reasons. The tape (TradeTape8100) keeps the coin's last 800 trades, so 'highest volume' is the highest those trades show. It reads the tape once per closed window. The never-re-buy half of the tactic is a buy rule (buy worker). No phone run exists.
+
+## 5.0.9836. Sell waits follow the 215 ms block clock (R292)
+
+Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way"; goal list item 9 (sell speed).
+
+Measured, not assumed (I could not read the chain from here; the agent's network does not reach a Solana RPC): stake.fish, Solana after Alpenglow (Dec 2026): average slot 212 ms (21-27 Oct), 214 ms (27 Oct - 8 Dec), 213.4 ms on 8 Dec over 720 one-minute samples; dev.to, 'Your Solana blockhash now expires in about 30 seconds' (21 Nov 2026 mainnet, 215.3 ms a block, 150 blocks about 32.3 s). Changed code: SellRouteFinality8144.UNLANDABLE_AFTER_MS_8144 180 s -> 65 s; PositionStateLedger6454.LIVE_STALE_CLOSING_MS_7146 90 s -> 45 s; ExitHotPath7809.SELL_PENDING_STALE_MS_8174 120 s -> 40 s. Not changed: EmergencySellRoute8308.JUST_EXPIRED_MS_8308 (180 s) is how long a route that just expired a sell is avoided, not a wait on a sale. No phone run exists.

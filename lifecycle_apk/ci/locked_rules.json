@@ -9976,6 +9976,35 @@
           "datamap": "## 5.0.9835. The distribution window sells the coin (R291)"
         }
       ]
+    },
+    {
+      "id": "R292_SELL_WAITS_ON_THE_BLOCK_CLOCK_9836",
+      "rule": "A sell signature with no chain proof either way is re-signed after 65 s (two 150-block blockhash lives at the measured 213-215 ms a block), not 180 s; a live terminal claim abandoned for 45 s (one life plus margin, was 90 s) is reclaimed when the canonical lot is still open; a sell unit holding no signed sell is replaced after 40 s (was 120 s). A blockhash the chain calls invalid still re-signs at once (R statusWithExpiry8153).",
+      "owner": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
+      "evidence": "Mainnet slot time after the 200 ms slot change (SIMD-0525, mainnet 9 Oct 2026) and Alpenglow (21 Oct): 212 ms 21-27 Oct, 214 ms 27 Oct - 8 Dec, 213.4 ms on 8 Dec over 720 one-minute getRecentPerformanceSamples (stake.fish, Dec 2026); 215.3 ms a block in three 90 s mainnet reads on 21 Nov (dev.to). 150 blocks is about 32 s. The 180 / 90 / 120 s waits were written for ~400 ms slots (a 60-90 s blockhash).",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteFinality8144.kt",
+          "contains": "const val UNLANDABLE_AFTER_MS_8144 = 65_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionStateLedger6454.kt",
+          "contains": "private const val LIVE_STALE_CLOSING_MS_7146 = 45_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/ExitHotPath7809.kt",
+          "contains": "private const val SELL_PENDING_STALE_MS_8174 = 40_000L"
+        }
+      ],
+      "datamap": "## 5.0.9836. Sell waits follow the 215 ms block clock (R292)",
+      "history": [
+        {
+          "version": "5.0.9836",
+          "change": "Added.",
+          "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
+          "datamap": "## 5.0.9836. Sell waits follow the 215 ms block clock (R292)"
+        }
+      ]
     }
   ]
 }

@@ -1339,3 +1339,9 @@ The Sender envelope adds a read-only `jitodontfront…` key to its tip transfer,
 Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way"; goal list item 9 (distribution exit).
 
 Before: no exit read the coin's buy and sell flow by window; after big runs the heaviest even window (pumpers selling into late buyers) passed unsold, e.g. ORBITCOIN 84 SOL bought / 100 sold after x16.9, then x1.48. After: on the coin's own trades in 30 s windows, after a 3x run from its tape low, the heaviest window with sold at least 90 % of bought sells half, sellers winning sells all, and the rest sells when the next window closes below it. Paper and live. Downside: a heavy even window mid-run can be a handover, not the top (NORA had several before x25); half is sold, not all. Test: Aate9835DistributionExitTest.
+
+## R292. Sell waits follow the 215 ms block clock (5.0.9836)
+
+Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way"; goal list item 9 (sell speed).
+
+Before: an unproven sell signature waited 180 s before a new one could be signed, an abandoned live close waited 90 s, a wedged sell unit 120 s, all sized for a 60-90 s blockhash. After: 65 s, 45 s and 40 s, from the measured 213-215 ms mainnet block (150 blocks about 32 s). A double sale stays impossible: past two blockhash lives the old signature cannot land, every new sale is sized from a fresh wallet read, and the signed-transaction ledger still refuses a second order while its row is open. Test: Aate8144SellRouteTest, Aate8189ExitBankingTest, GoldenTapeRegressionTest.

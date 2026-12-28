@@ -211,7 +211,7 @@ class Aate8144SellRouteTest {
         val sig = "5PendingSig"
         assertEquals(SigDecision8144.REUSE_PENDING, SellRouteFinality8144.signatureDecision8144(sig, 10_000L, ChainStatus8144.NOT_FOUND))
         assertEquals(SigDecision8144.REUSE_PENDING, SellRouteFinality8144.signatureDecision8144(sig, 10_000L, ChainStatus8144.RPC_FAILED))
-        assertEquals(SigDecision8144.REUSE_PENDING, SellRouteFinality8144.signatureDecision8144(sig, 179_999L, ChainStatus8144.RPC_FAILED))
+        assertEquals(SigDecision8144.REUSE_PENDING, SellRouteFinality8144.signatureDecision8144(sig, 64_999L, ChainStatus8144.RPC_FAILED))   // V5.0.9836
         assertEquals(SigDecision8144.LANDED_SELL_REMAINDER, SellRouteFinality8144.signatureDecision8144(sig, 5_000L, ChainStatus8144.LANDED))
         assertEquals(SigDecision8144.SIGN_NEW, SellRouteFinality8144.signatureDecision8144(sig, 5_000L, ChainStatus8144.FAILED_ON_CHAIN))
         assertEquals(SigDecision8144.SIGN_NEW, SellRouteFinality8144.signatureDecision8144(sig, 5_000L, ChainStatus8144.EXPIRED_PROVEN))

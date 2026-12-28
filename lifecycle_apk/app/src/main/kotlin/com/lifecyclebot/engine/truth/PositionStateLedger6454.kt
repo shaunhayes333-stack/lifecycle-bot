@@ -80,7 +80,8 @@ object PositionStateLedger6454 {
     // close did land, remainingQtyRaw is zero and nothing is reclaimed.
     // V5.0.7317 — 90s: a signed sell's blockhash (150 slots, ~60s) has expired
     // by then, so it can no longer land and a retry cannot double-sell.
-    private const val LIVE_STALE_CLOSING_MS_7146 = 90_000L
+    // V5.0.9836 (R292) — 150 blocks are ~32 s at the measured 213-215 ms (see SellRouteFinality8144.UNLANDABLE_AFTER_MS_8144).
+    private const val LIVE_STALE_CLOSING_MS_7146 = 45_000L
     private const val LIVE_EMERGENCY_STALE_CLOSING_MS_7146 = 30_000L
 
     private fun emergencyReason6702(reason: String): Boolean {

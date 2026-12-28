@@ -243,8 +243,8 @@ class Aate8189ExitBankingTest {
     // ── 4. armed exits are not stalled by a wedged unit ──
 
     @Test fun aWedgedCloseWithNothingSignedIsReplaced() {
-        assertTrue(ExitHotPath7809.wedgedClose8189(120_000L, false))
-        assertFalse(ExitHotPath7809.wedgedClose8189(119_999L, false))
+        assertTrue(ExitHotPath7809.wedgedClose8189(40_000L, false))   // V5.0.9836
+        assertFalse(ExitHotPath7809.wedgedClose8189(39_999L, false))
         assertFalse("a pending signature owns the unit", ExitHotPath7809.wedgedClose8189(600_000L, true))
         ExitHotPath7809.resetForTest()
         val k = "wedged8189"

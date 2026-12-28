@@ -29,8 +29,14 @@ object SellRouteFinality8144 {
     enum class ChainStatus8144 { LANDED, FAILED_ON_CHAIN, EXPIRED_PROVEN, NOT_FOUND, RPC_FAILED }
     enum class SigDecision8144 { SIGN_NEW, REUSE_PENDING, LANDED_SELL_REMAINDER }
 
-    /** A blockhash lives ~150 slots (60-90 s): an unconfirmed signature older than this can never land. */
-    const val UNLANDABLE_AFTER_MS_8144 = 180_000L
+    /**
+     * A blockhash lives 150 blocks: an unconfirmed signature older than this can never land. V5.0.9836 (R292) — 200 ms slots
+     * (SIMD-0525, last stage on mainnet 9 Oct 2026; Alpenglow 21 Oct): measured 213-215 ms a block on mainnet (stake.fish,
+     * 21 Oct - 8 Dec, 720 one-minute samples, 213.4 ms on 8 Dec; a 21 Nov mainnet read, 215.3 ms), so 150 blocks is about
+     * 32 s, not 60-90. Two lives (skipped slots do not advance block height) replace the old 180 s. Only a signature with no
+     * proof either way waits this long: a blockhash the chain calls invalid re-signs at once (statusWithExpiry8153).
+     */
+    const val UNLANDABLE_AFTER_MS_8144 = 65_000L
 
     fun signatureDecision8144(pendingSig: String?, ageMs: Long, status: ChainStatus8144): SigDecision8144 = when {
         pendingSig.isNullOrBlank() || pendingSig.startsWith("PHANTOM_") -> SigDecision8144.SIGN_NEW

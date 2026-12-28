@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9835",
-  "baseline": "d2f00cff4ea892f8c5d359339de0252d4393be98",
+  "version": "5.0.9836",
+  "baseline": "b78ee179aa8e5488ff44bb76c960cb08b6bf7d10",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The heaviest even window after a big run is distribution; selling into it banks the run before the fall that follows on most of his charted runners.",
+  "hypothesis": "Stuck sells waited on a blockhash clock from 400 ms slots; at 215 ms a dead signature is dead after about 32 s, so the next attempt can go out two to three times sooner with no double-sale risk.",
   "authority": {
     "entry": "No change.",
-    "exit": "DistributionExit9835 sells into the coin's distribution window, paper and live; the per-coin exit and lifecycle hold pass it.",
+    "exit": "Sell retries and stale-claim recovery wait on the measured block clock.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A heavy even window mid-run can be a handover to new buyers; half is sold, the rest only on the next lower close.",
-    "The tape holds 800 trades, so on a very busy coin the heaviest window is judged over the last minutes only."
+    "If slot time rose back to ~400 ms, a signature could still be valid at 65 s; the ledger and the fresh wallet read still prevent selling more than is held."
   ],
   "metrics": {
     "discovery": {
@@ -57,10 +56,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DistributionExit9835.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ExitHotPath7809.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteFinality8144.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionStateLedger6454.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,24 +69,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9835DistributionExitTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144SellRouteTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8189ExitBankingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DistributionExit9835.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9835DistributionExitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9835DistributionExitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9835DistributionExitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9835DistributionExitTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellRouteFinality8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8144SellRouteTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionStateLedger6454.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/ExitHotPath7809.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8189ExitBankingTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9968101550a83c08a1d1dccbefc0e32b0b0191bb6110639c125d59a2837874b1",
+    "tested_change": "1afce7ff3d38659ce8ff363e4894687cd221518c2e70c1bcd02ebcef35b8bb94",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Shapes from his charts: ORBITCOIN 84 / 100 sells all; an even 84 / 80 sells half; no 3x run or not the heaviest window sells nothing.",
-    "No phone run of 5.0.9835 exists."
+    "Blockhash life: 150 blocks x 215 ms = 32 s (was assumed 60-90 s).",
+    "No phone run of 5.0.9836 exists."
   ]
 }
