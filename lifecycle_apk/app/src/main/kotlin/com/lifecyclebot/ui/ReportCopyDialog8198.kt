@@ -200,6 +200,12 @@ object ReportCopyDialog8198 {
                     try { saveDataset(app, file, "aate_true_path_9266_${System.currentTimeMillis()}.jsonl") } finally { file.delete() }
                 }
             } catch (_: Throwable) { null }
+            // V5.0.9805 (R266) — every live buy's own prints, for the protected winners replay
+            val buyTapes9805 = if (where.startsWith("FAILED")) null else try {
+                com.lifecyclebot.engine.truth.BuyTape9805.export9805(app.cacheDir)?.let { f ->
+                    try { saveGzip8985(app, f, "aate_buy_tapes_9805_${System.currentTimeMillis()}.jsonl") } finally { f.delete() }
+                }
+            } catch (_: Throwable) { null }
             // V5.0.8887 — the hourly authority table (plan W2), beside the rows it grades
             val table8887 = if (where.startsWith("FAILED")) null else com.lifecyclebot.engine.truth.AuthorityTable8887.file8887()?.takeIf { it.exists() }?.let {
                 saveDataset(app, it, "aate_authority_8887_${System.currentTimeMillis()}.json")
@@ -227,7 +233,7 @@ object ReportCopyDialog8198 {
                 } ?: "no runner charts yet"
             } catch (_: Exception) { "runner charts export failed" }
             activity.runOnUiThread {
-                Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved report to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (hours9597?.let { " + $it" } ?: "") + (coins9286?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy · $charts9521", Toast.LENGTH_LONG).show()
+                Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved report to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (hours9597?.let { " + $it" } ?: "") + (coins9286?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (buyTapes9805?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy · $charts9521", Toast.LENGTH_LONG).show()
             }
           } finally { saving9622.set(false) }
         }, "AATE-ReportSave-8381").start()

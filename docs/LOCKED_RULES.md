@@ -1182,3 +1182,21 @@ Before (5.0.9778): a runner decided by another lane was "unverified, split lanes
 Owner, 28 December 2026: "the probation wait doesn't count"; "its only once a buy or sell decision is made. thats where i want it super fast".
 
 The report's acceptance line is the buy ticket or sell trigger to its confirmation on chain, target 5 s. The time a coin is watched before its decision is shown as that and is never a speed fault.
+
+## R265. At its own high a live buy needs buyers arriving (5.0.9805, amends R237, brings R227 back for the top)
+
+Owner, 28 December 2026 (phone time) 22:48, on 5.0.9803 with the trade stream back: "immediately gone back to buying tokens that are immediately in negative the moment it hits my wallet"; 22:54 "all now" to the fix put to him: buying at a high only with buyers arriving.
+
+A LIVE buy of a coin at 0.95 or more of its own whole-life high (CoinLife9603, R174) waits, at the admission and again before signing, while its own trades show it stalled at that high, fewer than 3 buys or no more SOL bought than sold in its flow window, a fresh turn, or no 10 % pullback from the top. A coin under 0.95 of its high is held by none of this. The chart's green or red direction still refuses nothing (R237).
+
+Evidence: 94gHQf bought at its high with 0 buys in its wave, -13.2 % open; 8pyD4T bought stalled at its high, -3.3 %. Kept: 613w3AVZ, bought 11 % under its high with sellers ahead, +33.5 %. Downside, owner-accepted: CM8HcX49 (+0.5 %, at its high, one buy) waits.
+
+R243 amended in the same build: the hardly-traded refusal holds until the coin's own trades change (a newer read that it trades, or its own tape trading). It lapsed a minute after its read, so E9TE8T was refused at 22:43:38 and signed 81 s later on the same facts (-7.1 % open).
+
+## R266. The protected replay, and every live buy keeps its tape (5.0.9805)
+
+Owner, 28 December 2026 22:50: "we cant keep building blindly over what is working without preserving it"; 22:54 "all now".
+
+Every build replays each coin of ci/protected_winners_9805.json through ChartDirection9607.verdict9805, the function the LIVE admission and the send use (Aate9805ProtectedReplayTest). A protected winner whose verdict changes, or a locked loser that would be signed again, fails the build. Coins are only added: each one's mint is pinned in ci/locked_rules.json. Every LIVE buy keeps the coin's own prints from 10 minutes before it to its close (BuyTape9805), saved beside the report as aate_buy_tapes_9805_*.jsonl.gz, so a winner the owner confirms is added with its whole tape.
+
+Winners: 613w3AVZ +33.5 % and CM8HcX49 +0.5 % replay from their buy rows; 8LfGm2V7 +42.4 % and CBXQ4kVP +20.8 % had no chart read kept and replay once taped. Losers locked: 94gHQf, 8pyD4T, 2H3oWMkN, E9TE8T. The replay covers the at-top and quiet reads, not the whole pipeline or the exits; exits replay once the tapes exist.

@@ -1,0 +1,90 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.engine.truth.BuyTape9805
+import com.lifecyclebot.engine.truth.ChartDirection9607
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * V5.0.9805 (R265, R266) — the protected replay. Every coin in ci/protected_winners_9805.json is replayed, coin by coin, through
+ * the same function the LIVE admission and the send use ([ChartDirection9607.verdict9805]). A winner whose verdict changes, or a
+ * locked loser that would be signed again, fails the build.
+ */
+class Aate9805ProtectedReplayTest {
+    private val set = JSONObject(File("../ci/protected_winners_9805.json").readText())
+
+    private fun replay(o: JSONObject): String? {
+        val r = o.getJSONObject("read")
+        val w = r.getJSONObject("wave")
+        val wave = ChartDirection9607.Wave9735(w.getInt("buys"), w.getDouble("buySol"), w.getDouble("sellSol"), Double.NaN, Double.NaN)
+        val direction = if (r.isNull("direction")) null else r.getString("direction")
+        return ChartDirection9607.verdict9805(null, direction, wave, r.getDouble("share"))
+    }
+
+    private fun expected(o: JSONObject): String? = if (o.isNull("expected")) null else o.getString("expected")
+
+    @Test fun everyReplayableWinnerKeepsItsVerdict() {
+        val winners = set.getJSONArray("winners")
+        var replayed = 0
+        for (i in 0 until winners.length()) {
+            val o = winners.getJSONObject(i)
+            if (!o.getBoolean("replayable")) { assertTrue(o.getString("missing").isNotBlank()); continue }
+            assertEquals(o.getString("mint"), expected(o), replay(o)); replayed++
+        }
+        assertTrue(replayed >= 2)
+    }
+
+    @Test fun theBlindRunsBigWinnerIsBought() {
+        val o = (0 until set.getJSONArray("winners").length()).map { set.getJSONArray("winners").getJSONObject(it) }
+            .first { it.getString("mint").startsWith("613w3AVZ") }
+        assertNull("613w3AVZ (+33.5 %) must stay a buy", replay(o))
+    }
+
+    @Test fun lockedLosersWait() {
+        val losers = set.getJSONArray("losers")
+        for (i in 0 until losers.length()) {
+            val o = losers.getJSONObject(i)
+            assertEquals(o.getString("mint"), expected(o), replay(o))
+        }
+    }
+
+    @Test fun aQuietRefusalHoldsUntilTheCoinsTradesChange() {
+        val q = set.getJSONArray("quiet")
+        val now = 1_798_461_899_000L
+        for (i in 0 until q.length()) {
+            val o = q.getJSONObject(i)
+            val read = ChartDirection9607.Traded9771(o.getInt("readMinutes"), now - o.getLong("readAgoMs"))
+            assertEquals(o.getString("mint"), o.getBoolean("expected"),
+                ChartDirection9607.quietHolds9805(read, now, o.getBoolean("firstTenMinutes"), o.getBoolean("tapeTrading")))
+        }
+        val r = ChartDirection9607.Traded9771(2, now - 81_000L)
+        assertFalse("its own tape trading releases it", ChartDirection9607.quietHolds9805(r, now, false, true))
+        assertFalse("a newer read that it trades releases it", ChartDirection9607.quietHolds9805(ChartDirection9607.Traded9771(7, now), now, false, false))
+    }
+
+    @Test fun underItsHighNoTopReadBinds() {
+        val thin = ChartDirection9607.Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
+        assertNull(ChartDirection9607.verdict9805(null, null, thin, 0.94))
+        assertEquals(ChartDirection9607.NO_BUYERS_REASON_9735, ChartDirection9607.verdict9805(null, null, thin, 0.95))
+        assertEquals(ChartDirection9607.EARLY_REASON_9751, ChartDirection9607.verdict9805(ChartDirection9607.EARLY_REASON_9751, null, null, Double.NaN))
+        assertNull("a red direction alone never binds (R237)", ChartDirection9607.bindingWait9805(ChartDirection9607.RED_REASON_9607, 1.0))
+    }
+
+    @Test fun theSetOnlyGrowsAndTheTapeIsKept() {
+        val mints = (0 until set.getJSONArray("winners").length()).map { set.getJSONArray("winners").getJSONObject(it).getString("mint").take(8) }
+        assertTrue(mints.containsAll(listOf("613w3AVZ", "CM8HcX49", "8LfGm2V7", "CBXQ4kVP")))
+        val buy = 1_000_000L
+        val prints = listOf(BuyTape9805.Print9805(buy - 700_000L, 1.0, 0.1, true), BuyTape9805.Print9805(buy - 60_000L, 1.1, 0.2, true),
+            BuyTape9805.Print9805(buy + 30_000L, 1.2, 0.3, false), BuyTape9805.Print9805(buy + 90_000L, 0.0, 0.1, true))
+        val w = BuyTape9805.window9805(prints, buy, buy + 120_000L)
+        assertEquals(2, w.size)
+        val line = JSONObject(BuyTape9805.encode9805("m", "MOONSHOT", "S", "p", buy, buy + 120_000L, 5.0, Double.NaN, "-", w))
+        assertEquals(2, line.getJSONArray("prints").length())
+        assertTrue(line.isNull("peakPct"))
+    }
+}

@@ -12501,3 +12501,13 @@ R262. 5.0.9778 (pushed from his account, no Claude mark) filed a runner whose re
 R263. The report's first line, 0 ACCEPTANCE, is now exec5s9115: a buy ticket or sell trigger to its confirmation on chain, target 5 s (18:54: buys 58 of 96 within 5 s, p50 4.4 s; sells 29 of 79, p50 6.8 s, p90 89 s). The heard-to-decision clock is printed under it as the time a coin was watched before its decision, and is no longer filed as a fault in the fix queue.
 
 Replaced code: RunnerCapture8017.attribution8297's SPLIT_LANES branch; TradePath9074.block9074's acceptance line and its heard-to-decision fault. No phone run of 5.0.9801 exists.
+
+## 5.0.9805. At its own high a live buy needs buyers arriving (R265); the protected replay and every buy's tape (R266); a quiet refusal holds (R243)
+
+Owner, 28 December 2026 (phone time): "immediately gone back to buying tokens that are immediately in negative the moment it hits my wallet"; "we cant keep building blindly over what is working without preserving it"; "all now".
+
+10:47 PM report (5.0.9803), the four live buys after the trade stream came back: 94gHQf (heard at 3 h 43 min old, already 8x its first price, bought at its high, 0 buys in its wave, -13.2 % open); 9vtJCgqz (Dexscreener coin, no trade data, -17.1 % closed, not explained yet); 8pyD4T (stalled at its high, -3.3 %); E9TE8T (hardly traded, refused, then signed 81 s later on the same facts, -7.1 %). Each landed 0.6 % to 1.4 % above its decision price.
+
+Regression history: R177 (5.0.9607) and R227 (5.0.9735) made a coin at its high, with no buyers or sellers ahead, wait. 5.0.9762 (his Claude Code session, on the owner's order to remove the green chart gate) made every one of those reads a record (R237), the top reads with the direction. 5.0.9771's quiet refusal (R243) lapsed a minute after its read. The locked rules check passed both because each build changed the rule and its pin together.
+
+Replaced code: ChartDirection9607.bindingWait9762 (now bindingWait9805 with the coin's share of its high), the wave wait inside liveWait9607 (now flowWait9805, shared with the replay), demandBeforeSigning's return (now binds at the top), quietOf9771 (now quietHolds9805). New: BuyTape9805, ci/protected_winners_9805.json, Aate9805ProtectedReplayTest. No phone run of 5.0.9805 exists.

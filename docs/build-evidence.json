@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9803",
-  "baseline": "47f64de38b024b5451da669586babfc5bc80e487",
+  "version": "5.0.9805",
+  "baseline": "6fecf16e4b1bb4c76061608d822d40069d749442",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Repair the 9802 runtime acceptance failure on 28 December. Smoke 52277514000 timed out waiting for focus during MainActivity creation. The ANR stack includes an encrypted preferences read from the settings card during bindViews. Keep listeners synchronous and move all four settings providers onto IO, returning only display values to untouched fields in the same activity. This removes one observed main-thread dependency. GC pressure and layout cost remain possible co-causes.",
+  "hypothesis": "On 5.0.9803 with the trade stream back, live bought coins at their own whole-life high with no buyers arriving (94gHQf, 0 buys, -16.6 %), stalled at the high (8pyD4T), and a hardly-traded coin whose refusal lapsed after a minute (E9TE8T, -24.2 %). 5.0.9762 had made R227's top reads a record. Bind them again for a coin at 0.95+ of its own high only (R265), hold the quiet refusal until the coin's trades change (R243), replay a protected set of named coins every build (R266), and keep each live buy's own prints. The green or red direction still refuses nothing.",
   "authority": {
-    "entry": "Display only. No change to discovery, admission, clocks, tickets or credential storage.",
-    "exit": "No execution code changed. Preserve manual and automated sale paths, stop, floor, lease and receipts.",
-    "accounting": "No journal, trade cost, funding, learning, exposure or balance changes. No new cache or persistence."
+    "entry": "A LIVE buy of a coin at 0.95+ of its own life high waits on the at-top reads (stalled, no buyers, sellers ahead, fresh turn, no pullback), at the admission and before signing. A quiet refusal holds until the coin's own trades change.",
+    "exit": "No exit code changed.",
+    "accounting": "No journal, cost, funding or balance change. A new record file of each live buy's prints (BuyTape9805), saved beside the report."
   },
   "regression_risks": [
-    "A late read must never replace an edit or a restored field. Test immediate edit then clear, focus, cancellation, field ordering and invalid sizes. Keep all save callbacks and original blank-field protections.",
-    "Reject if startup, any device screen, pre-restart identity, persistence or complete suite fails. Check real devices under concurrent GC. No increase to screen or execution timeouts."
+    "Fewer live buys at a coin's high: CM8HcX49 (+0.5 %) waits, owner-accepted. A coin under 0.95 of its high is held by none of this.",
+    "A coin refused as quiet stays refused until a newer read or its own tape shows trading; each signing attempt past a minute asks again."
   ],
   "metrics": {
     "discovery": {
@@ -57,8 +57,11 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/DataKeysCard7962.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/KeyCardRead.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTape9805.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -209,23 +212,26 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/MissingArrivalTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PartialReceiptTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RunnerAttributionEvidenceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/KeyCardReadTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/KeyCardReadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/DataKeysCard7962.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/KeyCardReadTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/KeyCardRead.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/KeyCardReadTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTape9805.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "fc1f786ba87bdd31131a712998796819a8ef0a811d8808615c50f974080688eb",
+    "tested_change": "1745ec849c8984fc6525df76893fec43f3d602aae13849f562113665c164bf68",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "9802 device log 94634 to 96516 spans 6383 ms. ANR trace 871 through 874 reaches marketDataKeys7958 from bindViews. Input timeout logged before creation finished. No usable pre-restart report. Do not infer store loss.",
-    "Same nine fields in a Kotlin harness with instrumented storage and fake Android views. Four main-thread provider calls on parent, zero on trial. All nine display mappings matched. An initial queued listener installation lost an immediate edit then clear. Undispatched installation preserved edits and focus with zero listeners retained. Four separate tests passed three runs. This is not an Android latency measurement.",
-    "9802 smoke has 44 PAPER protective handoffs, 39 unresolved as individual attempts. Two of five matched completions exceeded ten seconds. Keep all misses and earlier controls. No estimated or measured growth delta from a UI-only change."
+    "10:47 PM report (5.0.9803): 94gHQf, 8pyD4T, E9TE8T bought at the top or quiet; 613w3AVZ (+33.5 %, 5.0.9793) bought 11 % under its high. Replayed per coin in Aate9805ProtectedReplayTest.",
+    "No phone run of 5.0.9805 exists."
   ]
 }

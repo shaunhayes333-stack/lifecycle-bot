@@ -197,7 +197,9 @@ object ChartDirection9607 {
             }
         } catch (_: Throwable) {}
         signedReading9762.getOrPut(wait ?: "NONE") { AtomicLong(0L) }.incrementAndGet()
-        return try { earlyOf9751(ts, nowMs) } catch (_: Throwable) { null }
+        val early = try { earlyOf9751(ts, nowMs) } catch (_: Throwable) { null }
+        // V5.0.9805 (R265) — at its own high, the same read binds at the send too.
+        return early ?: bindingWait9805(wait, share).also { noteAtTop9805(it) }
     }
 
     // ── V5.0.9744 §A_COIN_IS_BOUGHT_IN_ITS_FIRST_WAVE_OR_AFTER_ITS_RUN_HAS_RESET — owner, 26 Dec 23:46: "it still doesn't
@@ -550,12 +552,17 @@ object ChartDirection9607 {
 
     /** Why a LIVE coin past its first ten minutes waits (V5.0.9788, R252), or null: not read in the last minute, trading, or a page that cannot say. */
     internal fun quietOf9771(ts: TokenState, nowMs: Long): String? {
-        val read = traded9771[ts.mint] ?: return null
-        if (nowMs - read.atMs !in 0L until SEEN_GAP_MS_9769 || read.minutes !in 0 until TRADED_MINUTES_9771) return null
-        if (firstTenMinutes9788(ts, nowMs) || tapeTraded9771(ts.mint, nowMs)) return null
+        // V5.0.9805 (R243 amended) — the refusal holds until the coin's own trades change: a newer read, or its tape trading.
+        //    It lapsed after a minute: E9TE8T was refused at 22:43:38 on 4 trades and no buyers and signed 81 s later on the
+        //    same facts (-7.1 % open).
+        if (!quietHolds9805(traded9771[ts.mint], nowMs, firstTenMinutes9788(ts, nowMs), tapeTraded9771(ts.mint, nowMs))) return null
         quietWaits9771.incrementAndGet()
         return QUIET_REASON_9771
     }
+
+    /** Pure (V5.0.9805, R243): does a quiet read hold a LIVE buy? Until a newer read says it trades, or its own tape does. */
+    internal fun quietHolds9805(read: Traded9771?, nowMs: Long, firstTenMinutes: Boolean, tapeTrading: Boolean): Boolean =
+        read != null && read.atMs <= nowMs && read.minutes in 0 until TRADED_MINUTES_9771 && !firstTenMinutes && !tapeTrading
 
     /**
      * V5.0.9788 §A_QUIET_LAUNCH_IS_NOT_SIGNED_EITHER (R252, amends R243) — owner, 28 Dec 2026: "smaller losses bigger wins"; "change
@@ -790,8 +797,8 @@ object ChartDirection9607 {
 
     // ── what the admission asked, kept for the buy leg's row and the report ──
     /** [reason]: what the coin's chart read; [wait]: what a LIVE buy waits on ([bindingWait9762]). */
-    internal class Note(val atMs: Long, val compact: String, val reason: String?) {
-        val wait: String? get() = bindingWait9762(reason)
+    internal class Note(val atMs: Long, val compact: String, val reason: String?, val share: Double = Double.NaN) {
+        val wait: String? get() = bindingWait9805(reason, share)
     }
 
     // V5.0.9762 §THE_GREEN_CHART_GATE_IS_REMOVED — owner, 27 Dec 22:17, on 5.0.9759: "it no longer trades at all. thete a green
@@ -799,7 +806,41 @@ object ChartDirection9607 {
     //    stopped here for no buyers, most with no trade read at all while their price rose (6oC6iD, +99.7 %). The chart is
     //    still read: rising coins are looked at first, and every buy's row keeps what its chart said. It refuses nothing. The
     //    one wait left is the owner's own of the same day: a new launch stays in probation until real money comes (R233).
-    internal fun bindingWait9762(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 }
+    internal fun bindingWait9762(reason: String?): String? = bindingWait9805(reason, Double.NaN)
+
+    // V5.0.9805 §AT_ITS_OWN_HIGH_A_BUY_NEEDS_BUYERS_ARRIVING (R265, amends R237, brings R227 back for the top) — owner, 28 Dec
+    //    22:48, on 5.0.9803 with the trade stream back: "immediately gone back to buying tokens that are immediately in negative
+    //    the moment it hits my wallet"; 22:54 "all now" to the fix put to him: buying at a high only with buyers arriving. 9762
+    //    made every chart and wave read a record, so a coin at its own whole-life high (CoinLife9603, R174) with nobody buying was
+    //    signed: 94gHQf at its high with 0 buys in the wave (-13 % open), 8pyD4T stalled at its high (-3.3 %). The direction gate
+    //    the owner removed (green or red) stays removed, and a coin under [TOP_SHARE_9735] of its own high is held by none of
+    //    this: 613w3AVZ, bought 11 % under its high with sellers ahead, made +33.5 %. Downside, owner-accepted: CM8HcX49 (+0.5 %,
+    //    at its high, one buy) waits.
+    internal val AT_TOP_REASONS_9805: Set<String> get() =
+        setOf(HIGH_REASON_9607, TOP_REASON_9735, NO_BUYERS_REASON_9735, SELLERS_REASON_9735, TURN_WAIT_9750)
+    internal const val AT_TOP_SHARE_9805 = TOP_SHARE_9735
+    private val atTopWaits9805 = ConcurrentHashMap<String, AtomicLong>()
+
+    /** Pure: what a LIVE buy waits on. A launch in probation always; a coin at [AT_TOP_SHARE_9805]+ of its own life high on a top read. */
+    internal fun bindingWait9805(reason: String?, share: Double): String? = when {
+        reason == null -> null
+        reason == EARLY_REASON_9751 -> reason
+        reason in AT_TOP_REASONS_9805 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason
+        else -> null
+    }
+
+    /** Pure: the wave's wait as the admission reads it ([liveWait9607]); the per-coin replay (R266) runs this same function. */
+    internal fun flowWait9805(early: String?, direction: String?, wave: Wave9735?, share: Double): String? =
+        early ?: wave?.let { liveDemandWait(it) ?: bindingFlowWait(direction, waveWait9735(it, share)) }
+
+    /** Pure: the LIVE buy verdict on one coin's read (R266 replays it per protected coin). Null = not held. */
+    internal fun verdict9805(early: String?, direction: String?, wave: Wave9735?, share: Double, runWait: String? = null): String? =
+        bindingWait9805(recheck9735(direction, flowWait9805(early, direction, wave, share) ?: runWait), share)
+
+    private fun noteAtTop9805(wait: String?) {
+        if (wait == null || wait == EARLY_REASON_9751) return
+        atTopWaits9805.getOrPut(wait.removePrefix(REASON_9607 + "_")) { AtomicLong(0L) }.incrementAndGet()
+    }
 
     /** What the chart read when a live buy was signed, by word: the coins the removed gate would have stopped at the send. */
     private val signedReading9762 = ConcurrentHashMap<String, AtomicLong>()
@@ -846,9 +887,7 @@ object ChartDirection9607 {
         val early = earlyOf9751(ts, nowMs)
         val direction = if (early != null) null else wait9607(read, share, clearedAgo, old)
         val wave = if (readsWave9742(direction)) waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) else null
-        val flowWait = early ?: wave?.let {
-            liveDemandWait(it) ?: bindingFlowWait(direction, waveWait9735(it, share))
-        }
+        val flowWait = flowWait9805(early, direction, wave, share)
         // Check run age even when a launch door may pass a stalled high.
         val run = if (wave != null && flowWait == null && launchHour9744(ts, nowMs))
             (try { TradeTape8100.onTape9737(ts.mint) { runOf9744(it, nowMs) } } catch (_: Throwable) { null }) else null
@@ -871,8 +910,9 @@ object ChartDirection9607 {
             (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
             (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
-            (if (reason != null) " ${if (bindingWait9762(reason) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason)
+            (if (reason != null) " ${if (bindingWait9805(reason, share) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share)
         notes[ts.mint] = note
+        noteAtTop9805(note.wait)
         if (reason != null) {
             if (wave === absentTape) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
             else if (reason == NO_BUYERS_REASON_9735 && unheardMove9760(read)) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
@@ -925,7 +965,7 @@ object ChartDirection9607 {
         appendLine("CHART DIRECTION (§9607, R177 as rewritten in 9609): the coin's own trade history is read before every LIVE buy")
         appendLine("  green = up ${MOVE_PCT_9607}%+ against the price 60 s ago and not below the price 5 min ago; red = down ${MOVE_PCT_9607}%+ against both.")
         appendLine("  prices: the lanes' trade tape (the coin's full witnessed history; a coin younger than a window uses its first trade); polled candles only when the tape has under 2 prints or none in ${TAPE_FRESH_MS_9609 / 1000} s.")
-        appendLine("  GATE REMOVED (9762, owner): the chart refuses no buy; only a new launch's probation (9751) still waits. Below, what each coin's chart read. signed{${signedReading9762.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} = pre-sign checks, including retries and refusals. A check gives no proof of a signature or fill.")
+        appendLine("  GREEN GATE REMOVED (9762, owner): direction refuses no buy. Waits: a new launch's probation (9751), and a coin at ${AT_TOP_SHARE_9805}+ of its own high with no buyers arriving or no pullback (9805, R265) atTop9805{${atTopWaits9805.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}}. Below, what each coin's chart read. signed{${signedReading9762.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} = pre-sign checks, including retries and refusals. A check gives no proof of a signature or fill.")
         appendLine("  direction: read on a tape of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): red, or at ${HIGH_SHARE_9607}+ of the coin's own high and not green.")
         appendLine("  wave (9735): read as weak with under $MIN_BUYS_9735 buys or no more SOL bought than sold in ${LAUNCH_FLOW_MS_9735 / 1000} s (${OLDER_FLOW_MS_9735 / 60_000} min past the first hour), within 5 % of its high with no 10 % pullback, or with no trades on the tape.")
         appendLine("  ${seenLine9771()}")

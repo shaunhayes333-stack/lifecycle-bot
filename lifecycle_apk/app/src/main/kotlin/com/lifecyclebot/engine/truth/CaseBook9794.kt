@@ -199,6 +199,7 @@ object CaseBook9794 {
                 dipBeforePeakPct = dipBeforePeak9794(path))
             synchronized(cases) { val i = cases.indexOf(c); if (i >= 0) cases[i] = done }
             append(done); closedIn.incrementAndGet()
+            BuyTape9805.saveClose(c.mint, c.lane, c.setup, env.positionId, c.atMs, env.atMs, env.realizedReturnPct, env.mfePct)
         }
     }
 
@@ -223,7 +224,7 @@ object CaseBook9794 {
             if (!again) { cases.add(c); while (cases.size > MAX_CASES_9794) cases.removeAt(0) }
             !again
         }
-        if (fresh) append(c)
+        if (fresh) { append(c); BuyTape9805.noteBuy(ts.mint, nowMs) }   // V5.0.9805 (R266) — its tape is kept to the close
         return d
     }
 

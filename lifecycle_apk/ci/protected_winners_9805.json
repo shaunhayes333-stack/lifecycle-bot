@@ -1,0 +1,72 @@
+{
+  "rule": "R266",
+  "owner": "Shauno, 28 Dec 2026 22:50: \"we cant keep building blindly over what is working without preserving it\"; 22:54 \"all now\" to the protected replay",
+  "how": "Every build replays each coin's recorded buy read through ChartDirection9607.verdict9805 (Aate9805ProtectedReplayTest). A protected winner whose verdict changes fails the build; so does a locked loser that would be signed again. Coins are only added: a coin taken off this file fails ci/locked_rules.json (R266). A winner the owner confirms is added with its tape from aate_buy_tapes_9805_*.jsonl.",
+  "winners": [
+    {
+      "mint": "613w3AVZJB6GAAvmKYQMSLQi5ASi6n6K7F19y8ajpump",
+      "lane": "MOONSHOT", "setup": "HIGHER_LOW_PULLBACK", "netPct": 33.5, "exit": "MANUAL",
+      "source": "aate_pipeline_20261228_185426.txt, BUY 613w3A row (build 5.0.9793)",
+      "replayable": true,
+      "read": {"state": "MIXED", "shortPct": -11.4, "longPct": 2.3, "tape": 51, "share": 0.89,
+               "direction": null, "wave": {"buys": 3, "buySol": 0.42, "sellSol": 0.91}},
+      "expected": null
+    },
+    {
+      "mint": "CM8HcX494omKc54prqD9FqB8bz9KCYbWRa8LPitvpump",
+      "lane": "SHITCOIN", "setup": "PLAN_BASE_BREAKOUT", "netPct": 0.5, "exit": "COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR",
+      "source": "aate_pipeline_20261228_191114.txt, BUY CM8HcX494o row (build 5.0.9793)",
+      "replayable": true,
+      "read": {"state": "GREEN", "shortPct": 1.6, "longPct": 13.9, "tape": 8, "share": 1.0,
+               "direction": null, "wave": {"buys": 1, "buySol": 0.98, "sellSol": 0.84}},
+      "expected": "CHART_NOT_GREEN_9607_NO_BUYERS_9735",
+      "accepted": "Owner-accepted wait (R265): bought at its own high with one buy in the wave; the owner said \"all now\" at 22:54 to the fix that names this coin as the one small winner it holds back."
+    },
+    {
+      "mint": "8LfGm2V7n27JRxdNuJsWoWJxHCwtDGZUxU3SU1wpump",
+      "lane": "MOONSHOT", "setup": "LIVESTREAM_LAUNCH", "netPct": 42.4, "exit": "MANUAL",
+      "source": "growthLot9528 LIVE:8LfGm2V7...:48052:7 (bought 28 Dec 14:26); no report kept its buy row",
+      "replayable": false,
+      "missing": "no chart or wave read of this buy was kept; replayable once its tape is saved again"
+    },
+    {
+      "mint": "CBXQ4kVPitBUFARjv2MnaN3G8XwDsP3Jhpo3tbrfpump",
+      "lane": "MOONSHOT", "setup": "MOMENTUM_PULLBACK_5M", "netPct": 20.8, "exit": "COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR",
+      "source": "aate_journal_20261228_1424.csv BUY row 12:37:53 (build 5.0.9781): price only, no chart read",
+      "replayable": false,
+      "missing": "the journal keeps the decision price but no chart or wave read"
+    }
+  ],
+  "losers": [
+    {
+      "mint": "94gHQfxPSqqyH5TAymKDC18zWWwNzQHZxbjQHJ3Zpump",
+      "lane": "SHITCOIN", "netPct": -13.2, "source": "aate_pipeline_20261228_224754.txt, BUY 94gHQf row (5.0.9803)",
+      "read": {"state": "MIXED", "shortPct": -0.5, "longPct": -0.5, "tape": 13, "share": 1.0,
+               "direction": null, "wave": {"buys": 0, "buySol": 0.0, "sellSol": 0.0}},
+      "expected": "CHART_NOT_GREEN_9607_NO_BUYERS_9735"
+    },
+    {
+      "mint": "8pyD4TXJ2FRLAr4w7jfkA4B7nmrYE9q9buhzerx4pump",
+      "lane": "MOONSHOT", "netPct": -3.3, "source": "aate_pipeline_20261228_224754.txt, BUY 8pyD4T row (5.0.9803)",
+      "read": {"state": "MIXED", "shortPct": 0.5, "longPct": 0.5, "tape": 20, "share": 1.0,
+               "direction": "CHART_NOT_GREEN_9607_STALLED_AT_HIGH", "wave": {"buys": 10, "buySol": 2.41, "sellSol": 2.28}},
+      "expected": "CHART_NOT_GREEN_9607_STALLED_AT_HIGH"
+    },
+    {
+      "mint": "2H3oWMkNTeqCKeCTf4GR9d63TaJKTpmsTpGrMyNapump",
+      "lane": "SHITCOIN", "netPct": -0.3, "source": "aate_pipeline_20261228_191114.txt, BUY 2H3oWMkNTe row (5.0.9793)",
+      "read": {"state": "MIXED", "shortPct": 4.3, "longPct": -2.8, "tape": 178, "share": 0.97,
+               "direction": null, "wave": {"buys": 1, "buySol": 0.01, "sellSol": 0.0}},
+      "expected": "CHART_NOT_GREEN_9607_NO_BUYERS_9735"
+    }
+  ],
+  "quiet": [
+    {
+      "mint": "E9TE8TAoYE6ndYjLnasgFVyCcF6BkJDahoS7F9vqpump",
+      "lane": "SHITCOIN", "netPct": -7.1,
+      "source": "aate_pipeline_20261228_224754.txt: refused 22:43:38 NO_BUYERS_9735_HARDLY_TRADED_9771, signed 22:44:59 on the same facts",
+      "readMinutes": 5, "readMinutesNote": "the report says under 6 of its last ten minutes traded (the refusal itself); 5 is the highest such count", "readAgoMs": 81000, "tapeTrading": false, "firstTenMinutes": false,
+      "expected": true
+    }
+  ]
+}
