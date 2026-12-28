@@ -35,6 +35,7 @@ object RunnerLlm9230 {
         if (meta.size >= META_MAX) meta.clear()
         meta[mint] = name.take(48) to symbol.take(16)
         TickerOrigin9570.onCreate9570(mint, symbol)   // V5.0.9570 — was this ticker new? (HunterCoins9570 rows)
+        CopyLaunch9844.onCreate9844(mint, symbol, System.currentTimeMillis())   // V5.0.9844 (R306, R307) — its copy row
     }
 
     /** Pure: the grade (0-100) in an answer, or null. Reads `"grade": 72`, `"grade":"72"`, a fenced or prose-wrapped JSON. */

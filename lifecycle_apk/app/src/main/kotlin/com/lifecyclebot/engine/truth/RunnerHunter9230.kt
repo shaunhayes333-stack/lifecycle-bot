@@ -397,6 +397,7 @@ object RunnerHunter9230 {
                 if (coins.size >= MAX_COINS_9230) return
                 if (paired) nonSol.incrementAndGet()
                 coins.computeIfAbsent(mint) { Coin(mint, born, paired) }
+                    .also { CopyLaunch9844.noteBorn9844(mint, born) }   // V5.0.9844 (R306, R307) — the launch's birth on its copy row
             }
             val finalized = synchronized(c) {
                 val age = eventMs - c.bornMs
@@ -409,7 +410,8 @@ object RunnerHunter9230 {
                 var done: DoubleArray? = null
                 val open = c.open
                 if (open == null || bucket > c.openBucket) {
-                    if (open != null) { c.bars.add(open); done = open }
+                    if (open != null) { c.bars.add(open); done = open
+                        if (c.bars.size == 1) CopyLaunch9844.noteCap9844(mint, open[4] * SUPPLY) }   // V5.0.9844 (R306) — its opening cap (HunterCoins9570's cap1)
                     c.open = doubleArrayOf((bucket * BAR_MS_9230 / 1000L).toDouble(), priceSol, priceSol, priceSol, priceSol, 0.0, 0.0, 0.0, 0.0)
                     c.openBucket = bucket
                     c.endpoints9499.begin(eventMs)
@@ -431,6 +433,7 @@ object RunnerHunter9230 {
             if (snap != null) {
                 if (c.cutIdx == 0) c.cut15AgeMs9570 = ageMs
                 c.cuts[c.cutIdx] = factRow9230(snap.first)
+                if (c.cutIdx == 0) CopyLaunch9844.noteBuyers9844(mint, snap.first.uniqueBuyers)   // V5.0.9844 (R307) — its 15 s buyers
                 if (c.dev == null) c.dev = doubleArrayOf(snap.second.first.toDouble(), snap.second.second.toDouble(), snap.second.third.toDouble())
             }
             c.cutIdx++

@@ -128,6 +128,8 @@ object SpikeCapture7943 {
         try { com.lifecyclebot.engine.truth.DistributionExit9835.offer(ts, nowMs, sell) } catch (_: Throwable) {}
         // V5.0.9839 (R297) — a live position's own fee reading is kept warm, so an urgent sale is never priced under its coin's crowd
         if (ts.position.isOpen && !ts.position.isPaperPosition) try { com.lifecyclebot.network.PriorityFee8009.primeCoin9837(ts.mint, ts.lastPricePoolAddr) } catch (_: Throwable) {}
+        // V5.0.9844 (R305) — every open position, paper and live: a new high on fading buyers sells it (Rust, fuel.rs)
+        try { com.lifecyclebot.engine.truth.FuelFade9844.offer(ts, nowMs, sell) } catch (_: Throwable) {}
         // V5.0.8065 — a lifecycle hold runs its own exits (floor, 2x take, 15m base / trend breaks), not the scalp ones.
         // V5.0.8144 — but a tier-1 exit the chart reader sees beside it (dev sold, rug) is offered too: never held.
         if (try { LifecycleHold8065.onMark8065(ts, px, nowMs, sell) } catch (_: Throwable) { false }) {

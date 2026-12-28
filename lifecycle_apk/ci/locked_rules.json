@@ -10298,6 +10298,101 @@
           "datamap": "## 5.0.9842. The crypto trader, xStocks and pump.fun paired coins each trade on the coin's own facts (R300, R301, R302)"
         }
       ]
+    },
+    {
+      "id": "R305_FUEL_FADE_SELLS_9844",
+      "rule": "On every open position, paper and live: on the coin's own chart buckets (RunnerChart9521.CHECKPOINTS), the first bucket after the buy whose close is a new high, at least 1.3x the close at the buy, with 3+ buys and a buy rate under half the previous bucket's, sells the whole position. Decided in Rust (fuel.rs fade). CoinExit9452 and LifecycleHold8065 pass it.",
+      "owner": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
+      "evidence": "Rust returns the lab's bucket on all 619 chart cases of the 27-29 Dec reports. Coins: CASTRO 6FHoeW 5.00x at 10 m, BONNIE CBXQ4kVP 2.46x at 4 h, 6SdCKc4H 2.10x, PERC 2egvfkeD 1.58x; worse on eCash BWJM5M (1.34x against 1.72x). Protected winners 8LfGm2V7, 613w3AVZ, CM8HcX49 never fire.",
+      "checks": [
+        {
+          "file": "native/aate_core/src/fuel.rs",
+          "contains": "if !prev.is_nan() && new_hi && nb >= MIN_BUYS && rate < 0.5 * prev && x >= arm * entry_x { return (k - 1) as i32; }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FuelFade9844.kt",
+          "contains": "const val ARM_X_9844 = 1.3"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
+          "contains": "try { com.lifecyclebot.engine.truth.FuelFade9844.offer(ts, nowMs, sell) } catch (_: Throwable) {}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (r.startsWith(com.lifecyclebot.engine.truth.FuelFade9844.PREFIX_9844)) return true"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+          "contains": "@Test fun theFadeSellsWhereTheLabGradedItCoinByCoin()"
+        }
+      ],
+      "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)",
+      "history": [
+        {
+          "version": "5.0.9844",
+          "change": "Added.",
+          "approval": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
+          "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)"
+        }
+      ]
+    },
+    {
+      "id": "R306_COPY_FARM_REFUSED_9844",
+      "rule": "A launch whose ticker was launched 3+ times within the hour with the opening cap within 1 SOL (over 29 SOL), counted at its own birth, is refused at CandidateAdmission8136 in its first hour, paper and live. Decided in Rust (copies.rs verdict).",
+      "owner": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
+      "evidence": "27-28 Dec hunter rows: 25 farm copies (hedwig 66/79 SOL, 2027 83 SOL, tapp 79, falcon9 83); none ran 4x; 2027 FdUW1r7p reached 3.9x at 70 s.",
+      "checks": [
+        {
+          "file": "native/aate_core/src/copies.rs",
+          "contains": "if same_cap >= FARM_N { return FARM; }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": ".let { CopyLaunch9844.gate9844(ts, candidate, it, nowMs) }"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+          "contains": "@Test fun theTemplateFarmIsRefusedFromItsThirdCopy()"
+        }
+      ],
+      "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)",
+      "history": [
+        {
+          "version": "5.0.9844",
+          "change": "Added.",
+          "approval": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
+          "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)"
+        }
+      ]
+    },
+    {
+      "id": "R307_COPY_WAR_FOLLOWERS_REFUSED_9844",
+      "rule": "When a ticker has 2+ launches inside 20 minutes (not a farm, not one same-second burst), only the copy with the most distinct buyers at its 15 s cut among those born in the wave's first 10 minutes stays buyable; every other copy is refused in its first hour, paper and live. A copy in the first 10 minutes waits up to 90 s for its own 15 s buyers. Decided in Rust (copies.rs verdict).",
+      "owner": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
+      "evidence": "Leaders kept: NORA HBmEsQ x17.8, RADIUM Bwt9tT x6.2, CASTRO 6FHoeW x8.6. Refused: 105 followers that did not run (HUSS EqpYoQ3n paper -42.4 %) and one that ran, Hedwig 4tEE3K x5.6.",
+      "checks": [
+        {
+          "file": "native/aate_core/src/copies.rs",
+          "contains": "if born - t0 > LEAD_MS { return FOLLOWER; }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt",
+          "contains": "internal const val BUYERS_WAIT_MS_9844 = 90_000L"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+          "contains": "@Test fun theCastroWarKeepsItsLeaderAndRefusesTheCopiesAfterIt()"
+        }
+      ],
+      "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)",
+      "history": [
+        {
+          "version": "5.0.9844",
+          "change": "Added.",
+          "approval": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
+          "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)"
+        }
+      ]
     }
   ]
 }

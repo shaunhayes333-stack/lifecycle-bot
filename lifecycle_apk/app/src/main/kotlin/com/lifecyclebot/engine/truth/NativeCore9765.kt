@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 /** V5.0.9765 — native/aate_core (Rust, about 6 KB, no libc): the entry points. It makes no Java object: every buffer is the caller's and is reused where it can be. */
 object NativeCore9765 {
-    const val ABI = 9822   // V5.0.9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
+    const val ABI = 9844   // V5.0.9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
     external fun abi(): Int
     external fun hunterScore(model: ByteBuffer, work: ByteBuffer, n: Int, thrIdx: Int, lnCap: Double): Double
     /** The key as four little-endian longs: 1 on the ed25519 curve, 0 off it. */
@@ -19,6 +19,16 @@ object NativeCore9765 {
      *  evidence when [timed] is 1), 0 for no fresh view, negative on bad input. [table] and [scratch] are the caller's, reused. */
     external fun flowRead(at: LongArray, sol: DoubleArray, wid: IntArray, flags: ByteArray, n: Int, now: Long, minAge: Long, timed: Byte,
                           table: IntArray, scratch: DoubleArray, out: DoubleArray): Int
+    /** V5.0.9844 (R305) — the fuel fade (fuel.rs) on [n] (end second, close multiple, buys) triples of the coin's own chart buckets
+     *  in [buckets]: the index of the bucket that fires after [entrySec] (the high starting at [entryX], firing only at [arm] x
+     *  [entryX] or more), -1 for none, negative on bad input. */
+    external fun fuelFade(buckets: DoubleArray, n: Int, entrySec: Double, entryX: Double, arm: Double): Int
+    /** V5.0.9844 (R305) — the coin's fuel over the last [windowMs] of its own prints (fuel.rs): [out] = branching ratio (NaN under
+     *  8 buys), buys a second in the newer half, in the older half, buys; 1, or negative. [counts] is the caller's (window seconds). */
+    external fun fuelRead(at: LongArray, flags: ByteArray, n: Int, now: Long, windowMs: Long, counts: IntArray, out: DoubleArray): Int
+    /** V5.0.9844 (R306, R307) — the copy verdict of launch row [me] of [n] four-word rows (copies.rs): 0 none, 1 farm, 2 leader,
+     *  3 follower, 4 waiting for its opening cap, 5 waiting for its 15 s buyers; negative on bad input. */
+    external fun copyVerdict(rows: LongArray, n: Int, me: Int): Int
     /** One tree of TreeRanker8737, grown in the caller's buffers; the node count, or -1. */
     external fun growTree(d: ByteBuffer, ix: ByteBuffer, bins: ByteBuffer): Int
 

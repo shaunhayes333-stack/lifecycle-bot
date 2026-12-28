@@ -83,6 +83,7 @@ object LifecycleHold8065 {
         val r = reason.uppercase()
         return r.startsWith("LIFECYCLE_") || TailBag8034.structural8034(r) || rotation8098(r) ||
             r.startsWith(com.lifecyclebot.engine.truth.DistributionExit9835.PREFIX_9835) ||   // V5.0.9835 (R291) — the distribution window is structural
+            r.startsWith(com.lifecyclebot.engine.truth.FuelFade9844.PREFIX_9844) ||   // V5.0.9844 (R305) — the fuel fade is structural
             com.lifecyclebot.engine.sell.ProtectiveExitClass7807.of(r).rank <=
                 com.lifecyclebot.engine.sell.ProtectiveExitClass7807.Priority.STRUCTURAL_EMERGENCY.rank ||
             RunnerExitContract8136.emergency8136(r) ||  // V5.0.8136 — tier 1 is never held

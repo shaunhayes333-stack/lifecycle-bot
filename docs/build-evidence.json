@@ -1,36 +1,38 @@
 {
-  "version": "5.0.9842",
-  "baseline": "337091b2f99749ffc663bd633ae8292b76c125cf",
+  "version": "5.0.9844",
+  "baseline": "b78fac0fe66ac51a204f20e14d6b78b4d5ea8a21",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The crypto trader, the xStocks desk and pump.fun paired coins made no live trade because a pooled record or a missing coin read stood in front of each: a live crypto entry needed a lane, cell or strategy record over many coins, and the wallet lock tested a size never bought against a counter that drifts; the xStocks desk could not run until armed and could only arm by running, on one blended record; a paired curve was never priced from its own converted curve and one built, unsent paired buy shut the rest for 2 h. Each coin now decides on its own facts.",
+  "hypothesis": "The lab found three per-coin edges AATE does not read: a held runner's new high on fading buyer arrivals (fuel fade), a ticker relaunched with the same dev buy (copy farm) and the weaker copies of a new ticker's wave (copy war). Built in Rust on each coin's own chart buckets and each launch's own birth facts, the fade sells where the lab graded it and the copy rules refuse the farm copies and war followers while the war leaders stay buyable.",
   "authority": {
-    "entry": "Crypto live backing is the coin's own read (R300); xStocks open only coins armed on their own history (R301); paired curves are priced and their buy hold lasts only while in flight or held (R302).",
-    "exit": "No change.",
-    "accounting": "The crypto lane's deployed SOL for the wallet lock is the canonical live book's."
+    "entry": "CandidateAdmission8136 refuses a copy-farm copy (R298) and a copy-war follower (R299) in its first hour, paper and live, and holds a wave copy up to 90 s for its own 15 s buyers.",
+    "exit": "A new structural exit, FUEL_FADE_SELL_9844 (R297), sells the whole position on the coin's own fuel fade, paper and live; CoinExit9452 and LifecycleHold8065 pass it. No other exit changes.",
+    "accounting": "No change."
   },
   "regression_risks": [
-    "Live crypto entries no longer wait for a positive lane record: a coin whose own read backs can buy while its lane's record is losing; the 4-an-hour cap and the -0.1 SOL stop bound it.",
-    "The xStocks and Hyperliquid desks now run off the charger: more data and CPU (35 GeckoTerminal reads a day, hourly Jupiter quotes; Hyperliquid marks).",
-    "Paired coins now reach every ordinary gate and the local paired buy more often; a second token-paired buy can follow 2 min after a first that never landed."
+    "Hedwig 4tEE3K (x5.6, a hunter pick) is a copy-war follower and would be refused",
+    "2027 FdUW1r7p (3.9x at 70 s) is a copy-farm copy and would be refused",
+    "eCash BWJM5M paper: the fade sells at 1.34x where AATE sold 1.72x",
+    "A copy in a wave's first 10 minutes waits up to 90 s for its 15 s buyers (NORA GKaiFvu2 moved x1.01 to x1.03 in that wait)",
+    "The fade reads the 48 h tape once per bucket close per held coin on its own thread; a late print can change a bucket's count"
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
+      "mechanism": "No change to this authority. Copy rows are filled from the create frame and the hunter's first bar and 15 s cut; nothing is fetched.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
     },
     "buys": {
-      "mechanism": "Crypto: own-read backing replaces the pooled record; wallet lock on the bought size and the live book. xStocks: per-coin arming. Paired: curve price at discovery, hold only while in flight or held.",
-      "measure": "By mint: CRYPTO_ALT canonical block reasons (WALLET_LOCK_7977, LIVE_NON_POSITIVE_EXPECTANCY_7828), cryptoOwnRead9842 refusals by part; xstocks8802 coinsArmed and gecko/quote calls; curveTruth9352 pairedPriced9842, pairedSell9400, LOCAL_PAIRED_NOT_BUILT_9842_*.",
-      "acceptance": "Live crypto candidates whose own read backs reach the seal; xsDesk ran>0 and gecko ok>0; paired READY coins carry a price.",
-      "missing": "No phone run of 5.0.9842 exists. No stored per-coin crypto reads, xStock pool bars or paired curve rows to replay. No measured operational or financial gain."
+      "mechanism": "CopyLaunch9844.gate9844 in CandidateAdmission8136: FARM and FOLLOWER refuse, WAIT defers up to 30 / 90 s from birth, then the unread fact holds nothing.",
+      "measure": "Per launch: copy verdict, wait, refusal reason and what the coin did after (copyLaunch9844 line, COPY_LAUNCH_9844_* labels).",
+      "acceptance": "Leaders NORA HBmEsQ, RADIUM Bwt9tT, CASTRO 6FHoeW stay buyable; protected winners unchanged (8LfGm2V7 has no row).",
+      "missing": "No phone run of 5.0.9844. The hunter rows list printed coins only; live waves hold copies the reports never printed."
     },
     "decision_delay": {
-      "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
+      "mechanism": "A wave copy in its first 10 minutes waits for its 15 s cut (at most 90 s from birth); every other decision unchanged.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
-      "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9844; how many decisions wait is unmeasured."
     },
     "buy_delay": {
       "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
@@ -39,16 +41,16 @@
       "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
     },
     "speed": {
-      "mechanism": "One tape window read per coin per 30-second bar, shared by three layers, their Cortex readers and the size shape; four candle feeders and their per-call history appends removed.",
-      "measure": "Per-coin V3 component values for volatility, orderflow and smartmoney and heap of the three layers' maps, same device and mode, before and after.",
-      "acceptance": "Each layer's value is the same for every read inside one bar; the volatility vote is non-zero on coins with a window.",
-      "missing": "No phone run of 5.0.9838 exists. No measured operational or financial gain."
+      "mechanism": "Copy verdict: one Rust scan of up to 8,192 rows per unsettled ask, settled verdicts cached. Fuel fade: one tape fold per held coin per bucket close on a background thread.",
+      "measure": "Per held coin: fuelFade9844 reads per bucket close and fold time; per launch: copy verdict asks and cache hits (copyLaunch9844 line).",
+      "acceptance": "No added work on the mark thread: the fold runs on its own thread; settled copy verdicts are not recomputed.",
+      "missing": "No phone run of 5.0.9844."
     },
     "profit_capture": {
-      "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
-      "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
-      "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
-      "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
+      "mechanism": "FuelFade9844 sells the whole position at the first bucket close after the buy with a new high, 1.3x+ entry, 3+ buys and a buy rate under half the bucket before.",
+      "measure": "Per lot: fuelFade9844 fires and sells, the sell reason (bucket, multiple, buys, branching at buy and now), and the coin's path after.",
+      "acceptance": "Fires where the lab's script fires on all 619 chart cases; protected winners never sold before their own sells.",
+      "missing": "On the 15 AATE trades it fires on, AATE's own exits sold first, so its realised effect is unproven. No second-by-second check."
     },
     "net_equity": {
       "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
@@ -58,17 +60,19 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoTrend8886.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CryptoSpotPaperBacking8788.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalAssetEntryContract6551.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletPositionLock.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/xstocks/XsDesk.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/hyperliquid/HlDesk.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveTruth9352.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PairedBuy9124.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
+    "lifecycle_apk/native/aate_core/src/fuel.rs",
+    "lifecycle_apk/native/aate_core/src/copies.rs",
+    "lifecycle_apk/native/aate_core/src/lib.rs",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FuelFade9844.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerLlm9230.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -79,31 +83,28 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate8886CryptoTrendTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate8910MajorsPlaybookTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate8883CryptoTwinTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8802XStocksDeskTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9352CurveCoinsReadAsCurvesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9232LocalCurveBuildTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoTrend8886.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CryptoSpotPaperBacking8788.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalAssetEntryContract6551.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletPositionLock.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/xstocks/XsDesk.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/hyperliquid/HlDesk.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveTruth9352.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9352CurveCoinsReadAsCurvesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PairedBuy9124.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FuelFade9844.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerLlm9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "5c460a749393f397675b70ed5d8b0a9a9f69787f3367f9a361dbed0df0c7d11b",
+    "tested_change": "5ec12833a0c377972ae6a91208b7108453a83df0193f60bcce48080c5dbe563f",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

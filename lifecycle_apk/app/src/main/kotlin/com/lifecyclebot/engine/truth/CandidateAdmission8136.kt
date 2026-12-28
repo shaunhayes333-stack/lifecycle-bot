@@ -2644,6 +2644,7 @@ object CandidateAdmission8136 {
             .let { LaneAuthority8577.rolePerCoin9225(candidate, it, nowMs) }   // V5.0.9225 — a lane's average carries only a coin its own rank puts on top
             .let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }   // V5.0.9138 — a micro-cap buy needs spread holders
             .let { VerdictLedger9455.bindHeldNo9455(ts, candidate, it, nowMs) }   // V5.0.9455 — a later check's held no is answered once, here
+            .let { CopyLaunch9844.gate9844(ts, candidate, it, nowMs) }   // V5.0.9844 (R306, R307) — a farm copy or a war follower is refused (before the launch edge, which lifts only learned doors)
             .let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {   // V5.0.9275 — a launch answers for its creator and snipers
             // V5.0.9729 — a remembered answer (same facts, same evidence) is not a new decision: it was recorded when it was made. Every
             // repeat wrote its own JSON row and ran two database reads, for ten lanes a pass; the same refusal in new numbers is written

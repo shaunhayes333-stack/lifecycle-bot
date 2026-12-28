@@ -1376,3 +1376,21 @@ Before: the legacy stocks trader's entries were switched off every 30 s since 5.
 Owner 29 Dec 2026 03:06 (Brisbane): "start another one solely on the crypto trader. its meant to trade well crypto. all of it. theres already an inbuilt bridge from sol to usd to allow it to trade everything." / "it also used to trade sol xstocks and other stocks and stopped." / "same as the "paired coins" on pumpfun. still never touches them".
 
 Before: CurveTruth9352 priced no paired curve (R31); the buy's own curve read stored SOL curves only; a paired buy noted as held when it was BUILT shut every other token-paired buy for 2 h even when it was refused or never sent; failed paired builds were silent. After: a paired curve prices from its SOL-converted row or print while its token side says tokens remain; the buy's own read stores it converted; the hold lasts while the buy is in flight (2 min) or the live book holds it; each stopped build is counted. Coins: C2mSFCWt (paired) qualified at 4.43e-6 USD and ran to 7.25e-6; HjDa1xro (paired with SPCX) +66 % after a CORE refusal. Downside: paired coins now reach every ordinary gate. Test: Aate9842CryptoXStocksPairedTest, Aate9352CurveCoinsReadAsCurvesTest.
+
+## R305. A new high on fading buyers sells the coin (5.0.9844)
+
+Owner 29 Dec 2026 03:19 (Brisbane): "honestly just build all that in rust bro".
+
+Before: no exit read the coin's buyer arrival rate against its own earlier rate. After: in Rust, on the coin's own chart buckets (5 s ... 24 h, the report's path), the first bucket after the buy whose close is a new high, at least 1.3x the close at the buy, with 3+ buys and a buy rate under half the previous bucket's, sells the whole position, paper and live; CoinExit9452 and LifecycleHold8065 pass it. It holds no other exit. Downside: eCash BWJM5M paper sold 1.72x where the fade sells 1.34x; on the 15 trades it fires on in the 27-29 Dec reports AATE's own exit sold first. Test: Aate9844LabEdgesTest.
+
+## R306. A copy farm's third same-cap copy is refused (5.0.9844)
+
+Owner 29 Dec 2026 03:19 (Brisbane): "honestly just build all that in rust bro".
+
+Before: a ticker launched again and again with the same dev buy (hedwig, 2027, tapp, falcon9) was bought like any launch. After: in Rust, the same ticker launched 3+ times within an hour with the opening cap within 1 SOL (over 29 SOL) is refused from its third copy, paper and live, in its first hour. Downside: 2027 FdUW1r7p (3.9x at 70 s) is refused. Test: Aate9844LabEdgesTest.
+
+## R307. In a copy war only the copy with the most early buyers is bought (5.0.9844)
+
+Owner 29 Dec 2026 03:19 (Brisbane): "honestly just build all that in rust bro".
+
+Before: every copy of a new ticker was a candidate. After: in Rust, when a ticker gets 2+ launches inside 20 minutes, the copy with the most buyers at 15 s among those born in the wave's first 10 minutes leads and every other copy is refused, paper and live, in its first hour; a copy in the first 10 minutes waits up to 90 s for its own 15 s buyers. Leaders kept: NORA HBmEsQ, RADIUM Bwt9tT, CASTRO 6FHoeW. Downside: Hedwig 4tEE3K (x5.6) is refused. Test: Aate9844LabEdgesTest.

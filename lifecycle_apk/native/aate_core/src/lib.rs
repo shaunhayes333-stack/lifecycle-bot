@@ -6,8 +6,10 @@
 use core::ffi::c_void;
 
 mod cases;
+mod copies;
 mod curve;
 mod flow;
+mod fuel;
 mod mem;
 mod rows;
 mod slim;
@@ -194,7 +196,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9822 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9844 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -238,5 +240,40 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_flowRea
         let sc = match Pinned::<f64>::open(env, scratch) { Some(v) => v, None => return -2 };
         let o = match Pinned::<f64>::open(env, out) { Some(v) => v, None => return -2 };
         flow::read(a.all(), s.all(), w.all(), f.all(), n as usize, now, min_age, timed != 0, t.all(), sc.all(), o.all())
+    }
+}
+
+/// V5.0.9844 (R305) — the fuel fade on the coin's own chart buckets (fuel.rs): the firing bucket's index, -1 for none, negative on bad input.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_fuelFade(
+    env: Env, _c: *mut c_void, buckets: *mut c_void, n: i32, entry_sec: f64, entry_x: f64, arm: f64) -> i32 {
+    if n < 0 { return -2; }
+    unsafe {
+        let b = match Pinned::<f64>::open(env, buckets) { Some(v) => v, None => return -3 };
+        fuel::fade(b.all(), n as usize, entry_sec, entry_x, arm)
+    }
+}
+
+/// V5.0.9844 (R305) — the coin's fuel now (fuel.rs): branching ratio and buy rates into `out`; 1, or negative on bad input.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_fuelRead(
+    env: Env, _c: *mut c_void, at: *mut c_void, flags: *mut c_void, n: i32, now: i64, window_ms: i64, counts: *mut c_void, out: *mut c_void) -> i32 {
+    if n < 0 { return -1; }
+    unsafe {
+        let a = match Pinned::<i64>::open(env, at) { Some(v) => v, None => return -2 };
+        let f = match Pinned::<u8>::open(env, flags) { Some(v) => v, None => return -2 };
+        let c = match Pinned::<u32>::open(env, counts) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<f64>::open(env, out) { Some(v) => v, None => return -2 };
+        fuel::branching(a.all(), f.all(), n as usize, now, window_ms, c.all(), o.all())
+    }
+}
+
+/// V5.0.9844 (R306, R307) — the copy verdict of launch row `me` (copies.rs): 0 none, 1 farm, 2 leader, 3 follower, 4 / 5 waiting.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_copyVerdict(env: Env, _c: *mut c_void, rows: *mut c_void, n: i32, me: i32) -> i32 {
+    if n < 0 || me < 0 { return -1; }
+    unsafe {
+        let r = match Pinned::<i64>::open(env, rows) { Some(v) => v, None => return -2 };
+        copies::verdict(r.all(), n as usize, me as usize)
     }
 }
