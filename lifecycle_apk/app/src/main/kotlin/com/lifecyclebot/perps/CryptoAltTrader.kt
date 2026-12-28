@@ -435,7 +435,9 @@ object CryptoAltTrader {
         // V5.0.7977 — the wallet lock the dispatch step enforces is checked here, before an
         // intent is sealed: 5.0.7976 sealed 23 CRYPTO_ALT intents a 0.05 SOL wallet could not
         // fund and every one became CROSS_ASSET_DISPATCH_REJECT (LIVE_WALLET_LOCK_7835).
-        if (!com.lifecyclebot.engine.WalletPositionLock.canOpen("CryptoAlt", maxOf(requested, floor), balance)) {
+        // V5.0.9842 (R300) — the lock tests the size this entry actually buys ([requested] is returned unchanged); it tested
+        //    the larger of it and the doctrine's floor, a size never bought.
+        if (!com.lifecyclebot.engine.WalletPositionLock.canOpen("CryptoAlt", requested, balance)) {
             return requested to "CRYPTO_LIVE_REFUSED_WALLET_LOCK_7977"
         }
         return requested to null
@@ -1642,8 +1644,13 @@ object CryptoAltTrader {
             (confidence - com.lifecyclebot.perps.crypto.brain.CryptoTacticEvidence8535.PRICE_ONLY_CONF_PENALTY).coerceAtLeast(0) else confidence
         try { PipelineHealthCollector.labelInc("CRYPTO_TACTIC_CONSUMED_7443_${tactic7443.name}") } catch (_: Throwable) {}
 
+        // V5.0.9842 (R300) — the losing-pattern memory is a record pooled over every coin of a tier and score bucket: it no longer
+        //    holds a LIVE coin to shadow when the coin's own read (its chart over its read horizons, its last five minutes' buyers
+        //    and pace) backs it. A coin whose own read does not back it is held as before.
+        val ownRead9842 = try { CryptoTrend8886.read8886(tok, System.currentTimeMillis()).key } catch (_: Throwable) { null }
         val shadowOnlyLive = try {
-            !paper7803 && com.lifecyclebot.perps.crypto.brain.CryptoBrain.shouldShadowOnly(tier, score)
+            !paper7803 && com.lifecyclebot.perps.crypto.brain.CryptoBrain.shouldShadowOnly(tier, score) &&
+                !CryptoTrend8886.ownReadBacks9842(ownRead9842)
         } catch (_: Throwable) { false }
         val actionableLong = tacticEvidence7443 && score >= scoreFloor && confidence8535 >= confFloor && !shadowOnlyLive
         val reason = "CRYPTO_BRAIN_NATIVE_7244 tier=" + tier + " score=" + score + "/" + confidence8535 +
@@ -3269,11 +3276,20 @@ object CryptoAltTrader {
         } catch (_: Exception) {}
 
         // ── Layer 12: VolatilityRegimeAI ─────────────────────────────────────
+        // V5.0.9842 — the module returns CALM / NORMAL / ELEVATED / EXTREME regimes and a separate SQUEEZE pattern; this read
+        //    asked for HIGH, LOW and SQUEEZE regimes it never returns, so the layer never voted. It reads the coin's own decoded
+        //    trades (VolatilityRegimeAI.forCoin9838, 5.0.9838) by the coin's Solana mint; a coin with no tape window reads the
+        //    module's neutral default (NORMAL / STABLE) and adds nothing.
         try {
-            when (VolatilityRegimeAI.getRegime(market.symbol).name) {
-                "HIGH"    -> { score -= 5; reasons.add("⚡ High vol") }
-                "LOW"     -> { confidence += 5; reasons.add("😴 Low vol — squeeze build?") }
-                "SQUEEZE" -> { score += 10; confidence += 8; reasons.add("🎯 Vol squeeze!"); layerVotes["VolSqueeze"] = direction }
+            val volKey9842 = com.lifecyclebot.perps.crypto.CryptoAssetRegistry.get(market.symbol)?.possibleSolanaMints?.firstOrNull() ?: market.symbol
+            val vol9842 = VolatilityRegimeAI.forCoin9838(volKey9842, market.symbol)
+            when (vol9842.regime) {
+                VolatilityRegimeAI.VolatilityRegime.ELEVATED, VolatilityRegimeAI.VolatilityRegime.EXTREME -> { score -= 5; reasons.add("⚡ High vol") }
+                VolatilityRegimeAI.VolatilityRegime.CALM -> { confidence += 5; reasons.add("😴 Low vol — squeeze build?") }
+                VolatilityRegimeAI.VolatilityRegime.NORMAL -> {}
+            }
+            if (vol9842.pattern == VolatilityRegimeAI.VolatilityPattern.SQUEEZE) {
+                score += 10; confidence += 8; reasons.add("🎯 Vol squeeze!"); layerVotes["VolSqueeze"] = direction
             }
         } catch (_: Exception) {}
 
@@ -4486,7 +4502,8 @@ object CryptoAltTrader {
                     // Compatibility desk label; 7803 keeps every overlay resident.
                     "deskLane7391" to CryptoLaneDesk7391.laneFromReasons(signal.reasons).ifBlank { "NONE" },
                     "lane8788" to candidate.selectedLane,   // V5.0.8788 — CRYPTO_SPOT / CRYPTO_ALT / CRYPTO_LEV, for the paper backing
-                    CryptoTrend8886.EVIDENCE_8886 to trend8886?.cell.orEmpty(),   // V5.0.8886 — the trend cell, for the cell backing
+                    CryptoTrend8886.EVIDENCE_8886 to trend8886?.cell.orEmpty(),   // V5.0.8886 — the trend cell (research setup label)
+                    CryptoTrend8886.READ_9842 to trend8886?.key.orEmpty(),   // V5.0.9842 (R300) — the coin's own full read, for the live backing
                 ),
                 requestedSizeSol = finalSize, price = signal.price, liquidityUsd = candidate.liquidityUsd,
                 priceObservedAtMs8870 = signal.priceObservedAtMs8870,

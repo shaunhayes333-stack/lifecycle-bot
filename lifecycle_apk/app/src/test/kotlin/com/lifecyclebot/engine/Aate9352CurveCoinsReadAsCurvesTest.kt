@@ -39,7 +39,10 @@ class Aate9352CurveCoinsReadAsCurvesTest {
         assertNull("nothing witnessed", CurveTruth9352.pick9352(true, false, false, 0.0, 0.0, 0L))
         // never for a graduated coin (R26), a paired curve, a Mayhem coin or a mint that is not pump.fun's
         assertNull(CurveTruth9352.pick9352(true, false, true, launch, launch, 0L))
-        assertNull(CurveTruth9352.pick9352(true, true, false, launch, launch, 0L))
+        // V5.0.9842 (R302) — a paired curve prices from its SOL-converted row while its token side says tokens remain
+        assertNull("paired with no token-side reading", CurveTruth9352.pick9352(true, true, false, launch, launch, 0L))
+        assertEquals(launch, CurveTruth9352.pick9352(true, true, false, launch, 0.0, 0L, pairedProgress = 0.4)!!, 1e-18)
+        assertNull("paired curve complete on its token side", CurveTruth9352.pick9352(true, true, false, launch, 0.0, 0L, pairedProgress = 1.0))
         assertNull(CurveTruth9352.pick9352(true, false, false, launch, launch, 0L, mayhem = true))
         assertNull(CurveTruth9352.pick9352(false, false, false, launch, launch, 0L))
         // a price past the curve's completion (about 85 real SOL) is not an active curve's price

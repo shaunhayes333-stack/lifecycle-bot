@@ -124,15 +124,10 @@ class Aate8883CryptoTwinTest {
     }
 
     @Test fun theTwinBacksOnlyOnceItIsDecisiveAndThePaperRecordStandsUntilThen() {
-        fun metric(w: Int, l: Int) = StrategyTelemetry.StrategyMetric("CRYPTO_ALT", w + l, w, l, 0, 10.0, 1.0, 50.0, 0.1)
-        val paper = metric(100, 80)
-        assertSame(paper, CryptoSpotPaperBacking8788.record8883(metric(10, 9), paper))
-        val twin = metric(12, 8)
-        assertSame(twin, CryptoSpotPaperBacking8788.record8883(twin, paper))
-        assertSame(paper, CryptoSpotPaperBacking8788.record8883(null, paper))
+        // superseded by V5.0.9842 (R300): the twin / paper lane record no longer backs a live entry (record8883 removed)
         val backing = src("engine/truth/CryptoSpotPaperBacking8788.kt")
         assertTrue(backing.contains("com.lifecyclebot.engine.LiveNoPaper8184.closeOutInLive8872()"))
-        assertTrue(backing.contains("val m = record8883(twin, paper)"))
+        assertFalse(backing.contains("record8883(twin, paper)"))
         val mirror = src("engine/truth/PaperMirror8757.kt").substringAfter("internal fun bookLosing8883(").substringBefore("fun economicsClear8758(")
         // superseded in part by V5.0.8890: the shadow's proof is read beside the paper book's, and can only add a stop
         assertTrue(mirror.contains("return stops8890(paperLosing, p.n, MemePaperTrader8544.provenLosing8608(p.n, p.meanPct, p.sePct, p.pf))"))

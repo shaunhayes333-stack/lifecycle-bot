@@ -124,13 +124,11 @@ class Aate8910MajorsPlaybookTest {
         CryptoTwin8883.resetForTest8883()
     }
 
-    @Test fun aStrategyBacksOnItsOwnRecordAndALosingOneWithdraws() {
-        // with no strategy read it is the cell rule exactly
-        for (lane in listOf(true, false)) for (cb in listOf(true, false)) for (cl in listOf(true, false)) if (!(cb && cl))
-            assertEquals(CryptoSpotPaperBacking8788.effective8886(lane, cb, cl), CryptoSpotPaperBacking8788.effective8910(lane, cb, cl, false, false))
-        assertTrue("a backing strategy grants what the lane does not", CryptoSpotPaperBacking8788.effective8910(false, false, false, true, false))
-        assertFalse("a proven-losing strategy withdraws the lane's backing", CryptoSpotPaperBacking8788.effective8910(true, false, false, false, true))
-        assertFalse("a proven-losing cell still withdraws", CryptoSpotPaperBacking8788.effective8910(false, false, true, true, false))
+    @Test fun aStrategyRecordNoLongerBacksALiveEntry() {
+        // superseded by V5.0.9842 (R300): effective8910 is removed; a strategy record ranks a coin's own strategies only
+        val backing = src("engine/truth/CryptoSpotPaperBacking8788.kt")
+        assertFalse(backing.contains("fun effective8910("))
+        assertTrue(backing.contains("val (backs, losing) = strategyVerdict8910(lane, strategy, nowMs)"))
     }
 
     @Test fun wired() {

@@ -1,15 +1,17 @@
 {
-  "version": "5.0.9841",
-  "baseline": "140ff4bd9fc466fad217668afd26235c3f971fb9",
+  "version": "5.0.9842",
+  "baseline": "337091b2f99749ffc663bd633ae8292b76c125cf",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Restoring the id clears 5.0.9840's locked-rule failure.",
+  "hypothesis": "The crypto trader, the xStocks desk and pump.fun paired coins made no live trade because a pooled record or a missing coin read stood in front of each: a live crypto entry needed a lane, cell or strategy record over many coins, and the wallet lock tested a size never bought against a counter that drifts; the xStocks desk could not run until armed and could only arm by running, on one blended record; a paired curve was never priced from its own converted curve and one built, unsent paired buy shut the rest for 2 h. Each coin now decides on its own facts.",
   "authority": {
-    "entry": "No change.",
+    "entry": "Crypto live backing is the coin's own read (R300); xStocks open only coins armed on their own history (R301); paired curves are priced and their buy hold lasts only while in flight or held (R302).",
     "exit": "No change.",
-    "accounting": "No change."
+    "accounting": "The crypto lane's deployed SOL for the wallet lock is the canonical live book's."
   },
   "regression_risks": [
-    "None."
+    "Live crypto entries no longer wait for a positive lane record: a coin whose own read backs can buy while its lane's record is losing; the 4-an-hour cap and the -0.1 SOL stop bound it.",
+    "The xStocks and Hyperliquid desks now run off the charger: more data and CPU (35 GeckoTerminal reads a day, hourly Jupiter quotes; Hyperliquid marks).",
+    "Paired coins now reach every ordinary gate and the local paired buy more often; a second token-paired buy can follow 2 min after a first that never landed."
   ],
   "metrics": {
     "discovery": {
@@ -19,10 +21,10 @@
       "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
     },
     "buys": {
-      "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
-      "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
-      "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
-      "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
+      "mechanism": "Crypto: own-read backing replaces the pooled record; wallet lock on the bought size and the live book. xStocks: per-coin arming. Paired: curve price at discovery, hold only while in flight or held.",
+      "measure": "By mint: CRYPTO_ALT canonical block reasons (WALLET_LOCK_7977, LIVE_NON_POSITIVE_EXPECTANCY_7828), cryptoOwnRead9842 refusals by part; xstocks8802 coinsArmed and gecko/quote calls; curveTruth9352 pairedPriced9842, pairedSell9400, LOCAL_PAIRED_NOT_BUILT_9842_*.",
+      "acceptance": "Live crypto candidates whose own read backs reach the seal; xsDesk ran>0 and gecko ok>0; paired READY coins carry a price.",
+      "missing": "No phone run of 5.0.9842 exists. No stored per-coin crypto reads, xStock pool bars or paired curve rows to replay. No measured operational or financial gain."
     },
     "decision_delay": {
       "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
@@ -56,7 +58,17 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PriorityFee8009.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoTrend8886.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CryptoSpotPaperBacking8788.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalAssetEntryContract6551.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletPositionLock.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/xstocks/XsDesk.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/hyperliquid/HlDesk.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveTruth9352.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PairedBuy9124.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,20 +79,40 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate8886CryptoTrendTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate8910MajorsPlaybookTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate8883CryptoTwinTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8802XStocksDeskTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9352CurveCoinsReadAsCurvesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9232LocalCurveBuildTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PriorityFee8009.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoTrend8886.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CryptoSpotPaperBacking8788.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalAssetEntryContract6551.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletPositionLock.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/xstocks/XsDesk.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/hyperliquid/HlDesk.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9133EngineBudgetTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveTruth9352.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9352CurveCoinsReadAsCurvesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PairedBuy9124.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "de63c50a6447518eaee0bd57a82982b57c1e99a0278c0ffb1c0023c9a141b904",
+    "tested_change": "5c460a749393f397675b70ed5d8b0a9a9f69787f3367f9a361dbed0df0c7d11b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "No behaviour change."
+    "Own read (R300): T3F1V1, T2F1V1, TRF1V1 back; T1/T0/TU charts, F0/FU flow and V0/VU pace refuse (Aate9842).",
+    "xStocks (R301): a token rising 0.3 %/day on its own 420-day panel arms; one falling 0.3 %/day does not; live targets only the armed one.",
+    "Paired (R302): a converted row prices at progress 0.35 and not at 1.0 or with no token-side reading; a build's hold ends 2 min on unless the coin is held.",
+    "No phone run of 5.0.9842 exists."
   ]
 }

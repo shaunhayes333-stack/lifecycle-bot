@@ -61,7 +61,8 @@ object WalletPositionLock {
     fun canOpen(traderName: String, sizeSol: Double, walletSol: Double): Boolean {
         if (walletSol <= 0.01) return false
 
-        val totalDeployed = getTotalDeployed()
+        val deployed9842 = deployedFor9842()
+        val totalDeployed = deployed9842.values.sum()
         // V5.0.7951 — caps are shares of the wallet (liquid + deployed), not of liquid alone.
         val basis7951 = exposureBasis7951(walletSol, totalDeployed, liveEquity7951(walletSol))
         val maxAllowed = basis7951 * (maxExposurePct / 100.0)
@@ -78,7 +79,7 @@ object WalletPositionLock {
             // hogging the global pool. Otherwise, block.
             val laneCapPct = perLaneCapPct[traderName] ?: maxExposurePct
             val laneCapSol = basis7951 * (laneCapPct / 100.0)
-            val laneDeployed = deployedSol.getOrDefault(traderName, 0.0)
+            val laneDeployed = deployed9842.getOrDefault(traderName, 0.0)
             val laneAfter = laneDeployed + sizeSol
             if (laneAfter > laneCapSol) {
                 val reason = "global=${String.format("%.4f", totalDeployed)}/${String.format("%.4f", maxAllowed)} (${maxExposurePct.toInt()}% cap) | " +
@@ -97,7 +98,7 @@ object WalletPositionLock {
         // V5.9.665 — also enforce per-lane cap even when global has room.
         val laneCapPct = perLaneCapPct[traderName] ?: maxExposurePct
         val laneCapSol = basis7951 * (laneCapPct / 100.0)
-        val laneDeployed = deployedSol.getOrDefault(traderName, 0.0)
+        val laneDeployed = deployed9842.getOrDefault(traderName, 0.0)
         val laneAfter = laneDeployed + sizeSol
         if (laneAfter > laneCapSol) {
             val reason = "lane=${String.format("%.4f", laneDeployed)}/${String.format("%.4f", laneCapSol)} (${laneCapPct.toInt()}% lane cap)"
@@ -108,6 +109,24 @@ object WalletPositionLock {
 
         return true
     }
+
+    /**
+     * V5.0.9842 (R300) — the crypto lane's deployed SOL is read from the canonical live book (its open CRYPTO_ALT positions'
+     * remaining cost), not from this in-memory counter: the counter is added to on open and taken from only on the trader's
+     * own close path, so a position closed or rebuilt another way stayed counted. 28 Dec 19:11 (live, wallet 0.21 SOL): 98
+     * of 231 live crypto candidates were refused CRYPTO_LIVE_REFUSED_WALLET_LOCK_7977 with no live crypto position held to
+     * explain it. Pure: [counted] with CryptoAlt replaced by [bookCryptoSol] when the book answered (non-null).
+     */
+    internal fun deployedOf9842(counted: Map<String, Double>, bookCryptoSol: Double?): Map<String, Double> =
+        if (bookCryptoSol == null || !bookCryptoSol.isFinite()) counted
+        else HashMap(counted).also { it[CRYPTO_ALT_9842] = bookCryptoSol.coerceAtLeast(0.0) }
+    private const val CRYPTO_ALT_9842 = "CryptoAlt"
+
+    private fun deployedFor9842(): Map<String, Double> = deployedOf9842(HashMap(deployedSol), try {
+        com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions()
+            .filter { it.assetClass == com.lifecyclebot.engine.truth.AssetClass.CRYPTO_ALT && it.mode.equals("live", true) }
+            .sumOf { (it.entryCostSol - it.soldCostBasisSol).coerceAtLeast(0.0) }
+    } catch (_: Throwable) { null })
 
     /**
      * Record that a trade has been opened.

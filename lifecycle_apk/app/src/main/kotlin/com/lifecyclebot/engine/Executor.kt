@@ -33629,6 +33629,16 @@ class Executor(
             if (curve != null && curve.quoteMint == tx.WSOL_9117 && !curve.complete && !curve.mayhem) try {   // a Mayhem curve is not LP proof
                 com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(ts.mint, curve.virtualQuote / 1e9, curve.virtualTokens / 1e6, curve.realQuote / 1e9)
             } catch (_: Throwable) {}
+            // V5.0.9842 (R302) — a paired curve's own read is its account reading too, valued in SOL at its quote asset's decimals and
+            //    chain rate (QuoteTruth8952.lamportFactor9106, as every other paired account reader does); its token side always.
+            //    Without a rate it stores nothing (unknown is not filled in).
+            if (curve != null && curve.quoteMint != tx.WSOL_9117 && !curve.complete && !curve.mayhem) try {
+                com.lifecyclebot.engine.truth.CurveProgress9108.note9108(ts.mint, curve.virtualTokens / 1e6, curve.realTokens / 1e6)
+                com.lifecyclebot.network.QuoteTruth8952.lamportFactor9106(ts.mint)?.let { f ->
+                    com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(ts.mint, curve.virtualQuote / 1e9 * f, curve.virtualTokens / 1e6,
+                        curve.realQuote / 1e9 * f, converted9106 = true)
+                }
+            } catch (_: Throwable) {}
             why = tx.refusal9117(curve, lamports)
             if (why == null) {
                 val minOut = tx.minTokensOut9117(curve!!, lamports, slipPct)
@@ -33644,7 +33654,9 @@ class Executor(
         val resolved9118 = route.resolve9118(wallet, ts.mint)
         // V5.0.9124 — a curve paired with a NON-pump token (USDC, an xStock): Jupiter's SOL -> quote swap and the v3 buy in one transaction
         if (resolved9118 == null && why == "LOCAL_PUMP_PAIRED_COIN_9117" && curve != null)
-            try { localPairedBuild9124(ts, wallet, curve, baseProgram, lamports, slipPct, priorityFeeSol, buySol, curveKey) } catch (_: Throwable) { null }?.let { return it }
+            try { localPairedBuild9124(ts, wallet, curve, baseProgram, lamports, slipPct, priorityFeeSol, buySol, curveKey) } catch (e: Throwable) {
+                try { PipelineHealthCollector.labelInc("LOCAL_PAIRED_BUILD_FAILED_9842_${e.javaClass.simpleName}") } catch (_: Throwable) {}   // V5.0.9842 — was swallowed uncounted
+                null }?.let { return it }
         val (coinProgram, hops) = resolved9118 ?: run {
             proof.inc9117("refused"); try { PipelineHealthCollector.labelInc(why ?: "LOCAL_ROUTE_UNRESOLVED_9118") } catch (_: Throwable) {}; return null }
         route.refusal9118(hops)?.let { r -> proof.inc9117("refused"); try { PipelineHealthCollector.labelInc(r) } catch (_: Throwable) {}; return null }
@@ -33657,6 +33669,12 @@ class Executor(
         return LocalPump9118(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(route.multiHopTx9118(wallet.publicKeyB58, hops, false, ts.mint, coinProgram,
             lamports, minOut, localMicro9118(ts.mint, priorityFeeSol, buySol, cu)), slipPct),
             (last as? com.lifecyclebot.network.PumpRoute9118.Hop9118.Pool)?.pool ?: curveKey, last is com.lifecyclebot.network.PumpRoute9118.Hop9118.Pool, minOut)
+    }
+
+    /** V5.0.9842 — every paired build that stops is counted by why (each was a silent null). */
+    private fun paired9842(why: String): LocalPump9118? {
+        try { PipelineHealthCollector.labelInc("LOCAL_PAIRED_NOT_BUILT_9842_$why") } catch (_: Throwable) {}
+        return null
     }
 
     /**
@@ -33673,12 +33691,12 @@ class Executor(
             .put(org.json.JSONArray().apply { keys.forEach { put(it) } }).put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
             .optJSONObject("result")?.optJSONArray("value")
         val quoteProgram = accounts(listOf(curve.quoteMint))?.optJSONObject(0)?.optString("owner").orEmpty()
-            .takeIf { it == tx.TOKEN_PROGRAM_9117 || it == tx.TOKEN_2022_9117 } ?: return null
+            .takeIf { it == tx.TOKEN_PROGRAM_9117 || it == tx.TOKEN_2022_9117 } ?: return paired9842("QUOTE_PROGRAM_UNREAD")
         val (q, ixs) = jupiter.quoteAndInstructions9124(com.lifecyclebot.network.JupiterApi.SOL_MINT, curve.quoteMint, lamports,
             (slipPct * 100).coerceIn(50, 2_000), wallet.publicKeyB58)
-        val spendable = q.raw.optString("otherAmountThreshold").toLongOrNull()?.takeIf { it > 0L } ?: return null
-        if (spendable * 2 > tx.maxCurveQuote9117(curve)) return null   // a curve-completing paired buy keeps the quoted route
-        val minTokens = tx.minTokensOut9117(curve, spendable, slipPct).takeIf { it > 0L } ?: return null
+        val spendable = q.raw.optString("otherAmountThreshold").toLongOrNull()?.takeIf { it > 0L } ?: return paired9842("NO_SWAP_MINIMUM")
+        if (spendable * 2 > tx.maxCurveQuote9117(curve)) return paired9842("CURVE_END")   // a curve-completing paired buy keeps the quoted route
+        val minTokens = tx.minTokensOut9117(curve, spendable, slipPct).takeIf { it > 0L } ?: return paired9842("ZERO_MIN_OUT")
         val tableKeys = ixs.optJSONArray("addressLookupTableAddresses")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
         val tableVals = if (tableKeys.isEmpty()) null else accounts(tableKeys)
         val tables = tableKeys.mapIndexedNotNull { i, t ->
@@ -33693,7 +33711,7 @@ class Executor(
         }
         com.lifecyclebot.network.PumpLocalProof9117.inc9117("built")
         try { PipelineHealthCollector.labelInc("LOCAL_PAIRED_BUY_BUILT_9124") } catch (_: Throwable) {}
-        paired.noteBought9400(ts.mint)   // V5.0.9400 — held until its sell proves the paired sell
+        paired.noteBought9400(ts.mint)   // V5.0.9400 — held until its sell proves the paired sell (9842: only while in flight or held)
         // V5.0.9400 — the build's own minimum out: the final check prices it (EntryEconomics8329.localFinalRefusal9210), not the SOL curve
         return LocalPump9118(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(unsigned, slipPct), curveKey, false, minTokens)
     }

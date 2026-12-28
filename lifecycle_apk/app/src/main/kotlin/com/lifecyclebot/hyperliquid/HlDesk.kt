@@ -108,7 +108,7 @@ object HlDesk {
         // V5.0.9133 — an unarmed desk with nothing held researches only while charging (EngineBudget9133); live risk always runs
         if (!com.lifecyclebot.engine.EngineBudget9133.mayRun9133("hlDesk")) {
             if (now - riskAt >= RISK_EVERY_MS) { riskAt = now; liveRisk(now, today) }
-            status = "idle: engineBudget9133 (brain not armed, nothing held; researches while charging)"
+            status = "held: engineBudget9133 (memory pressure HARD/CRITICAL; a live learner since 9842)"
             return
         }
         if (now - marksAt >= MARK_EVERY_MS) refreshMarks(now, today)

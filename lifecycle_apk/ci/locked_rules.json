@@ -1248,7 +1248,7 @@
     },
     {
       "id": "R31_CURVE_PRICE_AND_VOLUME_AT_PROMOTION",
-      "rule": "A promoted launch on an active SOL pump.fun curve with no fresher price is priced from the curve's last reserves or last witnessed print (at most 60 min old), and carries the hour volume its own tape witnessed into intake. Never for a graduated coin, a paired curve, a Mayhem coin or a price past the curve's completion. Fresher sources come first; the decision path's own price reads and the 2 % / 30 s decision window are unchanged.",
+      "rule": "A promoted launch on an active pump.fun curve with no fresher price is priced from the curve's last reserves or last witnessed print (at most 60 min old), and carries the hour volume its own tape witnessed into intake. Never for a graduated coin, a Mayhem coin or a price past the curve's completion: a SOL curve's completion from its 30-SOL invariant (85 real SOL), a paired curve's (R302) from its token side, priced only from its SOL-converted row or print. Fresher sources come first; the decision path's own price reads and the 2 % / 30 s decision window are unchanged.",
       "owner": "10 Dec owner: \"we are reading and handling pumpfun coins wrong ... its not the sell routes its at discovery\"; \"do all 5 please and push to main\".",
       "evidence": "10 Dec 01:59 capture: 473 promotions ended NO_PRICE (155 print milestones), 406 INTAKE_REFUSED_PRICED, 99 reached the fast lane; heard-to-decision p50 155 s. pump-public-docs: price is a function of the virtual reserves and changes only on a trade.",
       "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
@@ -1263,7 +1263,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveTruth9352.kt",
-          "contains": "if (!pump || nonSol || graduated || mayhem) return null"
+          "contains": "if (!pump || graduated || mayhem) return null"
         },
         {
           "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9352CurveCoinsReadAsCurvesTest.kt",
@@ -1288,6 +1288,12 @@
           "change": "A paired coin carries the hour volume its own tape witnessed: its trades are taped in SOL at its quote asset's chain rate. Its curve price is still not used. Pinned lines unchanged.",
           "datamap": "## 5.0.9726. Coins without the pump ending and paired coins are priced from birth (R202, R31)",
           "approval": "Owner, 24 December 2026: \"theres a whole eco system on pumpfun that we are ignoring. the tokens paired with stocks and majors snd other tokens we totally ignore\"; \"not all pumpfun coins end in pump anymore either\"."
+        },
+        {
+          "version": "5.0.9842",
+          "change": "Amended: a paired curve is priced from its SOL-converted row or print while its token side says tokens remain (R302).",
+          "approval": "Owner 29 Dec 2026 03:06 (Brisbane): \"start another one solely on the crypto trader. its meant to trade well crypto. all of it. theres already an inbuilt bridge from sol to usd to allow it to trade everything.\" / \"it also used to trade sol xstocks and other stocks and stopped.\" / \"same as the \"paired coins\" on pumpfun. still never touches them\"; standing: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
+          "datamap": "## 5.0.9842. The crypto trader, xStocks and pump.fun paired coins each trade on the coin's own facts (R300, R301, R302)"
         }
       ]
     },
@@ -2665,6 +2671,12 @@
           "change": "Added: paired buy door and paired sell.",
           "datamap": "## 5.0.9400. Paired coins are bought and sold back to SOL (9400)",
           "approval": "Owner 10-11 Dec: paired coins ignored; keep going"
+        },
+        {
+          "version": "5.0.9842",
+          "change": "Amended (R302): a coin 'held unproven' is one whose buy is in flight (2 min from the build) or that the live book holds; a build refused or never sent no longer holds the next paired buy for 2 h.",
+          "approval": "Owner 29 Dec 2026 03:06 (Brisbane): \"start another one solely on the crypto trader. its meant to trade well crypto. all of it. theres already an inbuilt bridge from sol to usd to allow it to trade everything.\" / \"it also used to trade sol xstocks and other stocks and stopped.\" / \"same as the \"paired coins\" on pumpfun. still never touches them\"; standing: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
+          "datamap": "## 5.0.9842. The crypto trader, xStocks and pump.fun paired coins each trade on the coin's own facts (R300, R301, R302)"
         }
       ]
     },
@@ -10165,6 +10177,125 @@
           "change": "R297 is this rule's number from 5.0.9840 on; R296_SELL_FEE_FROM_THE_COINS_OWN_ACCOUNTS_9839 stays as its superseded first id.",
           "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
           "datamap": "## 5.0.9841. The sell fee rule keeps its first id"
+        }
+      ]
+    },
+    {
+      "id": "R300_CRYPTO_COIN_DECIDES_ON_ITS_OWN_READ_9842",
+      "rule": "A LIVE crypto candidate (CRYPTO_SPOT / CRYPTO_ALT) the meme-built expectancy or a learned door refuses is backed only by its own read (CryptoTrend8886.ownReadRefusal9842 on read8886's key): its chart rising over the horizons a provider measured (T3 / T2) or a down day reclaimed in its last hour and 5 min (TR), its own buyers leading its last five minutes (F1), and those minutes above its own day's pace (V1); an unread part never backs. No lane, trend-cell or strategy record, and no tier/score losing-pattern bucket, grants or withdraws a live crypto entry. The wallet lock tests the size the entry buys, and reads the crypto lane's deployed SOL from the canonical live book. The crypto trader's volatility layer reads the regimes (CALM / NORMAL / ELEVATED / EXTREME) and the SQUEEZE pattern the module returns, on the coin's own decoded trades by its Solana mint. The 4-an-hour cap and the -0.1 SOL loss stop stay.",
+      "owner": "Owner 29 Dec 2026 03:06 (Brisbane): \"start another one solely on the crypto trader. its meant to trade well crypto. all of it. theres already an inbuilt bridge from sol to usd to allow it to trade everything.\" / \"it also used to trade sol xstocks and other stocks and stopped.\" / \"same as the \"paired coins\" on pumpfun. still never touches them\"; standing: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
+      "evidence": "Live 28 Dec 19:11 (wallet 0.21 SOL): CRYPTO_ALT 231 candidates, 0 allowed: WALLET_LOCK_7977 98, ROUTE_UNAVAILABLE 57, TOGGLE_OFF 31, LIFE_SPENT 15, LIVE_NON_POSITIVE_EXPECTANCY 12; 29 Dec 01:16: cryptoSpotPaperBacking8788 records{CRYPTO_SPOT=- CRYPTO_ALT=-}, cryptoCells8886 backing{-}, twin CRYPTO_ALT n336 mean -1.0% (pooled, never backed). Reads that night by cell: TUFU 11, T1FU 10, T2FU 8, T2F1 4, T0FU 3, TRF0 3, T1F0 2, T0F1 1, TRF1 1 (32 of 43 had no five-minute flow).",
+      "datamap": "## 5.0.9842. The crypto trader, xStocks and pump.fun paired coins each trade on the coin's own facts (R300, R301, R302)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/CryptoTrend8886.kt",
+          "contains": "fun ownReadRefusal9842(key: String?): String? {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CryptoSpotPaperBacking8788.kt",
+          "contains": "val own = ownRead9842(read)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
+          "contains": "CryptoTrend8886.READ_9842 to trend8886?.key.orEmpty(),"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
+          "contains": "!CryptoTrend8886.ownReadBacks9842(ownRead9842)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
+          "contains": "if (!com.lifecyclebot.engine.WalletPositionLock.canOpen(\"CryptoAlt\", requested, balance)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/WalletPositionLock.kt",
+          "contains": "internal fun deployedOf9842(counted: Map<String, Double>, bookCryptoSol: Double?): Map<String, Double> ="
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
+          "contains": "val vol9842 = VolatilityRegimeAI.forCoin9838(volKey9842, market.symbol)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+          "contains": "fun aCryptoCoinIsBackedByItsOwnChartBuyersAndPace()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9842",
+          "change": "Added; replaces the lane / cell / strategy record backing of 5.0.8788, 8806, 8883, 8886 and 8910.",
+          "approval": "Owner 29 Dec 2026 03:06 (Brisbane): \"start another one solely on the crypto trader. its meant to trade well crypto. all of it. theres already an inbuilt bridge from sol to usd to allow it to trade everything.\" / \"it also used to trade sol xstocks and other stocks and stopped.\" / \"same as the \"paired coins\" on pumpfun. still never touches them\"; standing: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
+          "datamap": "## 5.0.9842. The crypto trader, xStocks and pump.fun paired coins each trade on the coin's own facts (R300, R301, R302)"
+        }
+      ]
+    },
+    {
+      "id": "R301_EACH_XSTOCK_ARMS_ON_ITS_OWN_HISTORY_9842",
+      "rule": "The xStocks desk (and the Hyperliquid desk, which holds the HIP-3 stocks) are live learners under EngineBudget9133: they run on their schedule, held back only by HARD / CRITICAL memory pressure. Every xStock is evaluated on its own panel (its own pool bars, the share's daily closes before them): families chosen on its own first half, graded on its own second half, armed when that half holds >= 120 days and mean less one SE > 0; its weight and half-Kelly exposure are its own and kept across a restart. Live opens only armed coins, each at its own weight x its own exposure over the armed count, under the owner's live switch, budget, daily and drawdown stops.",
+      "owner": "Owner 29 Dec 2026 03:06 (Brisbane): \"start another one solely on the crypto trader. its meant to trade well crypto. all of it. theres already an inbuilt bridge from sol to usd to allow it to trade everything.\" / \"it also used to trade sol xstocks and other stocks and stopped.\" / \"same as the \"paired coins\" on pumpfun. still never touches them\"; standing: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
+      "evidence": "29 Dec 01:16: xstocks8802 idle: engineBudget9133, api gecko ok=0 fail=0, quotes ok=0, graded=0, history=0d, live BRAIN_NOT_ARMED; engineBudget9133 xsDesk ran=0 charging=0 skipped=6. Legacy TokenizedStockTrader entries off since 5.0.8797 (d9ca9ab06, 16 Nov); XsDesk gated by 5.0.9133 (51a409415, 1 Dec); one ARMED flag for the blend of ~35 tokens since 5.0.8802 (ec1a41a21).",
+      "datamap": "## 5.0.9842. The crypto trader, xStocks and pump.fun paired coins each trade on the coin's own facts (R300, R301, R302)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/xstocks/XsDesk.kt",
+          "contains": "evals[sym] = coinEvalOf9842(try { HlBrain.evaluate(own, 1.0, longOnly = true) } catch (_: Throwable) { null })"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/xstocks/XsDesk.kt",
+          "contains": "internal fun liveTargets9842(evals: Map<String, CoinEval9842>): Map<String, Double> {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/xstocks/XsDesk.kt",
+          "contains": "val gate = liveGate(XsSettings.liveRefusal(config, hasWallet()), coinEvals9842[symbol]?.armed == true, killed)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/EngineBudget9133.kt",
+          "contains": "internal val LIVE_LEARNERS_9171: Set<String> = setOf(\"launchAge9073\", \"catchHead9069\", \"pathShelf9575\", \"xsDesk\", \"hlDesk\")"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+          "contains": "fun eachXStockArmsOnItsOwnHistory()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9842",
+          "change": "Added; the desk-wide blend arming of 5.0.8802 and the 5.0.9133 budget over the two desks are replaced.",
+          "approval": "Owner 29 Dec 2026 03:06 (Brisbane): \"start another one solely on the crypto trader. its meant to trade well crypto. all of it. theres already an inbuilt bridge from sol to usd to allow it to trade everything.\" / \"it also used to trade sol xstocks and other stocks and stopped.\" / \"same as the \"paired coins\" on pumpfun. still never touches them\"; standing: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
+          "datamap": "## 5.0.9842. The crypto trader, xStocks and pump.fun paired coins each trade on the coin's own facts (R300, R301, R302)"
+        }
+      ]
+    },
+    {
+      "id": "R302_PAIRED_CURVE_PRICED_AND_HELD_ONLY_WHILE_HELD_9842",
+      "rule": "A pump.fun curve paired with USDC, a tokenized stock or another coin is priced at discovery from its own SOL-converted reserves row or print (CurveTruth9352), only while its token side (CurveProgress9108) says tokens remain; the local buy's own curve read stores a paired curve converted at its quote's chain rate. A paired buy's hold on the next token-paired buy lasts while its buy may be in flight (2 min from the build) or while the live book holds the coin, never past 2 h; every paired build that stops is counted by why.",
+      "owner": "Owner 29 Dec 2026 03:06 (Brisbane): \"start another one solely on the crypto trader. its meant to trade well crypto. all of it. theres already an inbuilt bridge from sol to usd to allow it to trade everything.\" / \"it also used to trade sol xstocks and other stocks and stopped.\" / \"same as the \"paired coins\" on pumpfun. still never touches them\"; standing: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
+      "evidence": "29 Dec 01:16: pairedQuotes9105 66 quote assets, 6,226 coins; pairedSell9400 landed=0 heldUnproven=0 buysHeld=0 (no paired buy built); curveTruth9352 priced no paired curve by rule. Coin by coin: C2mSFCWt (paired, GPRR2u..YvDH) qualified 4.43e-6 USD and ran to 7.25e-6 with no verdict after its re-look; HjDa1xro (paired with the SPCX xStock) refused NATIVE_CORE_OWN_ENSEMBLE_BELOW then +66 % at 104 min; HZRiNd1S (paired, C44Mhq..pump) refused by the dust-probe and sheet-avoid doors.",
+      "datamap": "## 5.0.9842. The crypto trader, xStocks and pump.fun paired coins each trade on the coin's own facts (R300, R301, R302)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveTruth9352.kt",
+          "contains": "if (nonSol) return if (pairedProgress.isFinite() && pairedProgress < 1.0) px else null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PairedBuy9124.kt",
+          "contains": "internal fun stillHeld9842(notedAtMs: Long, nowMs: Long, held: Boolean): Boolean ="
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "curve.realQuote / 1e9 * f, converted9106 = true)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9842CryptoXStocksPairedTest.kt",
+          "contains": "fun aPairedCurveIsPricedFromItsConvertedRowWhileTokensRemain()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9842",
+          "change": "Added; amends R31 (a paired curve is now priced) and R75 (held unproven = in flight or held).",
+          "approval": "Owner 29 Dec 2026 03:06 (Brisbane): \"start another one solely on the crypto trader. its meant to trade well crypto. all of it. theres already an inbuilt bridge from sol to usd to allow it to trade everything.\" / \"it also used to trade sol xstocks and other stocks and stopped.\" / \"same as the \"paired coins\" on pumpfun. still never touches them\"; standing: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
+          "datamap": "## 5.0.9842. The crypto trader, xStocks and pump.fun paired coins each trade on the coin's own facts (R300, R301, R302)"
         }
       ]
     }

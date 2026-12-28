@@ -112,10 +112,9 @@ class Aate8886CryptoTrendTest {
         assertFalse("the lane rule still binds (19 decisive)", CryptoTrend8886.cellBacks8886(10, 9, 3.0, 0.4, 2.0, strong, 1))
         assertTrue(CryptoTrend8886.cellLosing8886(doubleArrayOf(30.0, -3.0, 1.0, 0.6)))
         assertFalse("under 30 closes nothing is proven", CryptoTrend8886.cellLosing8886(doubleArrayOf(29.0, -3.0, 1.0, 0.6)))
-        assertTrue(CryptoSpotPaperBacking8788.effective8886(true, false, false))
-        assertFalse("a proven-losing cell withdraws the lane's backing", CryptoSpotPaperBacking8788.effective8886(true, false, true))
-        assertTrue("a backing cell grants what the lane does not", CryptoSpotPaperBacking8788.effective8886(false, true, false))
-        assertFalse(CryptoSpotPaperBacking8788.effective8886(false, false, false))
+        // superseded by V5.0.9842 (R300): no lane / cell record grants or withdraws a live entry; the coin's own read does
+        assertTrue(CryptoTrend8886.ownReadBacks9842("T3F1V1"))
+        assertFalse(CryptoTrend8886.ownReadBacks9842("T1F1V1"))
     }
 
     @Test fun theTwinFilesEachCloseUnderItsLaneAndItsCell() {
@@ -138,17 +137,19 @@ class Aate8886CryptoTrendTest {
         val alt = src("perps/CryptoAltTrader.kt")
         assertTrue(alt.contains("CryptoTrend8886.read8886(DynamicAltTokenRegistry.getTokenByCanonicalIdentity6544(candidate.assetKey) ?: signal.evaluationOwner8870,"))
         assertTrue(alt.contains("CryptoTrend8886.EVIDENCE_8886 to trend8886?.cell.orEmpty(),"))
+        assertTrue(alt.contains("CryptoTrend8886.READ_9842 to trend8886?.key.orEmpty(),"))   // V5.0.9842 — the full own read backs
         assertTrue(alt.contains("listOfNotNull(trend8886.takeIf { it.isNotBlank() }?.let { CryptoTrend8886.TAG_8886 + it }),"))
         assertTrue(alt.contains("canonicalFinalSize6570, lev, tp8110, sl, paper7803, trend8886?.key.orEmpty())"))
         assertTrue(alt.contains("signal, isSpot, candidate, mktSym, finalSize, lev, tp8110, sl, false, trend8886?.key.orEmpty()), candidate.selectedLane)"))
         val contract = src("engine/truth/CanonicalAssetEntryContract6551.kt")
         assertEquals("early data classification, backs, both capacity waits, the engine pass, the reserve and its wait", 7,
-            Regex(Regex.escape("candidate.evidence[\"trend8886\"]")).findAll(contract).count())
+            Regex(Regex.escape("candidate.evidence[com.lifecyclebot.perps.CryptoTrend8886.READ_9842]")).findAll(contract).count())
         val dataClassification = contract.substringAfter("val entryAssessment8871 =").substringBefore("val candidateConfidence7260 =")
         assertTrue(dataClassification.contains("CryptoSignalEngine8857.deferBeforeEconomics9043("))
-        assertTrue(dataClassification.contains("candidate.evidence[\"trend8886\"], candidate.evidence[\"strategy7803\"])"))
+        assertTrue(dataClassification.contains("candidate.evidence[com.lifecyclebot.perps.CryptoTrend8886.READ_9842], candidate.evidence[\"strategy7803\"])"))
         val backing = src("engine/truth/CryptoSpotPaperBacking8788.kt")
-        assertTrue(backing.contains("val record = effective8910(laneRecord, cellBacks, cellLosing, stratBacks, stratLosing)"))   // V5.0.8910 — and the strategy
+        assertTrue(backing.contains("val own = ownRead9842(read)"))   // V5.0.9842 — the coin's own read, not a lane / cell / strategy record
+        assertFalse(backing.contains("effective8910(") || backing.contains("recordBacks8788(") || backing.contains("cellVerdict8886("))
         assertTrue(backing.contains("if (!(try { com.lifecyclebot.engine.LiveNoPaper8184.closeOutInLive8872() } catch (_: Throwable) { false })) return false to false"))
         assertTrue(src("engine/truth/CryptoSignalEngine8857.kt").contains("CryptoSpotPaperBacking8788.backs8788(lane, nowMs, cell, strategy)"))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("CryptoSpotPaperBacking8788.cellStatusLine8886()"))

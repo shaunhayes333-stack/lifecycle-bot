@@ -36,6 +36,16 @@ import kotlin.math.abs
  *    ARMED and no stop has fired. Live orders are MarketsLiveExecutor's proof routes: a position opens canonically only on
  *    the token delta of its own transaction, and closes on that transaction's SOL proceeds; every fill also reaches the
  *    desk's trade book (DeskJournal8802). A position is sized when it opens and sold whole when its weight goes to zero.
+ *
+ * V5.0.9842 §EACH_XSTOCK_ARMS_ON_ITS_OWN_HISTORY (R301) — owner, 29 Dec 2026: "it also used to trade sol xstocks and other
+ * stocks and stopped". Two faults kept every xStock out since 1 Dec (5.0.9133): the desk ran only while ARMED or while the
+ * phone was charging with the loop under 5 s (EngineBudget9133), and only its daily evaluation could arm it, so it never ran
+ * and never armed (5.0.9833 report: gecko ok=0 fail=0, quotes ok=0, history=0d, xsDesk ran=0 skipped=6); and ARMED was one
+ * flag for one blended book over all ~35 tokens, so no single xStock could arm on its own record. Now the desk is a live
+ * learner (EngineBudget9133.LIVE_LEARNERS_9171: it arms only by running), and every xStock is evaluated on ITS OWN panel:
+ * HlBrain's families chosen on the first half of that token's own history (its own pool bars, the share's before them),
+ * graded on the second, armed when its own second half holds >= 120 days with mean less one SE above zero; its weight and
+ * its half-Kelly exposure are its own. Each coin's verdict is kept across a restart. Live opens only armed coins.
  */
 object XsDesk {
     private const val TICK_MS = 60_000L
@@ -68,10 +78,17 @@ object XsDesk {
     private val histories = ConcurrentHashMap<String, HlHistory>()
     @Volatile private var universe: List<Sym> = emptyList()
     @Volatile private var excluded: Map<String, String> = emptyMap()
-    @Volatile private var evaluation: HlBrain.Evaluation? = null
-    /** V5.0.9133 — the desk's brain is armed, or it holds a live xStock. */
-    internal fun armed9133(): Boolean = evaluation?.armed == true || heldSymbols().isNotEmpty()
+    /**
+     * V5.0.9842 (R301) — one xStock's own verdict: armed on its own history, its weight today in [0, 1] and its own half-Kelly
+     * exposure (at most 1, spot); [days] / [testMeanPct] / [testSePct] are its own panel and second half.
+     */
+    internal data class CoinEval9842(val armed: Boolean, val target: Double, val exposure: Double, val days: Int,
+                                     val testDays: Int, val testMeanPct: Double, val testSePct: Double, val families: String)
+    @Volatile private var coinEvals9842: Map<String, CoinEval9842> = emptyMap()
+    /** V5.0.9133 / 9842 — any xStock is armed on its own record, or the desk holds a live xStock. */
+    internal fun armed9133(): Boolean = coinEvals9842.values.any { it.armed } || heldSymbols().isNotEmpty()
     @Volatile private var panelSyms: List<String> = emptyList()
+    /** Every evaluated coin's weight today (paper trades them all); live opens only the armed ones ([liveTargets9842]). */
     @Volatile private var targets: Map<String, Double> = emptyMap()
     @Volatile private var lastEvalDay = -1L
     // V5.0.8810 — a day whose history reads went unanswered is asked again, not marked evaluated (8809: every stock
@@ -140,9 +157,10 @@ object XsDesk {
         if (universe.isEmpty()) universe = universeOf(PerpsMarket.values().toList()) { TokenizedAssetRegistry.mintFor(it) }
         val today = epochDay(now)
         serviceLiveRisk8957()
-        // V5.0.9133 — an unarmed desk with nothing held researches only while charging (EngineBudget9133); live risk ran above
+        // V5.0.9133 / 9842 (R301) — the desk is a live learner (EngineBudget9133.LIVE_LEARNERS_9171): it runs on its schedule and
+        //    is held back only under HARD / CRITICAL memory pressure; live risk ran above
         if (!com.lifecyclebot.engine.EngineBudget9133.mayRun9133("xsDesk")) {
-            status = "idle: engineBudget9133 (brain not armed, nothing held; researches while charging)"
+            status = "held: engineBudget9133 (memory pressure HARD/CRITICAL)"
             return
         }
         if (now - quotesAt >= QUOTE_EVERY_MS) refreshQuotes(now)
@@ -219,6 +237,32 @@ object XsDesk {
     /** Pure (V5.0.8810): ask the day's history again (not evaluate) when reads went unanswered and the deadline is ahead. */
     internal fun historyRetry8810(unanswered: Int, sinceMidnightMs: Long): Boolean = unanswered > 0 && sinceMidnightMs < HISTORY_DEADLINE_MS_8810
 
+    /** Pure (R301): one token's own evaluation as its verdict; an evaluation that could not run is unarmed and flat. */
+    internal fun coinEvalOf9842(ev: HlBrain.Evaluation?): CoinEval9842 {
+        if (ev == null) return CoinEval9842(false, 0.0, 0.0, 0, 0, Double.NaN, Double.NaN, "-")
+        val w = ev.targets.firstOrNull()?.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.0
+        return CoinEval9842(ev.armed, w, ev.leverage.coerceIn(0.0, 1.0), ev.days, ev.test?.days ?: 0,
+            ev.test?.meanPct ?: Double.NaN, ev.test?.sePct ?: Double.NaN,
+            ev.blend.keys.joinToString("+") { it.id }.ifBlank { "-" })
+    }
+
+    /**
+     * Pure (R301): the desk's book from each coin's own weight: every coin wanting a position shares the budget equally,
+     * each at its own weight (paper). The budget split is capital, not evidence: no coin's verdict reads another's.
+     */
+    internal fun targetsOf9842(evals: Map<String, CoinEval9842>): Map<String, Double> {
+        val wanting = evals.filterValues { it.target > 0.0 }
+        if (wanting.isEmpty()) return emptyMap()
+        return wanting.mapValues { (_, e) -> e.target / wanting.size }
+    }
+
+    /** Pure (R301): the live book: only coins armed on their own record, each at its own weight and its own exposure. */
+    internal fun liveTargets9842(evals: Map<String, CoinEval9842>): Map<String, Double> {
+        val armed = evals.filterValues { it.armed && it.target > 0.0 && it.exposure > 0.0 }
+        if (armed.isEmpty()) return emptyMap()
+        return armed.mapValues { (_, e) -> e.target * e.exposure / armed.size }
+    }
+
     private fun daily(now: Long, today: Long) {
         val dir = app?.filesDir
         val ready = ArrayList<HlHistory>()
@@ -250,10 +294,18 @@ object XsDesk {
         val readySymbols = ready.map { it.coin.removePrefix("xs:") }.toSet()
         if (!XsRecovery8961.needsEvaluation(today, readySymbols, panelDay8961, evaluatedSymbols8961)) return
         val panel = HlDesk.panelOf(ready, today - 1, HISTORY_DAYS) { coin -> costSide(coin.removePrefix("xs:")) }
-        val ev = HlBrain.evaluate(panel, 1.0, longOnly = true)
-        evaluation = ev
-        panelSyms = panel.coins.map { it.removePrefix("xs:") }
-        targets = panelSyms.withIndex().filter { ev.targets[it.index] > 0.0 }.associate { it.value to ev.targets[it.index] }
+        // V5.0.9842 (R301) — each xStock on its own panel: its own families, its own halves, its own arming and exposure. The
+        //    blended book over every token (one ARMED flag for all of them) is removed; the full panel remains for research only.
+        val evals = LinkedHashMap<String, CoinEval9842>()
+        for (h in ready) {
+            serviceLiveRisk8957()
+            val sym = h.coin.removePrefix("xs:")
+            val own = HlDesk.panelOf(listOf(h), today - 1, HISTORY_DAYS) { costSide(sym) }
+            evals[sym] = coinEvalOf9842(try { HlBrain.evaluate(own, 1.0, longOnly = true) } catch (_: Throwable) { null })
+        }
+        coinEvals9842 = evals
+        panelSyms = evals.keys.toList()
+        targets = targetsOf9842(evals)
         panelDay8961 = today
         evaluatedSymbols8961 = readySymbols
         synchronized(lock) { paperRebalance(now) }
@@ -331,7 +383,7 @@ object XsDesk {
             units * price
         }
         val available = (eq - parked).coerceAtLeast(0.0)
-        val exposure = evaluation?.leverage?.takeIf { it > 0.0 } ?: 1.0
+        val exposure = 1.0   // V5.0.9842 — paper holds each coin at its own weight; live sizes by each coin's own exposure
         for (s in XsRecovery8961.rebalanceSymbols(targets.keys, paperUnits.keys, unansweredSymbols8961)) {
             val m = mark(s)
             if (!m.isFinite()) continue
@@ -422,7 +474,7 @@ object XsDesk {
     /** Re-read this desk's own switch after quote/build, including outstanding signed entries in its budget. */
     internal fun maySign9764(symbol: String, mint: String, sizeSol: Double): Boolean {
         val config = cfg() ?: return false
-        val gate = liveGate(XsSettings.liveRefusal(config, hasWallet()), evaluation?.armed == true, killed)
+        val gate = liveGate(XsSettings.liveRefusal(config, hasWallet()), coinEvals9842[symbol]?.armed == true, killed)   // R301: this coin's own
         val book = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
         val opened = book.openPositions().filter { it.lane == LANE && it.mode == "live" }
         val pending = book.pendingEntryLivePositions8418().values.map { id ->
@@ -430,7 +482,7 @@ object XsDesk {
         }.filter { it.lane == LANE }
         val committed = (opened + pending).distinctBy { it.positionId }
         return XsRecovery8961.maySign9764(gate,
-            universe.any { it.symbol == symbol && it.mint == mint } && symbol in targets && symbol !in unansweredSymbols8961,
+            universe.any { it.symbol == symbol && it.mint == mint } && symbol in liveTargets9842(coinEvals9842) && symbol !in unansweredSymbols8961,
             committed.any { it.mint == mint || it.symbol == symbol }, config.budgetSol,
             committed.sumOf { (it.entryCostSol - it.soldCostBasisSol).coerceAtLeast(0.0) }, sizeSol, MIN_LIVE_SOL)
     }
@@ -474,19 +526,21 @@ object XsDesk {
 
     private fun liveRebalance(why: String, now: Long) {
         val cfg = cfg()
-        val ev = evaluation
+        val evals = coinEvals9842
+        val live = liveTargets9842(evals)   // V5.0.9842 (R301) — armed coins only, each on its own record
         val held = livePositions()
-        val actions = rebalanceActions8961(XsSettings.liveRefusal(cfg, hasWallet()), ev != null,
-            ev?.armed == true, killed, targets, held.map { it.symbol }.toSet(), unansweredSymbols8961)
+        // A held coin closes when its own weight goes to zero (its own evaluation answered); it opens only while armed itself.
+        val actions = rebalanceActions8961(XsSettings.liveRefusal(cfg, hasWallet()), evals.isNotEmpty(),
+            live.isNotEmpty(), killed, targets, held.map { it.symbol }.toSet(), unansweredSymbols8961)
         for (p in held) if (p.symbol in actions.closeSymbols) close(p, why, now)
-        if (!actions.mayOpen || cfg == null || ev == null) { lastLive = "not opening: ${actions.entryRefusal}"; return }
+        if (!actions.mayOpen || cfg == null) { lastLive = "not opening: ${actions.entryRefusal}"; return }
         // Re-read after closing: failed sells still own their capital and cannot finance a replacement position.
         val retained = livePositions()
         val committed = retained.sumOf { (it.entryCostSol - it.soldCostBasisSol).coerceAtLeast(0.0) }
-        val proposed = openSizes(targets, ev.leverage, cfg.budgetSol, retained.map { it.symbol }.toSet())
+        val proposed = openSizes(live, 1.0, cfg.budgetSol, retained.map { it.symbol }.toSet())   // exposure is inside each coin's weight
         val sizes = XsRecovery8961.boundOpenSizes(proposed, cfg.budgetSol, committed, MIN_LIVE_SOL)
         for ((sym, size) in sizes) universe.firstOrNull { it.symbol == sym }?.let { open(it, size, why, now) }
-        if (sizes.isEmpty()) lastLive = "$why: on target (${held.size} held, exposure ${"%.2f".format(ev.leverage)})"
+        if (sizes.isEmpty()) lastLive = "$why: on target (${held.size} held, ${live.size} armed)"
     }
 
     private fun liveRisk(now: Long, today: Long) {
@@ -563,6 +617,10 @@ object XsDesk {
                 o.put("paperDays", JSONArray().also { a -> for ((d, e) in paperDays) a.put(JSONArray().put(d).put(e)) })
             }
             o.put("pools", JSONObject().also { p -> for ((k, v) in pools) p.put(k, JSONArray().put(v.first).put(v.second)) })
+            // V5.0.9842 (R301) — each coin's own verdict survives a restart (it was lost on every restart, unarmed again)
+            o.put("coinEvals9842", JSONObject().also { c -> for ((k, e) in coinEvals9842) c.put(k, JSONArray().put(e.armed).put(e.target)
+                .put(e.exposure).put(e.days).put(e.testDays).put(if (e.testMeanPct.isFinite()) e.testMeanPct else 0.0)
+                .put(if (e.testSePct.isFinite()) e.testSePct else 0.0).put(e.families)) })
             o.put("killed", killed).put("killReason", killReason).put("realisedSol", realisedSol).put("liveDay", liveDay)
                 .put("dayStartNav", if (dayStartNav.isFinite()) dayStartNav else -1.0).put("peakNav", if (peakNav.isFinite()) peakNav else -1.0)
             val tmp = File(f.path + ".tmp")
@@ -588,6 +646,12 @@ object XsDesk {
                 o.optJSONArray("paperDays")?.let { a -> for (i in 0 until a.length()) { val p = a.getJSONArray(i); paperDays.add(p.getLong(0) to p.getDouble(1)) } }
             }
             o.optJSONObject("pools")?.let { p -> for (k in p.keys()) { val v = p.getJSONArray(k); pools[k] = v.getString(0) to v.getLong(1) } }
+            o.optJSONObject("coinEvals9842")?.let { c ->
+                val evals = LinkedHashMap<String, CoinEval9842>()
+                for (k in c.keys()) { val a = c.getJSONArray(k)
+                    evals[k] = CoinEval9842(a.getBoolean(0), a.getDouble(1), a.getDouble(2), a.getInt(3), a.getInt(4), a.getDouble(5), a.getDouble(6), a.optString(7, "-")) }
+                coinEvals9842 = evals; panelSyms = evals.keys.toList(); targets = targetsOf9842(evals)
+            }
             killed = o.optBoolean("killed", false); killReason = o.optString("killReason", "")
             realisedSol = o.optDouble("realisedSol", 0.0); liveDay = o.optLong("liveDay", -1L)
             dayStartNav = o.optDouble("dayStartNav", -1.0).let { if (it > 0.0) it else Double.NaN }
@@ -603,30 +667,31 @@ object XsDesk {
     } ?: "-"
 
     fun statusLine(): String {
-        val ev = evaluation
+        val evals = coinEvals9842
         val now = System.currentTimeMillis()
         val paper = synchronized(lock) {
             val g = HlBrain.grade("paper", paperReturns())
             "equity\$${"%.2f".format(paperEquity())} days=${paperDays.size} positions=${paperUnits.size}" + (g?.let { " record{${line(it)}}" } ?: "")
         }
         val cfg = cfg()
-        val gate = liveGate(XsSettings.liveRefusal(cfg, hasWallet()), ev?.armed == true, killed)
-        val picks = ev?.let { e -> e.picks.joinToString(" ") { p ->
-            "${p.family.name.lowercase()}=${p.chosen.id}[train{${line(p.train)}} test{${line(p.test)}}${e.blend[p.chosen]?.let { " w${"%.2f".format(it)}" } ?: ""}]"
-        } } ?: "-"
+        val gate = liveGate(XsSettings.liveRefusal(cfg, hasWallet()), evals.values.any { it.armed }, killed)
+        val armedLine = evals.entries.filter { it.value.armed }.joinToString(" ") { (k, e) ->
+            "$k{test${e.testDays}d ${"%+.3f".format(e.testMeanPct)}±${"%.3f".format(e.testSePct)}%/d exp${"%.2f".format(e.exposure)} w${"%.2f".format(e.target)} ${e.families}}"
+        }.ifBlank { "-" }
+        val shadowLine = evals.entries.filter { !it.value.armed }.sortedByDescending { it.value.testMeanPct - it.value.testSePct }.take(8)
+            .joinToString(" ") { (k, e) -> "$k{${e.days}d test${e.testDays}d ${"%+.3f".format(e.testMeanPct)}±${"%.3f".format(e.testSePct)}}" }.ifBlank { "-" }
         val costs = quotes.entries.sortedBy { it.key }.take(10).joinToString(" ") { (s, q) ->
             "$s=${"%.2f".format(costSideOf(q, now) * 100)}%${if (now - q.atMs > QUOTE_MAX_AGE_MS) "(stale)" else ""}"
         }
         val held = livePositions()
         return "xstocks8802[$status ${XsApi.line()} ${XsUnderlying8930.line8930()} history8810{unanswered=$historyUnanswered8810 passesToday=$historyPasses8810 " +
             "retryInS=${((historyRetryAt8810 - now) / 1000).coerceAtLeast(0)}} universe=${universe.size} graded=${panelSyms.size} excluded{${excluded.entries.take(10).joinToString(" ") { "${it.key}:${it.value}" }}} " +
-            "history=${ev?.days ?: 0}d ${if (ev?.armed == true) "ARMED" else "SHADOW"} exposure=${"%.2f".format(ev?.leverage ?: 0.0)} " +
-            "blend{train{${line(ev?.train)}} test{${line(ev?.test)}}} families{$picks} " +
+            "history=${evals.values.maxOfOrNull { it.days } ?: 0}d coinsArmed9842=${evals.values.count { it.armed }}/${evals.size} armed{$armedLine} shadow{$shadowLine} " +
             "targets{${targets.entries.sortedByDescending { it.value }.joinToString(" ") { "${it.key}${"%.0f".format(it.value * 100)}%" }.ifBlank { "flat" }}} " +
             "costSide{${costs.ifBlank { "unquoted" }}} scaledUi{${mints.entries.filter { it.value.multiplier != 1.0 }.joinToString(" ") { "${it.key}x${"%.4f".format(it.value.multiplier)}" }.ifBlank { "none" }}} " +
             "paper{$paper} live{${gate ?: "ON"}${if (killReason.isNotEmpty()) "($killReason)" else ""} held=${held.size}{${held.joinToString(",") { it.symbol }}} " +
             "budget=${cfg?.budgetSol ?: 0.0}SOL nav=${if (lastNav.isFinite()) "%.4f".format(lastNav) else "-"} realised=${"%+.4f".format(realisedSol)}SOL last=${lastLive.take(140)}} " +
-            "rule=long or flat, 1x; executable Jupiter round trip + 0.5% app fee per side; history = the token's own pool; armed = second half >= ${HlBrain.MIN_TEST_DAYS}d and mean - SE > 0; 24/7] " +
+            "rule=long or flat, 1x; executable Jupiter round trip + 0.5% app fee per side; history = the token's own pool; each xStock armed on its own history: its own second half >= ${HlBrain.MIN_TEST_DAYS}d and mean - SE > 0 (R301); 24/7] " +
             pocketResearchLine8961
     }
 

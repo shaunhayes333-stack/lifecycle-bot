@@ -33,9 +33,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed V5.0.9821: the doctrine hold reads no pooled keep (R280; -30 bytes, -1 line).
 # Refreshed V5.0.9839: an urgent pump sale pays at least its own coin's accounts' fee level (R297; +346 bytes, +3 lines).
 # Refreshed V5.0.9840: one comment's rule number (R296 -> R297; +0 bytes).
-EXPECTED_BYTES = 2_269_996
-EXPECTED_LINES = 34_262
-EXPECTED_SHA256 = 'cc4e60811fca631a60b28fbb7b50d89e11434e55e95cd8f4905d7164b8cea2ff'
+# Refreshed V5.0.9842: the buy's own read stores a paired curve converted; paired build stops counted (R302; +1589 bytes, +18 lines).
+EXPECTED_BYTES = 2_271_585
+EXPECTED_LINES = 34_280
+EXPECTED_SHA256 = '6b1c8579bccea1badcd465fa2592b9b69e0da474f22f5900f8fb2e889eebe10e'
 
 
 def main() -> None:

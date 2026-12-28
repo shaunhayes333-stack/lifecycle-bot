@@ -56,7 +56,9 @@ class Aate8802XStocksDeskTest {
         val ev = HlBrain.evaluate(panel, 1.0, longOnly = true)
         assertTrue("a spot book never holds a negative weight", ev.targets.all { it >= 0.0 })
         assertTrue(ev.leverage <= 1.0)
-        assertTrue(src("xstocks/XsDesk.kt").contains("HlBrain.evaluate(panel, 1.0, longOnly = true)"))
+        // V5.0.9842 (R301) — each xStock on its own panel; the blended book over every token is removed
+        assertTrue(src("xstocks/XsDesk.kt").contains("HlBrain.evaluate(own, 1.0, longOnly = true)"))
+        assertFalse(src("xstocks/XsDesk.kt").contains("HlBrain.evaluate(panel, 1.0, longOnly = true)"))
     }
 
     @Test fun pricesAndHistoryComeFromTheTokenItself() {

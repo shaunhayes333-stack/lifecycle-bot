@@ -160,9 +160,23 @@ object PairedBuy9124 {
     /** Pure: may a token-paired coin be bought now? */
     internal fun buyOpen9400(sellsLanded: Long, heldUnproven: Int): Boolean = sellsLanded > 0L || heldUnproven == 0
 
+    /**
+     * V5.0.9842 §ONLY_A_HELD_PAIRED_COIN_HOLDS_THE_NEXT (R302) — the hold was noted when the paired buy was BUILT, before the
+     * final refusal, the send and the landing: a build that was then refused, never sent or never landed held every other
+     * USDC / xStock paired buy shut for 2 hours. Pure: does the note made at [notedAtMs] still hold? While its buy may still
+     * be in flight ([IN_FLIGHT_MS_9842] from the build) yes; after that only while the live book [held] the coin.
+     */
+    internal fun stillHeld9842(notedAtMs: Long, nowMs: Long, held: Boolean): Boolean =
+        nowMs - notedAtMs in 0L..IN_FLIGHT_MS_9842 || (held && nowMs - notedAtMs in 0L..HELD_FORGET_MS_9400)
+    private const val IN_FLIGHT_MS_9842 = 120_000L
+
+    private fun heldLive9842(mint: String): Boolean = try {
+        com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions().any { it.mint == mint && it.mode == "live" }
+    } catch (_: Throwable) { true }   // an unreadable book keeps the hold (the first paired sell is still unproven)
+
     fun buyOpen9400(nowMs: Long = System.currentTimeMillis()): Boolean {
         load9400()
-        held9400.entries.removeIf { nowMs - it.value > HELD_FORGET_MS_9400 }
+        held9400.entries.removeIf { (mint, at) -> !stillHeld9842(at, nowMs, heldLive9842(mint)) }
         val open = buyOpen9400(sellsLanded9400.get(), held9400.size)
         if (!open) buysHeld9400.incrementAndGet()
         return open

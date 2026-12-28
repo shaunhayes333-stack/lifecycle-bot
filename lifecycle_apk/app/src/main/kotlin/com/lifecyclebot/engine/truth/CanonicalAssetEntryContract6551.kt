@@ -175,7 +175,7 @@ object CanonicalEntryAuthority6551 {
                     candidate.mode.equals("LIVE", true) && candidate.assetClass == AssetClass.CRYPTO_ALT,
                     why, entryAssessment8871.admission,
                 ) { CryptoSpotPaperBacking8788.backs8788(candidate.evidence["lane8788"], System.currentTimeMillis(),
-                    candidate.evidence["trend8886"], candidate.evidence["strategy7803"]) })
+                    candidate.evidence[com.lifecyclebot.perps.CryptoTrend8886.READ_9842], candidate.evidence["strategy7803"]) })
                 return deferred(candidate, venue, why)
         }
 
@@ -304,10 +304,11 @@ object CanonicalEntryAuthority6551 {
         // V5.0.8788 — owner: a LIVE CRYPTO_SPOT candidate this refusal would stop is admitted when the lane's own paper record
         // backs it (CryptoSpotPaperBacking8788: bounded per hour, automatic -0.1 SOL stop). Hard safety, route, toggle and wallet
         // refusals ran above; the oracle's hard-safety verdict still binds.
+        // V5.0.9842 (R300) — "backs" is the coin's own read (CryptoTrend8886.ownReadRefusal9842), never a lane / cell / strategy record.
         val paperBacked8788 = candidate.mode.equals("LIVE", true) && !oracleHardSafety7287 && !livePositiveEv7828 && !evRefusalInverted8094 &&
-            try { CryptoSpotPaperBacking8788.backs8788(candidate.evidence["lane8788"], System.currentTimeMillis(), candidate.evidence["trend8886"], candidate.evidence["strategy7803"]) } catch (_: Throwable) { false }
+            try { CryptoSpotPaperBacking8788.backs8788(candidate.evidence["lane8788"], System.currentTimeMillis(), candidate.evidence[com.lifecyclebot.perps.CryptoTrend8886.READ_9842], candidate.evidence["strategy7803"]) } catch (_: Throwable) { false }
         if (candidate.mode.equals("LIVE", true) && !oracleHardSafety7287 && !livePositiveEv7828 && !evRefusalInverted8094 && !paperBacked8788) {
-            if (CryptoSpotPaperBacking8788.capacityWait8870(candidate.evidence["lane8788"], System.currentTimeMillis(), candidate.evidence["trend8886"], candidate.evidence["strategy7803"]))
+            if (CryptoSpotPaperBacking8788.capacityWait8870(candidate.evidence["lane8788"], System.currentTimeMillis(), candidate.evidence[com.lifecyclebot.perps.CryptoTrend8886.READ_9842], candidate.evidence["strategy7803"]))
                 return deferred(candidate, venue, "CRYPTO_PAPER_BACKING_CAPACITY_8870")
             try {
                 com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CROSS_ASSET_LIVE_NON_POSITIVE_EXPECTANCY_7828")
@@ -390,7 +391,7 @@ object CanonicalEntryAuthority6551 {
             val now8857 = System.currentTimeMillis()
             val integrity8857 = try { com.lifecyclebot.engine.cortex.CrossAssetCortex7931.refusalBinds8871(why, entryAssessment8871) } catch (_: Throwable) { true }
             if (CryptoSignalEngine8857.passes8857(candidate.mode.equals("LIVE", true), candidate.evidence["lane8788"], integrity8857, now8857,
-                    candidate.evidence["trend8886"], candidate.evidence["strategy7803"])) {
+                    candidate.evidence[com.lifecyclebot.perps.CryptoTrend8886.READ_9842], candidate.evidence["strategy7803"])) {
                 signalEngine8857 = true
                 CryptoSignalEngine8857.noteAdvisory8857(
                     com.lifecyclebot.engine.cortex.CrossAssetCortex7931.learningIdentity8372(candidate),
@@ -399,7 +400,7 @@ object CanonicalEntryAuthority6551 {
                     com.lifecyclebot.engine.cortex.CrossAssetCortex7931.firedSetup8857(candidate, now8857))
             } else {
                 if (!integrity8857 && candidate.mode.equals("LIVE", true) &&
-                    CryptoSpotPaperBacking8788.capacityWait8870(candidate.evidence["lane8788"], now8857, candidate.evidence["trend8886"], candidate.evidence["strategy7803"]))
+                    CryptoSpotPaperBacking8788.capacityWait8870(candidate.evidence["lane8788"], now8857, candidate.evidence[com.lifecyclebot.perps.CryptoTrend8886.READ_9842], candidate.evidence["strategy7803"]))
                     return deferred(candidate, venue, "CRYPTO_PAPER_BACKING_CAPACITY_8870")
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CROSS_ASSET_EDGE_REFUSED_7931_${candidate.mode.uppercase()}_${candidate.assetClass.tag}") } catch (_: Throwable) {}
                 if (candidate.mode.equals("LIVE", true)) CryptoSignalEngine8857.noteBound8857(why, integrity8857)
@@ -538,10 +539,10 @@ object CanonicalEntryAuthority6551 {
         // spending the bounded quota. Hold a permit through intent registration
         // so competing signal workers cannot exceed the shared hourly cap.
         val backingReserved8832 = if (paperBacked8788 || signalEngine8857) try {
-            CryptoSpotPaperBacking8788.reserve8832(candidate.evidence["lane8788"], System.currentTimeMillis(), attemptId, candidate.evidence["trend8886"], candidate.evidence["strategy7803"])
+            CryptoSpotPaperBacking8788.reserve8832(candidate.evidence["lane8788"], System.currentTimeMillis(), attemptId, candidate.evidence[com.lifecyclebot.perps.CryptoTrend8886.READ_9842], candidate.evidence["strategy7803"])
         } catch (_: Throwable) { false } else false
         if ((paperBacked8788 || signalEngine8857) && !backingReserved8832) {
-            if (CryptoSpotPaperBacking8788.capacityWait8870(candidate.evidence["lane8788"], System.currentTimeMillis(), candidate.evidence["trend8886"], candidate.evidence["strategy7803"]))
+            if (CryptoSpotPaperBacking8788.capacityWait8870(candidate.evidence["lane8788"], System.currentTimeMillis(), candidate.evidence[com.lifecyclebot.perps.CryptoTrend8886.READ_9842], candidate.evidence["strategy7803"]))
                 return deferred(candidate, venue, "CRYPTO_PAPER_BACKING_CAPACITY_8870")
             return blocked(candidate, venue, "CRYPTO_PAPER_BACKING_CAP_OR_PROOF_CHANGED_8832")
         }

@@ -153,6 +153,41 @@ object CryptoTrend8886 {
     fun cellLosing8886(proof: DoubleArray): Boolean =
         com.lifecyclebot.engine.truth.MemePaperTrader8544.provenLosing8608(proof[0].toInt(), proof[1], proof[2], proof[3])
 
+    // ── V5.0.9842 §EACH_CRYPTO_COIN_DECIDES_ON_ITS_OWN_READ (R300) ──
+    //
+    // Owner, 29 Dec 2026: "its meant to trade well crypto. all of it", with the standing rule that nothing is graded or
+    // built from pooled data. A LIVE crypto candidate the meme-built expectancy refused was admitted only when the RECORD
+    // of its lane, its trend cell or its strategy backed it (CryptoSpotPaperBacking8788: 20+ closes over many coins, a
+    // family-deflated margin); 5.0.9833's report read cryptoSpotPaperBacking8788 records{CRYPTO_SPOT=- CRYPTO_ALT=-},
+    // cryptoCells8886 backing{-}, 348 crypto coins and no live crypto buy. The backing now reads the coin itself, from the
+    // same registry row read8886 already reads: its band over every horizon a provider measured, who leads its last five
+    // minutes and whether those five minutes trade above its own day's pace. No record of other coins decides it.
+
+    /** Evidence key: the candidate's full own read (band + flow + volume, "T3F1V1"), beside the graded cell [EVIDENCE_8886]. */
+    const val READ_9842 = "read9842"
+    private val RISING_9842 = setOf("T3", "T2", "TR")
+
+    /**
+     * Pure (R300): why the coin's own read [key] does not back a live entry, or null when it does: the price rising over
+     * the horizons read (T3 every one, T2 more rising than falling) or reclaiming a down day (TR: 5 m and 1 h up, 24 h down),
+     * buyers leading its own last five minutes (F1), and those five minutes trading above its own day's pace (V1). An
+     * unread part (TU / FU / VU) does not back: nothing is filled in.
+     */
+    fun ownReadRefusal9842(key: String?): String? {
+        val k = key?.trim()?.uppercase().orEmpty()
+        if (k.length != 6) return "OWN_READ_MISSING_9842"
+        val band = k.substring(0, 2); val flow = k.substring(2, 4); val volume = k.substring(4, 6)
+        return when {
+            band !in RISING_9842 -> "OWN_CHART_NOT_RISING_9842_$band"
+            flow != "F1" -> "OWN_SELLERS_LEAD_9842_$flow"
+            volume != "V1" -> "OWN_VOLUME_UNDER_ITS_DAY_9842_$volume"
+            else -> null
+        }
+    }
+
+    /** Pure (R300): does the coin's own read [key] back a live entry? */
+    fun ownReadBacks9842(key: String?): Boolean = ownReadRefusal9842(key) == null
+
     // ── counters ──
 
     private val byCell = ConcurrentHashMap<String, AtomicLong>()

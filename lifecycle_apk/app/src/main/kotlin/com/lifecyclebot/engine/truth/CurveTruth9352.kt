@@ -40,18 +40,28 @@ object CurveTruth9352 {
     private fun note(k: String) { counts.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet() }
 
     /**
-     * Pure: the SOL-per-token price of an active SOL curve from its last reserves reading [reservePxSol], else its last
-     * witnessed print [printPxSol] aged [printAgeMs]; null when the coin is not a pump.fun coin, is paired, has
-     * graduated, has neither, or the price lies beyond the curve's completion.
+     * Pure: the SOL-per-token price of an active curve from its last reserves reading [reservePxSol], else its last
+     * witnessed print [printPxSol] aged [printAgeMs]; null when the coin is not a pump.fun coin, has graduated, has neither,
+     * or the price lies beyond the curve's completion.
+     *
+     * V5.0.9842 §A_PAIRED_CURVE_IS_PRICED_LIKE_A_CURVE (R302) — owner, 29 Dec 2026: the "paired coins" on pump.fun are "still
+     * never touched". A curve quoted in USDC, a tokenized stock or another coin returned null here, always: its reserves row
+     * is stored only once converted to SOL at the quote asset's chain rate (CurveReserves7951 converted9106; the tape's prints
+     * are taped in SOL the same way, 9726), so its price is exactly as readable as a SOL curve's, but the SOL curve's
+     * completion check (85 real SOL from the 30-SOL invariant) does not apply to it. A paired curve is now priced from its
+     * converted row or print, and its completion is read on its TOKEN side ([pairedProgress], CurveProgress9108: 1 - real
+     * tokens / 793.1M, the same for every quote asset): it prices only while that reading says tokens remain on the curve.
+     * With no token-side reading a paired curve still prices nothing (unknown is not filled in).
      */
     internal fun pick9352(pump: Boolean, nonSol: Boolean, graduated: Boolean, reservePxSol: Double,
-                          printPxSol: Double, printAgeMs: Long, mayhem: Boolean = false): Double? {
-        if (!pump || nonSol || graduated || mayhem) return null
+                          printPxSol: Double, printAgeMs: Long, mayhem: Boolean = false, pairedProgress: Double = Double.NaN): Double? {
+        if (!pump || graduated || mayhem) return null
         val px = when {
             reservePxSol.isFinite() && reservePxSol > 0.0 -> reservePxSol
             printPxSol.isFinite() && printPxSol > 0.0 && printAgeMs in 0L..MAX_AGE_MS_9352 -> printPxSol
             else -> return null
         }
+        if (nonSol) return if (pairedProgress.isFinite() && pairedProgress < 1.0) px else null
         val real = CurveReserves7951.realSolFromPrice8418(px)
         return if (real.isFinite() && real <= MAX_ACTIVE_REAL_SOL_9352) px else null
     }
@@ -64,11 +74,14 @@ object CurveTruth9352 {
         val graduated = pump && PumpCurveKeys7269.isGraduated7392(m)
         // a Mayhem curve's virtual reserves are rewritten outside trades (pump.json set_mayhem_virtual_params): never priced here
         val mayhem = pump && (try { com.lifecyclebot.engine.MayhemMode7943.mayhemSupply(OnChainSupplyAuthority7075.supplyOf7075(m)) } catch (_: Throwable) { false })
-        val reserve = if (pump && !nonSol && !graduated && !mayhem) CurveReserves7951.priceSolFor7951(m, nowMs, MAX_AGE_MS_9352) else 0.0
-        val print = if (pump && !nonSol && !graduated && !mayhem && !(reserve > 0.0)) TradeTape8100.lastPrint8360(m) else null
-        val px = pick9352(pump, nonSol, graduated, reserve, print?.first ?: 0.0, nowMs - (print?.second ?: 0L), mayhem)
+        // V5.0.9842 (R302) — a paired curve's row and prints are already in SOL (converted at its quote's chain rate)
+        val reserve = if (pump && !graduated && !mayhem) CurveReserves7951.priceSolFor7951(m, nowMs, MAX_AGE_MS_9352) else 0.0
+        val print = if (pump && !graduated && !mayhem && !(reserve > 0.0)) TradeTape8100.lastPrint8360(m) else null
+        val progress = if (nonSol) CurveProgress9108.progress9108(m, nowMs) else Double.NaN
+        val px = pick9352(pump, nonSol, graduated, reserve, print?.first ?: 0.0, nowMs - (print?.second ?: 0L), mayhem, progress)
         note(when {
             px == null -> "none"
+            nonSol -> "pairedPriced9842"
             reserve > 0.0 -> "curveReserves"
             else -> "lastPrint"
         })
@@ -115,7 +128,7 @@ object CurveTruth9352 {
     /** DiagnosisBrief8438: what the curve's own facts answered at promotion this run. */
     fun line9352(): String = "curveTruth9352{" + counts.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
         " rule=a promoted launch on an active SOL curve with no fresher price is priced from the curve's last reserves or last print" +
-        " (a curve's price moves only on a trade) and carries the hour volume its own tape witnessed; graduated and paired coins are not}"
+        " (a curve's price moves only on a trade) and carries the hour volume its own tape witnessed; a paired curve from its SOL-converted row or print while its token side says tokens remain (9842); graduated coins are not}"
 
     internal fun resetForTest9352() { counts.clear() }
 }

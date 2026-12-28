@@ -51,7 +51,9 @@ class Aate9133EngineBudgetTest {
         assertTrue(src("engine/lab/StrategyLab8755.kt").contains("EngineBudget9133.mayRun9133(\"strategyLab\")"))
         assertTrue(src("engine/truth/CatchHead9069.kt").contains("EngineBudget9133.mayRun9133(\"catchHead9069\")"))
         val hl = src("hyperliquid/HlDesk.kt")
-        assertTrue("live risk still runs on an idle desk", hl.contains("if (now - riskAt >= RISK_EVERY_MS) { riskAt = now; liveRisk(now, today) }\n            status = \"idle: engineBudget9133"))
+        assertTrue("live risk still runs on a held desk", hl.contains("if (now - riskAt >= RISK_EVERY_MS) { riskAt = now; liveRisk(now, today) }\n            status = \"held: engineBudget9133"))
+        // V5.0.9842 (R301) — both desks arm only by running: they are live learners, held back by HARD / CRITICAL memory only
+        assertTrue(EngineBudget9133.LIVE_LEARNERS_9171.containsAll(setOf("xsDesk", "hlDesk")))
         val xs = src("xstocks/XsDesk.kt")
         assertTrue("live risk runs before the budget", xs.indexOf("serviceLiveRisk8957()\n        // V5.0.9133") > 0)
         assertTrue(src("perps/crypto/MultiChainMemeLane7962.kt").contains("if (now - idleChainCheckMs9133 >= 30L * 60_000L) { idleChainCheckMs9133 = now; refreshChains(now) }"))

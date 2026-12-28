@@ -19,6 +19,12 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * Note (StrategyTelemetry 3974): paper was declared hypothesis-only for live expectancy; this is the owner's explicit,
  * bounded exception for one lane.
+ *
+ * V5.0.9842 (R300) — what backs is the COIN's own read, never a record pooled over other coins: the lane record (8788 /
+ * 8806 / 8883), the trend cell's twin record (8886) and the strategy record (8910) no longer grant or withdraw a live entry.
+ * A candidate is backed when its own chart is rising over the horizons read (or reclaiming a down day), its own buyers lead
+ * its last five minutes and those minutes trade above its own day's pace (CryptoTrend8886.ownReadRefusal9842). The hourly
+ * cap and the -0.1 SOL loss stop stay as they were: they bound the money, they grade nothing.
  */
 object CryptoSpotPaperBacking8788 {
     const val LANE_8788 = "CRYPTO_SPOT"
@@ -37,8 +43,6 @@ object CryptoSpotPaperBacking8788 {
     // candidates died at LIVE_NON_POSITIVE_EXPECTANCY_7828. Each spot lane is now backed by ITS OWN paper record; the hourly
     // cap and the -0.1 SOL automatic stop are shared across them. CRYPTO_LEV is never backed.
     val BACKED_LANES_8806 = setOf(LANE_8788, "CRYPTO_ALT")
-    private class Rec8806 { @Volatile var atMs = 0L; @Volatile var backs = false; @Volatile var line = "-" }
-    private val records8806 = java.util.concurrent.ConcurrentHashMap<String, Rec8806>()
     private val backed8788 = AtomicLong(0L)
     private val admitTimes8788 = java.util.ArrayDeque<Long>()
     // A candidate clearing the EV exception is not yet an executable intent.
@@ -53,10 +57,7 @@ object CryptoSpotPaperBacking8788 {
         wins + losses >= MIN_DECISIVE_8788 && meanPct.isFinite() && meanPct > 0.0 &&
             totalSol.isFinite() && totalSol > 0.0 && pfEdgePp.isFinite() && pfEdgePp > 0.0
 
-    /** Pure (V5.0.8883): the record that backs — the [twin]'s once it holds MIN_DECISIVE decisive closes, else the [paper] record. */
-    internal fun record8883(twin: com.lifecyclebot.engine.StrategyTelemetry.StrategyMetric?,
-                            paper: com.lifecyclebot.engine.StrategyTelemetry.StrategyMetric?): com.lifecyclebot.engine.StrategyTelemetry.StrategyMetric? =
-        if (twin != null && twin.wins + twin.losses >= MIN_DECISIVE_8788) twin else paper
+    // V5.0.9842 — record8883 (twin record else paper record, for the lane backing) removed with the lane backing (R300).
 
     /** Pure: has [realisedSol] since the first backed admit reached the automatic stop? */
     fun lossStopHit8788(realisedSol: Double): Boolean = realisedSol.isFinite() && realisedSol <= -LOSS_STOP_SOL_8788
@@ -84,60 +85,24 @@ object CryptoSpotPaperBacking8788 {
         } catch (_: Throwable) {}
     }
 
-    private fun recordBacks8788(lane: String, nowMs: Long): Boolean {
-        val r = records8806.getOrPut(lane) { Rec8806() }
-        if (nowMs - r.atMs < 60_000L) return r.backs
-        r.atMs = nowMs
-        val paper = try {
-            com.lifecyclebot.engine.StrategyTelemetry.computeLeaderboard(environment = "paper")
-                .firstOrNull { it.strategy.equals(lane, ignoreCase = true) }
-        } catch (_: Throwable) { null }
-        // V5.0.8883 — LIVE with paper off (8872): the crypto twin's record (the live exits on every candidate the live decision
-        // opened or a learned door refused; CryptoTwin8883) backs once it holds MIN_DECISIVE decisive closes; until then the
-        // paper record as it stood when paper stopped.
-        val twin = if (try { com.lifecyclebot.engine.LiveNoPaper8184.closeOutInLive8872() } catch (_: Throwable) { false })
-            (try { com.lifecyclebot.perps.CryptoTwin8883.metric8883(lane) } catch (_: Throwable) { null }) else null
-        val m = record8883(twin, paper)
-        r.backs = m != null && paperBacks8788(m.wins, m.losses, m.meanPnlPct, m.totalSolPnl, m.pfExpectancyPp)
-        r.line = if (m == null) "none" else (if (m === twin) "twin " else "") +
-            "n${m.trades} W${m.wins}/L${m.losses} mean=${"%+.1f".format(m.meanPnlPct)}% sol=${"%+.3f".format(m.totalSolPnl)} pfEdge=${"%+.1f".format(m.pfExpectancyPp)}"
-        return r.backs
+    // V5.0.9842 (R300) — superseded: recordBacks8788 (the lane's paper / twin record), cellVerdict8886 (the trend cell's twin
+    // record) and effective8886 / effective8910 (which of those pooled records decided) are removed. The coin's own read
+    // decides (ownRead9842 below).
+    private val ownBacked9842 = AtomicLong(0L)
+    private val ownRefused9842 = java.util.concurrent.ConcurrentHashMap<String, AtomicLong>()
+
+    /** R300: does [read] (the candidate's own CryptoTrend8886 read, "T3F1V1") back it? Each refusal is counted by its part. */
+    private fun ownRead9842(read: String?): Boolean {
+        val why = com.lifecyclebot.perps.CryptoTrend8886.ownReadRefusal9842(read) ?: return true
+        val k = why.substringBefore("_9842")
+        (ownRefused9842[k] ?: if (ownRefused9842.size >= 16) return false else ownRefused9842.computeIfAbsent(k) { AtomicLong(0L) }).incrementAndGet()
+        return false
     }
 
-    // V5.0.8886 — the trend cell's own twin record (CryptoTwin8883.cellRecord8886), read once a minute per lane|cell
+    // V5.0.8910 — the candidate's strategy (STRATEGY7803) on the twin's strategy record (CryptoTwin8883.strategyRecord8910).
+    // V5.0.9842 — it ranks a coin's own strategies for selection (strategyRank8961) only; it no longer backs or withdraws a live entry.
     private class Cell8886 { @Volatile var atMs = 0L; @Volatile var backs = false; @Volatile var losing = false }
-    private val cells8886 = java.util.concurrent.ConcurrentHashMap<String, Cell8886>()
-    private val cellBacked8886 = AtomicLong(0L)
-
-    /** Pure (V5.0.8886): the record that decides — the lane's, except that a proven-losing cell withdraws it and a backing cell grants it. */
-    internal fun effective8886(laneBacks: Boolean, cellBacks: Boolean, cellLosing: Boolean): Boolean =
-        if (laneBacks) !cellLosing else cellBacks
-
-    /** (backs, losing) of [lane]'s [cell] in LIVE with paper off; (false, false) with no cell, no record or outside that mode. */
-    private fun cellVerdict8886(lane: String, cell: String?, nowMs: Long): Pair<Boolean, Boolean> {
-        val c = cell?.trim()?.uppercase()?.takeIf { it.length == 4 } ?: return false to false
-        if (!(try { com.lifecyclebot.engine.LiveNoPaper8184.closeOutInLive8872() } catch (_: Throwable) { false })) return false to false
-        val r = cells8886["$lane|$c"] ?: if (cells8886.size >= 64) return false to false else cells8886.getOrPut("$lane|$c") { Cell8886() }
-        if (nowMs - r.atMs < 60_000L) return r.backs to r.losing
-        r.atMs = nowMs
-        val rec = try { com.lifecyclebot.perps.CryptoTwin8883.cellRecord8886(lane, c) } catch (_: Throwable) { null }
-        val k = try { com.lifecyclebot.perps.CryptoTwin8883.gradedCells8886(lane) } catch (_: Throwable) { 0 }
-        r.backs = rec != null && com.lifecyclebot.perps.CryptoTrend8886.cellBacks8886(rec.first.wins, rec.first.losses,
-            rec.first.meanPnlPct, rec.first.totalSolPnl, rec.first.pfExpectancyPp, rec.second, k)
-        r.losing = rec != null && com.lifecyclebot.perps.CryptoTrend8886.cellLosing8886(rec.second)
-        return r.backs to r.losing
-    }
-
-    // V5.0.8910 — the candidate's strategy (STRATEGY7803) on the twin's strategy record (CryptoTwin8883.strategyRecord8910)
     private val strategies8910 = java.util.concurrent.ConcurrentHashMap<String, Cell8886>()
-    private val strategyBacked8910 = AtomicLong(0L)
-
-    /**
-     * Pure (V5.0.8910): the record that decides with a strategy read too — a proven-losing cell or strategy withdraws; else the
-     * lane's record, a backing cell or a backing strategy grants. With no strategy read it is [effective8886] exactly.
-     */
-    internal fun effective8910(laneBacks: Boolean, cellBacks: Boolean, cellLosing: Boolean, stratBacks: Boolean, stratLosing: Boolean): Boolean =
-        !stratLosing && (effective8886(laneBacks, cellBacks, cellLosing) || (stratBacks && !cellLosing))
 
     /** (backs, losing) of [lane]'s [strategy] in LIVE with paper off; (false, false) with no strategy, no record or outside that mode. */
     private fun strategyVerdict8910(lane: String, strategy: String?, nowMs: Long): Pair<Boolean, Boolean> {
@@ -199,45 +164,37 @@ object CryptoSpotPaperBacking8788 {
         else -> Availability8870.READY
     }
 
-    @Synchronized internal fun availability8870(lane: String?, nowMs: Long, cell: String? = null, strategy: String? = null): Availability8870 {
+    /** V5.0.9842 (R300): [read] is the candidate's own read (CryptoTrend8886.READ_9842); [strategy] no longer decides. */
+    @Suppress("UNUSED_PARAMETER")
+    @Synchronized internal fun availability8870(lane: String?, nowMs: Long, read: String? = null, strategy: String? = null): Availability8870 {
         val l = lane?.trim()?.uppercase().orEmpty()
         if (!enabled8788 || l !in BACKED_LANES_8806) return Availability8870.DISABLED_OR_WRONG_LANE
         if (stopped8788(nowMs)) return Availability8870.LOSS_STOP
-        val laneRecord = recordBacks8788(l, nowMs)
-        // V5.0.8886 — the candidate's trend cell (CryptoTrend8886) on its own twin record: a backing cell grants, a proven-losing
-        // cell withdraws; the hourly cap and the loss stop stay shared
-        val (cellBacks, cellLosing) = cellVerdict8886(l, cell, nowMs)
-        val (stratBacks, stratLosing) = strategyVerdict8910(l, strategy, nowMs)   // V5.0.8910
-        val record = effective8910(laneRecord, cellBacks, cellLosing, stratBacks, stratLosing)
+        val own = ownRead9842(read)
         prunePermits8832(nowMs)
-        return classifyAvailability8870(true, true, false, record, admitTimes8788.size, pendingPermits8832.size)
+        return classifyAvailability8870(true, true, false, own, admitTimes8788.size, pendingPermits8832.size)
     }
 
-    fun capacityWait8870(lane: String?, nowMs: Long, cell: String? = null, strategy: String? = null): Boolean =
-        availability8870(lane, nowMs, cell, strategy) == Availability8870.CAPACITY
+    fun capacityWait8870(lane: String?, nowMs: Long, read: String? = null, strategy: String? = null): Boolean =
+        availability8870(lane, nowMs, read, strategy) == Availability8870.CAPACITY
 
     /**
      * Read-only eligibility at the EV gate. An Oracle / Cortex / sizing refusal
      * must not consume a live backing slot or masquerade as an approval.
      */
-    @Synchronized fun backs8788(lane: String?, nowMs: Long, cell: String? = null, strategy: String? = null): Boolean {
-        return availability8870(lane, nowMs, cell, strategy) == Availability8870.READY
+    @Synchronized fun backs8788(lane: String?, nowMs: Long, read: String? = null, strategy: String? = null): Boolean {
+        return availability8870(lane, nowMs, read, strategy) == Availability8870.READY
     }
 
     /** Reserve only once every *other* canonical gate, including sizing, passed. */
-    @Synchronized fun reserve8832(lane: String?, nowMs: Long, attemptId: String, cell: String? = null, strategy: String? = null): Boolean {
+    @Synchronized fun reserve8832(lane: String?, nowMs: Long, attemptId: String, read: String? = null, strategy: String? = null): Boolean {
         if (attemptId.isBlank() || pendingPermits8832.containsKey(attemptId)) return false
-        if (!backs8788(lane, nowMs, cell, strategy)) {
+        if (!backs8788(lane, nowMs, read, strategy)) {
             try { PipelineHealthCollector.labelInc("CRYPTO_SPOT_PAPER_BACKING_RATE_OR_PROOF_REFUSE_8832") } catch (_: Throwable) {}
             return false
         }
         pendingPermits8832[attemptId] = nowMs
-        // V5.0.8886 — counted when the cell changed the lane's answer
-        val l = lane?.trim()?.uppercase().orEmpty()
-        if (!recordBacks8788(l, nowMs)) {
-            val cellGrants = cellVerdict8886(l, cell, nowMs).first
-            if (cellGrants) cellBacked8886.incrementAndGet() else strategyBacked8910.incrementAndGet()
-        }
+        ownBacked9842.incrementAndGet()   // V5.0.9842 — reserved on the coin's own read
         return true
     }
 
@@ -282,17 +239,13 @@ object CryptoSpotPaperBacking8788 {
     @Synchronized internal fun clearForTest8930() { admitTimes8788.clear(); committed8930.clear(); pendingPermits8832.clear(); refunded8930.set(0L) }
     internal fun admitsForTest8930(): Int = synchronized(this) { admitTimes8788.size }
 
-    /** Brief (V5.0.8886): the cells read, which back, which are proven losing, and how often a cell changed the lane's answer. */
+    /** Brief (V5.0.9842): live entries backed on the coin's own read, and refusals by the part of the read that refused. */
     fun cellStatusLine8886(): String {
-        val backing = cells8886.entries.filter { it.value.backs }.map { it.key }.sorted().joinToString(",").ifBlank { "-" }
-        val losing = cells8886.entries.filter { it.value.losing }.map { it.key }.sorted().joinToString(",").ifBlank { "-" }
-        val sBacking = strategies8910.entries.filter { it.value.backs }.map { it.key }.sorted().joinToString(",").ifBlank { "-" }
-        val sLosing = strategies8910.entries.filter { it.value.losing }.map { it.key }.sorted().joinToString(",").ifBlank { "-" }
-        return "cryptoCells8886[read=${cells8886.size} backing{$backing} losing{$losing} reservedByCell=${cellBacked8886.get()} " +
-            "strategies8910{read=${strategies8910.size} backing{$sBacking} losing{$sLosing} reservedByStrategy=${strategyBacked8910.get()}} " +
-            "rule=cell backs: lane rule + mean > family-deflated SE margin; cell withdraws: proven losing (n30, mean+se<0, pf<1)]"
+        val refused = ownRefused9842.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
+        return "cryptoOwnRead9842[backedReserved=${ownBacked9842.get()} refused{$refused} " +
+            "rule=a live crypto entry is backed by the coin's own read: chart rising over its read horizons (or a down day reclaimed), its buyers leading its last 5 min, those 5 min above its own day's pace; no lane, cell or strategy record decides]"
     }
 
     fun statusLine8788(): String =
-        "cryptoSpotPaperBacking8788[on=$enabled8788 backed=${backed8788.get()} reserved=${pendingPermits8832.size} hourly=${admitTimes8788.size} refundedUnfilled8930=${refunded8930.get()} records{${BACKED_LANES_8806.joinToString(" ") { "$it=${records8806[it]?.line ?: "-"}" }}} stop=-${LOSS_STOP_SOL_8788}SOL tripped=$tripped8788 maxPerHour=$MAX_PER_HOUR_8788]"
+        "cryptoSpotPaperBacking8788[on=$enabled8788 backed=${backed8788.get()} reserved=${pendingPermits8832.size} hourly=${admitTimes8788.size} refundedUnfilled8930=${refunded8930.get()} backedOn=ownRead9842 stop=-${LOSS_STOP_SOL_8788}SOL tripped=$tripped8788 maxPerHour=$MAX_PER_HOUR_8788]"
 }

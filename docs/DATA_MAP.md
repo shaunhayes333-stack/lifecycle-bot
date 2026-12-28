@@ -12765,3 +12765,22 @@ Checked for the live profit floor while here: the 28 Dec 16:20 live report shows
 Owner 29 Dec 2026 03:07 (Brisbane): "all builds must merge together".
 
 5.0.9840 renamed the id R296_SELL_FEE_FROM_THE_COINS_OWN_ACCOUNTS_9839 to R297_..., which the locked-rule check reads as a deleted rule (rules are superseded, never removed). The id is restored; docs and comments still call it R297 to tell it from the buy worker's R296. No behaviour change.
+
+
+## 5.0.9842. The crypto trader, xStocks and pump.fun paired coins each trade on the coin's own facts (R300, R301, R302)
+
+Owner 29 Dec 2026 03:06 (Brisbane): "start another one solely on the crypto trader. its meant to trade well crypto. all of it. theres already an inbuilt bridge from sol to usd to allow it to trade everything." / "it also used to trade sol xstocks and other stocks and stopped." / "same as the "paired coins" on pumpfun. still never touches them".
+
+Replaced code, by file:
+- engine/truth/CryptoSpotPaperBacking8788.kt: recordBacks8788, record8883, cellVerdict8886, effective8886, effective8910, the lane record and cell maps deleted; availability8870 reads ownRead9842 (CryptoTrend8886.ownReadRefusal9842). strategyVerdict8910 stays for strategyRank8961 (selection order) only.
+- perps/CryptoTrend8886.kt: ownReadRefusal9842 / ownReadBacks9842 / READ_9842 added.
+- perps/CryptoAltTrader.kt: the volatility layer's when on regime names HIGH / LOW / SQUEEZE (never returned) replaced by the module's regimes and SQUEEZE pattern on the coin's own trades; shadowOnlyLive no longer holds a coin its own read backs; the candidate carries its full read (read9842); the wallet lock tests the size bought (maxOf(requested, floor) removed).
+- engine/truth/CanonicalAssetEntryContract6551.kt: every backing read takes evidence read9842 (was the 4-letter cell).
+- engine/WalletPositionLock.kt: canOpen reads the crypto lane's deployed SOL from the canonical live book (deployedOf9842).
+- xstocks/XsDesk.kt: the blended evaluation (one Evaluation for every token) deleted; coinEvals9842 per token (coinEvalOf9842, targetsOf9842, liveTargets9842), saved and restored; liveRebalance and maySign9764 use the coin's own arming.
+- engine/EngineBudget9133.kt: xsDesk and hlDesk join LIVE_LEARNERS_9171.
+- engine/truth/CurveTruth9352.kt: pick9352 prices a paired curve (token-side completion); pxSol9352 reads its converted row.
+- network/PairedBuy9124.kt: buyOpen9400 keeps a note only while in flight or held (stillHeld9842).
+- engine/Executor.kt: the buy's own read stores a paired curve converted (lamportFactor9106); paired build stops counted (paired9842, LOCAL_PAIRED_BUILD_FAILED_9842_*).
+
+Measured from the owner's reports, coin by coin where the report names coins: live 28 Dec 19:11, CRYPTO_ALT 231 candidates, 0 allowed (WALLET_LOCK_7977 98, ROUTE_UNAVAILABLE 57, TOGGLE_OFF_8043 31, LIFE_SPENT 15, LIVE_NON_POSITIVE_EXPECTANCY 12); 29 Dec 01:16, xstocks8802 never asked GeckoTerminal or Jupiter, xsDesk skipped 6; paired: C2mSFCWt, HjDa1xro, HZRiNd1S as in R302. The xStocks fetch, the crypto own read and the paired price are not replayed on stored prices (no stored per-coin crypto reads or xStock pool bars exist); the pure functions are tested on the cases above. No phone run exists.

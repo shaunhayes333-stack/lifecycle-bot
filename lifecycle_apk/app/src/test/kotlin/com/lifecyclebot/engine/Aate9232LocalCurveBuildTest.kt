@@ -30,7 +30,10 @@ class Aate9232LocalCurveBuildTest {
         assertTrue(i in 1 until j)
         val between = ex.substring(i, j)
         assertTrue(between.contains("CurveReserves7951.noteAccount7951(ts.mint, curve.virtualQuote / 1e9, curve.virtualTokens / 1e6, curve.realQuote / 1e9)"))
-        assertTrue("SOL curves only, never Mayhem", between.contains("curve.quoteMint == tx.WSOL_9117 && !curve.complete && !curve.mayhem"))
+        assertTrue("a SOL curve as lamports, never Mayhem", between.contains("curve.quoteMint == tx.WSOL_9117 && !curve.complete && !curve.mayhem"))
+        // V5.0.9842 (R302) — a paired curve's own read is stored too, converted at its quote's chain rate
+        assertTrue(between.contains("com.lifecyclebot.network.QuoteTruth8952.lamportFactor9106(ts.mint)?.let { f ->"))
+        assertTrue(between.contains("curve.realQuote / 1e9 * f, converted9106 = true)"))
     }
 
     @Test fun theDataMapCarriesTheChange() {

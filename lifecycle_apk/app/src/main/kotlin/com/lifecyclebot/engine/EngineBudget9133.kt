@@ -56,7 +56,13 @@ object EngineBudget9133 {
      * from the tape, so they run on their schedule whatever their record, held back only when memory pressure is HARD or
      * CRITICAL. The desks, the lab and the replay evaluators stay under the rule.
      */
-    internal val LIVE_LEARNERS_9171: Set<String> = setOf("launchAge9073", "catchHead9069", "pathShelf9575")
+    /**
+     * V5.0.9842 (R301) — the two desks join them: the xStocks desk (and the Hyperliquid desk, whose HIP-3 book holds the other
+     * stocks) arms only by running its own daily evaluation, so under this rule it never ran and never armed (5.0.9833:
+     * xsDesk ran=0 skipped=6, gecko and quotes never asked, history 0 d). Each runs on its schedule, held back only when memory
+     * pressure is HARD or CRITICAL; live entries still need the owner's switch and the coin's own arming.
+     */
+    internal val LIVE_LEARNERS_9171: Set<String> = setOf("launchAge9073", "catchHead9069", "pathShelf9575", "xsDesk", "hlDesk")
 
     /**
      * V5.0.9575 — the chart library's path shelf (ChartReader7950.learnLaunch9575) reads every coin from its first seconds
