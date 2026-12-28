@@ -1,70 +1,63 @@
 {
-  "version": "5.0.9787",
-  "baseline": "8b3298cd1accd79a4dd03bca8b9667d0ab4a9507",
+  "version": "5.0.9788",
+  "baseline": "3e50db95aa8e0cb0b9e7a8da4f85a2ba47b76e66",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A flat coin was cut, and a winner's time cap stretched, by the average of other coins' past closes; the books fill as the bot runs. Both now read the coin's own last 60 s of trades. No average decides (R251), and CI refuses a new pooled read. No profit is claimed.",
+  "hypothesis": "Live buys of pump.fun launches 10 to 60 minutes old on a tape with almost no trades all lost (BxhRFAin, CLuLCwPt, C1qyL1Q6, rushTurR, 4cvzoThg, 2q68mqEb). From ten minutes old a launch is read on R243's line (R252). No profit is claimed.",
   "authority": {
-    "entry": "No change from 5.0.9786.",
-    "exit": "OutcomeGates: a flat coin (-1 % to +1 %) is cut only when its own last 60 s show no buyer and money leaving; a winner's time cap x1.5 only while it has 2+ buyers, net SOL in and buy share over 50 %. No read: no cut, no stretch.",
+    "entry": "R252: a pump.fun launch from ten minutes old reads its own trades before signing and waits when it traded in fewer than 6 of its last ten minutes; under ten minutes the launch probation decides as before.",
+    "exit": "No change from 5.0.9787.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A flat coin whose lane had bled is no longer cut unless its own buyers are gone and money leaves.",
-    "A coin with no fresh trade read gets the lane's plain time cap."
+    "A quiet launch past ten minutes that then runs is bought only once its buyers show, or missed (5T9YnDW6 +5.9 % may be one).",
+    "A launch read before signing can be signed up to 2 s later."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9786.",
+      "mechanism": "Unchanged from 5.0.9787.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "Unchanged from 5.0.9786.",
+      "mechanism": "A hardly-traded launch past ten minutes waits for buyers (R252).",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9786.",
+      "mechanism": "Unchanged from 5.0.9787.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9786.",
+      "mechanism": "Unchanged from 5.0.9787.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9786.",
+      "mechanism": "Unchanged from 5.0.9787.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "The flat-coin cut and the winner's time extension follow the coin's own trades, not other coins' averages.",
+      "mechanism": "Unchanged from 5.0.9787.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9786.",
+      "mechanism": "Unchanged from 5.0.9787.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OutcomeGates.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/QualityTraderAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
-    "lifecycle_apk/ci/no_average_decides_9787.py"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -193,27 +186,22 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9786PauseAndClimbTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9788QuietLaunchTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OutcomeGates.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/QualityTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9788QuietLaunchTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "00a8609d6b3af07cfd706cdccca4909a3401985be7396689f382807f58dd9b63",
+    "tested_change": "f2e84f6a928d9f6db69487456c5d73241758e8794506e007db7cafa5af4703dc",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "2egvfkeD 2egvfkeDNvEShcRkRCyWitcm7eR5pRxJaarHyyXRperc: FALLBACK_SHITCOIN_TIME_EXIT at 378 s (5.0.9781 journal); own buy x1.86, x4.35 at 2h42m (5.0.9784 report runner row). Its trades around the sale are in neither file, so the gate is checked by its rule, not replayed.",
-    "No phone run of 5.0.9787 exists. No profit is claimed."
+    "BxhRFAin (6 prints, 18 min) -11.1 %, CLuLCwPt (16, 11 min) -4.3 %, C1qyL1Q6 (11, 13 min) -8.2 %, rushTurR (32, 29 min) -14.4 %, 4cvzoThg (41, 30 min) -10.4 %, 2q68mqEb (37 min) -12.4 %: 28 Dec 16:02 and 16:20 reports. Winners under ten minutes untouched.",
+    "No phone run of 5.0.9788 exists. No profit is claimed."
   ]
 }

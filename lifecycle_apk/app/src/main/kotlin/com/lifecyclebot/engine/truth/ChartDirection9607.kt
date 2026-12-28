@@ -529,10 +529,10 @@ object ChartDirection9607 {
     private fun tapeTraded9771(mint: String, nowMs: Long): Boolean =
         TradeTape8100.tradesAcrossMinutes9727(mint, nowMs, TRADED_WINDOW_MS_9771, TRADED_MINUTES_9771)
 
-    /** Reads the trades of a coin past its launch hour whose own tape does not show it trading. True when it waited for them. */
+    /** Reads the trades of a coin past its first ten minutes (V5.0.9788, R252) whose own tape does not show it trading. True when it waited for them. */
     internal fun seeQuiet9771(ts: TokenState, nowMs: Long): Boolean {
         val ask = askBuying9769 ?: return false
-        if (launchHour9744(ts, nowMs) || tapeTraded9771(ts.mint, nowMs)) return false
+        if (firstTenMinutes9788(ts, nowMs) || tapeTraded9771(ts.mint, nowMs)) return false
         val read = traded9771[ts.mint]
         if (read != null && nowMs - read.atMs in 0L until SEEN_GAP_MS_9769) return false
         if (signingSeen9769.size >= CAP_9607) signingSeen9769.clear()
@@ -548,14 +548,32 @@ object ChartDirection9607 {
         return true
     }
 
-    /** Why a LIVE coin past its launch hour waits, or null: not read in the last minute, trading, or a page that cannot say. */
+    /** Why a LIVE coin past its first ten minutes waits (V5.0.9788, R252), or null: not read in the last minute, trading, or a page that cannot say. */
     internal fun quietOf9771(ts: TokenState, nowMs: Long): String? {
         val read = traded9771[ts.mint] ?: return null
         if (nowMs - read.atMs !in 0L until SEEN_GAP_MS_9769 || read.minutes !in 0 until TRADED_MINUTES_9771) return null
-        if (launchHour9744(ts, nowMs) || tapeTraded9771(ts.mint, nowMs)) return null
+        if (firstTenMinutes9788(ts, nowMs) || tapeTraded9771(ts.mint, nowMs)) return null
         quietWaits9771.incrementAndGet()
         return QUIET_REASON_9771
     }
+
+    /**
+     * V5.0.9788 §A_QUIET_LAUNCH_IS_NOT_SIGNED_EITHER (R252, amends R243) — owner, 28 Dec 2026: "smaller losses bigger wins"; "change
+     * what ever locked rules no longer make sense. back tested changes". R243 skipped a pump.fun coin's whole first hour. The
+     * owner's 28 Dec reports (16:02 and 16:20, rows by coin) show the live buys made 10 to 60 minutes after a coin's first print
+     * on a tape with almost no trades: BxhRFAin (6 prints in its life, bought at 18 min) -11.1 %, CLuLCwPt (16, 11 min) -4.3 %,
+     * C1qyL1Q6 (11, 13 min) -8.2 %, rushTurR (32, 29 min) -14.4 %, 4cvzoThg (41, 30 min) -10.4 %, 2q68mqEb (no buy in the 10 min
+     * before, 37 min) -12.4 %. From ten minutes old a launch has the same ten-minute window as an older coin, so the same read
+     * and line apply; under ten minutes it stays the launch probation's (EarlyProbation9751), where the young winners were.
+     */
+    internal const val QUIET_FROM_AGE_MS_9788 = TRADED_WINDOW_MS_9771
+
+    /** Pure: is a coin of launch age [ageMs] still inside the first minutes this read leaves to the probation? Unknown age is not. */
+    internal fun firstTenMinutesOf9788(ageMs: Long?): Boolean = ageMs != null && ageMs in 0L until QUIET_FROM_AGE_MS_9788
+
+    private fun firstTenMinutes9788(ts: TokenState, nowMs: Long): Boolean = try {
+        launchHour9744(ts, nowMs) && firstTenMinutesOf9788(CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs))
+    } catch (_: Throwable) { false }
 
     internal fun seenLine9771(): String = "seenBeforeBuy{launchRead9769=${launchesSeen9769.get()} launchUnread9769=${launchesUnseen9769.get()} " +
         "olderRead9771=${quietReads9771.get()} olderUnread9771=${quietUnread9771.get()} hardlyTradedWaits9771=${quietWaits9771.get()}}"

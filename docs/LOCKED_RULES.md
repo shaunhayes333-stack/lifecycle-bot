@@ -1110,3 +1110,9 @@ Owner, 28 December 2026 (phone time): "0 averages should have influence. aggrega
 No buy, size, hold or exit decision may read a pooled outcome: an average, win rate, streak or score made from other trades. Each decides from the coin's own live evidence. CI counts every remaining pooled read in production code and fails a build that adds one; every rewrite lowers the count in the same build.
 
 Before: OutcomeGates cut a flat coin when the lane's past closes at the same hold time averaged under -4 %, and stretched a winner's time cap when the lane's past time exits had. After: the cut needs the coin's own last 60 s to show no buyer and money leaving; the stretch needs its own buyers coming in. Coin: 2egvfkeD, sold on a time exit at 378 s whose only sources were this cut or the AI exit guess; +134 % over its buy price afterwards. Still to rewrite at this build: 143 pooled reads in 74 file-kinds, listed in ci/no_average_baseline_9787.json.
+
+## R252. A launch past its first ten minutes that hardly anyone trades is not signed (5.0.9788, amends R243)
+
+Owner, 28 December 2026 (phone time): "smaller losses bigger wins"; "change what ever locked rules no longer make sense. back tested changes".
+
+Before (R243): a pump.fun coin in its first hour was never read for how often it traded. After: only its first ten minutes are left to the launch probation; from ten minutes old it is read on R243's line (fewer than 6 traded minutes in the last ten waits for buyers). Coins: BxhRFAin -11.1 %, CLuLCwPt -4.3 %, C1qyL1Q6 -8.2 %, rushTurR -14.4 %, 4cvzoThg -10.4 %, 2q68mqEb -12.4 %, all bought 10 to 60 minutes old on a tape with almost no trades. Downside: a quiet launch past ten minutes that then runs is bought only once its buyers show, or missed (5T9YnDW6 +5.9 % may be one).
