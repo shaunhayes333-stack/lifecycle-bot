@@ -18,7 +18,7 @@ object StageTrail9806 {
     private val trails = ConcurrentHashMap<String, Trail>()
 
     /** The coin's stage for [lane] now, from its TokenState; "UNREAD" when it cannot be read. */
-    fun stageNow(mint: String, lane: String): String = try {
+    private fun stageNow(mint: String, lane: String): String = try {
         com.lifecyclebot.engine.BotService.status.tokens[mint]?.let {
             com.lifecyclebot.engine.TokenMetricStageRouter.laneFit(it, lane).stage.name
         }

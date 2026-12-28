@@ -17,7 +17,7 @@ CanonicalLearningContract6346	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/
 CapitalEfficiencyBrain	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/CapitalEfficiencyBrain.kt	False
 CashbackClaim9120	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/CashbackClaim9120.kt	False
 ChainFedMarks8418	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/ChainFedMarks8418.kt	False
-CloudLearningSync	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/CloudLearningSync.kt	False
+CloudLearningSync	PROVIDER_BACKED_REVIEW	com/lifecyclebot/engine/CloudLearningSync.kt	False
 CyclicEntryPolicy8527	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/CyclicEntryPolicy8527.kt	False
 DailyCompoundingTracker	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/DailyCompoundingTracker.kt	False
 pulls	PROVIDER_BACKED_REVIEW	com/lifecyclebot/engine/DailyCorpusRefresher.kt	False
@@ -26,6 +26,7 @@ DecisionWait9478	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/Decisi
 EdgeLearning	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/EdgeLearning.kt	False
 EmergentGuardrails	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/EmergentGuardrails.kt	False
 EntryIntelligence	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/EntryIntelligence.kt	False
+EntryQuantityRepair	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/EntryQuantityRepair.kt	False
 EntryWaitOverrideGate	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/EntryWaitOverrideGate.kt	False
 ExecutionAuthorityPolicy6533	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/ExecutionAuthorityPolicy6533.kt	False
 creates	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/ExistingIntelligenceContext7650.kt	False
@@ -217,6 +218,7 @@ ScannerCanonicalDedupe6411	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/trut
 ScannerHeatPublisher6398	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/truth/ScannerHeatPublisher6398.kt	False
 this	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/truth/SellOnlyHoldRepair6391.kt	False
 SentienceLabRewardBridge6444	BACKGROUND_RESEARCH_REVIEW	com/lifecyclebot/engine/truth/SentienceLabRewardBridge6444.kt	False
+StageTrail9806	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/truth/StageTrail9806.kt	False
 StrongTrail9231	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/truth/StrongTrail9231.kt	False
 TailHunter7996	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/truth/TailHunter7996.kt	False
 TailLines9218	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/truth/TailLines9218.kt	False

@@ -12525,3 +12525,7 @@ Replaced code: LaneAuthority8577.memeEntryState8696's unread-stage count (now st
 Owner, 28 December 2026: "wins are still way to fucking small". 10:47 PM report: CBXQ4kVP peak +26 % banked +21 %, 4AHTwz +34 % / +15 %, Cx6gJ9 +60 % / +30 %, 7zkB5M +22 % / +12 %, 4wDAvK +33 % / +20 %, all PROFIT_LOCK_GREEN_FLOOR; the hand sales (613w3AVZ, 8LfGm2V7) kept 70 % of their peaks.
 
 Replaced code: LiveProfitLock9499.offer's dispatch and CoinExit9452.onMark9452's trail dispatch now ask RunnerHold9807 first. New: RunnerHold9807 (the coin's own minute flow and its position's own higher low). No phone run of 5.0.9807 exists.
+
+## 5.0.9808. The 5.0.9806 and 5.0.9807 builds pass the dead-code guard
+
+5.0.9806's CI stopped at the new dead-code guard: StageTrail9806.stageNow was public and read only inside its own file. It is now private. No behaviour change; 5.0.9806 and 5.0.9807 ship in this build.

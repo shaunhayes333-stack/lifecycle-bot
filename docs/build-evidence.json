@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9807",
-  "baseline": "df1047886be8b32f1b592de7cb87c559f9407a86",
+  "version": "5.0.9808",
+  "baseline": "3cf0a5f7b5f2940d99a0031cc53bb67b4a9f3cec",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Green exits sold running coins whose own buyers were still arriving (CBXQ4kVP +22 % then x4.78). Hold the profit-lock floor and the per-coin trail while the coin's last minute shows buyers arriving and the position is above its own higher low.",
+  "hypothesis": "5.0.9806 failed CI on the new dead-code guard (StageTrail9806.stageNow public, read only in its own file). Make it private; 9806 and 9807 ship unchanged in behaviour.",
   "authority": {
-    "entry": "No entry change.",
-    "exit": "A due profit-lock floor or per-coin trail on a LIVE position in profit waits while the coin's own minute flow shows buyers arriving and it is above its higher low; stops, safety and hand sales unchanged.",
-    "accounting": "No journal, cost, funding or balance change."
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
   },
   "regression_risks": [
-    "A held coin can turn faster than its last minute shows and give back more than the floor would have kept.",
-    "With no flow read the exit sells as before."
+    "None: a visibility change of one function."
   ],
   "metrics": {
     "discovery": {
@@ -57,9 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StageTrail9806.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -217,19 +214,17 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StageTrail9806.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "972eac76ae560d3a70f2973b2d824a92e3b75e4a66a7cc02f739926dce8dc2cc",
+    "tested_change": "3abdee92cb46669ae006b3d0260ca753c2ec66d40559c6803adc872e11208002",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "10:47 PM report: CBXQ4kVP, 4wDAvK, 7zkB5M sold on the green floor with buyers still ahead; Cx6gJ9 sold with sellers ahead.",
-    "No phone run of 5.0.9807 exists."
+    "Build AATE APK run 52304860874 (5.0.9806): New dead-code guard failed on StageTrail9806.stageNow.",
+    "No phone run of 5.0.9808 exists."
   ]
 }
