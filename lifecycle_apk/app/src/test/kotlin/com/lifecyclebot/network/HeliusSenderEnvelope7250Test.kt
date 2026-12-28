@@ -51,17 +51,21 @@ class HeliusSenderEnvelope7250Test {
         // `p += sv()` reads p BEFORE sv() advances it, dropping the length byte; skip explicitly.
         fun skipVec() { val n = sv(); p += n }
         assertEquals(1, sv()); p += 64
-        assertEquals(0x80, u8()); assertEquals(1, u8()); assertEquals(0, u8()); assertEquals(2, u8())
-        assertEquals(4, sv()) // tip inserted before two readonly unsigned keys
-        p += 4 * 32 + 32
+        // V5.0.9834 (R290): the Jito anti-front-run key is a third readonly unsigned key, appended last
+        assertEquals(0x80, u8()); assertEquals(1, u8()); assertEquals(0, u8()); assertEquals(3, u8())
+        assertEquals(5, sv()) // tip inserted before two readonly unsigned keys, the anti-front-run key last
+        p += 4 * 32
+        val dontFront = bytes.copyOfRange(p, p + 32); p += 32
+        assertTrue(dontFront.contentEquals(Base58.base58Decode(HeliusSenderEnvelope7250.JITO_DONT_FRONT_9833)))
+        p += 32
         assertEquals(3, sv())
         assertEquals(2, u8()) // Compute program shifted 1 -> 2
         assertEquals(0, sv()); skipVec()
         assertEquals(3, u8()) // System program shifted 2 -> 3
-        assertEquals(1, sv()); assertEquals(4, u8()) // loaded account shifted 3 -> 4
+        assertEquals(1, sv()); assertEquals(5, u8()) // loaded account shifted 3 -> 5
         skipVec()
         assertEquals(3, u8()) // appended transfer uses System Program
-        assertEquals(2, sv()); assertEquals(0, u8()); assertEquals(1, u8()) // payer, inserted tip
+        assertEquals(3, sv()); assertEquals(0, u8()); assertEquals(1, u8()); assertEquals(4, u8()) // payer, inserted tip, anti-front-run key
         assertEquals(12, sv()); assertEquals(2, u8()) // System transfer discriminator
     }
 

@@ -1,15 +1,12 @@
 {
   "version": "5.0.9834",
-  "baseline": "eb12ae3798827d21ae9f046ead15ebd58d217960",
+  "baseline": "b44d1873cc3553cbbdc134c6f503c5370aeeca37",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The live floor never armed because one link of the verified return fails on live; naming it in the floor's existing waiting line shows which.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "A pump buy with wide slippage can be front-run inside a Jito bundle; Jito's documented jitodontfront key makes the block engine refuse any bundle that puts a transaction ahead of ours.",
+  "authority": "Owner 29 Dec 2026 02:33: goal list item 4 (anti-sandwich sends); docs.jito.wtf/lowlatencytxnsend read 29 Dec.",
   "regression_risks": [
-    "None to decisions: each refusal returns null exactly as before."
+    "33 bytes more per transaction; the packet-size check still refuses an oversize envelope",
+    "Jito says it is not guaranteed and only binds its block engine"
   ],
   "metrics": {
     "discovery": {
@@ -56,8 +53,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,21 +64,19 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9834VerifiedReturnMissTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9834VerifiedReturnMissTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250Test.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9834VerifiedReturnMissTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9834VerifiedReturnMissTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250Test.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c74fb3bd597570d76f108aa04e5aa71a0b5854b467a3003901b212ce1c3b50a1",
+    "tested_change": "25e8bc741f412a3fae05d462996dbbca21527f5f0f5e4be96bc8255183c5f1ce",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "Same refusals as before; only their names are new."
-  ]
+  "controlled_comparison": "The envelope adds the key as the last read-only static key, header read-only count 2 to 3, lookup index 3 to 5, and the tip transfer names payer, tip and the key (HeliusSenderEnvelope7250Test; run in a standalone harness: OK)."
 }

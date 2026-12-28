@@ -1330,3 +1330,6 @@ Before: on a live coin CoinExit9452 held every ordinary exit, paper's profit exi
 Owner 29 Dec 2026 02:23 (Brisbane): "they need to move fluidly with each coin"; 02:23: "ensure tbe already built trading tools are actually put to use".
 
 Before: R = 3 x the coin's median 10 s move clamped to 8-15 % (doctrine lanes: from 15 % up to 25 %), 12 % until three closes; break-even after +R; half at +2R; trail max(R, 30 % of the peak gain). After: R is the wider of 3 x its own move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room or its named neighbours' room, with no fixed floor or cap; from +R the line is the higher of its own last swing low and its peak less R; half at +2R; trail and half wait while its own buyers arrive (R270). Downside: a coin with deep past dips gets a deep stop (the catastrophe net still sells at -30 % after 60 s). Test: Aate9452CoinExitTest.
+
+## R290. Every Sender send carries Jito's anti-front-run key (5.0.9834)
+The Sender envelope adds a read-only `jitodontfront…` key to its tip transfer, so Jito's block engine refuses a bundle that puts another transaction ahead of ours. Owner's goal list item 4 (anti-sandwich sends), 29 Dec 2026 02:33; research F2. Check: HeliusSenderEnvelope7250Test.

@@ -9922,6 +9922,31 @@
           "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
         }
       ]
+    },
+    {
+      "id": "R290_JITO_DONT_FRONT_9834",
+      "rule": "Every Sender send's tip transfer carries a read-only jitodontfront key, so Jito's block engine refuses a bundle that front-runs it.",
+      "owner": "Owner 29 Dec 2026 02:33: goal list item 4 (anti-sandwich sends)",
+      "evidence": "docs.jito.wtf/lowlatencytxnsend read 29 Dec: a bundle containing the key is rejected unless that transaction is first.",
+      "datamap": "## 5.0.9834 — every Sender send carries Jito's anti-front-run key (R290)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt",
+          "contains": "accounts = intArrayOf(0, tipIndex, dontFrontIndex),"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt",
+          "contains": "internal const val JITO_DONT_FRONT_9833 = \"jitodontfront111111111111111111111111111111\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9834",
+          "change": "Added.",
+          "datamap": "## 5.0.9834 — every Sender send carries Jito's anti-front-run key (R290)",
+          "approval": "Owner 29 Dec 2026 02:33: goal list item 4 (anti-sandwich sends)."
+        }
+      ]
     }
   ]
 }

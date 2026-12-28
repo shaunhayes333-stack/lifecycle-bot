@@ -103,7 +103,12 @@ object HeliusSenderEnvelope7250 {
         require(writableInsert >= requiredSignatures) { "Invalid readonly unsigned header" }
         val systemOldIndex = oldKeys.indexOfFirst { it.contentEquals(systemProgram) }
         val appendSystem = systemOldIndex < 0
-        val addedKeys = 1 + if (appendSystem) 1 else 0
+        // V5.0.9834 (R290) — Jito's anti-front-run key (docs.jito.wtf/lowlatencytxnsend, read 29 Dec): a read-only account
+        // whose key starts with "jitodontfront", in any instruction, makes the block engine refuse a bundle that puts another
+        // transaction ahead of this one. It need not exist on chain; it rides the tip transfer, which the System Program
+        // reads only its first two accounts of. Downside: Jito says it is not guaranteed and applies to its block engine only.
+        val appendDontFront = oldKeys.none { it.contentEquals(jitoDontFront9833) }
+        val addedKeys = 1 + (if (appendSystem) 1 else 0) + (if (appendDontFront) 1 else 0)
         require(oldStaticCount + addedKeys <= 255) { "Sender envelope account index overflow" }
 
         fun remap(index: Int): Int = when {
@@ -117,9 +122,11 @@ object HeliusSenderEnvelope7250 {
             add(tipKey)
             addAll(oldKeys.subList(writableInsert, oldStaticCount))
             if (appendSystem) add(systemProgram)
+            if (appendDontFront) add(jitoDontFront9833)
         }
         val tipIndex = writableInsert
-        val systemIndex = if (appendSystem) newKeys.lastIndex else remap(systemOldIndex)
+        val systemIndex = if (appendSystem) oldStaticCount + 1 else remap(systemOldIndex)
+        val dontFrontIndex = if (appendDontFront) newKeys.lastIndex else remap(oldKeys.indexOfFirst { it.contentEquals(jitoDontFront9833) })
         val remappedInstructions = instructions.map { ix ->
             Instruction(remap(ix.programIndex), ix.accounts.map(::remap).toIntArray(), ix.data)
         }.toMutableList()
@@ -128,7 +135,7 @@ object HeliusSenderEnvelope7250 {
         }) { "Sender envelope account index overflow after lookup remap" }
         remappedInstructions += Instruction(
             programIndex = systemIndex,
-            accounts = intArrayOf(0, tipIndex),
+            accounts = intArrayOf(0, tipIndex, dontFrontIndex),
             data = ByteArray(12).also {
                 putLe32(it, 0, SYSTEM_TRANSFER_DISCRIMINATOR)
                 putLe64(it, 4, tipLamports)
@@ -141,7 +148,7 @@ object HeliusSenderEnvelope7250 {
         out.write(VERSIONED_V0_PREFIX)
         out.write(requiredSignatures)
         out.write(readonlySigned)
-        out.write(readonlyUnsigned + if (appendSystem) 1 else 0)
+        out.write(readonlyUnsigned + (if (appendSystem) 1 else 0) + (if (appendDontFront) 1 else 0))
         out.shortVec(newKeys.size)
         newKeys.forEach(out::write)
         out.write(blockhash)
@@ -171,6 +178,10 @@ object HeliusSenderEnvelope7250 {
             wireBytes = encoded.size,
         )
     }
+
+    /** V5.0.9834 (R290) — Jito's documented example key; any valid key starting with "jitodontfront" works. */
+    internal const val JITO_DONT_FRONT_9833 = "jitodontfront111111111111111111111111111111"
+    private val jitoDontFront9833: ByteArray by lazy { Base58.base58Decode(JITO_DONT_FRONT_9833) }
 
     private fun chooseAbsentTip(keys: List<ByteArray>, blockhash: ByteArray): ByteArray {
         val seed = blockhash.fold(1) { acc, b -> 31 * acc + (b.toInt() and 0xff) }
