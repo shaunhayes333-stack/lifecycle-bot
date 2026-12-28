@@ -12840,3 +12840,9 @@ Replaced code. The guard keeps one slice per job name on the thread that runs it
 - engine/truth/ChartDirection9607.kt: waveWait9735 adds thinAtTop9852: at 95 %+ of the coin's whole-life high (CoinLife9603), the current wave needs at least 3 SOL bought and at least 1.5 times the SOL sold (the cheat sheet's tactic 2 low-ignition flow); else CHART_NOT_GREEN_9607_THIN_BUYERS_AT_TOP_9852, a binding at-the-top wait (AT_TOP_REASONS_9805), at admission and at signing. Below its high nothing changes (613w3AVZ stays bought).
 - Not changed, checked: the creator's 85 SOL buy sat outside the 60 s wave at SPEED's buy, so it was not counted as buyers there; its x26.5 is the creator's curve move, which this at-the-high read now meets on the coin's own wave.
 - Test: Aate9852ThinAtTopTest.
+
+## 5.0.9853 — At its own high, a buy keeps the coin's own pace and buyer balance, no fixed numbers (R311 amended)
+- Owner (relayed 29 Dec): lines move with each coin, not fixed numbers. 5.0.9852's at-the-high read used a fixed 3 SOL and 1.5x.
+- engine/truth/ChartDirection9607.kt: Wave9735 carries the coin's own whole-tape lifeBuySol, lifeSellSol and lifeSpanMs (read only at 95 %+ of its own high, one extra pass over its tape) and the wave's flowMs. thinAtTop9852: the wave must buy at least the coin's own pace (whole-tape SOL bought scaled to the wave's length; all of it when the tape is younger than the wave) and with a buyer share of the wave's SOL at least its own whole-tape buyer share. With no tape read it decides nothing.
+- Coin by coin: SPEED at +64 s: own pace ~80 SOL a minute (the creator's 85.01 SOL), the wave bought 0.29: waits. 613w3AVZ: 11 % under its high, not read by this: still bought.
+- Test: Aate9852ThinAtTopTest (rewritten: own pace, own balance, a small and a big coin on the same wave).

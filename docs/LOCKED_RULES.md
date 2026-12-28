@@ -1415,3 +1415,6 @@ Paper and live: once a coin's own trades show R291's distribution window (after 
 
 ## R311. At its own high, buyers arriving means real SOL bought (5.0.9852, amends R265 and R276)
 At 95 % or more of a coin's own whole-life high, a buy (paper and live, admission and signing) needs its current wave to show at least 3 SOL bought and at least 1.5 times the SOL sold; a thinner wave waits as CHART_NOT_GREEN_9607_THIN_BUYERS_AT_TOP_9852. Below its high this read changes nothing. Source: SPEED (-78.3 %, a few buys of 0.29 SOL at its high after the creator's 85 SOL buy) and UMBERFINCH (-25.2 %, 51.4 SOL bought against 37.6 at its high). Owner 28 Dec 2026: "fix everything you find along the way"; 28 Dec 22:54 "all now" (buy at a high only with buyers arriving). Test: Aate9852ThinAtTopTest.
+
+### R311 amended (5.0.9853): no fixed numbers
+At 95 % or more of its own whole-life high, the current wave must buy at least at the coin's own pace (its whole tape's SOL bought, scaled to the wave's length) and with a buyer share at least its own whole-tape buyer share. The fixed 3 SOL and 1.5x of 5.0.9852 are gone. Owner (relayed 29 Dec): lines move fluidly with each coin.

@@ -82,7 +82,10 @@ object ChartDirection9607 {
 
     /** What the coin's own trades say about its wave now: buys and SOL each way in the flow window, and its place under its high. */
     data class Wave9735(val buys: Int, val buySol: Double, val sellSol: Double, val share: Double, val pulledBack: Double,
-                        val freshSelling: Boolean = false)
+                        val freshSelling: Boolean = false,
+                        /** V5.0.9853 (R311): the coin's own whole-tape buying and selling, and how long its tape runs (read at its high). */
+                        val lifeBuySol: Double = Double.NaN, val lifeSellSol: Double = Double.NaN, val lifeSpanMs: Long = 0L,
+                        val flowMs: Long = 0L)
     internal const val TURN_WAIT_9750 = "${SELLERS_REASON_9735}_FRESH_TURN_9750"
     private const val FLOW_BAR_MS = 15_000L
     private const val FRESH_TRADE_MS = 3_000L
@@ -141,8 +144,26 @@ object ChartDirection9607 {
         val selling = recentSells >= 3 && recentSells > recentBuys && sold > bought && sold.isFinite() &&
             newestAt - firstAt >= TAPE_MIN_SPAN_MS_9609 && nowMs - newestAt in 0L..FRESH_TRADE_MS &&
             newestPx <= firstPx * (1.0 - MOVE_PCT_9607 / 100.0)
-        return if (high > 0.0) Wave9735(buys, buySol, sellSol, last / high, 1.0 - low / high, selling)
-            else Wave9735(buys, buySol, sellSol, Double.NaN, Double.NaN, selling)
+        // V5.0.9853 (R311): at its own high the coin's whole tape is read once more for its own pace and balance
+        var lifeBuy = Double.NaN; var lifeSell = Double.NaN; var lifeSpan = 0L
+        if (!flowOnly && lifeShare.isFinite() && lifeShare >= TOP_SHARE_9735) {
+            lifeBuy = 0.0; lifeSell = 0.0
+            var oldest = 0L
+            for (k in 0 until q.size) {
+                if (q.isPriceOnlyAt(k)) continue
+                val at = q.atMsAt(k)
+                if (at <= 0L || at > nowMs || q.recvMsAt(k) > nowMs) continue
+                val pid = q.poolIdAt(k)
+                if (venueId != 0 && pid != 0 && pid != venueId) continue
+                val sol = q.solAt(k)
+                if (!sol.isFinite() || sol <= 0.0) continue
+                if (oldest == 0L || at < oldest) oldest = at
+                if (q.isBuyAt(k)) lifeBuy += sol else lifeSell += sol
+            }
+            lifeSpan = if (oldest > 0L) nowMs - oldest else 0L
+        }
+        return if (high > 0.0) Wave9735(buys, buySol, sellSol, last / high, 1.0 - low / high, selling, lifeBuy, lifeSell, lifeSpan, flowMs)
+            else Wave9735(buys, buySol, sellSol, Double.NaN, Double.NaN, selling, lifeBuy, lifeSell, lifeSpan, flowMs)
     }
 
     /**
@@ -159,22 +180,29 @@ object ChartDirection9607 {
     /**
      * V5.0.9852 §AT_ITS_HIGH_BUYERS_MEAN_REAL_SOL (R311, amends R265 / R276) — the exits worker's coin-by-coin read (29 Dec):
      * SPEED (5ikSNV8p) was bought in paper at +64 s at x26.5 of its first print, at its own high; the x26 was the creator's own
-     * 85 SOL buy in the first second, and the wave at the buy held two to four buys of 0.29 SOL in all with none sold, which
-     * passed "buyers arriving". It went sideways (58.6 SOL sold against 31.6 bought from 2 to 5 min) and a 130 SOL sell at
-     * 18 min took 77 %: -78.3 %. UMBERFINCH (DcKSdNAJ) was bought at 9 min 40 s within 13 % of its x4.70 high, after its run,
-     * with 51.4 SOL bought against 37.6 sold in its 5 to 10 min bucket (1.37 to 1), and sold at -25.2 %. At [AT_TOP_SHARE_9805]
-     * of its own whole-life high a buy now needs the low-ignition flow of the cheat sheet's tactic 2 in its current wave: at
-     * least [AT_TOP_MIN_BUY_SOL_9852] SOL bought, and at least [AT_TOP_BUY_RATIO_9852] times the SOL sold. Below its high,
-     * nothing changes (613w3AVZ, a dip 11 % under its high with 0.42 SOL bought against 0.91, stays bought).
+     * 85 SOL buy in the first second, and the wave at the buy held a few buys of 0.29 SOL in all with none sold, which passed
+     * "buyers arriving". It went sideways (58.6 SOL sold against 31.6 bought from 2 to 5 min) and a 130 SOL sell at 18 min took
+     * 77 %: -78.3 %. UMBERFINCH (DcKSdNAJ) was bought at 9 min 40 s within 13 % of its x4.70 high, after its run, 51.4 SOL bought
+     * against 37.6 sold in its 5 to 10 min bucket, and sold at -25.2 %.
+     * V5.0.9853 — owner (relayed 29 Dec): lines move with each coin, no fixed numbers (5.0.9852 had 3 SOL and 1.5x). At
+     * [AT_TOP_SHARE_9805] of its own whole-life high, the current wave must buy at least at the coin's OWN pace (its whole tape's
+     * SOL bought, scaled to the wave's length; all of it when the tape is younger than the wave) and with a buyer share of the
+     * wave's SOL at least the coin's OWN whole-tape buyer share. A small coin and a big coin are each held to their own flow.
+     * SPEED at +64 s: its own pace is ~80 SOL a minute (the creator's 85 SOL), the wave bought 0.29: it waits. Below its high
+     * nothing changes (613w3AVZ, a dip 11 % under its high, stays bought). With no tape read, this decides nothing.
      */
     const val THIN_AT_TOP_REASON_9852 = "CHART_NOT_GREEN_9607_THIN_BUYERS_AT_TOP_9852"
-    internal const val AT_TOP_MIN_BUY_SOL_9852 = 3.0
-    internal const val AT_TOP_BUY_RATIO_9852 = 1.5
 
-    /** Pure (R311): at its own high, is the current wave's buying too thin to call buyers arriving? */
-    internal fun thinAtTop9852(w: Wave9735, lifeShare: Double): Boolean =
-        lifeShare.isFinite() && lifeShare >= TOP_SHARE_9735 &&
-            !(w.buySol.isFinite() && w.buySol >= AT_TOP_MIN_BUY_SOL_9852 && w.buySol >= AT_TOP_BUY_RATIO_9852 * w.sellSol)
+    /** Pure (R311): at its own high, is the current wave's buying under the coin's own pace or its own buyer balance? */
+    internal fun thinAtTop9852(w: Wave9735, lifeShare: Double): Boolean {
+        if (!(lifeShare.isFinite() && lifeShare >= TOP_SHARE_9735)) return false
+        val life = w.lifeBuySol + w.lifeSellSol
+        if (!w.lifeBuySol.isFinite() || !w.lifeSellSol.isFinite() || !(life > 0.0) || w.lifeSpanMs <= 0L || w.flowMs <= 0L) return false
+        val pace = w.lifeBuySol * minOf(1.0, w.flowMs.toDouble() / w.lifeSpanMs.toDouble())
+        val wave = w.buySol + w.sellSol
+        if (!w.buySol.isFinite() || !(wave > 0.0)) return true
+        return w.buySol < pace || w.buySol / wave < w.lifeBuySol / life
+    }
 
     // R227 is common to admission and each live route. A ticket, a reserve price,
     // or another lane's last diagnostic cannot certify demand when the order is built.

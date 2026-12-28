@@ -10559,7 +10559,7 @@
     },
     {
       "id": "R311_THIN_BUYERS_AT_THE_TOP_WAIT_9852",
-      "rule": "At 95 %+ of its own whole-life high, a buy needs its current wave to show at least 3 SOL bought and at least 1.5x the SOL sold, at admission and at signing; below its high nothing changes.",
+      "rule": "At 95 %+ of its own whole-life high, a buy needs its current wave to buy at least at the coin's own pace (its whole tape's SOL bought scaled to the wave's length) and with a buyer share at least its own whole-tape buyer share, at admission and at signing; below its high nothing changes.",
       "owner": "Owner 28 Dec 2026: \"fix everything you find along the way\"; 28 Dec 22:54 \"all now\" to buying at a high only with buyers arriving",
       "evidence": "SPEED -78.3 % (a few buys of 0.29 SOL at its high, after the creator's 85 SOL buy); UMBERFINCH -25.2 % (51.4 SOL bought vs 37.6 at its high). 613w3AVZ (0.89 of its high) stays bought.",
       "datamap": "## 5.0.9852 — At its own high, buyers arriving means real SOL bought (R311)",
@@ -10570,15 +10570,15 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "!(w.buySol.isFinite() && w.buySol >= AT_TOP_MIN_BUY_SOL_9852 && w.buySol >= AT_TOP_BUY_RATIO_9852 * w.sellSol)"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "setOf(HIGH_REASON_9607, TOP_REASON_9735, NO_BUYERS_REASON_9735, SELLERS_REASON_9735, TURN_WAIT_9750, THIN_AT_TOP_REASON_9852)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal const val AT_TOP_MIN_BUY_SOL_9852 = 3.0"
+          "contains": "val pace = w.lifeBuySol * minOf(1.0, w.flowMs.toDouble() / w.lifeSpanMs.toDouble())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "return w.buySol < pace || w.buySol / wave < w.lifeBuySol / life"
         }
       ],
       "history": [
@@ -10587,6 +10587,12 @@
           "change": "added",
           "datamap": "## 5.0.9852 — At its own high, buyers arriving means real SOL bought (R311)",
           "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; 28 Dec 22:54 \"all now\" to buying at a high only with buyers arriving"
+        },
+        {
+          "version": "5.0.9853",
+          "change": "Before: a fixed 3 SOL bought and 1.5x the SOL sold at the high. After: the coin's own pace and its own whole-tape buyer share (SPEED still waits, 613w3AVZ still bought).",
+          "datamap": "## 5.0.9853 — At its own high, a buy keeps the coin's own pace and buyer balance, no fixed numbers (R311 amended)",
+          "approval": "Owner, relayed 29 Dec 2026: lines move fluidly with each coin, not fixed numbers"
         }
       ]
     }

@@ -1,8 +1,8 @@
 {
-  "version": "5.0.9852",
-  "baseline": "748789bebee83d9fb0d1a2f3795477743764e729",
+  "version": "5.0.9853",
+  "baseline": "bdfa16fafac119a0dc47e577ff242897b2e94d4e",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "SPEED and UMBERFINCH were bought at their own highs on thin buying that passed R276's buyers-arriving read; at the high, requiring the cheat sheet's ignition flow (3 SOL bought, 1.5x sold) in the current wave stops those buys and leaves dips untouched.",
+  "hypothesis": "SPEED and UMBERFINCH were bought at their own highs on thin buying that passed R276's buyers-arriving read; at the high, requiring the coin's own pace and buyer balance in the current wave stops those buys and leaves dips untouched.",
   "authority": "Owner 28 Dec 2026: fix everything you find along the way; 22:54 all now (buy a high only with buyers arriving). Exits worker's coin-by-coin read, 29 Dec.",
   "regression_risks": [
     "A coin at its high with modest real buying under 3 SOL a wave waits; CM8HcX49-type small wins at the high already waited on one buy",
@@ -79,7 +79,7 @@
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9852ThinAtTopTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "3e7cea4f33d5dd7443614451f0b78620ff069ae53eef5816a08986b938edac84",
+    "tested_change": "4e34bfd4add13cef3bb5f2eaee7063a7640b2ae4087eb71d8673d1252f8cc142",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
