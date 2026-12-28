@@ -1,12 +1,16 @@
 {
-  "version": "5.0.9834",
-  "baseline": "b44d1873cc3553cbbdc134c6f503c5370aeeca37",
+  "version": "5.0.9835",
+  "baseline": "d2f00cff4ea892f8c5d359339de0252d4393be98",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A pump buy with wide slippage can be front-run inside a Jito bundle; Jito's documented jitodontfront key makes the block engine refuse any bundle that puts a transaction ahead of ours.",
-  "authority": "Owner 29 Dec 2026 02:33: goal list item 4 (anti-sandwich sends); docs.jito.wtf/lowlatencytxnsend read 29 Dec.",
+  "hypothesis": "The heaviest even window after a big run is distribution; selling into it banks the run before the fall that follows on most of his charted runners.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "DistributionExit9835 sells into the coin's distribution window, paper and live; the per-coin exit and lifecycle hold pass it.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "33 bytes more per transaction; the packet-size check still refuses an oversize envelope",
-    "Jito says it is not guaranteed and only binds its block engine"
+    "A heavy even window mid-run can be a handover to new buyers; half is sold, the rest only on the next lower close.",
+    "The tape holds 800 trades, so on a very busy coin the heaviest window is judged over the last minutes only."
   ],
   "metrics": {
     "discovery": {
@@ -53,7 +57,10 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DistributionExit9835.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,19 +71,24 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9834VerifiedReturnMissTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250Test.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9835DistributionExitTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/HeliusSenderEnvelope7250Test.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DistributionExit9835.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9835DistributionExitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9835DistributionExitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9835DistributionExitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9835DistributionExitTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "25e8bc741f412a3fae05d462996dbbca21527f5f0f5e4be96bc8255183c5f1ce",
+    "tested_change": "9968101550a83c08a1d1dccbefc0e32b0b0191bb6110639c125d59a2837874b1",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "The envelope adds the key as the last read-only static key, header read-only count 2 to 3, lookup index 3 to 5, and the tip transfer names payer, tip and the key (HeliusSenderEnvelope7250Test; run in a standalone harness: OK)."
+  "controlled_comparison": [
+    "Shapes from his charts: ORBITCOIN 84 / 100 sells all; an even 84 / 80 sells half; no 3x run or not the heaviest window sells nothing.",
+    "No phone run of 5.0.9835 exists."
+  ]
 }

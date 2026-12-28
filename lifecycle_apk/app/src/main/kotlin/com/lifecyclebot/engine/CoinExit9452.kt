@@ -239,6 +239,7 @@ object CoinExit9452 {
     fun passes9452(reason: String): Boolean {
         val r = reason.uppercase()
         if (ownReason9452(r) || r.startsWith("LIFECYCLE_")) return true
+        if (r.startsWith(com.lifecyclebot.engine.truth.DistributionExit9835.PREFIX_9835)) return true   // V5.0.9835 (R291) — structural
         // R10's live trail (RunnerHunter9230.TRAIL_REASON_9230) is an ordinary exit here: this exit replaces it.
         if (try { RunnerDoctrine8584.ownExit8630(reason) } catch (_: Throwable) { false }) return false
         // Money safety: a catastrophe-tier stop is a backstop behind this exit's own stop, never held.
@@ -526,5 +527,6 @@ object CoinExit9452 {
         "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} ownVenueMarks9727=${venueMarks9727.get()} " +
             "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} greenPassed9829=${greenPassed9829.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
             "stop9832{basis=THIS_COIN_SWING_DIPS_PIVOT} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
-            LiveProfitLock9499.report() + " " + com.lifecyclebot.engine.truth.RunnerHold9807.line9807()
+            LiveProfitLock9499.report() + " " + com.lifecyclebot.engine.truth.RunnerHold9807.line9807() + " " +
+            com.lifecyclebot.engine.truth.DistributionExit9835.line9835()
 }

@@ -1333,3 +1333,9 @@ Before: R = 3 x the coin's median 10 s move clamped to 8-15 % (doctrine lanes: f
 
 ## R290. Every Sender send carries Jito's anti-front-run key (5.0.9834)
 The Sender envelope adds a read-only `jitodontfront…` key to its tip transfer, so Jito's block engine refuses a bundle that puts another transaction ahead of ours. Owner's goal list item 4 (anti-sandwich sends), 29 Dec 2026 02:33; research F2. Check: HeliusSenderEnvelope7250Test.
+
+## R291. The distribution window sells the coin (5.0.9835)
+
+Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way"; goal list item 9 (distribution exit).
+
+Before: no exit read the coin's buy and sell flow by window; after big runs the heaviest even window (pumpers selling into late buyers) passed unsold, e.g. ORBITCOIN 84 SOL bought / 100 sold after x16.9, then x1.48. After: on the coin's own trades in 30 s windows, after a 3x run from its tape low, the heaviest window with sold at least 90 % of bought sells half, sellers winning sells all, and the rest sells when the next window closes below it. Paper and live. Downside: a heavy even window mid-run can be a handover, not the top (NORA had several before x25); half is sold, not all. Test: Aate9835DistributionExitTest.

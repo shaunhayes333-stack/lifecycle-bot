@@ -9947,6 +9947,35 @@
           "approval": "Owner 29 Dec 2026 02:33: goal list item 4 (anti-sandwich sends)."
         }
       ]
+    },
+    {
+      "id": "R291_SELL_THE_DISTRIBUTION_WINDOW_9835",
+      "rule": "On every open meme position, paper and live, the coin's own executed trades are read in 30 s windows. Once the coin has run 3x from its tape low, the first closed window whose volume is the highest on the tape and whose SOL sold is at least 90 % of SOL bought sells half; a window where SOL sold beats SOL bought sells all. The rest sells on the first later closed window that closes below the distribution window's close. CoinExit9452 and LifecycleHold8065 pass it (structural).",
+      "owner": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (distribution exit).",
+      "evidence": "His 28-29 Dec charts (cheat sheet tactic 1): ORBITCOIN peak x16.9, the 10-20 min bucket 84 SOL bought / 100 sold, x1.48 by 28 min; 2027 peak x9.39, 109 / 111, x0.93; B8yyjbHL x10.4, 109 / 161, x1.07; SPEED x29.5, 8 / 130, x6.22 (paper sold -78 %); 7wMZFwP3 x17.6, 121 / 126, x3.03; Pumba 77.4 / 77.7 after its x8.05 top. 128 of 409 coins in those charts ended at 0.3 or less of their peak. No exit used the bucket flow.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
+          "contains": "try { com.lifecyclebot.engine.truth.DistributionExit9835.offer(ts, nowMs, sell) } catch (_: Throwable) {}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (r.startsWith(com.lifecyclebot.engine.truth.DistributionExit9835.PREFIX_9835)) return true"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/DistributionExit9835.kt",
+          "contains": "internal const val EVEN_9835 = 0.90"
+        }
+      ],
+      "datamap": "## 5.0.9835. The distribution window sells the coin (R291)",
+      "history": [
+        {
+          "version": "5.0.9835",
+          "change": "Added.",
+          "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (distribution exit).",
+          "datamap": "## 5.0.9835. The distribution window sells the coin (R291)"
+        }
+      ]
     }
   ]
 }

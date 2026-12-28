@@ -12712,3 +12712,9 @@ The live profit floor (LiveProfitLock9499) waited on the verified net return on 
 - Research F2 (open_source_and_execution.md, relayed 29 Dec 03:08); Jito's low-latency send page (docs.jito.wtf/lowlatencytxnsend, read 29 Dec): any valid public key starting with "jitodontfront", added read-only to any instruction, makes the block engine refuse a bundle unless this transaction is first in it. It need not exist on chain; it works with sendTransaction and lookup tables.
 - HeliusSenderEnvelope7250.build already appends the Sender tip as a System Program transfer inside the same transaction as the swap (so a failed buy pays no tip, research F3). It now also appends Jito's documented example key `jitodontfront111111111111111111111111111111` as the last read-only unsigned static key and names it as the transfer's third account (the System Program reads the first two). Lookup-table indexes shift by one more; the header's read-only count rises by one. Tip accounts stay static keys, never in a lookup table, as before.
 - Pairs with 9830's mev-protect=true (R287). Downside: Jito says it is not guaranteed and applies only to its block engine; the transaction is 33 bytes larger (the packet-size check still runs).
+
+## 5.0.9835. The distribution window sells the coin (R291)
+
+Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way"; goal list item 9 (distribution exit).
+
+New code: truth/DistributionExit9835.kt (windows9835, distribution9835, offer), offered from SpikeCapture7943.rapidMarkOffers8144 for every open position before the owners' exits; CoinExit9452.passes9452 and LifecycleHold8065.passes8065 pass its reasons. The tape (TradeTape8100) keeps the coin's last 800 trades, so 'highest volume' is the highest those trades show. It reads the tape once per closed window. The never-re-buy half of the tactic is a buy rule (buy worker). No phone run exists.
