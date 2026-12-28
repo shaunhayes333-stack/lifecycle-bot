@@ -24,7 +24,8 @@ class Aate9819BoostIsNotBuyersTest {
         val m = "BoostTest9819pump"
         assertEquals("not graduated: unchanged", w, ChartDirection9607.boostless9819(w, m, 5_000L))
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
-        assertTrue(s.contains("boostless9819((try { TradeTape8100.onTape9737(mint)"))
+        // V5.0.9827 (R284): the boost is read inside ownBuyers9826, at admission and at signing. was: "boostless9819((try { TradeTape8100.onTape9737(mint)"
+        assertTrue(s.contains("return boostless9819(walletCapped9826(w, v?.distinctBuyers60s, v?.atMs, nowMs), mint, nowMs)"))
         assertTrue(s.contains("if (inBoost9819(grad, mayhem, nowMs)) w.copy(buys = 0, buySol = 0.0) else w"))
     }
 }

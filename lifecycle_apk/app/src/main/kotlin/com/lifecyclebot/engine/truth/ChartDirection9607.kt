@@ -172,9 +172,10 @@ object ChartDirection9607 {
      * Reuse the admission definitions on a single locked tape. A stalled launch keeps its R20 treatment.
      * This is a read only. It cannot refresh a previous clearance or start a new clock. */
     internal fun signingWait9750(q: TradeTape8100.TapeBuf9652, nowMs: Long, older: Boolean,
-                                 launch: Boolean, lifeShare: Double, clearedAgo: Long): String? {
+                                 launch: Boolean, lifeShare: Double, clearedAgo: Long,
+                                 ownBuyers: (Wave9735) -> Wave9735 = { it }): String? {
         val window = if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735
-        val wave = waveOf9735(q, nowMs, window, lifeShare)
+        val wave = ownBuyers(waveOf9735(q, nowMs, window, lifeShare))   // V5.0.9827 — the same wallet and boost reads as admission
         liveDemandWait(wave)?.let { return it }
         val marks = TradeTape8100.chartMarksOf9609(q, nowMs, SHORT_MS_9607, SHORT_MAX_AGE_MS_9607,
             LONG_MS_9607, LONG_MAX_AGE_MS_9607, TAPE_MIN_SPAN_MS_9609)
@@ -193,7 +194,7 @@ object ChartDirection9607 {
         var wait: String? = NO_BUYERS_REASON_9735
         try {
             TradeTape8100.onTape9737(ts.mint) {
-                wait = signingWait9750(it, nowMs, older, launch, share, clearedAgo)
+                wait = signingWait9750(it, nowMs, older, launch, share, clearedAgo) { w -> ownBuyers9826(w, ts.mint, nowMs) }
             }
         } catch (_: Throwable) {}
         signedReading9762.getOrPut(wait ?: "NONE") { AtomicLong(0L) }.incrementAndGet()
@@ -597,8 +598,27 @@ object ChartDirection9607 {
     private val absentTape = Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
     private val failedTape = absentTape.copy()
     private fun waveOfCoin9735(mint: String, nowMs: Long, older: Boolean, lifeShare: Double): Wave9735 =
-        boostless9819((try { TradeTape8100.onTape9737(mint) { waveOf9735(it, nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735, lifeShare) } }
+        ownBuyers9826((try { TradeTape8100.onTape9737(mint) { waveOf9735(it, nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735, lifeShare) } }
         catch (_: Throwable) { failedTape }) ?: absentTape, mint, nowMs)
+
+    /**
+     * V5.0.9827 §BUYERS_ARE_WALLETS (R284, part of R276) — cheat sheet #8 (relayed 29 Dec 02:09): one-sided buy flow counts only
+     * with many distinct wallets still buying. The wave counted buy PRINTS: three buys from one wallet read as buyers arriving.
+     * BuyerFlow8666 holds the coin's signed prints by wallet; when it has a print from the last minute, the wave's buyers are
+     * at most its distinct buyers of that minute, so one or two wallets pumping read as no buyers and the buy waits. With no
+     * signed print in the minute the wave is read as before. The graduation boost (R278) is applied after, at admission and
+     * at signing alike (signing did not read it before).
+     */
+    internal const val OWN_BUYERS_FRESH_MS_9826 = 60_000L
+    internal fun walletCapped9826(w: Wave9735, distinctBuyers60s: Int?, lastPrintAtMs: Long?, nowMs: Long): Wave9735 {
+        if (w === absentTape || w === failedTape || distinctBuyers60s == null || lastPrintAtMs == null) return w
+        if (nowMs - lastPrintAtMs !in 0L..OWN_BUYERS_FRESH_MS_9826 || distinctBuyers60s >= w.buys) return w
+        return w.copy(buys = distinctBuyers60s.coerceAtLeast(0))
+    }
+    internal fun ownBuyers9826(w: Wave9735, mint: String, nowMs: Long): Wave9735 {
+        val v = try { com.lifecyclebot.engine.market.BuyerFlow8666.read(mint, nowMs) } catch (_: Throwable) { null }
+        return boostless9819(walletCapped9826(w, v?.distinctBuyers60s, v?.atMs, nowMs), mint, nowMs)
+    }
 
     /**
      * V5.0.9819 §BOOST_IS_NOT_BUYERS (R278, part of R276) — since 21 Jul 2026 pump.fun buys and burns into a graduated

@@ -9558,7 +9558,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "boostless9819((try { TradeTape8100.onTape9737(mint)"
+          "contains": "return boostless9819(walletCapped9826(w, v?.distinctBuyers60s, v?.atMs, nowMs), mint, nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -9571,6 +9571,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9819 — pump.fun's buy-and-burn after graduation is not buyers arriving (R278)",
           "approval": "Owner 29 Dec 2026 01:21 (Brisbane): \"buys are in the wrong wave\"; research E2 relayed by the coordinator 01:42."
+        },
+        {
+          "version": "5.0.9827",
+          "change": "The boost is read inside ownBuyers9826, at admission and now at signing too.",
+          "datamap": "## 5.0.9827 — buyers arriving are distinct wallets, at admission and at signing (R284)",
+          "approval": "Owner 29 Dec 2026 01:21: \"buys are in the wrong wave\"."
         }
       ]
     },
@@ -9696,6 +9702,31 @@
           "change": "Added.",
           "datamap": "## 5.0.9826. Each launch's first block is read from the bot's own decoded trades, for every reader (R283)",
           "approval": "Owner 28 Dec 2026: \"ensure tbe already built trading tools are actually put to use\", relayed by the coordinator."
+        }
+      ]
+    },
+    {
+      "id": "R284_BUYERS_ARE_WALLETS_9827",
+      "rule": "Buyers arriving (R276) are distinct wallets: when the coin's signed prints include one from the last minute, the wave's buyers are at most that minute's distinct buyers, at admission and at signing. With no signed print in the minute the wave is read as before.",
+      "owner": "Owner 29 Dec 2026 01:21: \"buys are in the wrong wave\"; cheat sheet #8 (one-sided flow counts only with many distinct wallets)",
+      "evidence": "Cheat sheet #8 relayed 02:09; R276 counted buy prints, so three buys from one wallet passed.",
+      "datamap": "## 5.0.9827 — buyers arriving are distinct wallets, at admission and at signing (R284)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "return boostless9819(walletCapped9826(w, v?.distinctBuyers60s, v?.atMs, nowMs), mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "wait = signingWait9750(it, nowMs, older, launch, share, clearedAgo) { w -> ownBuyers9826(w, ts.mint, nowMs) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9827",
+          "change": "Added.",
+          "datamap": "## 5.0.9827 — buyers arriving are distinct wallets, at admission and at signing (R284)",
+          "approval": "Owner 29 Dec 2026 01:21: \"buys are in the wrong wave\"; cheat sheet #8 relayed by the coordinator 02:09."
         }
       ]
     }
