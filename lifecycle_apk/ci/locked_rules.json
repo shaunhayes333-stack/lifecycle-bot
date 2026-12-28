@@ -10432,6 +10432,39 @@
           "approval": "Owner 28 Dec 2026: \"0 averages should have influence. aggregate data and scoring is banned\"; \"any locked rule that is in conflict needs to be changed\""
         }
       ]
+    },
+    {
+      "id": "R308_GRAB_IS_THE_COINS_OWN_RUN_9846",
+      "rule": "RunnerGrab7967 grabs on the coin's observed forming run and its own buyers arriving in its current wave, not at its top; no pooled cell record (proven or losing) and no pooled grab record decides a grab.",
+      "owner": "Owner 28 Dec 2026: \"0 averages should have influence. aggregate data and scoring is banned\"; \"the sliding profit locks only run in paper... hundreds of features tools setups tactics cheat sheets... sit dormant\"",
+      "evidence": "Lab notes H3 (29 Dec): grabs=0 in three reports; the five runners the audit named were bought elsewhere (USA live at x9.1, SPEED and UMBERFINCH paper, lost on exits), heard after the peak (AY1MCg) or refused at the high before R265 (FLOWS).",
+      "datamap": "## 5.0.9846 — The runner grab is the coin's own run, not a pooled proven cell (R308)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt",
+          "contains": "if (!ownRun9846(ts, nowMs)) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt",
+          "contains": "fun ownRunPure9846(formingObserved: Boolean, ownBuyersNow: Boolean): Boolean = formingObserved && ownBuyersNow"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt",
+          "contains": "com.lifecyclebot.engine.truth.ChartDirection9607.runNow9840(ts, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt",
+          "contains": "if (losingCellFor8260(ts, nowMs) != null) try { PipelineHealthCollector.labelInc(\"RUNNER_FORMING_IN_LOSING_CELL_9846\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9846",
+          "change": "added",
+          "datamap": "## 5.0.9846 — The runner grab is the coin's own run, not a pooled proven cell (R308)",
+          "approval": "Owner 28 Dec 2026: \"0 averages should have influence. aggregate data and scoring is banned\"; \"the sliding profit locks only run in paper... hundreds of features tools setups tactics cheat sheets... sit dormant\""
+        }
+      ]
     }
   ]
 }

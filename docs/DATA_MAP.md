@@ -12804,3 +12804,10 @@ Replaced: nothing was deleted. The copy farm and copy war checks are new; Hunter
 - engine/truth/PerCoinTruth9256.kt: every new trial member is followed on chain (VaultFollow9076.follow9076, kept across restarts) to its horizon, so it is graded on its own path after a restart.
 - Still binding after the pass: the stage read (R267), R276 at signing, safety, data, costs, holds.
 - Tests: Aate9257LanesGradeOnThePhoneTest, Aate9302FormingRunProofTest, Aate9526SpentMoveWiringTest.
+
+## 5.0.9846 — The runner grab is the coin's own run, not a pooled proven cell (R308)
+- Source: lab notes H3 (29 Dec): grabs=0 in the 27 Dec 21:57, 28 Dec 23:04 and 29 Dec 01:16 reports. RunnerGrab7967.grab7967 needed a proven cell (n >= 20 coins of the lane, mean - SE >= +20 % at 60 min) and stood down on its own pooled 30-minute record.
+- engine/RunnerGrab7967.kt: grab7967 grabs on ownRun9846: an observed forming structure (formingStructure8270, or a fresh RunTape8293 run) and the coin's own buyers arriving in its current wave, not at its top (ChartDirection9607.runNow9840). The pooled record is graded and reported (RUNNER_GRAB_RECORD_NEGATIVE_9846), never a stand-down. formingNative8260 counts a losing lane cell (RUNNER_FORMING_IN_LOSING_CELL_9846) and no longer refuses on it. standing7970 removed (its only caller was the old grab).
+- Coin by coin, the five runners the grab's audit named: USA (94gHQf) was bought live at x9.1 in another lane and lost 16.6 %; SPEED and UMBERFINCH were bought in paper and lost on their exits (-80.8 % holding through the peak, -25.2 % sold before it); AY1MCg was first heard at x2.76, 95 minutes old, a minute after its peak; FLOWS was refused at its own high on 27 Dec (5.0.9759) with buys 12.41 SOL to 1.37, before R265 let an at-the-high buy with buyers arriving through. None was a grab miss.
+- Still binding: hard safety and Mayhem (in the grab), R276 at signing, the stage read (R267), costs, holds.
+- Test: Aate9846GrabIsTheCoinsOwnRunTest.

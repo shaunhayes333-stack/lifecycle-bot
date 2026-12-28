@@ -195,13 +195,28 @@ object RunnerGrab7967 {
             (r60 != null && r60.buyShare >= MIN_BUY_SHARE && !r60.brokeStructure &&
                 r60.hhHl > 0 && r60.lastLow.isFinite() && r60.lastClose > r60.lastLow)
 
+    /**
+     * V5.0.9846 (R308): this coin's own run now. An observed forming structure (formingStructure8270, or a fresh RunTape8293
+     * run on its trades) and its own buyers arriving in its current wave, not at the top of it (ChartDirection9607.runNow9840).
+     */
+    internal fun ownRun9846(ts: TokenState, nowMs: Long): Boolean {
+        val (r15, r60) = if (StructureTracker7962.hasCurrentEntryMark8506(ts.mint, nowMs))
+            StructureTracker7962.reads7967(ts.mint, nowMs) else null to null
+        val forming = formingStructure8270(r15, r60) || (try { RunTape8293.fresh8293(ts.mint, nowMs) } catch (_: Throwable) { false })
+        return ownRunPure9846(forming, forming && (try { com.lifecyclebot.engine.truth.ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }))
+    }
+
+    /** Pure (V5.0.9846, R308): a grab is the coin's observed forming structure and its own buyers now, both. */
+    fun ownRunPure9846(formingObserved: Boolean, ownBuyersNow: Boolean): Boolean = formingObserved && ownBuyersNow
+
     fun formingNative8260(ts: TokenState, nowMs: Long = System.currentTimeMillis()): String? {
         val mint = ts.mint
         if (mint.isBlank() || ts.position.isOpen) return null
         if (ts.safety.tier == SafetyTier.HARD_BLOCK) return null
         if (try { MayhemMode7943.liveRefusal(ts, nowMs) } catch (_: Throwable) { null } != null) return null
         if (provenCellFor(ts, nowMs) != null) return null
-        if (losingCellFor8260(ts, nowMs) != null) return null
+        // V5.0.9846 (R308): a lane cell's pooled losing record no longer refuses this coin's forming run; it is counted only.
+        if (losingCellFor8260(ts, nowMs) != null) try { PipelineHealthCollector.labelInc("RUNNER_FORMING_IN_LOSING_CELL_9846") } catch (_: Throwable) {}
         // V5.0.8270 — missing structure proves nothing: standing7970 treats an ABSENT 60 m read as "not breaking",
         // which is right for a grab in a PROVEN cell but cannot witness an unlearned forming runner. A read must exist.
         val (r15, r60) = if (StructureTracker7962.hasCurrentEntryMark8506(mint, nowMs))
@@ -228,11 +243,6 @@ object RunnerGrab7967 {
     }
 
     data class GrabEvidence8245(val key: String, val n: Int, val meanNetPct: Double, val sePct: Double)
-
-    private fun standing7970(mint: String, nowMs: Long): Boolean {
-        val (_, r60) = StructureTracker7962.reads7967(mint, nowMs)
-        return notBreaking7970(r60)
-    }
 
     /**
      * LiveEdgeGate7877: a lane-wide "no setup fired, proven losing" record yields to the
@@ -302,20 +312,22 @@ object RunnerGrab7967 {
         if (ts.safety.tier == SafetyTier.HARD_BLOCK) return false
         if (try { MayhemMode7943.liveRefusal(ts, nowMs) } catch (_: Throwable) { null } != null) return false
         // V5.0.7968 — a dev sale does not stop a grab (devs sell to side wallets).
-        provenCellFor(ts, nowMs) ?: return false
-        // V5.0.7970 — the cell's labels were earned on every decision in it, firming or not:
-        // its best cells (n50 +157%, n39 +174% at 5 min) are mostly coins too young for two
-        // swings. Firming still counts; otherwise a cell admit needs only a chart not breaking.
-        if (!firmingNow(mint, nowMs) && !standing7970(mint, nowMs)) return false
+        // V5.0.9846 §THE_GRAB_IS_THE_COINS_OWN_RUN (R308) — owner, 28 Dec 2026: "0 averages should have influence. aggregate
+        //    data and scoring is banned"; "hundreds of features... sit dormant". The grab needed a PROVEN CELL (n >= 20 coins of
+        //    its lane, mean - SE >= +20 % at 60 min), a pooled record, and grabbed 0 times in the 27 Dec 21:57, 28 Dec 23:04
+        //    and 29 Dec 01:16 reports, so the 20 Nov 10x ladder rarely got its coin. A grab is now this coin's own run: an
+        //    OBSERVED forming structure (firming 15 s / standing 60 m with buyers >= 55 %, or a fresh RunTape8293 run on the
+        //    trades) and its own buyers arriving in its current wave, not at the top of it (ChartDirection9607.runNow9840,
+        //    R276). Hard safety and Mayhem refuse above; R276 at signing, the stage read and safety still bind after.
+        //    was: provenCellFor(ts, nowMs) ?: return false; if (!firmingNow(mint, nowMs) && !standing7970(mint, nowMs)) return false
+        if (!ownRun9846(ts, nowMs)) return false
         // Graded whether or not the admit is live.
         val px = ts.lastPrice
         if (px.isFinite() && px > 0.0 && signals.size < 2_000) signals.putIfAbsent(mint, px to nowMs)
         ensureRecord7989()
         gradeDue(nowMs)
-        if (synchronized(record) { recordStandsDown7967(record) }) {
-            try { PipelineHealthCollector.labelInc("RUNNER_GRAB_STOOD_DOWN_7967") } catch (_: Throwable) {}
-            return false
-        }
+        // V5.0.9846 (R308): the grab's pooled 30-minute record is kept and reported; it no longer stands a coin's grab down.
+        if (synchronized(record) { recordStandsDown7967(record) }) try { PipelineHealthCollector.labelInc("RUNNER_GRAB_RECORD_NEGATIVE_9846") } catch (_: Throwable) {}
         if (grabbed.putIfAbsent(mint, nowMs) == null) {
             grabs.incrementAndGet()
             if (grabbed.size > 2_000) grabbed.entries.removeIf { nowMs - it.value > HOLD_WINDOW_MS }

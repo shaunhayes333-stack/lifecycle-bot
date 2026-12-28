@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9845",
-  "baseline": "eb334594c1130d60adafb0c017f52d8965b75ff9",
+  "version": "5.0.9846",
+  "baseline": "c9379d877c8c48f4974714f3cf854653d351750b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The 8113 forming-run door bought 34fph3 at +1,238 % live but has been paper-only behind a lane's pooled trial (19 members, 16 never graded); passing it on the coin's own buyers in its current wave, not at its top, puts it back to work without opening it bare.",
-  "authority": "Owner 28 Dec 2026: 0 averages should have influence; the sliding profit locks only run in paper, hundreds of features sit dormant; any locked rule in conflict needs to be changed. Lab notes H1, 29 Dec.",
+  "hypothesis": "The runner grab that feeds the 20 Nov 10x ladder never grabbed because it needed a pooled proven cell; grabbing on the coin's own observed run and its own buyers now puts it to work per coin.",
+  "authority": "Owner 28 Dec 2026: 0 averages should have influence; hundreds of features sit dormant. Lab notes H3, 29 Dec.",
   "regression_risks": [
-    "Live forming coins with buyers now can buy past the chase rule; the lab replay shows such a door bare also buys coins that fell 70-90 %, so R276's wave read, the stage read and R276 at signing still bind",
-    "More coins enter the on-chain follow (one per new trial member, capped by VaultFollow's 4,000 follows)"
+    "A grab raises size to 2x and defers soft exits while structure stands; more grabs means more runner holds",
+    "A forming coin in a losing cell can now be admitted natively; R276 at signing and the stage read still bind"
   ],
   "metrics": {
     "discovery": {
@@ -53,9 +53,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,20 +69,19 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302FormingRunProofTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9257LanesGradeOnThePhoneTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9257LanesGradeOnThePhoneTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9846GrabIsTheCoinsOwnRunTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302FormingRunProofTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302FormingRunProofTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9846GrabIsTheCoinsOwnRunTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "0e21e6c6b53a251b78a464b7f308f23256b7742e79c10cfb9bb6005e72ff448c",
+    "tested_change": "d0111837eec561784c87dec4dedb4e63e9bd3e1de80b75820b45de11820e74e7",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Unit tests: a live forming coin with a completed positive lane trial and no own buyers is refused; with own buyers it passes in any listed lane; a non-forming coin never passes; paper unchanged (Aate9302, Aate9526, Aate9257)."
+  "controlled_comparison": "Aate9846GrabIsTheCoinsOwnRunTest: a grab needs both the observed forming run and own buyers now; no proven-cell line or pooled stand-down remains in grab7967; a losing cell counts and does not refuse."
 }
