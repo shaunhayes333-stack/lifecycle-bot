@@ -12966,3 +12966,9 @@ GitHub runs read: 5.0.9844 and 9845 (unit suite: the wiring, majors and fee pins
 
 - The 9870 GitHub Cortex source checks completed; repository patch-rot scan then rejected an immutable true wrapper around ledger-owner diagnostics. Remove only the redundant branch and constant in AateDecisionEnvelope6512; retain the nonblank actual owner guard, lane-disagreement diagnostics and owner-economics-only semantics. The challenger still requires exact decision features; no synthetic training or live policy promotion.
 - Exact modified Kotlin file compiled against the integrated 9868 production delta and actual baseline app classes. Ten existing causal ownership/learning/challenger tests passed; repository patch-rot scan passed across 2380 production Kotlin files. No change to economic or live trading behavior. Full Android build/device evidence remains pending.
+
+## 5.0.9872 — restore historical causal regression test identities
+
+- Test-only revision atop 9871. GitHub 9871 compiled and signed the release APK and ran 15,396 full-suite tests with zero failures and zero skips, but the historical suite comparator rejected two renamed Aate6713CausalLearningCoreTest identities.
+- Preserve both historic JUnit identities as explicit executions of the strengthened exact-feature durable challenger and original-vector contracts. Existing new tests and their negative controls remain; no legacy synthetic or post-hoc policy training restored, no baseline exclusions, production source unchanged.
+- Exact affected test file compiled locally and all six test methods passed. Next full release, upgrade and runtime acceptance still required.

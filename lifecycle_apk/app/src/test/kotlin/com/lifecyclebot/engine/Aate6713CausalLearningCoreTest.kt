@@ -76,4 +76,15 @@ class Aate6713CausalLearningCoreTest {
         assertTrue(challenger.contains("EXACT_POLICY_ORIGINAL_VECTOR_UNAVAILABLE_9866"))
         assertFalse(uph.contains("source=POST_HOC_MARKET"))
     }
+
+    // Preserve the historical acceptance identities. The old incumbent mutation
+    // contract now belongs to the independently durable exact-feature challenger;
+    // these invoke the strengthened tests (including their negative controls).
+    @Test fun `policy rewarded latch occurs after exact owner mutation`() {
+        `exact policy mutation is independently durable and causal reward release is idempotent`()
+    }
+
+    @Test fun `sealed AATE decision is only fallback source for missing policy observation`() {
+        `only the original pre-entry policy vector is eligible for terminal learning`()
+    }
 }

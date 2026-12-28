@@ -1,68 +1,68 @@
 {
-  "version": "5.0.9871",
-  "baseline": "170c9e39d81d81b06d1a22cf7e96e07bf427206e",
+  "version": "5.0.9872",
+  "baseline": "60819bc670bd5c919b0b50321567a30fd204cb1f",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "GitHub patch-rot scan identified a redundant always-true branch in the causal owner diagnostics. Inline identical statements without changing the enclosing owner truth guard or any training/economic behavior.",
+  "hypothesis": "9871 full historical suite passed every executed test but rejected two renamed historical causal tests. Restore both historical names as executable calls to the stronger current causal learner contracts, no skipping or weakening.",
   "authority": "Shaun 29 Dec 06:51 20-item cumulative engineering directive, 06:54 Astra Rust, 07:02 asks for actual self-improvement and 07:03 directs logic upgrade. Earlier explicit main push and fix CI failures. No live policy promotion from synthetic proof, no financial order or increased exposure.",
   "regression_risks": [
-    "Only remove immutable true wrapper and constant; preserve exact same logging under same owner guard.",
-    "No synthetic feature training, owner lookup change, live authority promotion or execution changes."
+    "No production code changes; do not silently drop historical tests or remove strengthened cases.",
+    "Exact historical identity restored against independently durable current policy mutation and actual original vector; no synthetic training or live authority."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
-      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
-      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
-      "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
+      "mechanism": "No production change from 9871; retain strengthened causal training regression plus two historical identities.",
+      "measure": "9871 GitHub release compile/sign passed; 15,396 tests zero failures, two missing names. 9872 exact affected class six of six local tests passed.",
+      "acceptance": "Full unchanged historical suite names and all strengthened negative controls; no baseline bypass.",
+      "missing": "Actual after-cost market, phone and profitability proof unestablished."
     },
     "buys": {
-      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
-      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
-      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
-      "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
+      "mechanism": "No production change from 9871; retain strengthened causal training regression plus two historical identities.",
+      "measure": "9871 GitHub release compile/sign passed; 15,396 tests zero failures, two missing names. 9872 exact affected class six of six local tests passed.",
+      "acceptance": "Full unchanged historical suite names and all strengthened negative controls; no baseline bypass.",
+      "missing": "Actual after-cost market, phone and profitability proof unestablished."
     },
     "decision_delay": {
-      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
-      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
-      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
-      "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
+      "mechanism": "No production change from 9871; retain strengthened causal training regression plus two historical identities.",
+      "measure": "9871 GitHub release compile/sign passed; 15,396 tests zero failures, two missing names. 9872 exact affected class six of six local tests passed.",
+      "acceptance": "Full unchanged historical suite names and all strengthened negative controls; no baseline bypass.",
+      "missing": "Actual after-cost market, phone and profitability proof unestablished."
     },
     "buy_delay": {
-      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
-      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
-      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
-      "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
+      "mechanism": "No production change from 9871; retain strengthened causal training regression plus two historical identities.",
+      "measure": "9871 GitHub release compile/sign passed; 15,396 tests zero failures, two missing names. 9872 exact affected class six of six local tests passed.",
+      "acceptance": "Full unchanged historical suite names and all strengthened negative controls; no baseline bypass.",
+      "missing": "Actual after-cost market, phone and profitability proof unestablished."
     },
     "speed": {
-      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
-      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
-      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
-      "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
+      "mechanism": "No production change from 9871; retain strengthened causal training regression plus two historical identities.",
+      "measure": "9871 GitHub release compile/sign passed; 15,396 tests zero failures, two missing names. 9872 exact affected class six of six local tests passed.",
+      "acceptance": "Full unchanged historical suite names and all strengthened negative controls; no baseline bypass.",
+      "missing": "Actual after-cost market, phone and profitability proof unestablished."
     },
     "profit_capture": {
-      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
-      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
-      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
-      "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
+      "mechanism": "No production change from 9871; retain strengthened causal training regression plus two historical identities.",
+      "measure": "9871 GitHub release compile/sign passed; 15,396 tests zero failures, two missing names. 9872 exact affected class six of six local tests passed.",
+      "acceptance": "Full unchanged historical suite names and all strengthened negative controls; no baseline bypass.",
+      "missing": "Actual after-cost market, phone and profitability proof unestablished."
     },
     "net_equity": {
-      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
-      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
-      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
-      "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
+      "mechanism": "No production change from 9871; retain strengthened causal training regression plus two historical identities.",
+      "measure": "9871 GitHub release compile/sign passed; 15,396 tests zero failures, two missing names. 9872 exact affected class six of six local tests passed.",
+      "acceptance": "Full unchanged historical suite names and all strengthened negative controls; no baseline bypass.",
+      "missing": "Actual after-cost market, phone and profitability proof unestablished."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExactPolicyChallenger9866.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ForecastEntryCredit9553.kt"
   ],
   "tests": [
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6713CausalLearningCoreTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6748CausalOwnerExitPolicyAndOutcomeDedupeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9866ExactPolicyChallengerTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
-    "lifecycle_apk/ci/patch_rot_scan.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
     "tools/build_evidence.py",
     "tools/no_regression.py",
@@ -70,15 +70,13 @@
     "tools/test_no_regression.py"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6748CausalOwnerExitPolicyAndOutcomeDedupeTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "57254db8d31944daaffb561a9996bb556daf0ef1465a62a883870710d0ed698b",
+    "tested_change": "397f06fe53441e0a0f6beabd2525f3423e950f4320403c7a749aca1be5c91e4f",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Actual 9870 GitHub Cortex host stage passed; patch-rot scanner then failed at the constant wrapper. This local change only unindents identical diagnostic body. Direct Kotlin compile against actual integrated production overlay; 10/10 focused causal and challenger tests; repository patch-rot scan passed 2380 files. Full Android build/device CI pending."
+  "controlled_comparison": "9871 actual CI release compiled and signed; all 15396 executed historical suite tests pass, zero failures and skips; two old test names missing. 9872 restores both names and calls strengthened current checks including negative controls; preserves new names. Exact changed local test class compiles and 6/6 passes. No production code changed; no release waiver."
 }
