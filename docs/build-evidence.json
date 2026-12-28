@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9814",
-  "baseline": "138ed547e6b1941cd0e7d17a5358e9139d0d0a8f",
+  "version": "5.0.9815",
+  "baseline": "076212a7ca28eabd28d3344e05a0f88a82517dda",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "BuyerFlow8666's per-read wallet HashMap and objects move to Rust (flow.rs) on reused arrays; same numbers to the bit (R275).",
+  "hypothesis": "Repair 9814's red cortex suite: NativeCore9765 moved to its own file and compiled by the two harnesses that compile BuyerFlow8666.",
   "authority": {
-    "entry": "No change in verdicts.",
+    "entry": "No change.",
     "exit": "No change.",
-    "accounting": "No change.",
-    "data": "BuyerFlow8666.read native."
+    "accounting": "No change."
   },
   "regression_risks": [
-    "A native difference reverts to Kotlin for good."
+    "None: the object moved unchanged."
   ],
   "metrics": {
     "discovery": {
@@ -57,10 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so",
-    "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so",
-    "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt"
   ],
   "tests": [
@@ -224,21 +220,17 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9814BuyerFlowNativeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "eb506fa47d9e568eac129b600279f742112cb934ea61d606b9a743b0b4085974",
+    "tested_change": "2a8bd47f75a720f17f2c8d30de0180704936aefe3e8a627d7db7a45a93d9fd1b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Rust vs Kotlin port: 20,000 random books x 2 clocks, 0 bit differences.",
-    "No phone run of 5.0.9814 exists."
+    "Local cortex suite red on 9814 (unresolved NativeCore9765), green on 9815."
   ]
 }

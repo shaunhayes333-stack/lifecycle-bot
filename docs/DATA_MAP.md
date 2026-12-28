@@ -12569,3 +12569,7 @@ A Settings switch (R274): owner, 28 December 2026: "A switch in Settings". Wi-Fi
 Owner, 28 December 2026: "rust work first then changes after"; "bundle them as they make sense"; "work thru the full list".
 
 Every buy door, the runner hold (R270), the case book and the chart reads ask BuyerFlow8666 for the coin's last minute: distinct buyers, new buyers in 15 s, buy share, net SOL, buy trades now and 15 s before, repeat buyers, trades a minute, acceleration and sustained demand. Replaced code: the read now runs native/aate_core flow.rs (buyerFlow) on one reused set of arrays per thread; the per-wallet HashMap and its objects are gone from the decision thread. BuyerFlow8666.calculate is the reference, compared every 16th answer. Checked: 20,000 random books, two clocks, 0 differences to the bit. No phone run of 5.0.9814 exists.
+
+## 5.0.9815. The native core's entry points in their own file (repairs 9814's red discovery suite)
+
+5.0.9814's cortex suite failed: ci/test_discovery_9645.py compiles BuyerFlow8666.kt with a fixed set of sources, and NativeCore9765 lived inside NativeHunter9765.kt with the hunter it depends on. Replaced code: object NativeCore9765 moved unchanged to engine/truth/NativeCore9765.kt, and the discovery suite compiles it beside BuyerFlow8666. No behaviour change.

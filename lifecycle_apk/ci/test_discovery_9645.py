@@ -45,7 +45,7 @@ def run(deps, wd, parent):
     # predates that dependency and keeps its own source set.
     demand = [] if parent else [
         eng / "NativeDecisionEnrollment8372.kt",
-        eng / "DecisionSnapshot9302.kt", eng / "market/BuyerFlow8666.kt",
+        eng / "DecisionSnapshot9302.kt", eng / "market/BuyerFlow8666.kt", eng / "truth/NativeCore9765.kt",
         eng / "market/BuyerFlowEvidence9056.kt", eng / "truth/LaunchWindow9292.kt",
     ]
     for path in classes + demand:

@@ -133,6 +133,7 @@ production=(
   "$sources/ModeScopedRemoval9066.kt"
   "$sources/LiveHeadroom9464.kt"
   "$sources/market/BuyerFlow8666.kt"
+  "$sources/truth/NativeCore9765.kt"
   "$sources/market/BuyerFlowEvidence9056.kt"
   "$sources/truth/RunnerBarrierLearning9051.kt"
   "$sources/truth/RunnerTargetPath9049.kt"
