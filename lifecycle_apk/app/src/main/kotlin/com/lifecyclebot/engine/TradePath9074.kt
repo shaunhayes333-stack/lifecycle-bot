@@ -58,15 +58,18 @@ object TradePath9074 {
         val started = try { PipelineHealthCollector.sessionStartedAtMs7250() } catch (_: Throwable) { 0L }
         val upMs = if (started > 0L) (nowMs - started).coerceAtLeast(0L) else 0L
         val heard = try { clock.acceptanceReport9075(nowMs) } catch (_: Throwable) { null }
-        sb.append("  0 ACCEPTANCE ").append(heard?.line ?: "heardToDecision9075{read failed}").append('\n')
+        // V5.0.9801 (R263) — owner, 28 Dec 2026: "the probation wait doesn't count"; "its only once a buy or sell decision is made.
+        //    thats where i want it super fast". The acceptance is the buy or sell decision to its landing (exec5s9115). The heard-to-
+        //    decision clock is the time a coin was watched before its decision: printed as that, never a fault.
+        sb.append("  0 ACCEPTANCE ").append(try { com.lifecyclebot.engine.truth.ExecTrace9087.line9115() } catch (_: Throwable) { "exec5s9115{read failed}" }).append('\n')
+        sb.append("               watched before deciding (not a speed target, R263): ").append(heard?.line ?: "heardToDecision9075{read failed}").append('\n')
         // V5.0.9773 — the same clock, coin by coin: who was slow, and what each coin's hand-offs ended on
         try { clock.perCoin9773(nowMs).forEach { sb.append("               ").append(it).append('\n') } } catch (_: Throwable) { sb.append("               perCoin9773{read failed}\n") }
         sb.append("               up ").append("%.1f".format(java.util.Locale.US, upMs / 60_000.0)).append(" min · ")
             .append(rate9075("heard", clock.heardTotal9075(), upMs)).append(" · ").append(rate9075("decided", clock.decidedTotal9075(), upMs))
             .append(" · research rows/coins ").append(try { com.lifecyclebot.engine.truth.ResearchRows8877.witnessLine9075() } catch (_: Throwable) { "-" })
             .append(" · ").append(try { clock.fillLine9080() } catch (_: Throwable) { "liveFill9080{-}" }).append('\n')   // V5.0.9080
-        // V5.0.9115 — owner, 30 Nov 17:33: a buy or sell decision that cleared the checks is confirmed on chain within 5 s
-        sb.append("               ").append(try { com.lifecyclebot.engine.truth.ExecTrace9087.line9115() } catch (_: Throwable) { "exec5s9115{read failed}" }).append('\n')
+        // V5.0.9115 — owner, 30 Nov 17:33: a buy or sell decision that cleared the checks is confirmed on chain within 5 s (the acceptance line above, R263)
         sb.append("               ").append(try { WalletSpend9514.line9514() } catch (_: Throwable) { "walletSpend9514{read failed}" })
             .append(" · ").append(try { com.lifecyclebot.engine.truth.ProbationPrice9514.line9514() } catch (_: Throwable) { "probationPrintPrice9514{read failed}" }).append('\n')   // V5.0.9514
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.GreenExitReturn9738.line9738() } catch (_: Throwable) { "greenExitReturn9738{read failed}" }).append("\n")
@@ -81,7 +84,7 @@ object TradePath9074 {
         for (side9115 in listOf("BUY", "SELL")) if (try { com.lifecyclebot.engine.truth.ExecTrace9087.budgetMissed9115(side9115) } catch (_: Throwable) { false })
             fixes += DiagnosisBrief8438.Fix8438(9_790.0, "FAULT", "Owner acceptance missed: live $side9115 decision -> confirmed on chain p90 is past 5 s -> " +
                 "the exec5s9115 line names the slow segment and each 'last live legs' row's path{} names the slow step")
-        heard?.let(::heardAcceptanceFault9075)?.let { fixes += DiagnosisBrief8438.Fix8438(9_800.0, "FAULT", it) }
+        // V5.0.9801 (R263) — the watch before a decision is no fault: heardAcceptanceFault9075 is no longer filed
         val (steps, why) = try { DecisionEpisode8535.totals9074() } catch (_: Throwable) { emptyMap<String, Long>() to emptyList() }
         sb.append("  0 TRADE PATH ").append(pathLine9074(steps)).append("  (candidate episodes carrying market-cell evidence, once per recorded step; not unique mints, sealed orders or canonical fills)\n")
         sb.append("               stops: ").append(stopsLine9074(why)).append('\n')

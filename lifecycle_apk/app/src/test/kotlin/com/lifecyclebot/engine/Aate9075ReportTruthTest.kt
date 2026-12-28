@@ -62,7 +62,8 @@ class Aate9075ReportTruthTest {
         assertEquals("heard 556 (6.3/min)", TradePath9074.rate9075("heard", 556L, 5_287_000L))
         assertEquals("heard 3 (-/min)", TradePath9074.rate9075("heard", 3L, 10_000L))
         val block = TradePath9074.block9074(ArrayList(), t0)
-        assertTrue(block.startsWith("  0 ACCEPTANCE heardToDecision9075{"))
+        assertTrue(block.startsWith("  0 ACCEPTANCE exec5s9115{") || block.startsWith("  0 ACCEPTANCE exec5s9115"))   // V5.0.9801 (R263)
+        assertTrue(block.contains("watched before deciding (not a speed target, R263): heardToDecision9075{"))
         assertTrue(src("engine/truth/AdmissionBirth8144.kt").contains("HeardClock9075.heard9075(mint, atMs, \"CREATE\")"))
         assertTrue(src("engine/truth/LaunchHour8628.kt").contains("if (!historyOnly && recvMs - at in 0L..30_000L) try { HeardClock9075.heard9075(mint, recvMs, \"PRINT\") }"))
         assertTrue(src("engine/truth/ForwardReturnLabeler7731.kt").contains("HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt)"))
@@ -88,7 +89,7 @@ class Aate9075ReportTruthTest {
 
             val fixes = ArrayList<DiagnosisBrief8438.Fix8438>()
             assertTrue(TradePath9074.block9074(fixes, t0).contains("ALL n=24"))
-            assertEquals(1, fixes.count { it.text.contains("heard-to-decision p90 is 159.8 s over 24 coins") })
+            assertEquals("the watch before a decision is never a fault (R263)", 0, fixes.count { it.text.contains("heard-to-decision p90") })
         } finally { c.resetForTest9075() }
     }
 

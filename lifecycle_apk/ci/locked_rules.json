@@ -9011,6 +9011,48 @@
           "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"go\"."
         }
       ]
+    },
+    {
+      "id": "R262_MISSED_RUNNER_NAMES_ITS_REFUSAL_9801",
+      "rule": "A runner decided by a lane other than its own keeps the furthest stage it reached and its refusal, with the deciding lane in the gate; it is never filed unverified for split lanes.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"the pipeline should show its still missing most trades completely. thats a regression and a new error\".",
+      "evidence": "18:54 report (5.0.9793): 35 of 94 runners filed UNVERIFIED/SPLIT_LANES by 5.0.9778; their rows held structural risk 9, data waits 8, chart wait 4 (pre-R237), safety 3.",
+      "datamap": "## 5.0.9801. A missed runner names its refusal and the lane that gave it (R262); speed is the decision to its landing (R263)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+          "contains": "return if (split9801 == null) got else got.copy(gate = laneGate9801(got.gate, split9801))"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9801",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9801. A missed runner names its refusal and the lane that gave it (R262); speed is the decision to its landing (R263)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"the pipeline should show its still missing most trades completely. thats a regression and a new error\"."
+        }
+      ]
+    },
+    {
+      "id": "R263_SPEED_IS_DECISION_TO_LANDING_9801",
+      "rule": "The report's acceptance is the buy ticket or sell trigger to confirmation on chain, target 5 s. The watch before a decision is printed as such and never filed as a speed fault.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"the probation wait doesn't count\"; \"its only once a buy or sell decision is made. thats where i want it super fast\".",
+      "evidence": "18:54 report: heard-to-decision p50 255.9 s counted probation watch time; decision to landing: buys p50 4.4 s, sells p50 6.8 s p90 89 s.",
+      "datamap": "## 5.0.9801. A missed runner names its refusal and the lane that gave it (R262); speed is the decision to its landing (R263)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+          "contains": "sb.append(\"  0 ACCEPTANCE \").append(try { com.lifecyclebot.engine.truth.ExecTrace9087.line9115() }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9801",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9801. A missed runner names its refusal and the lane that gave it (R262); speed is the decision to its landing (R263)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"the probation wait doesn't count\"; \"its only once a buy or sell decision is made. thats where i want it super fast\"."
+        }
+      ]
     }
   ]
 }

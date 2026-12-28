@@ -277,12 +277,12 @@ object RunnerCapture8017 {
     /** V5.0.8297 — [r]'s first losing stage, from the run's own record and its frozen decision trace. */
     internal fun attribution8297(r: Run, trace: AdmissionRunnerTrace8144.Trace8144?): RunnerFunnel8297.Attribution8297 {
         if (r.held && (r.positionId.isBlank() || r.closeAtMs > 0L && r.entryAt9471 > r.closeAtMs)) return RunnerFunnel8297.Attribution8297(RunnerFunnel8297.Stage8297.UNVERIFIED)
-        // Keep the original gate, safety evidence and lane strings in coinLine9395. They cannot
-        // establish one runner lane's losing stage when the recorded decisions belong to other lanes.
-        if (!r.held && trace != null && RunnerProof9498.splitLanes(r.lane,
-                AdmissionRunnerTrace8144.evidence8153(trace, "lane"), trace.admission, trace.fdgLane)) {
-            return RunnerFunnel8297.Attribution8297(RunnerFunnel8297.Stage8297.UNVERIFIED, "SPLIT_LANES")
-        }
+        // V5.0.9801 §A_MISSED_RUNNER_NAMES_ITS_REFUSAL (R262) — owner, 28 Dec 2026: "the pipeline should show its still missing most
+        //    trades completely. thats a regression and a new error". 5.0.9778 filed a runner whose recorded decisions came from more than
+        //    one lane as UNVERIFIED/SPLIT_LANES, with no refusal: 35 of the 94 runners in his 18:54 report. A missed runner was missed by
+        //    whichever lane got furthest with it, so it keeps the furthest stage (8435) and its gate names that lane ([splitLane9801]).
+        val split9801 = if (!r.held && trace != null) splitLane9801(r.lane, AdmissionRunnerTrace8144.evidence8153(trace, "lane"),
+            trace.admission, trace.fdgLane) else null
         // Forward-label cohorts can seed the first observation without being a trader.
         // Preserve that observation, its raw safety finding and any later position evidence.
         if (!r.held && RunnerProof9498.researchCohort(r.lane)) {
@@ -296,9 +296,20 @@ object RunnerCapture8017 {
                 return RunnerFunnel8297.Attribution8297(RunnerFunnel8297.Stage8297.UNVERIFIED, it)
             }
         }
-        return RunnerFunnel8297.attribute8297(r.held, r.bankedPct, r.peakPct, entryVsStart8017(r.entryPx, r.startPx),
+        val got = RunnerFunnel8297.attribute8297(r.held, r.bankedPct, r.peakPct, entryVsStart8017(r.entryPx, r.startPx),
             r.peakAtMs, r.closeAtMs, r.holdMs, evaluated || r.refusedBy.isNotBlank(), binding, down)
+        return if (split9801 == null) got else got.copy(gate = laneGate9801(got.gate, split9801))
     }
+
+    /** Pure (V5.0.9801): the lane that decided a runner its own lane did not (FDG first, then admission, then the binding's lane), or null. */
+    internal fun splitLane9801(lane: String, bindingLane: String, admission: String, fdgLane: String): String? {
+        if (!RunnerProof9498.splitLanes(lane, bindingLane, admission, fdgLane)) return null
+        fun other(v: String) = v.takeIf { it.isNotBlank() && it != "-" && !it.equals(lane, ignoreCase = true) }
+        return other(fdgLane) ?: other(admission.substringAfterLast('@', "")) ?: other(bindingLane)
+    }
+
+    /** Pure (V5.0.9801): a gate decided by another lane carries that lane's name. */
+    internal fun laneGate9801(gate: String, decidingLane: String): String = "${gate.ifBlank { "NO_BUY_ATTEMPT" }}@$decidingLane"
 
     /** Same mint alone is insufficient when the coin was detected twice. */
     internal fun safetyForRun9499(run: Run, trace: AdmissionRunnerTrace8144.Trace8144?): String =

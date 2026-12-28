@@ -99,8 +99,9 @@ class Aate9498RunnerTest {
                 row.copy(admission = "ADMIT:EDGE@MOONSHOT"), row.copy(fdgLane = "CORE"))) {
             val frozen = A.fromJson8144(A.toJson8144(split))
             val a = R.attribution8297(run, frozen)
-            assertEquals(Stage8297.UNVERIFIED, a.stage)
-            assertEquals("SPLIT_LANES", a.gate)
+            // V5.0.9801 (R262) — the furthest stage stands, and its gate names the lane that decided it
+            assertEquals(Stage8297.SAFETY, a.stage)
+            assertTrue(a.gate, a.gate.endsWith("@" + R.splitLane9801(run.lane, A.evidence8153(frozen, "lane"), frozen.admission, frozen.fdgLane)))
             assertEquals("SAFETY_HARD_BLOCK", frozen.binding)
             assertEquals("holder veto", frozen.safety9114)
             val held = R.Run(native.mint, native.symbol, native.lane, native.markPx, native.detectedAtMs, "")
@@ -116,7 +117,7 @@ class Aate9498RunnerTest {
             assertEquals("RESEARCH_COHORT", R.attribution8297(r, null).gate)
             val same = native.copy(lane = key, binding = "SAFETY_HARD_BLOCK", bindingEvidence = "")
             assertEquals(Stage8297.UNVERIFIED, R.attribution8297(r, same).stage)
-            assertEquals("SPLIT_LANES", R.attribution8297(r, same.copy(fdgLane = "CORE")).gate)
+            assertEquals("RESEARCH_COHORT", R.attribution8297(r, same.copy(fdgLane = "CORE")).gate.substringBefore('@'))   // V5.0.9801
             r.holding("lot", true, 1500L, native.markPx, native.markPx)
             assertEquals(Stage8297.HOLDING, R.attribution8297(r, same).stage)
         }

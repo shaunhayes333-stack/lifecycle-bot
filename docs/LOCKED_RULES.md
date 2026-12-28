@@ -1170,3 +1170,15 @@ Before: the DNS cache started empty, so the first call to each host waited on th
 Owner, 28 December 2026: "0 averages should have influence. aggregate data and scoring is banned"; "it cant go backwards the longer it runs".
 
 Before: the runner bank's climb level could come from all operator sales pooled (R131/R250), the lane regret book could stretch every coin's underwater horizon, the layer's first-minute mean set an early-death cut, and the ShitCoin lane's scratch streak doubled its flat cap. After: +25 % net climb bank, 45-minute underwater horizon, -1.5 % cutoff, no streak multiplier; the ratchet refuses any new call to those books. On today's reports none of them was active yet, so no coin changes; they would have started moving coins later in a run.
+
+## R262. A missed runner names its refusal and the lane that gave it (5.0.9801)
+
+Owner, 28 December 2026: "the pipeline should show its still missing most trades completely. thats a regression and a new error".
+
+Before (5.0.9778): a runner decided by another lane was "unverified, split lanes", with no refusal (35 of 94 runners on 28 Dec). After: it shows the furthest stage it reached and the refusal, tagged with the lane that gave it.
+
+## R263. Speed is measured from the buy or sell decision to its landing (5.0.9801)
+
+Owner, 28 December 2026: "the probation wait doesn't count"; "its only once a buy or sell decision is made. thats where i want it super fast".
+
+The report's acceptance line is the buy ticket or sell trigger to its confirmation on chain, target 5 s. The time a coin is watched before its decision is shown as that and is never a speed fault.

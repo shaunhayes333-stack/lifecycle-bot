@@ -12491,3 +12491,13 @@ Replaced code: RunnerBank9499.climbTake9786, TradePlan7739.underwaterMsFor7877, 
 CI on 5.0.9795: Aate9313LabelerCheckpointTest.ordinaryCheckpointSaveRetiresExternalTerminalOnlyAfterItsDeleteCommits still failed (the other three labeler failures from 9789 passed). The save that commits the book took the terminals it had just acknowledged out of the book's coverage, assuming their receipt rows would go in the same save. When that delete failed, the terminal stayed queued but no longer counted as covered, so the next cleanup did nothing for it until the book aged out. Every terminal queued before the rows are chosen is left out of that book, so they all stay covered now.
 
 Replaced code: ForwardReturnLabeler7731.persistLocked8401's coverage line. No phone run of 5.0.9800 exists.
+
+## 5.0.9801. A missed runner names its refusal and the lane that gave it (R262); speed is the decision to its landing (R263)
+
+Owner, 28 December 2026 (phone time), on his 18:54 report (5.0.9793): "the pipeline should show its still missing most trades completely. thats a regression and a new error"; "the probation wait doesn't count"; "its only once a buy or sell decision is made. thats where i want it super fast".
+
+R262. 5.0.9778 (pushed from his account, no Claude mark) filed a runner whose recorded decisions came from more than one lane as UNVERIFIED / SPLIT_LANES with no refusal. In the 18:54 report 35 of the 94 coins that ran 4x+ in 24 h said only that; unverified rows went from 6 of 36 (9771 report) to 57 of 94. Their own rows still held the refusals: the buy door's structural risk on 9, data waits on 8, the old chart wait on 4 (all seen 21-23 h before the report, on 9759, before R237 removed it), safety on 3, and seven others once each. Now the runner keeps the furthest stage it reached (8435) and its gate carries the lane that decided it, e.g. CANDIDATE_ADMISSION_8136_STRUCTURAL_RISK_8136@MOONSHOT for a SHITCOIN runner MOONSHOT refused.
+
+R263. The report's first line, 0 ACCEPTANCE, is now exec5s9115: a buy ticket or sell trigger to its confirmation on chain, target 5 s (18:54: buys 58 of 96 within 5 s, p50 4.4 s; sells 29 of 79, p50 6.8 s, p90 89 s). The heard-to-decision clock is printed under it as the time a coin was watched before its decision, and is no longer filed as a fault in the fix queue.
+
+Replaced code: RunnerCapture8017.attribution8297's SPLIT_LANES branch; TradePath9074.block9074's acceptance line and its heard-to-decision fault. No phone run of 5.0.9801 exists.
