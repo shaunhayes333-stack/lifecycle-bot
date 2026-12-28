@@ -54,7 +54,8 @@ internal object RunnerBank9499 {
             FluidLearningAI.fluidProfitFloor(p.peakPct, ts.volatility ?: 50.0,
                 (p.markAtMs - lot.entryTime).coerceAtLeast(0L) / 1000.0, lane, unclamped9175 = true)
         if (ts.position !== lot) return
-        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate, CoinExit9452.SELL_RETRY_MS_9452)
+        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate, CoinExit9452.SELL_RETRY_MS_9452,
+            heldQuote = p.heldQuote?.observedAtMs == p.markAtMs)
         val floor = book.saved(key) ?: return
         if (floor != before || trigger != null) changes.add(
             "key=$key mark=${p.markAtMs} peak=${p.peakPct} net=${p.pnlPct} bankFloor=$floor wholeFloor=$wholeFloor")
@@ -106,7 +107,8 @@ internal object RunnerBank9499 {
         val whole = LiveProfitLock9499.saved(p, now) ?: return false
         return ts.position === lot && p.peakPct >= ARM && p.pnlPct > maxOf(0.0, whole) &&
             reason == PREFIX + trigger + "_" + p.comparisonKey.substringAfterLast('|') &&
-            (book.stillDue(p.comparisonKey, trigger, p.markAtMs, now, p.pnlPct) || taughtDue9648(ts, p, trigger, now))
+            (book.stillDue(p.comparisonKey, trigger, p.markAtMs, now, p.pnlPct,
+                    heldQuote = p.heldQuote?.observedAtMs == p.markAtMs) || taughtDue9648(ts, p, trigger, now))
     }
 
     private val taught9648 = java.util.concurrent.ConcurrentHashMap<String, Long>()

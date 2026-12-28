@@ -117,6 +117,13 @@ object SmartMoney8756 {
     internal fun bumpWallets9855(x: Path8748): Set<Int> {
         val w = x.wallet ?: return emptySet()
         val v = x.sol ?: return emptySet()
+        return NativeWalletGrade9863.read(w, v, x.buy, x.t.size) { bumpWalletsKotlin9863(x) }
+    }
+
+    /** Original R600 computation remains the parity witness and missing-library fallback. */
+    internal fun bumpWalletsKotlin9863(x: Path8748): Set<Int> {
+        val w = x.wallet ?: return emptySet()
+        val v = x.sol ?: return emptySet()
         val gross = HashMap<Int, Double>(); val net = HashMap<Int, Double>(); val n = HashMap<Int, Int>()
         for (i in x.t.indices) {
             val k = w[i]; if (k < 0) continue
@@ -197,12 +204,13 @@ object SmartMoney8756 {
 
     // ── the background run (LaunchReplay8744's worker, same paths) ──
 
-    @Volatile private var chosen: Variant? = null
-    @Volatile private var test: Graded? = null
-    @Volatile private var armed = false
+    // One immutable publication: a new test cannot retroactively validate a fire made by an earlier model.
+    private class Grade9863(val variant: Variant?, val test: Graded?, val wallets: Set<String>) {
+        val armed = variant != null && test?.variant == variant && armed8756(test)
+    }
+    @Volatile private var grade9863 = Grade9863(null, null, emptySet())
     /** V5.0.9133 — the wallet list is armed (its fires reach a live decision). */
-    internal fun armed9133(): Boolean = armed
-    @Volatile private var live: Set<String> = emptySet()
+    internal fun armed9133(): Boolean = grade9863.armed
     @Volatile private var status = "not-run"
     @Volatile private var restored = false
 
@@ -215,15 +223,20 @@ object SmartMoney8756 {
         val cut = try { WalletLedger8860.archive8860(all, walletNames, nowMs, set.size >= LaunchReplay8744.MAX_LAUNCHES, delay, costPct) } catch (_: Throwable) { 0L }
         val prior = try { WalletLedger8860.snapshot8860() } catch (_: Throwable) { emptyMap() }
         val paths = all.filter { it.bornMs >= cut }
-        fun kept(acc: HashMap<Int, Acc>): Map<Int, Acc> =
-            if (prior.isEmpty()) acc else acc.mapValues { (w, rec) -> rec.with8860(walletNames.getOrNull(w)?.let { prior[it] }) }
+        fun kept(acc: HashMap<Int, Acc>): Map<Int, Acc> = keptForReplay9863(acc, walletNames, prior)
         if (paths.size < MIN_LAUNCHES) { status = "waiting launchesWithWallets=${paths.size}/$MIN_LAUNCHES (wallets are stored from 8756)"; return }
         val a = paths.size * 6 / 10; val b = paths.size * 8 / 10
         val train = paths.subList(0, a); val valid = paths.subList(a, b); val testSet = paths.subList(b, paths.size)
         val accTrain = kept(fit8756(train, delay, costPct))
         val validGrades = VARIANTS.mapNotNull { v -> grade8756(v, valid, provenSet8756(accTrain, v), delay, costPct) }
         val pick = choose8756(validGrades)
-        if (pick == null) { status = "ran launches=${paths.size} wallets=${accTrain.size} no variant with n>=$MIN_N_VALID on validation"; chosen = null; armed = false; return }
+        if (pick == null) {
+            status = "ran launches=${paths.size} wallets=${accTrain.size} no variant with n>=$MIN_N_VALID on validation"
+            val disabled = Grade9863(null, null, emptySet())
+            grade9863 = disabled
+            save8756(disabled)
+            return
+        }
         val accTrainValid = kept(fit8756(paths.subList(0, b), delay, costPct))
         val t = grade8756(pick.variant, testSet, provenSet8756(accTrainValid, pick.variant), delay, costPct)
         // V5.0.8860 — every wallet the ledger or the window knows, by name: a wallet proven on its kept record fires when it buys again
@@ -233,17 +246,31 @@ object SmartMoney8756 {
         val provenNames = provenSet8756(byName, pick.variant)
         val liveSet = provenNames.sortedByDescending { w -> byName[w]?.let { it.mean - (if (it.se.isFinite()) it.se else 0.0) } ?: -1e18 }
             .take(MAX_LIVE_WALLETS).toHashSet()
-        chosen = pick.variant; test = t; armed = armed8756(t); live = liveSet
+        val nextGrade = Grade9863(pick.variant, t, liveSet)
+        grade9863 = nextGrade
         val inWindow = HashSet(walletNames)
         status = "ran launches=${paths.size} wallets=${byName.size} proven=${liveSet.size} provenOnKeptRecordOnly8860=${provenNames.count { it !in inWindow }} " +
             "delay=${delay / 1000}s valid{${line(pick)}}"
-        save8756()
+        save8756(nextGrade)
+    }
+
+    /** Prior-only wallets in the launch ID table must be eligible in validation and test, just as in the live set.
+     * The caller's ledger is strictly older than this window; no validation outcomes enter the fit. */
+    internal fun keptForReplay9863(acc: Map<Int, Acc>, walletNames: List<String>, prior: Map<String, WalletLedger8860.Rec>): Map<Int, Acc> {
+        if (prior.isEmpty()) return acc
+        val combined = HashMap<Int, Acc>(acc.size)
+        for ((w, row) in acc) combined[w] = row.with8860(walletNames.getOrNull(w)?.let { prior[it] })
+        for ((w, name) in walletNames.withIndex()) {
+            val old = prior[name] ?: continue
+            if (old.n > 0 && w !in combined) combined[w] = Acc().with8860(old)
+        }
+        return combined
     }
 
     // ── live ──
 
-    private class MintSt { val buys = ArrayDeque<Pair<Long, String>>(); var fired = false; var lastSeen = 0L }
-    data class Fire(val mint: String, val atMs: Long, val wallets: Int, val armed: Boolean)
+    private class MintSt { val buys = ArrayDeque<Pair<Long, String>>(); var fired = false; var lastSeen = 0L; var grade: Grade9863? = null }
+    private data class Fire(val mint: String, val atMs: Long, val wallets: Int, val grade: Grade9863)
 
     private val st = ConcurrentHashMap<String, MintSt>()
     private val fires = ConcurrentHashMap<String, Fire>()
@@ -256,17 +283,21 @@ object SmartMoney8756 {
         try { EarlyBuyers9573.onPrint9573(mint, wallet, eventMs, isBuy, sol, recvMs) } catch (_: Throwable) {}
         if (!isBuy || !(sol >= MIN_BUY_SOL)) return
         restore8756()
-        val set = live
-        if (set.isEmpty() || wallet !in set) return
+        val grade = grade9863
+        if (wallet !in grade.wallets) return
         if (recvMs - eventMs !in -5_000L..LaunchReplay8744.LIVE_LAG_MS_8748) return
         provenBuys.incrementAndGet()
-        val v = chosen ?: return
+        val v = grade.variant ?: return
         if (st.size >= MAX_TRACKED) st.entries.removeIf { recvMs - it.value.lastSeen > 10L * 60_000L }
         val s = st.computeIfAbsent(mint) { MintSt() }
         val fire = synchronized(s) {
+            if (grade9863 !== grade) return
+            if (s.grade !== grade) {
+                s.buys.clear(); s.fired = false; s.grade = grade
+            }
             s.lastSeen = recvMs
-            if (s.buys.none { it.second == wallet }) s.buys.addLast(eventMs to wallet)
             while (s.buys.isNotEmpty() && s.buys.first().first < eventMs - 5L * 60_000L) s.buys.removeFirst()
+            if (s.buys.none { it.second == wallet }) s.buys.addLast(eventMs to wallet)
             if (s.fired) return
             val born = try { CanonicalTokenBirthTime7440.peekBirthMs8418(mint, eventMs) } catch (_: Throwable) { null } ?: return
             if (eventMs - born !in 0L..FOLLOW_WINDOW_MS) return
@@ -277,7 +308,7 @@ object SmartMoney8756 {
                 if (sh.isFinite() && sh > v.maxSniperShare) return
             }
             s.fired = true
-            Fire(mint, recvMs, n, armed)
+            Fire(mint, recvMs, n, grade)
         }
         onFire(fire)
     }
@@ -291,7 +322,8 @@ object SmartMoney8756 {
     }
 
     private fun onFire(f: Fire) {
-        if (!f.armed) { shadowFires.incrementAndGet(); try { PipelineHealthCollector.labelInc("SMART_MONEY_SHADOW_FIRE_8756") } catch (_: Throwable) {}; return }
+        if (grade9863 !== f.grade) return
+        if (!f.grade.armed) { shadowFires.incrementAndGet(); try { PipelineHealthCollector.labelInc("SMART_MONEY_SHADOW_FIRE_8756") } catch (_: Throwable) {}; return }
         armedFires.incrementAndGet()
         if (fires.size > 2_000) fires.entries.removeIf { f.atMs - it.value.atMs > EVIDENCE_TTL_MS }
         fires[f.mint] = f
@@ -305,16 +337,18 @@ object SmartMoney8756 {
 
     /** CandidateAdmission8136: the armed fire on [mint] as market-cell evidence (the test-set record), or null. */
     fun evidence8756(mint: String, nowMs: Long): CandidateAdmission8136.Evidence8136? {
-        val f = fires[mint]?.takeIf { it.armed && nowMs - it.atMs in 0L..EVIDENCE_TTL_MS } ?: return null
-        val g = test ?: return null
+        val grade = grade9863
+        val f = fires[mint]?.takeIf { it.grade === grade && grade.armed && nowMs - it.atMs in 0L..EVIDENCE_TTL_MS } ?: return null
+        val g = f.grade.test ?: return null
         served.incrementAndGet()
         return CandidateAdmission8136.Evidence8136("SMART_MONEY_8756", g.variant.id, g.n, g.exTop3, g.exTop3Se, runnerRate = g.tenX, netOfCost = true)
     }
 
     /** MemeStrategies8546 / FlowRead8546: distinct PROVEN wallets that bought [mint] in the last [windowMs]. */
     fun provenBuyers8756(mint: String, windowMs: Long, nowMs: Long = System.currentTimeMillis()): Int {
+        val grade = grade9863
         val s = st[mint] ?: return 0
-        return synchronized(s) { s.buys.count { nowMs - it.first in 0L..windowMs } }
+        return synchronized(s) { if (s.grade !== grade) 0 else s.buys.count { nowMs - it.first in 0L..windowMs } }
     }
 
     /**
@@ -324,7 +358,8 @@ object SmartMoney8756 {
      */
     fun provenBuyersKnown8798(mint: String, windowMs: Long, nowMs: Long = System.currentTimeMillis()): Double {
         restore8756()
-        if (live.isEmpty() || chosen == null) return Double.NaN
+        val grade = grade9863
+        if (grade.wallets.isEmpty() || grade.variant == null) return Double.NaN
         return provenBuyers8756(mint, windowMs, nowMs).toDouble()
     }
 
@@ -332,30 +367,32 @@ object SmartMoney8756 {
 
     private fun file(): File? = AATEApp.appContextOrNull()?.filesDir?.let { File(it, FILE) }
 
-    private fun save8756() {
+    private fun save8756(grade: Grade9863) {
         try {
             val f = file() ?: return
-            val v = chosen ?: return
-            val o = JSONObject().put("minN", v.minWalletN).put("z", v.z).put("mode", v.mode.name).put("sniper", v.maxSniperShare)
-                .put("armed", armed).put("wallets", JSONArray(live.toList()))
-            test?.let { o.put("test", JSONArray().put(it.n).put(it.mean).put(it.median).put(it.exTop3).put(it.exTop3Se).put(it.win).put(it.twoX).put(it.tenX)) }
+            val v = grade.variant
+            val o = if (v == null) JSONObject().put("disabled", true) else JSONObject()
+                .put("minN", v.minWalletN).put("z", v.z).put("mode", v.mode.name).put("sniper", v.maxSniperShare)
+                .put("armed", grade.armed).put("wallets", JSONArray(grade.wallets.toList()))
+            grade.test?.let { o.put("test", JSONArray().put(it.n).put(it.mean).put(it.median).put(it.exTop3).put(it.exTop3Se).put(it.win).put(it.twoX).put(it.tenX)) }
             val tmp = File(f.path + ".tmp"); tmp.writeText(o.toString()); tmp.renameTo(f)
         } catch (_: Throwable) {}
     }
 
-    private fun restore8756() {
+    @Synchronized private fun restore8756() {
         if (restored) return
         restored = true
         try {
             val f = file()?.takeIf { it.exists() } ?: return
             val o = JSONObject(f.readText())
+            if (o.optBoolean("disabled", false)) { status = "restored disabled"; return }
             val v = Variant(o.getInt("minN"), o.getDouble("z"), Mode.valueOf(o.getString("mode")), o.getDouble("sniper"))
             val w = o.getJSONArray("wallets"); val set = HashSet<String>(w.length() * 2)
             for (i in 0 until w.length()) set.add(w.getString(i))
             val t = o.optJSONArray("test")?.let { a ->
                 Graded(v, a.getInt(0), a.getDouble(1), a.getDouble(2), a.getDouble(3), a.getDouble(4), a.getDouble(5), a.getDouble(6), a.getDouble(7))
             }
-            chosen = v; test = t; armed = armed8756(t); live = set
+            grade9863 = Grade9863(v, t, set)
             status = "restored proven=${set.size}"
         } catch (_: Throwable) {}
     }
@@ -364,11 +401,14 @@ object SmartMoney8756 {
         "${g.variant.id} n${g.n} med${"%+.0f".format(g.median)}% exTop3${"%+.1f".format(g.exTop3)}±${"%.1f".format(g.exTop3Se)}% " +
             "win${(g.win * 100).toInt()}% 2x+${(g.twoX * 100).toInt()}% 10x+${"%.1f".format(g.tenX * 100)}%"
 
-    fun statusLine8756(): String = "smartMoney8756[$status ${if (armed) "ARMED" else "SHADOW"} test{${test?.let { line(it) } ?: "-"}} " +
-        "liveWallets=${live.size} provenBuys=${provenBuys.get()} fires{armed=${armedFires.get()} shadow=${shadowFires.get()}} " +
-        "watchAdds=${watchAdds.get()} evidenceServed=${served.get()} ${WalletLedger8860.statusLine8860()} rule=wallets fitted on the oldest 60% of launches, variant chosen on the " +
-        "next 20%, graded on the newest 20% (follower enters after the bot's latency, DOCTRINE exits, cost); armed = test n>=$PROVEN_MIN_N, ex-top-3 mean - SE > 0]"
+    fun statusLine8756(): String {
+        val grade = grade9863
+        return "smartMoney8756[$status ${if (grade.armed) "ARMED" else "SHADOW"} test{${grade.test?.let { line(it) } ?: "-"}} " +
+            "liveWallets=${grade.wallets.size} provenBuys=${provenBuys.get()} fires{armed=${armedFires.get()} shadow=${shadowFires.get()}} " +
+            "watchAdds=${watchAdds.get()} evidenceServed=${served.get()} ${WalletLedger8860.statusLine8860()} ${NativeWalletGrade9863.line()} rule=wallets fitted on the oldest 60% of launches, variant chosen on the " +
+            "next 20%, graded on the newest 20% (follower enters after the bot's latency, DOCTRINE exits, cost); armed = test n>=$PROVEN_MIN_N, ex-top-3 mean - SE > 0]"
+    }
 
-    internal fun resetForTest8756() { st.clear(); fires.clear(); chosen = null; test = null; armed = false; live = emptySet(); restored = true }
-    internal fun setLiveForTest8756(v: Variant, wallets: Set<String>, g: Graded?) { chosen = v; live = wallets; test = g; armed = armed8756(g); restored = true }
+    internal fun resetForTest8756() { st.clear(); fires.clear(); grade9863 = Grade9863(null, null, emptySet()); restored = true }
+    internal fun setLiveForTest8756(v: Variant, wallets: Set<String>, g: Graded?) { grade9863 = Grade9863(v, g, wallets.toSet()); restored = true }
 }

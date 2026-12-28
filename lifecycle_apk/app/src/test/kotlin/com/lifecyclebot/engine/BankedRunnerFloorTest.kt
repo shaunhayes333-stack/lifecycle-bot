@@ -62,7 +62,10 @@ class BankedRunnerFloorTest {
             p.copy(heldQuote = q.copy(openedAt9496 = 101)), p.copy(heldQuote = q.copy(rawQty = before.originalQtyRaw)))) {
             assertNull(lock.level(bad, 500, after))
         }
-        assertNull(lock.level(p, 5501L, after))
+        // R309: only the exact held quote, fresh on its own 20-second clock, may raise the floor.
+        assertEquals(97.335, lock.level(p, 5501L, after)!!, 1e-8)
+        assertEquals(97.335, lock.level(p, 20500L, after)!!, 1e-8)
+        assertNull(lock.level(p, 20501L, after))
         assertNull(lock.level(p, 499L, after))
         assertNull(lock.level(p, 500L, after.copy(lastMutationMs = 301)))
         assertEquals(97.335, lock.level(p, 500L, after)!!, 1e-8)

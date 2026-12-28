@@ -8232,7 +8232,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "return earlyWait9751(run) ?: runWait9744(run.fromMoney9751(), nowMs)"
+          "contains": "return early ?: runWait9744(run.fromMoney9751(), nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
@@ -8249,6 +8249,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "val buyout = buy && px > close * BUYOUT_X_9754"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val early = if (completeLaunchHistory) earlyWait9751(run) else null"
         }
       ],
       "history": [
@@ -8269,6 +8273,12 @@
           "change": "Pin moved: the same wave read now sits in ChartDirection9607.flowWait9805, which the admission and the replay share. No change of behaviour.",
           "datamap": "## 5.0.9805. At its own high a live buy needs buyers arriving (R265); the protected replay and every buy's tape (R266); a quiet refusal holds (R243)",
           "approval": "Owner 28 Dec 2026 (phone time) 22:48: \"immediately gone back to buying tokens that are immediately in negative the moment it hits my wallet\"; 22:50 \"we cant keep building blindly over what is working without preserving it\"; 22:54 \"all now\" to the fix and the protected replay put to him."
+        },
+        {
+          "version": "5.0.9863",
+          "change": "Signing now shares existing R9769 partial newest-page history scope: complete history still requires the opener money, incomplete history cannot prove its absence; current run/demand still binds.",
+          "datamap": "## 5.0.9863 — Correct the held quote floor clock, native JNI discipline, source parity and signing history scope",
+          "approval": "Owner 29 Dec 2026: \"just push it dude f8x it if it fails github\"; earlier directive to remove defunct gates, fix scoring and retain per-coin evidence. Existing R9769 partial-history behavior preserved."
         }
       ]
     },
@@ -9818,7 +9828,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "wait = signingWait9750(it, nowMs, older, launch, share, clearedAgo) { w -> ownBuyers9826(w, ts.mint, nowMs) }"
+          "contains": "completeLaunchHistory = !partHistory9769.containsKey(ts.mint)) { w -> ownBuyers9826(w, ts.mint, nowMs) }"
         }
       ],
       "history": [
@@ -9827,6 +9837,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9827 — buyers arriving are distinct wallets, at admission and at signing (R284)",
           "approval": "Owner 29 Dec 2026 01:21: \"buys are in the wrong wave\"; cheat sheet #8 relayed by the coordinator 02:09."
+        },
+        {
+          "version": "5.0.9863",
+          "change": "Source pin follows added history-completeness argument; distinct-wallet source and decision are unchanged.",
+          "datamap": "## 5.0.9863 — Correct the held quote floor clock, native JNI discipline, source parity and signing history scope",
+          "approval": "Owner 29 Dec 2026: \"just push it dude f8x it if it fails github\"; earlier directive to remove defunct gates, fix scoring and retain per-coin evidence. Existing R9769 partial-history behavior preserved."
         }
       ]
     },
@@ -10602,7 +10618,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "return w.buySol < pace || w.buySol / wave < w.lifeBuySol / life"
+          "contains": "return below(w.buySol, pace) || below(w.buySol / wave, w.lifeBuySol / life)"
         }
       ],
       "history": [
@@ -10617,6 +10633,12 @@
           "change": "Before: a fixed 3 SOL bought and 1.5x the SOL sold at the high. After: the coin's own pace and its own whole-tape buyer share (SPEED still waits, 613w3AVZ still bought).",
           "datamap": "## 5.0.9853 — At its own high, a buy keeps the coin's own pace and buyer balance, no fixed numbers (R311 amended)",
           "approval": "Owner, relayed 29 Dec 2026: lines move fluidly with each coin, not fixed numbers"
+        },
+        {
+          "version": "5.0.9863",
+          "change": "Only binary floating-point round-off equality is accepted; independent replay exercises all five outcomes and genuine weaker current demand still waits.",
+          "datamap": "## 5.0.9863 — Correct the held quote floor clock, native JNI discipline, source parity and signing history scope",
+          "approval": "Owner 29 Dec 2026: \"just push it dude f8x it if it fails github\"; earlier directive to remove defunct gates, fix scoring and retain per-coin evidence. Existing R9769 partial-history behavior preserved."
         }
       ]
     },

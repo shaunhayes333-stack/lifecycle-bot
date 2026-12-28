@@ -10,14 +10,15 @@ import xml.etree.ElementTree as ET
 PKG = "com.lifecyclebot.aate"
 CONFIG = "shared_prefs/bot_config.xml"
 TRANSIENT_HIERARCHY_FAILURES = []
+TRANSIENT_SCREENSHOT_FAILURES = []
 
 
-def adb(*args, data=None):
+def adb(*args, data=None, timeout=35):
     # Do not leak an earlier uiautomator stderr line into a later PASS verdict.
     # Callers still receive CalledProcessError with stderr attached, so hierarchy()
     # can retain every transient failure in the evidence artifact.
     return subprocess.run(["adb", *args], input=data, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, check=True, timeout=35).stdout
+                          stderr=subprocess.PIPE, check=True, timeout=timeout).stdout
 
 
 def record_hierarchy_failure(exc):
@@ -77,9 +78,11 @@ def running_ring(nodes):
     return None
 
 
-def orbit_pixels(box):
-    # Android's raw RGBA screenshot has a 12- or 16-byte header. Sample only the orbit annulus.
-    img = adb("exec-out", "screencap")
+def raw_orbit_pixels(img, box):
+    # Android raw RGBA screenshots carry a 12- or 16-byte header. Never accept a
+    # partial payload (9862 received 25 KB of an expected 800 KB frame).
+    if len(img) < 12:
+        raise ValueError(f"Truncated screenshot header: {len(img)} bytes")
     w, h, fmt = struct.unpack_from("<III", img)
     header = len(img) - 4 * w * h
     left, top, right, bottom = box
@@ -91,8 +94,27 @@ def orbit_pixels(box):
                  if (0.82 * radius)**2 < (x + 0.5 - cx)**2 + (y + 0.5 - cy)**2 < radius**2)
 
 
+def orbit_pixels(box):
+    # An ADB transport failure is not a stationary frame. Retry at most twice;
+    # all five samples must still be real complete frames, or the gate fails.
+    last = None
+    for attempt in range(3):
+        try:
+            return raw_orbit_pixels(adb("exec-out", "screencap", timeout=5), box)
+        except (ValueError, struct.error, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            last = exc
+            TRANSIENT_SCREENSHOT_FAILURES.append(f"{type(exc).__name__}: {str(exc)[:300]}")
+            path = Path(os.environ["GITHUB_WORKSPACE"]) / "device_checks_8418" / "motion_screenshot_transients.log"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("\n".join(TRANSIENT_SCREENSHOT_FAILURES) + "\n")
+            if attempt < 2:
+                time.sleep(0.2)
+    raise RuntimeError("No complete LIVE screenshot after three attempts") from last
+
+
 def check_motion():
     TRANSIENT_HIERARCHY_FAILURES.clear()
+    TRANSIENT_SCREENSHOT_FAILURES.clear()
     adb("shell", "am", "start", "-W", "-n", PKG + "/com.lifecyclebot.ui.MainActivity")
     deadline = time.monotonic() + 160
     tapped = False
@@ -125,7 +147,8 @@ def check_motion():
     if sum(n >= 8 for n in changed) < 2 or running_ring(after) != box:
         raise RuntimeError(f"No repeatable motion within the stationary LIVE ring: {box}, changed pixels {changed}")
     print(f"LIVE, Stop Bot visible; ring {box}, successive changed-pixel counts {changed}; "
-          f"hierarchy transient failures={len(TRANSIENT_HIERARCHY_FAILURES)}")
+          f"hierarchy transient failures={len(TRANSIENT_HIERARCHY_FAILURES)} "
+          f"screenshot transient failures={len(TRANSIENT_SCREENSHOT_FAILURES)}")
 
 
 def main():

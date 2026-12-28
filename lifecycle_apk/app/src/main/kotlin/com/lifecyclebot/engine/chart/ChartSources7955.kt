@@ -65,10 +65,12 @@ object ChartSources7955 {
     private const val KUCOIN = "kucoin"
     private const val COINBASE = "coinbase"
     private const val KRAKEN = "kraken"
+    private const val BITSTAMP = "bitstamp"
     private const val GECKO = "geckoterminal"
     private const val DEXS = "dexscreener"
     private const val PUMP = "pumpfun"
     private const val RAYDIUM = "raydium"
+    private const val LAUNCHLAB = "launchlab"
     private const val METEORA = "meteora"
     private const val GMGN = "gmgn"
     private const val PAPRIKA = "coinpaprika"
@@ -90,10 +92,12 @@ object ChartSources7955 {
         Prov(KUCOIN, 500L, false, false),
         Prov(COINBASE, 400L, false, false),
         Prov(KRAKEN, 1_500L, false, false),
+        Prov(BITSTAMP, 10_000L, false, false),
         Prov(GECKO, 10_000L, false, true),
         Prov(DEXS, 1_200L, false, true),
         Prov(PUMP, 2_000L, false, true),
         Prov(RAYDIUM, 1_000L, false, true),
+        Prov(LAUNCHLAB, 10_000L, false, true),
         Prov(METEORA, 1_000L, false, true),
         Prov(GMGN, 20_000L, false, true),
         Prov(PAPRIKA, 2_500L, false, false),
@@ -178,7 +182,7 @@ object ChartSources7955 {
         }
     }
 
-    private fun hasKey(p: Prov): Boolean = !p.keyed || keyOf(p.id).isNotBlank()
+    private fun hasKey(p: Prov): Boolean = p.id == CMC || !p.keyed || keyOf(p.id).isNotBlank()  // 9863: documented public CMC listings need no key
 
     // ── pure policy (unit-tested) ──
 
@@ -488,12 +492,31 @@ object ChartSources7955 {
                 }
             }
         }
+        // Additional keyless, closed-candle research coverage for the crypto trader.
+        // Exact USD market identities, limited to established pairs and bounded jobs.
+        for (base in listOf("BTC", "ETH", "SOL")) for (step in listOf(300L, 3600L, 86400L)) {
+            val pair = "${base.lowercase()}usd"
+            out += crypto(BITSTAMP, "BS|$pair|$step",
+                "https://www.bitstamp.net/api/v2/ohlc/$pair/?step=$step&limit=300&exclude_current_candle=true") {
+                ChartParsers7955.bitstamp9863(JSONObject(it), "$base/USD", step, System.currentTimeMillis())
+            }
+        }
         out += geckoSeeds()
         out += dexScreenerSeeds()
         out += listing(PUMP, PUMP, "$PUMP_API/coins/currently-live?offset=0&limit=60&sort=currently_live&order=DESC&includeNsfw=false") { pumpCoins(it) }
         out += listing(PUMP, PUMP, "$PUMP_API/coins/king-of-the-hill?includeNsfw=false") { pumpCoins(it) }
         out += listing(RAYDIUM, RAYDIUM, "https://api-v3.raydium.io/pools/info/list?poolType=all&poolSortField=volume24h&sortType=desc&pageSize=100&page=1") { body ->
             ChartParsers7955.raydiumPools7955(JSONObject(body)).take(60).flatMap { geckoPool("solana", it, RAYDIUM) }
+        }
+        // Keyless LaunchLab discovery and historical USD-quoted candles. SOL-quoted history is deliberately
+        // not mislabeled as USD, and this provider never seeds live marks or controls admission.
+        out += listing(LAUNCHLAB, LAUNCHLAB, "https://launch-mint-v1.raydium.io/get/list?sort=hotToken") { body ->
+            ChartParsers7955.launchLabUsdPools9863(JSONObject(body)).take(12).map { pool ->
+                Job("LL|$pool|1m", LAUNCHLAB, LAUNCHLAB, ChartLibrary7950.SRC_SOL_MEME,
+                    "https://launch-history-v1.raydium.io/kline?poolId=$pool&interval=1m&limit=300") {
+                    Out(ChartParsers7955.launchLab9863(JSONObject(it), pool))
+                }
+            }
         }
         out += listing(METEORA, METEORA, "https://dlmm-api.meteora.ag/pair/all_with_pagination?page=0&limit=60&sort_key=volume&order_by=desc") { body ->
             ChartParsers7955.meteoraPools7955(JSONObject(body)).take(60).flatMap { geckoPool("solana", it, METEORA) }
@@ -610,16 +633,22 @@ object ChartSources7955 {
         return out
     }
 
+    internal fun cmcBase9863(key: String): String = "https://pro-api.coinmarketcap.com" + if (key.isBlank()) "/public-api" else ""
+
     private fun keyedSeeds(): List<Job> {
         val out = ArrayList<Job>()
         val k = keys
+        // 9863: one bounded keyless listing request in a library build, not a live admission read.
+        // The public endpoint shares IP limits; normal 429/backoff handling still owns the request.
+        val cmcBase = cmcBase9863(k.cmc)
+        val cmcHeaders = if (k.cmc.isBlank()) emptyMap() else mapOf("X-CMC_PRO_API_KEY" to k.cmc)
+        val cmcLimit = if (k.cmc.isBlank()) 20 else 300
+        out += listing(CMC, CMC, "$cmcBase/v3/cryptocurrency/listings/latest?limit=$cmcLimit&sort=volume_24h&convert=USD", cmcHeaders) { body ->
+            claim(ChartParsers7955.cmcListings7955(JSONObject(body)), if (k.cmc.isBlank()) 10 else 60).flatMap { l -> gateJobs("${l.base}_USDT", CMC, listOf("5m", "1h", "4h")) }
+        }
+        // The public DEX endpoint is documented but our smoke request was rate-limited. Keep it out of the keyless path until witnessed.
         if (k.cmc.isNotBlank()) {
-            val h = mapOf("X-CMC_PRO_API_KEY" to k.cmc)
-            // CMC's free plan has no historical OHLCV; its listings add the long tail, charted on Gate.io.
-            out += listing(CMC, CMC, "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest?limit=300&sort=volume_24h", h) { body ->
-                claim(ChartParsers7955.cmcListings7955(JSONObject(body)), 60).flatMap { l -> gateJobs("${l.base}_USDT", CMC, listOf("5m", "1h", "4h")) }
-            }
-            out += listing(CMC, CMC, "https://pro-api.coinmarketcap.com/v4/dex/spot-pairs/latest?network_slug=solana&sort=volume_24h&limit=100", h) { body ->
+            out += listing(CMC, CMC, "$cmcBase/v4/dex/spot-pairs/latest?network_slug=solana&dex_slug=raydium&sort=volume_24h&limit=100", cmcHeaders) { body ->
                 ChartParsers7955.cmcDexPairs7955(JSONObject(body)).take(40).flatMap { geckoPool("solana", it, CMC) }
             }
         }
@@ -1133,7 +1162,7 @@ object ChartSources7955 {
                 p.backoffUntilMs > nowMs -> "backoff ${(p.backoffUntilMs - nowMs) / 1_000L}s (${p.why})"
                 else -> "ok"
             }
-            val key = if (!p.keyed) "free" else if (hasKey(p)) "present" else "missing"
+            val key = if (p.id == CMC && keyOf(p.id).isBlank()) "keyless" else if (!p.keyed) "free" else if (hasKey(p)) "present" else "missing"
             out += "  ${p.id.padEnd(14)} calls=${p.calls.get()} ok=${p.ok.get()} fail=${p.fail.get()} bars=${p.bars.get()} " +
                 "skips=${p.skips.get()} local=${p.localBlocks8144.get()} queue=${queues[p.id]?.size() ?: 0} state=$state key=$key"
         }

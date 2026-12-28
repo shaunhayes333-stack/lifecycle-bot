@@ -35,6 +35,13 @@ class Aate9852ThinAtTopTest {
         assertEquals(thin, ChartDirection9607.waveWait9735(w, lifeShare = 0.97))
     }
 
+    @Test fun floatingPointEqualityDoesNotInventThinBuyers() {
+        val w = Wave9735(6, 3.0 - 1e-14, 1.0, 1.0, 0.5,
+            lifeBuySol = 3.0, lifeSellSol = 1.0, lifeSpanMs = 60_000L, flowMs = 60_000L)
+        assertNull(ChartDirection9607.waveWait9735(w, lifeShare = 1.0))
+        assertEquals(thin, ChartDirection9607.waveWait9735(w.copy(buySol = 2.99), lifeShare = 1.0))
+    }
+
     @Test fun belowItsHighNothingChanges() {
         // 613w3AVZ: a dip 11 % under its high, 0.42 SOL bought against 0.91, three buys: bought and made +33.5 %
         val w = Wave9735(3, 0.42, 0.91, 0.89, 0.2, lifeBuySol = 40.0, lifeSellSol = 30.0, lifeSpanMs = 900_000L, flowMs = 60_000L)

@@ -318,6 +318,64 @@ object ChartParsers7955 {
         return out
     }
 
+    data class BitstampTick9863(val usd: Double, val change24h: Double, val observedAtMs: Long)
+    /** Never freshen stale provider data on receipt. A spot reference is not a DEX execution quote. */
+    fun bitstampTick9863(root: JSONObject, nowMs: Long): BitstampTick9863? {
+        if (root.optString("market_type") != "SPOT") return null
+        val at = ms(objNum(root, "timestamp"))
+        val p = objNum(root, "last")
+        val change = objNum(root, "percent_change_24")
+        if (at <= 0L || nowMs - at !in 0L..15_000L || !p.isFinite() || p <= 0 || !change.isFinite()) return null
+        return BitstampTick9863(p, change, at)
+    }
+
+    /** Bitstamp public OHLC, with pair identity and a closed-candle cutoff. */
+    fun bitstamp9863(root: JSONObject, pair: String, stepSec: Long, nowMs: Long): List<Bar7950> {
+        val data = root.optJSONObject("data") ?: return emptyList()
+        if (data.optString("pair") != pair || stepSec !in 60L..86_400L) return emptyList()
+        val rows = data.optJSONArray("ohlc") ?: return emptyList()
+        val out = ArrayList<Bar7950>()
+        for (i in 0 until minOf(rows.length(), 1000)) {
+            val row = rows.optJSONObject(i) ?: continue
+            val t = ms(objNum(row, "timestamp"))
+            if (t <= 0 || t > nowMs - stepSec * 1000L) continue
+            bar7955(t, objNum(row, "open"), objNum(row, "high"), objNum(row, "low"),
+                objNum(row, "close"), objNum(row, "volume"))?.let { out += it }
+        }
+        return sorted(out)
+    }
+
+    /** LaunchLab's own pool IDs. Only stable USD quotes can enter the USD chart
+     * library without historical quote conversion. No fabricated trade volume. */
+    fun launchLabUsdPools9863(root: JSONObject): List<String> {
+        if (!root.optBoolean("success")) return emptyList()
+        val rows = root.optJSONObject("data")?.optJSONArray("rows") ?: return emptyList()
+        val ids = LinkedHashSet<String>()
+        for (i in 0 until minOf(rows.length(), 60)) {
+            val row = rows.optJSONObject(i) ?: continue
+            val q = row.optJSONObject("mintB")?.optString("address").orEmpty()
+            if (q != "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" &&
+                q != "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB") continue
+            val pool = row.optString("poolId")
+            if (pool.length in 32..44 && pool.all { it in "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz" }) ids += pool
+        }
+        return ids.toList()
+    }
+
+    /** LaunchLab response candles carry quote prices and no volume. */
+    fun launchLab9863(root: JSONObject, pool: String): List<Bar7950> {
+        if (!root.optBoolean("success")) return emptyList()
+        val rows = root.optJSONObject("data")?.optJSONArray("rows") ?: return emptyList()
+        val out = ArrayList<Bar7950>()
+        for (i in 0 until minOf(rows.length(), 500)) {
+            val row = rows.optJSONObject(i) ?: continue
+            if (row.optString("poolId") != pool) continue
+            bar7955(ms(objNum(row, "t")), objNum(row, "o"), objNum(row, "h"),
+                objNum(row, "l"), objNum(row, "c"), Double.NaN)?.let { out += it }
+        }
+        return sorted(out)
+    }
+
     /** CoinMarketCap /v1/cryptocurrency/listings/latest: data[{symbol, quote.USD.volume_24h}]. */
     fun cmcListings7955(root: JSONObject): List<Listing7955> {
         val d = root.optJSONArray("data") ?: return emptyList()
@@ -325,7 +383,10 @@ object ChartParsers7955 {
         for (i in 0 until d.length()) {
             val o = d.optJSONObject(i) ?: continue
             val sym = o.optString("symbol").uppercase()
-            val vol = o.optJSONObject("quote")?.optJSONObject("USD")?.let { objNum(it, "volume_24h") } ?: Double.NaN
+            val quote = o.optJSONObject("quote")?.optJSONObject("USD") ?: o.optJSONArray("quote")?.let { a ->
+                (0 until a.length()).asSequence().mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optString("symbol") == "USD" || it.optInt("id", -1) == 2781 }
+            }
+            val vol = quote?.let { objNum(it, "volume_24h") } ?: Double.NaN
             if (sym.isNotBlank()) out += Listing7955(sym, sym, if (vol.isFinite()) vol else 0.0)
         }
         return out

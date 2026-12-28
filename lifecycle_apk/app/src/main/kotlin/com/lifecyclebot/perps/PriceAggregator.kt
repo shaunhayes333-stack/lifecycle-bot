@@ -322,7 +322,8 @@ object PriceAggregator {
                 DataSource.DIA_DATA,
                 DataSource.COINCAP,
                 DataSource.PYTH,
-                DataSource.SWITCHBOARD
+                DataSource.SWITCHBOARD,
+                DataSource.BITSTAMP
             ) else listOf(
                 // V5.9.23: DEX / exchanges FIRST — they cover thousands of tokens.
                 // Pyth only covers ~200 blue-chips and shouldn't gate coverage for
@@ -349,7 +350,8 @@ object PriceAggregator {
                 DataSource.BIRDEYE,
                 DataSource.COINGECKO,
                 DataSource.PYTH,
-                DataSource.SWITCHBOARD
+                DataSource.SWITCHBOARD,
+                DataSource.BITSTAMP
             )
             AssetType.STOCK, AssetType.ETF -> listOf(
                 // V5.9.5: Yahoo first — it returns REAL 24h % change. On-chain sources
@@ -407,7 +409,7 @@ object PriceAggregator {
         // the bot never becomes a hostage of Birdeye/CoinGecko rate limits.
         // All six are documented public/no-key endpoints.
         // V5.0.6946 — DEXPAPRIKA dropped from the attempt list: HTTP 402, paid.
-        GECKO_TERMINAL, DIA_DATA, JUPITER_LITE, RAYDIUM_V3, COINPAPRIKA, COINCAP,
+        GECKO_TERMINAL, DIA_DATA, JUPITER_LITE, RAYDIUM_V3, COINPAPRIKA, COINCAP, BITSTAMP,
         // Stocks
         YAHOO_V7, YAHOO_V8, STOOQ, CNBC, GOOGLE_FINANCE, FINNHUB, ALPHA_VANTAGE, 
         TWELVE_DATA, IEX, POLYGON, FMP, TIINGO, MARKETSTACK,
@@ -433,6 +435,7 @@ object PriceAggregator {
             DataSource.RAYDIUM_V3 -> fetchRaydiumV3(symbol)
             DataSource.COINPAPRIKA -> fetchCoinPaprika(symbol)
             DataSource.COINCAP -> fetchCoinCap(symbol)
+            DataSource.BITSTAMP -> fetchBitstamp9863(symbol)
             DataSource.YAHOO_V7 -> fetchYahooV7(symbol)
             DataSource.YAHOO_V8 -> fetchYahooV8(symbol)
             DataSource.STOOQ -> fetchStooq(symbol)
@@ -841,6 +844,24 @@ object PriceAggregator {
                 } else null
             }
         } catch (_: Exception) { null }
+    }
+
+    private val bitstamp9863Client by lazy { client.newBuilder().callTimeout(1500L, TimeUnit.MILLISECONDS).build() }
+    /** Keyless, bounded final fallback. Only exact established symbols, never infer an SPL mint from a ticker. */
+    private suspend fun fetchBitstamp9863(symbol: String): PriceResult? = withContext(Dispatchers.IO) {
+        val pair = when (symbol.uppercase()) {
+            "BTC" -> "btcusd"; "ETH" -> "ethusd"; "SOL" -> "solusd"; else -> return@withContext null
+        }
+        if (!com.lifecyclebot.engine.RateLimiter.allowRequest("bitstamp")) return@withContext null
+        val request = Request.Builder().url("https://www.bitstamp.net/api/v2/ticker/$pair/").build()
+        bitstamp9863Client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@withContext null
+            val stream = response.body?.byteStream() ?: return@withContext null
+            val body = com.lifecyclebot.engine.chart.ChartSources7955.boundedBody8375(stream, 16 * 1024) ?: return@withContext null
+            val tick = com.lifecyclebot.engine.chart.ChartParsers7955.bitstampTick9863(JSONObject(body), System.currentTimeMillis())
+                ?: return@withContext null
+            PriceResult(tick.usd, tick.change24h, "BITSTAMP", observedAtMs8521 = tick.observedAtMs)
+        }
     }
 
     /** V5.0.6065 — CoinCap v2 keyless public API (no signup).

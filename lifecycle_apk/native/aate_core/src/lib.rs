@@ -6,6 +6,7 @@
 use core::ffi::c_void;
 
 mod cases;
+mod chain;
 mod copies;
 mod curve;
 mod flow;
@@ -14,6 +15,7 @@ mod mem;
 mod rows;
 mod slim;
 mod trees;
+mod wallets;
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
@@ -51,8 +53,9 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_growTre
 #[no_mangle]
 pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_readRows(env: Env, _c: *mut c_void, json: *mut c_void, out: *mut c_void) -> i32 {
     unsafe {
-        let b = match Pinned::<u8>::open(env, json) { Some(b) => b, None => return -1 };
-        let o = match Pinned::<i64>::open(env, out) { Some(o) => o, None => return -1 };
+        let lengths = match array_lengths(env, [json, out]) { Some(v) => v, None => return -1 };
+        let b = match Pinned::<u8>::open(env, json, lengths[0]) { Some(b) => b, None => return -1 };
+        let o = match Pinned::<i64>::open(env, out, lengths[1]) { Some(o) => o, None => return -1 };
         rows::read(b.all(), o.all())
     }
 }
@@ -62,8 +65,9 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_readRow
 #[no_mangle]
 pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_slimRows(env: Env, _c: *mut c_void, input: *mut c_void, len: i32, out: *mut c_void) -> i64 {
     unsafe {
-        let b = match Pinned::<u8>::open(env, input) { Some(b) => b, None => return -2 };
-        let o = match Pinned::<u8>::open(env, out) { Some(o) => o, None => return -2 };
+        let lengths = match array_lengths(env, [input, out]) { Some(v) => v, None => return -2 };
+        let b = match Pinned::<u8>::open(env, input, lengths[0]) { Some(b) => b, None => return -2 };
+        let o = match Pinned::<u8>::open(env, out, lengths[1]) { Some(o) => o, None => return -2 };
         let all = b.all();
         if len < 0 || len as usize > all.len() { return -2; }
         slim::slim_lines(&all[..len as usize], o.all())
@@ -74,16 +78,27 @@ const GET_ARRAY_LENGTH: usize = 171;
 const GET_CRITICAL: usize = 222;
 const RELEASE_CRITICAL: usize = 223;
 
-/// A Java array read in place for the length of one call that makes no other JNI call and does not wait.
+/// JNI permits nested critical acquisitions, but not GetArrayLength or other ordinary JNI calls
+/// while a critical array is pinned. Take ALL lengths before the first acquisition. Stack storage only.
+unsafe fn array_lengths<const N: usize>(env: Env, arrays: [*mut c_void; N]) -> Option<[usize; N]> {
+    if env.is_null() || arrays.iter().any(|a| a.is_null()) { return None; }
+    let len: extern "system" fn(Env, *mut c_void) -> i32 = core::mem::transmute((&**env)[GET_ARRAY_LENGTH]);
+    let mut sizes = [0usize; N];
+    for i in 0..N {
+        let n = len(env, arrays[i]);
+        if n < 0 { return None; }
+        sizes[i] = n as usize;
+    }
+    Some(sizes)
+}
+
+/// A Java array pinned for one bounded native computation. No ordinary JNI call or wait while pinned.
 struct Pinned<T> { env: Env, arr: *mut c_void, p: *mut T, n: usize }
 impl<T> Pinned<T> {
-    unsafe fn open(env: Env, arr: *mut c_void) -> Option<Self> {
-        if env.is_null() || arr.is_null() { return None; }
-        let len: extern "system" fn(Env, *mut c_void) -> i32 = core::mem::transmute((&**env)[GET_ARRAY_LENGTH]);
+    unsafe fn open(env: Env, arr: *mut c_void, n: usize) -> Option<Self> {
         let get: extern "system" fn(Env, *mut c_void, *mut u8) -> *mut c_void = core::mem::transmute((&**env)[GET_CRITICAL]);
-        let n = len(env, arr);
         let p = get(env, arr, core::ptr::null_mut()) as *mut T;
-        if p.is_null() { None } else { Some(Pinned { env, arr, p, n: n.max(0) as usize }) }
+        if p.is_null() { None } else { Some(Pinned { env, arr, p, n }) }
     }
     #[allow(clippy::mut_from_ref)]
     unsafe fn all(&self) -> &mut [T] { core::slice::from_raw_parts_mut(self.p, self.n) }
@@ -196,7 +211,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9844 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9863 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -217,9 +232,10 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_caseNea
     env: Env, _c: *mut c_void, q: *mut c_void, rows: *mut c_void, n: i32, now: f64, k: i32, out: *mut c_void) -> i32 {
     if n < 0 || k < 1 { return -1; }
     unsafe {
-        let q = match Pinned::<f64>::open(env, q) { Some(v) => v, None => return -2 };
-        let r = match Pinned::<f64>::open(env, rows) { Some(v) => v, None => return -2 };
-        let o = match Pinned::<i32>::open(env, out) { Some(v) => v, None => return -2 };
+        let lengths = match array_lengths(env, [q, rows, out]) { Some(v) => v, None => return -2 };
+        let q = match Pinned::<f64>::open(env, q, lengths[0]) { Some(v) => v, None => return -2 };
+        let r = match Pinned::<f64>::open(env, rows, lengths[1]) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<i32>::open(env, out, lengths[2]) { Some(v) => v, None => return -2 };
         cases::nearest(q.all(), r.all(), n as usize, now, k as usize, o.all())
     }
 }
@@ -232,13 +248,14 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_flowRea
     now: i64, min_age: i64, timed: u8, table: *mut c_void, scratch: *mut c_void, out: *mut c_void) -> i32 {
     if n < 0 { return -1; }
     unsafe {
-        let a = match Pinned::<i64>::open(env, at) { Some(v) => v, None => return -2 };
-        let s = match Pinned::<f64>::open(env, sol) { Some(v) => v, None => return -2 };
-        let w = match Pinned::<i32>::open(env, wid) { Some(v) => v, None => return -2 };
-        let f = match Pinned::<u8>::open(env, flags) { Some(v) => v, None => return -2 };
-        let t = match Pinned::<i32>::open(env, table) { Some(v) => v, None => return -2 };
-        let sc = match Pinned::<f64>::open(env, scratch) { Some(v) => v, None => return -2 };
-        let o = match Pinned::<f64>::open(env, out) { Some(v) => v, None => return -2 };
+        let lengths = match array_lengths(env, [at, sol, wid, flags, table, scratch, out]) { Some(v) => v, None => return -2 };
+        let a = match Pinned::<i64>::open(env, at, lengths[0]) { Some(v) => v, None => return -2 };
+        let s = match Pinned::<f64>::open(env, sol, lengths[1]) { Some(v) => v, None => return -2 };
+        let w = match Pinned::<i32>::open(env, wid, lengths[2]) { Some(v) => v, None => return -2 };
+        let f = match Pinned::<u8>::open(env, flags, lengths[3]) { Some(v) => v, None => return -2 };
+        let t = match Pinned::<i32>::open(env, table, lengths[4]) { Some(v) => v, None => return -2 };
+        let sc = match Pinned::<f64>::open(env, scratch, lengths[5]) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<f64>::open(env, out, lengths[6]) { Some(v) => v, None => return -2 };
         flow::read(a.all(), s.all(), w.all(), f.all(), n as usize, now, min_age, timed != 0, t.all(), sc.all(), o.all())
     }
 }
@@ -249,7 +266,8 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_fuelFad
     env: Env, _c: *mut c_void, buckets: *mut c_void, n: i32, entry_sec: f64, entry_x: f64, arm: f64) -> i32 {
     if n < 0 { return -2; }
     unsafe {
-        let b = match Pinned::<f64>::open(env, buckets) { Some(v) => v, None => return -3 };
+        let lengths = match array_lengths(env, [buckets]) { Some(v) => v, None => return -3 };
+        let b = match Pinned::<f64>::open(env, buckets, lengths[0]) { Some(v) => v, None => return -3 };
         fuel::fade(b.all(), n as usize, entry_sec, entry_x, arm)
     }
 }
@@ -260,10 +278,11 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_fuelRea
     env: Env, _c: *mut c_void, at: *mut c_void, flags: *mut c_void, n: i32, now: i64, window_ms: i64, counts: *mut c_void, out: *mut c_void) -> i32 {
     if n < 0 { return -1; }
     unsafe {
-        let a = match Pinned::<i64>::open(env, at) { Some(v) => v, None => return -2 };
-        let f = match Pinned::<u8>::open(env, flags) { Some(v) => v, None => return -2 };
-        let c = match Pinned::<u32>::open(env, counts) { Some(v) => v, None => return -2 };
-        let o = match Pinned::<f64>::open(env, out) { Some(v) => v, None => return -2 };
+        let lengths = match array_lengths(env, [at, flags, counts, out]) { Some(v) => v, None => return -2 };
+        let a = match Pinned::<i64>::open(env, at, lengths[0]) { Some(v) => v, None => return -2 };
+        let f = match Pinned::<u8>::open(env, flags, lengths[1]) { Some(v) => v, None => return -2 };
+        let c = match Pinned::<u32>::open(env, counts, lengths[2]) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<f64>::open(env, out, lengths[3]) { Some(v) => v, None => return -2 };
         fuel::branching(a.all(), f.all(), n as usize, now, window_ms, c.all(), o.all())
     }
 }
@@ -273,7 +292,39 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_fuelRea
 pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_copyVerdict(env: Env, _c: *mut c_void, rows: *mut c_void, n: i32, me: i32) -> i32 {
     if n < 0 || me < 0 { return -1; }
     unsafe {
-        let r = match Pinned::<i64>::open(env, rows) { Some(v) => v, None => return -2 };
+        let lengths = match array_lengths(env, [rows]) { Some(v) => v, None => return -2 };
+        let r = match Pinned::<i64>::open(env, rows, lengths[0]) { Some(v) => v, None => return -2 };
         copies::verdict(r.all(), n as usize, me as usize)
+    }
+}
+
+/// V5.0.9863 — wallet churn on one completed launch path, same rule as SmartMoney8756.bumpWallets9855.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_walletBumps(
+    env: Env, _c: *mut c_void, wallet: *mut c_void, sol: *mut c_void, buy: *mut c_void, n: i32,
+    keys: *mut c_void, counts: *mut c_void, totals: *mut c_void, out: *mut c_void) -> i32 {
+    if n < 0 { return -1; }
+    unsafe {
+        let lengths = match array_lengths(env, [wallet, sol, buy, keys, counts, totals, out]) { Some(v) => v, None => return -2 };
+        let w = match Pinned::<i32>::open(env, wallet, lengths[0]) { Some(v) => v, None => return -2 };
+        let s = match Pinned::<f64>::open(env, sol, lengths[1]) { Some(v) => v, None => return -2 };
+        let b = match Pinned::<u8>::open(env, buy, lengths[2]) { Some(v) => v, None => return -2 };
+        let k = match Pinned::<i32>::open(env, keys, lengths[3]) { Some(v) => v, None => return -2 };
+        let c = match Pinned::<i32>::open(env, counts, lengths[4]) { Some(v) => v, None => return -2 };
+        let t = match Pinned::<f64>::open(env, totals, lengths[5]) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<i32>::open(env, out, lengths[6]) { Some(v) => v, None => return -2 };
+        wallets::bump_wallets(w.all(), s.all(), b.all(), n as usize, k.all(), c.all(), t.all(), o.all())
+    }
+}
+
+/// Lossless fixed layout reader; 0 = not a trade, 1 = legacy, 2 = real reserves.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_pumpTradeFields(
+    env: Env, _c: *mut c_void, input: *mut c_void, out: *mut c_void) -> i32 {
+    unsafe {
+        let lengths = match array_lengths(env, [input, out]) { Some(v) => v, None => return -2 };
+        let b = match Pinned::<u8>::open(env, input, lengths[0]) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<i64>::open(env, out, lengths[1]) { Some(v) => v, None => return -2 };
+        chain::pump_trade(b.all(), o.all())
     }
 }

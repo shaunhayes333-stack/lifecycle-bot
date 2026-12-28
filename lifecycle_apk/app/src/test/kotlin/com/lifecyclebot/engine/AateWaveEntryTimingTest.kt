@@ -91,6 +91,17 @@ class AateWaveEntryTimingTest {
         assertNull("an eligible stalled launch keeps its exception", sign(flat, launch = true, share = 1.0))
     }
 
+    @Test fun partialPageDoesNotInventAnOpenerRefusalAtSigning() {
+        val q = tape.TapeBuf9652()
+        repeat(4) { q.print(20_000L - 4_000L * it, 1.0, 0.5) }
+        assertEquals(chart.EARLY_REASON_9751, chart.signingWait9750(q, t, false, true, 1.0, -1L))
+        assertNull(chart.signingWait9750(q, t, false, true, 1.0, -1L, completeLaunchHistory = false))
+        val noDemand = tape.TapeBuf9652()
+        noDemand.print(1_000L, 1.0, 0.5)
+        assertEquals(chart.NO_BUYERS_REASON_9735,
+            chart.signingWait9750(noDemand, t, false, true, 1.0, -1L, completeLaunchHistory = false))
+    }
+
     @Test fun delayedProbationTriggerGetsOneClockWithoutRefreshingOnSigning() {
         // Keep the original half-SOL tape. Outside buying reaches 2 SOL on the fifth print.
         val q = tape.TapeBuf9652()

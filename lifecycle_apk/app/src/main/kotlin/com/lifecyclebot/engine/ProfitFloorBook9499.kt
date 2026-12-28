@@ -30,8 +30,9 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
 
     /** Returns the triggering quote clock only when this floor should offer its exit. */
     @Synchronized fun observe(key: String, at: Long, now: Long, current: Double, peak: Double,
-                              candidate: Double, retryMs: Long): Long? {
-        if (key.isBlank() || !fresh(at, now) || !current.isFinite() || !peak.isFinite() || current > peak) return null
+                              candidate: Double, retryMs: Long, heldQuote: Boolean = false): Long? {
+        // R309: only a proven held sell quote keeps its own 20s clock; a venue mark keeps 5s.
+        if (key.isBlank() || !(if (heldQuote) markFresh9843(at, now) else fresh(at, now)) || !current.isFinite() || !peak.isFinite() || current > peak) return null
         val w = windows.getOrPut(key) { Window() }
         if (at < w.at || (at == w.at && current != w.now)) return null
         if (at > w.at) {
@@ -65,9 +66,9 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
         return true
     }
 
-    @Synchronized fun stillDue(key: String, trigger: Long, at: Long, now: Long, current: Double): Boolean {
+    @Synchronized fun stillDue(key: String, trigger: Long, at: Long, now: Long, current: Double, heldQuote: Boolean = false): Boolean {
         val w = windows[key] ?: return false
-        return trigger > 0L && w.trigger == trigger && markFresh9843(at, now) && at >= w.at &&   // V5.0.9847 (R309)
+        return trigger > 0L && w.trigger == trigger && (if (heldQuote) markFresh9843(at, now) else fresh(at, now)) && at >= w.at &&   // V5.0.9847 (R309)
             (at != w.at || current == w.now) && current.isFinite() && current <= w.floor
     }
 

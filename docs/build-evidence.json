@@ -1,86 +1,133 @@
 {
-  "version": "5.0.9862",
-  "baseline": "1b4ac4f479ff1589e04d9c9e41eefb75c3db71c9",
+  "version": "5.0.9863",
+  "baseline": "a4e4884696c88d6bb55ee9bc4c0752809ca29640",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "R174 refused 6n4ev4Eu for the rest of its life once it sat under its old x37.8 peak, though it built a base at x9-x13 with buyers ahead and ran to x187; a new base after the tape's high with the coin's own buyers is a new leg.",
-  "authority": "Owner 28 Dec 2026: any locked rule in conflict needs to be changed; fix everything you find along the way. His 29 Dec 04:46 report.",
+  "hypothesis": "Held quote floor clocks diverged; latest incomplete launch history signing falsely treated missing opener as absent; native array pin sequence violates JNI critical sections; keyless data parsers need source identity and freshness. Correct these independently while retaining current entry/exit safety.",
+  "authority": "Owner directed 29 December 06:35 AEST to push compiled repairs to main and fix GitHub CI failures afterward. No trade authority. R304, R309 and R311 remain; preserve all controls. Current main is 9862.",
   "regression_risks": [
-    "A coin under an old peak that holds a base with buyers can now be bought; R276 at signing, the stage read and safety still bind",
-    "Dead-cat bounces that hold a low for 2 minutes with buyers pass this read"
+    "Exact held quote clock must not freshen ordinary marks, other lots or stale/future quotes.",
+    "Partial launch history must not bypass current demand or safety.",
+    "Rust must match Kotlin and fall back on mismatch; chain prototype not active.",
+    "Additional public sources can rate-limit or return stale/wrong-pair marks; reject them.",
+    "The full test daemon was interrupted after successful debug APK packaging; GitHub acceptance and phone behavior not proven."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
-      "acceptance": "Unit regression delta reports no new failure.",
-      "missing": "No phone run; test-only build."
+      "mechanism": "Correct keyless listings, LaunchLab USD bars and Bitstamp closed candle identity; native chain parser prototype only.",
+      "measure": "Exact parser control and source availability tests.",
+      "acceptance": "No wrong pair, timestamp or quote; do not discard current feeds.",
+      "missing": "Device availability, discovery and mobile transfer outcomes unknown."
     },
     "buys": {
-      "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
-      "acceptance": "Unit regression delta reports no new failure.",
-      "missing": "No phone run; test-only build."
+      "mechanism": "Signing distinguishes incomplete launch history from proof of absent opener; retains hard controls.",
+      "measure": "Named complete/incomplete history and demand fixtures.",
+      "acceptance": "No refusal solely for unseen history on incomplete page; no bypass of safety/current demand.",
+      "missing": "XLEVER actual fill and matched historical wins/losses unproven."
     },
     "decision_delay": {
-      "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
-      "acceptance": "Unit regression delta reports no new failure.",
-      "missing": "No phone run; test-only build."
+      "mechanism": "Wallet native parity and no extra per-print chain JNI dispatch.",
+      "measure": "CPU/allocation host benchmark, exact per-candidate result parity.",
+      "acceptance": "No changed verdict; preserve original heard clock.",
+      "missing": "Actual phone end-to-end decision latency unproven."
     },
     "buy_delay": {
-      "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
-      "acceptance": "Unit regression delta reports no new failure.",
-      "missing": "No phone run; test-only build."
+      "mechanism": "No new execution authority; removes false incomplete-history signing veto.",
+      "measure": "Replay signing wait tests; compare full ticket-to-confirmed population on phone.",
+      "acceptance": "Preserve quote, route, size, price limits and original clock.",
+      "missing": "Actual buy latency/coverage unproven."
     },
     "speed": {
-      "mechanism": "No production change.",
-      "measure": "CI unit tests on the named classes.",
-      "acceptance": "The named test classes pass.",
-      "missing": "No phone run of 5.0.9859 exists. No production change."
+      "mechanism": "Correct JNI critical-section sequence, bounded reusable wallet scratch, guarded optional keyless sources.",
+      "measure": "Native parity, JNI -Xcheck:jni, host benchmark; CI runtime.",
+      "acceptance": "No JNI warnings or output drift; fallback on mismatch; no mobile regression.",
+      "missing": "Phone CPU, heap and thermal measures unknown; relay not deployed."
     },
     "profit_capture": {
-      "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
-      "acceptance": "Unit regression delta reports no new failure.",
-      "missing": "No phone run; test-only build."
+      "mechanism": "Held exact sell quote floor uses R309 20s, raw marks remain 5s; exact-lot state unchanged.",
+      "measure": "Gd4z3p observed 17-mark paired floor comparison plus quote 5s/20s boundaries and existing tests.",
+      "acceptance": "Preserve 4 existing modeled offers; valid held quote not rejected due to 5s inner clock.",
+      "missing": "No confirmed incremental proceeds; Nayantara paper liquidation remains open separate defect."
     },
     "net_equity": {
-      "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
-      "acceptance": "Unit regression delta reports no new failure.",
-      "missing": "No phone run; test-only build."
+      "mechanism": "No sizing or capital-rule changes; exact profit floor and signing integrity only.",
+      "measure": "Compare matched whole-lot after-cost receipts and same-mint opportunities.",
+      "acceptance": "No altered losing controls or invented fills; all unknowns retained.",
+      "missing": "No matched actual equity uplift or win-rate proof."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt"
+    "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so",
+    "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so",
+    "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RateLimiter.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartParsers7955.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartSources7955.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativePumpTrade9863.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeWalletGrade9863.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/PriceAggregator.kt",
+    "ci/live_dashboard_motion.py",
+    "lifecycle_apk/native/aate_core/src/lib.rs",
+    "lifecycle_apk/native/aate_core/src/wallets.rs",
+    "lifecycle_apk/native/aate_core/src/chain.rs",
+    "helius-grpc-hunter/compact/codec.mjs"
   ],
   "tests": [
+    "ci/test_live_dashboard_motion_9863.py",
+    "helius-grpc-hunter/compact/codec.test.mjs",
+    "helius-grpc-hunter/compact/relay.test.mjs",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499FloorBookTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9852ThinAtTopTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9854JupiterBatchTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863SmartMoneyAuthorityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateHeldRefresh9743Test.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveEntryTimingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/BankedRunnerFloorTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
+    "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
-    "tools/no_regression.py",
-    "tools/test_no_regression.py",
+    "lifecycle_apk/native/tests/AateNativeBenchmark.kt",
+    "lifecycle_apk/native/tests/NativeCore9765.java",
     "tools/build_evidence.py",
+    "tools/no_regression.py",
     "tools/paired_evidence.py",
-    "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9304TicketRetryContinuityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ProtectiveSellTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/BoostEvents9857Test.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9862PastPeakNewLegTest.kt"
+    "tools/test_no_regression.py"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9862PastPeakNewLegTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9862PastPeakNewLegTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RateLimiter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartParsers7955.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/chart/ChartSources7955.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateWaveEntryTimingTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativePumpTrade9863.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeWalletGrade9863.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863SmartMoneyAuthorityTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/PriceAggregator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "e3cdaef15cea9491db3092315701c3639845d57a2327b8a2a95d9b4e5598b33f",
+    "tested_change": "688b9ca3234a908ab9facd11446f8b283475161ff38fb1c0b8cb8e8435af2fc3",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Aate9862PastPeakNewLegTest: a pullback that held its low and closes above it is a base; a coin still making new lows, at its top or never pulling back is not; the admission yields only to a new leg with own buyers."
+  "controlled_comparison": "Local production compilation and debug APK packaging passed. Focused Android-JVM 65/66 (all five parent failures passed; old ordinary/held clock fixture corrected after run). Host 20k independent wave controls and 20k wallet and event samples; JNI critical pin warnings 13\u21920. Per-lot Gd4z3p 17 recorded marks floors and offers identical. Candidate full suite interrupted before tests by daemon disappearance; CI and actual phone returns remain pending. No profit forecast."
 }

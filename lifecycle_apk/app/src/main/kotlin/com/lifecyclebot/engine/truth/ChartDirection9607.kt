@@ -201,7 +201,10 @@ object ChartDirection9607 {
         val pace = w.lifeBuySol * minOf(1.0, w.flowMs.toDouble() / w.lifeSpanMs.toDouble())
         val wave = w.buySol + w.sellSol
         if (!w.buySol.isFinite() || !(wave > 0.0)) return true
-        return w.buySol < pace || w.buySol / wave < w.lifeBuySol / life
+        // The short wave and lifetime totals are summed in opposite directions.
+        // Treat only round-off equality as equal; don't invent thin demand from a last-bit difference.
+        fun below(a: Double, b: Double) = a < b - 1e-12 * maxOf(1.0, kotlin.math.abs(a), kotlin.math.abs(b))
+        return below(w.buySol, pace) || below(w.buySol / wave, w.lifeBuySol / life)
     }
 
     // R227 is common to admission and each live route. A ticket, a reserve price,
@@ -222,6 +225,7 @@ object ChartDirection9607 {
      * This is a read only. It cannot refresh a previous clearance or start a new clock. */
     internal fun signingWait9750(q: TradeTape8100.TapeBuf9652, nowMs: Long, older: Boolean,
                                  launch: Boolean, lifeShare: Double, clearedAgo: Long,
+                                 completeLaunchHistory: Boolean = true,
                                  ownBuyers: (Wave9735) -> Wave9735 = { it }): String? {
         val window = if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735
         val wave = ownBuyers(waveOf9735(q, nowMs, window, lifeShare))   // V5.0.9827 — the same wallet and boost reads as admission
@@ -232,7 +236,10 @@ object ChartDirection9607 {
         if (direction == RED_REASON_9607) return direction
         bindingFlowWait(direction, waveWait9735(wave, lifeShare))?.let { return it }
         val run = if (launch) runOf9744(q, nowMs) else return null
-        return earlyWait9751(run) ?: runWait9744(run.fromMoney9751(), nowMs)
+        // A full latest-trade page does not prove the opener was absent.
+        // Same R9769 rule at admission and signing; current demand and run timing still bind.
+        val early = if (completeLaunchHistory) earlyWait9751(run) else null
+        return early ?: runWait9744(run.fromMoney9751(), nowMs)
     }
 
     /**
@@ -254,7 +261,8 @@ object ChartDirection9607 {
         var wait: String? = NO_BUYERS_REASON_9735
         try {
             TradeTape8100.onTape9737(ts.mint) {
-                wait = signingWait9750(it, nowMs, older, launch, share, clearedAgo) { w -> ownBuyers9826(w, ts.mint, nowMs) }
+                wait = signingWait9750(it, nowMs, older, launch, share, clearedAgo,
+                    completeLaunchHistory = !partHistory9769.containsKey(ts.mint)) { w -> ownBuyers9826(w, ts.mint, nowMs) }
             }
         } catch (_: Throwable) {}
         signedReading9762.getOrPut(wait ?: "NONE") { AtomicLong(0L) }.incrementAndGet()

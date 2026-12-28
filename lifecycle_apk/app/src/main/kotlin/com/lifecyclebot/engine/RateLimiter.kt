@@ -37,6 +37,7 @@ object RateLimiter {
         "coingecko" to RateConfig(maxRequestsPerMinute = 30, burstAllowance = 3, minSpacingMs = 75L),
         "groq" to RateConfig(maxRequestsPerMinute = 30, burstAllowance = 3, minSpacingMs = 75L),
         "pumpfun" to RateConfig(maxRequestsPerMinute = 60, burstAllowance = 5, minSpacingMs = 50L),
+        "bitstamp" to RateConfig(maxRequestsPerMinute = 6, burstAllowance = 0, minSpacingMs = 10_000L),
         "default" to RateConfig(maxRequestsPerMinute = 60, burstAllowance = 3, minSpacingMs = DEFAULT_MIN_SPACING_MS),
     )
 

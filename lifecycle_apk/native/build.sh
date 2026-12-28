@@ -7,7 +7,7 @@ LLD="$(find "$(rustc --print sysroot)" -name rust-lld | head -1)"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-/tmp/aate-core-target}"
 export RUSTFLAGS="-C linker=$LLD -C linker-flavor=ld.lld -C default-linker-libraries=no -C link-arg=-soname=libaate_core.so -C link-arg=-zmax-page-size=16384 -C link-arg=--hash-style=both -C link-arg=--build-id=none --remap-path-prefix=$PWD=aate_core"
 for p in arm64-v8a:aarch64-linux-android armeabi-v7a:armv7-linux-androideabi x86_64:x86_64-linux-android; do
-  cargo build --release --offline --target "${p#*:}" 2>&1 | grep -E "^(error|warning: unused)|-->" || true
+  cargo build --release --offline --target "${p#*:}"
   mkdir -p "$OUT/${p%%:*}"
   cp "$CARGO_TARGET_DIR/${p#*:}/release/libaate_core.so" "$OUT/${p%%:*}/libaate_core.so"
 done

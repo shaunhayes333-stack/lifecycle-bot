@@ -144,7 +144,8 @@ internal object LiveProfitLock9499 {
         if (ts.position !== lot) return
         // Retain the policy return separately from the candidate level.
         val candidate9593 = if (newPositiveMark) LossRecovery9593.floorFor9593(candidate, p.peakPct, lot.costSol) else candidate
-        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate9593, CoinExit9452.SELL_RETRY_MS_9452)
+        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate9593, CoinExit9452.SELL_RETRY_MS_9452,
+            heldQuote = p.heldQuote?.observedAtMs == p.markAtMs)
         val floor = book.saved(key) ?: return
         // Save the unchanged sliding calculation on the normal position checkpoint.
         // No write on cached prints or on the hot path to disk; no saved sell intent.
@@ -215,7 +216,8 @@ internal object LiveProfitLock9499 {
             val p = PositionDisplayTruth8078.recheckLock9499(ts, now)
             trigger != null && p != null && epoch != null && epoch == p.comparisonKey.substringAfterLast('|').toLongOrNull() &&
                 p.returnBasis == ExitReturnBasis9465.NET_SOL_ON_COST &&
-                book.stillDue(p.comparisonKey, trigger, p.markAtMs, now, p.pnlPct)
+                book.stillDue(p.comparisonKey, trigger, p.markAtMs, now, p.pnlPct,
+                    heldQuote = p.heldQuote?.observedAtMs == p.markAtMs)
         } catch (_: Exception) { false }
         if (!ok) invalidated.incrementAndGet()
         return ok

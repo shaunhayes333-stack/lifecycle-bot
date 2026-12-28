@@ -12,10 +12,16 @@ class Aate9854JupiterBatchTest {
     private val mint = "Hold8128Mint".padEnd(44, 'H')
 
     @Test fun oneAnswerCarriesEachCoinsOwnHoldersScoreAndFiveMinuteFlow() {
+        val other = "Other9854".padEnd(44, 'O')
         val body = """[{"id":"$mint","holderCount":50,"organicScore":12.5,"audit":{"topHoldersPercentage":33.1},
             "stats5m":{"numBuys":7,"numSells":3,"buyVolume":120.5,"sellVolume":40.0,"numOrganicBuyers":4}},
-            {"id":"Other9854".padEnd(44,'O'),"holderCount":9}]"""
-        val r = JupiterHolders8128.parseAll9854(body, 9L)[mint]!!
+            {"id":"$other","holderCount":9}]"""
+        val all = JupiterHolders8128.parseAll9854(body, 9L)
+        val r = all[mint]!!
+        assertEquals(setOf(mint, other), all.keys)
+        assertEquals(9, all[other]!!.holders)
+        assertNull(all[other]!!.organicScore)
+        assertTrue(JupiterHolders8128.parseAll9854("[invalid JSON", 1L).isEmpty())
         assertEquals(50, r.holders); assertEquals(12.5, r.organicScore!!, 1e-9); assertEquals(33.1, r.topHoldersPct!!, 1e-9)
         assertEquals(7, r.buys5m); assertEquals(3, r.sells5m); assertEquals(120.5, r.buyVolume5m!!, 1e-9)
         assertEquals(40.0, r.sellVolume5m!!, 1e-9); assertEquals(4, r.organicBuyers5m); assertEquals(9L, r.atMs)

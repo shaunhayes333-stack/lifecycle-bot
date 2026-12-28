@@ -22,7 +22,7 @@ class Aate9735NotHighFlatOrDyingTest {
     private fun wait(prints: List<Print8128>, life: Double = Double.NaN, flowMs: Long = cd.LAUNCH_FLOW_MS_9735) =
         cd.waveWait9735(cd.waveOf9735(tape(prints), now, flowMs, life), life)
 
-    /** 5.0.9735's reading, over a copied list: the answer every later reading has to give. */
+    /** Independent copied-list reference: R9735 demand and shape, with R311's explicit per-coin pace amendment. */
     private fun waitOf9735(prints: List<Print8128>, life: Double, flowMs: Long): String? {
         val flow = prints.filter { !it.priceOnly && it.sol > 0.0 && it.atMs <= now && now - it.atMs <= flowMs }
         if (flow.count { it.isBuy } < 3) return cd.NO_BUYERS_REASON_9735
@@ -30,7 +30,22 @@ class Aate9735NotHighFlatOrDyingTest {
         val seen = prints.filter { it.atMs <= now && now - it.atMs <= 3_900_000L }.map { it.priceSol }
         val at = seen.indices.maxByOrNull { seen[it] } ?: return null
         val top = seen.last() / seen[at] > 0.95 && 1.0 - seen.drop(at).minOf { it } / seen[at] < 0.10
-        return if (top && !(life.isFinite() && life <= 0.95)) cd.TOP_REASON_9735 else null
+        if (top && !(life.isFinite() && life <= 0.95)) return cd.TOP_REASON_9735
+        // R311 (9853): only at the coin's whole-life high, compare this wave to its own tape.
+        if (life.isFinite() && life >= 0.95) {
+            val full = prints.filter { !it.priceOnly && it.sol.isFinite() && it.sol > 0 && it.atMs in 1L..now }
+            val start = full.minOfOrNull { it.atMs }
+            val allBuy = full.filter { it.isBuy }.sumOf { it.sol }
+            val allSell = full.filter { !it.isBuy }.sumOf { it.sol }
+            val buys = flow.filter { it.isBuy }.sumOf { it.sol }
+            val sells = flow.filter { !it.isBuy }.sumOf { it.sol }
+            if (start != null && now > start && allBuy + allSell > 0 && buys + sells > 0) {
+                val pace = allBuy * minOf(1.0, flowMs.toDouble() / (now - start).toDouble())
+                fun below(a: Double, b: Double) = a < b - 1e-12 * maxOf(1.0, kotlin.math.abs(a), kotlin.math.abs(b))
+                if (below(buys, pace) || below(buys / (buys + sells), allBuy / (allBuy + allSell))) return cd.THIN_AT_TOP_REASON_9852
+            }
+        }
+        return null
     }
 
     @Test fun aCoinNobodyIsBuyingIsNotBought() {
@@ -83,7 +98,9 @@ class Aate9735NotHighFlatOrDyingTest {
             assertEquals("case $k", want, wait(prints, life, flowMs))
             seen[want] = (seen[want] ?: 0) + 1
         }
-        assertEquals("every answer was reached: $seen", 4, seen.count { it.value > 200 })
+        assertTrue("the original four answers are still covered: $seen",
+            listOf(null, cd.NO_BUYERS_REASON_9735, cd.SELLERS_REASON_9735, cd.TOP_REASON_9735).all { (seen[it] ?: 0) > 200 })
+        assertTrue("R311 also has witnesses: $seen", (seen[cd.THIN_AT_TOP_REASON_9852] ?: 0) > 0)
     }
 
     @Test fun previousDirectionClearCannotEraseCurrentFlow() {

@@ -141,10 +141,17 @@ class Aate9526SpentMoveWiringTest {
     }
 
     @Test
-    fun the_locked_pass_rule_itself_is_unchanged() {
+    fun the_R304_amended_pass_rule_uses_only_the_coins_own_run() {
         val gate = src("engine/truth/LiveEdgeGate7877.kt")
-        assertTrue(gate.contains("laneListed && forming && (paper || proven)"))
-        assertTrue(gate.contains("PerCoinTruth9256.noteFormingPass9302(mint, lane, nowMs, paper)"))
+        // R304 explicitly superseded pooled proof; retain the negative and positive controls above.
+        assertTrue(gate.contains("laneListed && forming && (paper || coinOwn)"))
+        assertFalse(gate.contains("laneListed && forming && (paper || proven)"))
+        assertTrue(gate.contains("ChartDirection9607.runNow9840(ts, nowMs)"))
+        assertTrue(LiveEdgeGate7877.formingRunPasses9257(true, true, true, false))
+        assertFalse(LiveEdgeGate7877.formingRunPasses9257(true, true, false, false))
+        assertTrue(LiveEdgeGate7877.formingRunPasses9257(true, true, false, true))
+        assertFalse(LiveEdgeGate7877.formingRunPasses9257(false, true, false, true))
+        assertTrue(gate.contains("if (paper) PerCoinTruth9256.noteFormingPass9302(mint, lane, nowMs, true) else PerCoinTruth9256.noteFormingShadow9526(mint, lane, nowMs)"))
         assertTrue(gate.contains("} else if (!paper) {"))
         assertTrue(gate.contains("PerCoinTruth9256.noteFormingShadow9526(mint, lane, nowMs)"))
     }

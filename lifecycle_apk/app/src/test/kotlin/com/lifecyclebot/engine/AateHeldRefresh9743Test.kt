@@ -41,6 +41,10 @@ class AateHeldRefresh9743Test {
         assertEquals(lock, floors.saved(key)!!, 1e-9)
         assertEquals(7100L, floors.observe(key, 7100, 7100, 520.0, 900.0, lock, 3000))
         assertNull(floors.observe(key, 7100, 7101, 520.0, 900.0, lock, 3000))
+        // R309: a held quote remains usable for 20 seconds, never beyond.
         assertFalse(floors.stillDue(key, 7100, 7100, 13000, 520.0))
+        assertTrue(floors.stillDue(key, 7100, 7100, 13000, 520.0, heldQuote = true))
+        assertTrue(floors.stillDue(key, 7100, 7100, 27100, 520.0, heldQuote = true))
+        assertFalse(floors.stillDue(key, 7100, 7100, 27101, 520.0, heldQuote = true))
     }
 }

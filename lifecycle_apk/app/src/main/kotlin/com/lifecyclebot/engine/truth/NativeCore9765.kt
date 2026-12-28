@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 /** V5.0.9765 — native/aate_core (Rust, about 6 KB, no libc): the entry points. It makes no Java object: every buffer is the caller's and is reused where it can be. */
 object NativeCore9765 {
-    const val ABI = 9844   // V5.0.9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
+    const val ABI = 9863   // V5.0.9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
     external fun abi(): Int
     external fun hunterScore(model: ByteBuffer, work: ByteBuffer, n: Int, thrIdx: Int, lnCap: Double): Double
     /** The key as four little-endian longs: 1 on the ed25519 curve, 0 off it. */
@@ -29,6 +29,11 @@ object NativeCore9765 {
     /** V5.0.9844 (R306, R307) — the copy verdict of launch row [me] of [n] four-word rows (copies.rs): 0 none, 1 farm, 2 leader,
      *  3 follower, 4 waiting for its opening cap, 5 waiting for its 15 s buyers; negative on bad input. */
     external fun copyVerdict(rows: LongArray, n: Int, me: Int): Int
+    /** V5.0.9863 — same coin-local bump wallet rule as SmartMoney8756. Caller scratch is reused; count in out or negative. */
+    /** Raw little-endian fields; 0 invalid event, 1 legacy, 2 real reserves; negative on JNI failure. */
+    external fun pumpTradeFields(input: ByteArray, out: LongArray): Int
+    external fun walletBumps(wallet: IntArray, sol: DoubleArray, buy: BooleanArray, n: Int,
+                             keys: IntArray, counts: IntArray, totals: DoubleArray, out: IntArray): Int
     /** One tree of TreeRanker8737, grown in the caller's buffers; the node count, or -1. */
     external fun growTree(d: ByteBuffer, ix: ByteBuffer, bins: ByteBuffer): Int
 
