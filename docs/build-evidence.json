@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9805",
-  "baseline": "6fecf16e4b1bb4c76061608d822d40069d749442",
+  "version": "5.0.9806",
+  "baseline": "5d72784c1962b5b5948cff4987efe6c52b4bf143",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "On 5.0.9803 with the trade stream back, live bought coins at their own whole-life high with no buyers arriving (94gHQf, 0 buys, -16.6 %), stalled at the high (8pyD4T), and a hardly-traded coin whose refusal lapsed after a minute (E9TE8T, -24.2 %). 5.0.9762 had made R227's top reads a record. Bind them again for a coin at 0.95+ of its own high only (R265), hold the quiet refusal until the coin's trades change (R243), replay a protected set of named coins every build (R266), and keep each live buy's own prints. The green or red direction still refuses nothing.",
+  "hypothesis": "Live bought 94gHQf and 2H3oWMkN with their stage unread (5.0.9590 made that a count); the live edge gate still refused on a group's verdict (humanslop +507 % after), against R194; the governor sized from pooled closes. Refuse an unread stage unless the launch phase is read, read the stage at the hold and the sell, file the 8536 verdict without refusing, and keep the governor at BASELINE.",
   "authority": {
-    "entry": "A LIVE buy of a coin at 0.95+ of its own life high waits on the at-top reads (stalled, no buyers, sellers ahead, fresh turn, no pullback), at the admission and before signing. A quiet refusal holds until the coin's own trades change.",
-    "exit": "No exit code changed.",
-    "accounting": "No journal, cost, funding or balance change. A new record file of each live buy's prints (BuyTape9805), saved beside the report."
+    "entry": "A LIVE meme buy with neither its stage nor its launch phase read waits. The live edge gate's 8536 group verdict never refuses. The governor always applies BASELINE size and floor.",
+    "exit": "No exit decision changed; the stage is read on the per-coin exit's marks and written on the SELL row.",
+    "accounting": "No journal, cost, funding or balance change."
   },
   "regression_risks": [
-    "Fewer live buys at a coin's high: CM8HcX49 (+0.5 %) waits, owner-accepted. A coin under 0.95 of its high is held by none of this.",
-    "A coin refused as quiet stays refused until a newer read or its own tape shows trading; each signing attempt past a minute asks again."
+    "Fewer live buys of coins whose stage is unread: CM8HcX49 (+0.5 %) waits, owner-chosen.",
+    "Live buys the 8536 verdict refused now reach the remaining gates."
   ],
   "metrics": {
     "discovery": {
@@ -57,11 +57,15 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTape9805.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveEntrySafetyHold.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StageTrail9806.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -213,25 +217,30 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PartialReceiptTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RunnerAttributionEvidenceTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/KeyCardReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTape9805.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveEntrySafetyHold.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StageTrail9806.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "1745ec849c8984fc6525df76893fec43f3d602aae13849f562113665c164bf68",
+    "tested_change": "793ec7e59b28b2a9e9e6621d7f04ae7bc63c7cd9561d9ab9ae0b9c0138287cc8",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "10:47 PM report (5.0.9803): 94gHQf, 8pyD4T, E9TE8T bought at the top or quiet; 613w3AVZ (+33.5 %, 5.0.9793) bought 11 % under its high. Replayed per coin in Aate9805ProtectedReplayTest.",
-    "No phone run of 5.0.9805 exists."
+    "11:04 PM report (5.0.9803): 94gHQf and 2H3oWMkN bought with stage UNKNOWN; LIVE_UNPROVEN_EDGE_8536 refused humanslop; governor from 10 pooled closes.",
+    "No phone run of 5.0.9806 exists."
   ]
 }

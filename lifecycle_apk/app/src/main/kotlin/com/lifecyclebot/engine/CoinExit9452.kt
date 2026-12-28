@@ -331,6 +331,7 @@ object CoinExit9452 {
     /** Returns true when this exit owns [ts] (the caller then offers no scalp exits for it). */
     fun onMark9452(ts: TokenState, listedPx: Double?, nowMs: Long, sell: (TokenState, Double, String) -> Unit): Boolean {
         if (!owns9452(ts)) return false
+        try { com.lifecyclebot.engine.truth.StageTrail9806.hold(ts.mint, nowMs) } catch (_: Throwable) {}   // V5.0.9806 (R267)
         val pos = ts.position
         // Poll time cannot renew authority, form bars or ratchet a peak. No fallback
         // history price may borrow a clock from a different observation.

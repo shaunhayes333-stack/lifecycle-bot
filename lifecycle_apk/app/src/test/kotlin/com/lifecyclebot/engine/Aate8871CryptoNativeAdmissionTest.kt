@@ -203,6 +203,6 @@ class Aate8871CryptoNativeAdmissionTest {
         val gate = File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt").readText()
         assertTrue(gate.contains("if (onAdmission8871 == null || (candidateAdmission != null && !paper && !shadowOnly8393))"))
         assertTrue(gate.contains("onAdmission8871?.invoke(admission8577)"))
-        assertTrue(gate.contains("val doors8577 = core ?: hold ?: niche ?: wait ?: proof8536"))
+        assertTrue(gate.contains("val doors8577 = core ?: hold ?: niche ?: wait ?: proof8536?.takeUnless"))   // V5.0.9806 (R268)
     }
 }

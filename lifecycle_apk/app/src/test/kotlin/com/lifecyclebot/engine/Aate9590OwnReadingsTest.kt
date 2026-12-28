@@ -16,7 +16,10 @@ class Aate9590OwnReadingsTest {
 
     @Test fun anUnreadStageIsCountedAndNeverReturnedAsARefusal() {
         val fn = src("truth/LaneAuthority8577.kt").substringAfter("private fun memeEntryState8696(").substringBefore("\n    }\n")
-        assertFalse(fn.contains("return LIVE_STAGE_UNREAD_8711"))
+        // superseded by V5.0.9806 (R267) — owner 28 Dec 23:14: "we have to have setup and stage at time of buy". With neither the
+        //    stage nor a launch's launch phase read, a LIVE meme buy waits; a launch read by its phase is still counted here.
+        assertTrue(fn.contains("if (stageRefuses9806(stage, f?.launchPhase)) {"))
+        assertTrue(fn.contains("return LIVE_STAGE_UNREAD_8711"))
         assertTrue(fn.contains("if (unread9590) stageUnreadPassed9590.incrementAndGet()"))
         assertTrue("no stage record is read for an unread stage", fn.contains("val st = if (unread9590) null else"))
         // superseded by V5.0.9651 (21 Dec directive §13): aggregate stage loss is shadow telemetry only, never an independent per-token veto.

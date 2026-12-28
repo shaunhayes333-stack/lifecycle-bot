@@ -12511,3 +12511,11 @@ Owner, 28 December 2026 (phone time): "immediately gone back to buying tokens th
 Regression history: R177 (5.0.9607) and R227 (5.0.9735) made a coin at its high, with no buyers or sellers ahead, wait. 5.0.9762 (his Claude Code session, on the owner's order to remove the green chart gate) made every one of those reads a record (R237), the top reads with the direction. 5.0.9771's quiet refusal (R243) lapsed a minute after its read. The locked rules check passed both because each build changed the rule and its pin together.
 
 Replaced code: ChartDirection9607.bindingWait9762 (now bindingWait9805 with the coin's share of its high), the wave wait inside liveWait9607 (now flowWait9805, shared with the replay), demandBeforeSigning's return (now binds at the top), quietOf9771 (now quietHolds9805). New: BuyTape9805, ci/protected_winners_9805.json, Aate9805ProtectedReplayTest. No phone run of 5.0.9805 exists.
+
+## 5.0.9806. No stage read, no buy, and the stage is read at the hold and the sell (R267); no group record refuses a live coin (R268); the governor reads no pooled record (R269)
+
+Owner, 28 December 2026 (phone time): "the gates that let them thru are build totally wrong. probably on aggregate data"; "we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items"; "too many reports and not enough physical positive changes to the code".
+
+Regression: 5.0.8711 refused a live buy whose stage nobody read; 5.0.9590 (Claude, 16 Dec) made it a count. R194 (5.0.9708 / 9727) ruled no pooled record refuses a token, but the live edge gate's 8536 verdict still refused.
+
+Replaced code: LaneAuthority8577.memeEntryState8696's unread-stage count (now stageRefuses9806 and a refusal no advisory stands aside); LiveEdgeGate7877's doors8577 (the 8536 verdict filed, not binding); LiveEntrySafetyHold.applyGovernorState (always BASELINE). New: StageTrail9806 (stage at the buy, the hold, the sell, on the SELL row). CM8HcX49's protected replay gains its stage verdict (waits). No phone run of 5.0.9806 exists.

@@ -45,6 +45,20 @@ class Aate9805ProtectedReplayTest {
         assertNull("613w3AVZ (+33.5 %) must stay a buy", replay(o))
     }
 
+    @Test fun everyReplayedCoinKeepsItsStageVerdict() {
+        for (grp in listOf("winners", "losers")) {
+            val arr = set.getJSONArray(grp)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                if (!o.has("stage")) continue
+                val phase = if (o.isNull("launchPhase")) null else o.getString("launchPhase")
+                assertEquals(o.getString("mint"), o.getBoolean("stageWaits"),
+                    com.lifecyclebot.engine.truth.LaneAuthority8577.stageRefuses9806(o.getString("stage"), phase))
+            }
+        }
+        assertFalse("a launch's read launch phase answers for it", com.lifecyclebot.engine.truth.LaneAuthority8577.stageRefuses9806("UNKNOWN", "IGNITION"))
+    }
+
     @Test fun lockedLosersWait() {
         val losers = set.getJSONArray("losers")
         for (i in 0 until losers.length()) {

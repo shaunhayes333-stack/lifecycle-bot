@@ -5806,7 +5806,7 @@
     },
     {
       "id": "R168_MISSING_READING_NOT_EVIDENCE_COST_MULTIPLE_NOT_VETO_9590",
-      "rule": "An unread lifecycle stage is counted and never returned as an entry refusal. A coin's hour move is read only on the hour move's own fresh clock. The entry-economics margin is 1.0: the coin's own modelled move must cover its own itemised round trip; no fixed multiple of the cost estimate (S11).",
+      "rule": "An unread lifecycle stage is counted and never returned as an entry refusal. A coin's hour move is read only on the hour move's own fresh clock. The entry-economics margin is 1.0: the coin's own modelled move must cover its own itemised round trip; no fixed multiple of the cost estimate (S11). Amended by R267 (5.0.9806): a LIVE meme buy whose stage is unread and whose launch phase is unread waits.",
       "owner": "Owner, 17 December: \"it still blocks trades on slippage and bot costs\"; \"it needs to look at each coin and token on its own merits and metrics\".",
       "evidence": "17 Dec report (5.0.9582): 18 LIVE_STAGE_UNREAD_8711 refusals incl. 63hc4n3M at 3 s old; DATA_DEFER_FALLING_HOUR_8418 722; EXECUTION_ECONOMICS_8136 36 in samples and 20 model picks. Aate9590OwnReadingsTest.",
       "datamap": "## 5.0.9590. A missing or misdated reading is not evidence, and a cost multiple is not a veto",
@@ -5838,6 +5838,12 @@
           "change": "New. Supersedes the 1.5x entry bar of 5.0.8463 under S11.",
           "datamap": "## 5.0.9590. A missing or misdated reading is not evidence, and a cost multiple is not a veto",
           "approval": "Owner 17 December: “it still blocks trades on slippage and bot costs”; “now fix the gates that judge coins by group please”."
+        },
+        {
+          "version": "5.0.9806",
+          "change": "Amended by R267: an unread stage refuses a LIVE meme buy again unless the coin's launch phase is read.",
+          "datamap": "## 5.0.9806. No stage read, no buy, and the stage is read at the hold and the sell (R267); no group record refuses a live coin (R268); the governor reads no pooled record (R269)",
+          "approval": "Owner 28 Dec 2026 (phone time) 23:03: \"the gates that let them thru are build totally wrong. probably on aggregate data\"; 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items\"."
         }
       ]
     },
@@ -9165,6 +9171,89 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9805. At its own high a live buy needs buyers arriving (R265); the protected replay and every buy's tape (R266); a quiet refusal holds (R243)",
           "approval": "Owner 28 Dec 2026 (phone time) 22:48: \"immediately gone back to buying tokens that are immediately in negative the moment it hits my wallet\"; 22:50 \"we cant keep building blindly over what is working without preserving it\"; 22:54 \"all now\" to the fix and the protected replay put to him."
+        }
+      ]
+    },
+    {
+      "id": "R267_NO_STAGE_NO_BUY_9806",
+      "rule": "A LIVE meme buy whose lifecycle stage is unread waits unless its launch phase is read (LaneAuthority8577.stageRefuses9806). No record, advisory, pick or the paper mirror stands it aside. The coin's stage is read at the buy, again while it is held (at most every 30 s on the per-coin exit's marks) and at the sell, and the SELL row carries all three with the buy's setup (StageTrail9806).",
+      "owner": "Owner 28 Dec 2026 (phone time) 23:03: \"the gates that let them thru are build totally wrong. probably on aggregate data\"; 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items\".",
+      "evidence": "10:47 PM report (5.0.9803): 94gHQf (stage UNKNOWN, -16.6 %) and 2H3oWMkN (UNKNOWN, -0.3 %) were bought live. Owner-chosen downside: CM8HcX49 (+0.5 %, UNKNOWN) waits. 9590's reason is kept: 63hc4n3M at 3 s old is read by its launch phase.",
+      "datamap": "## 5.0.9806. No stage read, no buy, and the stage is read at the hold and the sell (R267); no group record refuses a live coin (R268); the governor reads no pooled record (R269)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "internal fun stageRefuses9806(stage: String?, launchPhase: String?): Boolean = stageUnread8711(stage) && stageUnread8711(launchPhase)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "if (first8724 == LIVE_STAGE_UNREAD_8711) return first8724"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "if (highRefusal8582 == LIVE_STAGE_UNREAD_8711 && c.live) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperMirror8757.kt",
+          "contains": "\"LIVE_STAGE_UNREAD_8711\",   // V5.0.9806 (R267)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "com.lifecyclebot.engine.truth.StageTrail9806.hold(ts.mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "it.stage9806 = try { StageTrail9806.atSell(mint) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9806",
+          "change": "New rule on the owner's word; brings 5.0.8711's refusal back over 5.0.9590.",
+          "datamap": "## 5.0.9806. No stage read, no buy, and the stage is read at the hold and the sell (R267); no group record refuses a live coin (R268); the governor reads no pooled record (R269)",
+          "approval": "Owner 28 Dec 2026 (phone time) 23:03: \"the gates that let them thru are build totally wrong. probably on aggregate data\"; 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items\"."
+        }
+      ]
+    },
+    {
+      "id": "R268_NO_GROUP_RECORD_REFUSES_A_LIVE_COIN_9806",
+      "rule": "The live edge gate's 8536 verdict (no group this coin belongs to is proven, or every source that found it has a losing pooled record) is read and filed on its record and never refuses a LIVE coin, as R194 already ruled for the record doors. A certified per-coin negative of this coin still binds.",
+      "owner": "Owner 28 Dec 2026 (phone time) 23:03: \"the gates that let them thru are build totally wrong. probably on aggregate data\"; 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items\".",
+      "evidence": "28 Dec, 11:04 PM report: LIVE_UNPROVEN_EDGE_8536 refused humanslop at MOONSHOT; the report lists it +507 % after.",
+      "datamap": "## 5.0.9806. No stage read, no buy, and the stage is read at the hold and the sell (R267); no group record refuses a live coin (R268); the governor reads no pooled record (R269)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "val doors8577 = core ?: hold ?: niche ?: wait ?: proof8536?.takeUnless { PerCoinTruth9256.groupVerdict9727(it) &&"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9806",
+          "change": "New rule on the owner's word; completes R194 at the live edge gate.",
+          "datamap": "## 5.0.9806. No stage read, no buy, and the stage is read at the hold and the sell (R267); no group record refuses a live coin (R268); the governor reads no pooled record (R269)",
+          "approval": "Owner 28 Dec 2026 (phone time) 23:03: \"the gates that let them thru are build totally wrong. probably on aggregate data\"; 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items\"."
+        }
+      ]
+    },
+    {
+      "id": "R269_GOVERNOR_READS_NO_POOLED_RECORD_9806",
+      "rule": "The live confidence governor never changes live stake size or the entry score floor from the pooled win rate, profit factor or expectancy of recent closes: it always applies BASELINE, and the state the pooled record would have chosen is printed beside it. Per-coin sizing is the case book's (CaseBook9794).",
+      "owner": "Owner 28 Dec 2026 (phone time) 23:03: \"the gates that let them thru are build totally wrong. probably on aggregate data\"; 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items\".",
+      "evidence": "11:04 PM report: governor read from 10 pooled live closes (wr 60 %, pf 0.66).",
+      "datamap": "## 5.0.9806. No stage read, no buy, and the stage is read at the hold and the sell (R267); no group record refuses a live coin (R268); the governor reads no pooled record (R269)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveEntrySafetyHold.kt",
+          "contains": "wouldState9806 = requested\n        val state = GovernorState.BASELINE"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9806",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9806. No stage read, no buy, and the stage is read at the hold and the sell (R267); no group record refuses a live coin (R268); the governor reads no pooled record (R269)",
+          "approval": "Owner 28 Dec 2026 (phone time) 23:03: \"the gates that let them thru are build totally wrong. probably on aggregate data\"; 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items\"."
         }
       ]
     }

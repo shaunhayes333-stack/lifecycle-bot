@@ -40,7 +40,8 @@ class Aate8536LiveProvenOnlyTest {
         val gate = src("engine/truth/LiveEdgeGate7877.kt")
         // superseded by V5.0.8577 — "val final = core ?: hold ?: niche ?: wait ?: proof8536": the doors' answer is doors8577; the
         // verdict (final) is that answer unless lane authority makes it advisory for a lane-qualified LIVE candidate.
-        assertTrue(gate.contains("val doors8577 = core ?: hold ?: niche ?: wait ?: proof8536"))
+        // superseded by V5.0.9806 (R268) — a group's verdict is filed, never the refusal; a certified per-coin negative still binds
+        assertTrue(gate.contains("val doors8577 = core ?: hold ?: niche ?: wait ?: proof8536?.takeUnless { PerCoinTruth9256.groupVerdict9727(it) &&"))
         assertTrue(gate.contains("val final = if (advisory8577) null else doors8577"))
         val proofStart = gate.indexOf("val proofAdmission9325 = context.evaluatedAdmission ?: candidateAdmission")
         val proofEnd = gate.indexOf("val doors8577 =", proofStart)

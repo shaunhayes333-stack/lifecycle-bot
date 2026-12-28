@@ -658,7 +658,20 @@ object LiveEntrySafetyHold {
      * and [currentFloorAdjustment] to shape sizing / floors without
      * needing to recompute the state.
      */
-    private fun applyGovernorState(state: GovernorState): GovernorState {
+    /**
+     * V5.0.9806 §THE_GOVERNOR_READS_NO_POOLED_RECORD (R269) — owner, 28 Dec 2026 23:03: "the gates that let them thru are build
+     * totally wrong. probably on aggregate data"; standing rule: "0 averages should have influence". The governor set live
+     * stake size and the entry score floor from the pooled win rate, profit factor and expectancy of the last live closes
+     * (10 closes at 23:04: wr 60 %, pf 0.66): other coins' results laid on this one. It now always applies BASELINE's size
+     * and floor; the state the pooled record would have chosen is kept for the report ([wouldState9806]). Per-coin sizing
+     * stays with the coin's own nearest named coins (CaseBook9794).
+     */
+    @Volatile var wouldState9806: GovernorState = GovernorState.BASELINE
+        private set
+
+    private fun applyGovernorState(requested: GovernorState): GovernorState {
+        wouldState9806 = requested
+        val state = GovernorState.BASELINE
         val prev = lastGovernorState
         val (mult, floorAdj) = when (state) {
             GovernorState.BASELINE -> governorSizeMultiplier6324(state) to FLOOR_ADJUSTMENT_BASELINE

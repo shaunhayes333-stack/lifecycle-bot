@@ -2017,7 +2017,7 @@ object PipelineHealthCollector {
             else "canonN=0"
             val armedStr = if (armed) "🔒 ARMED (${reasons.keys.take(3).joinToString(",").take(80)})" else "✅ open"
             val preHotfixSkipped6317 = labelCounts["LIVE_CONFIDENCE_GOVERNOR_PRE_HOTFIX_ROWS_EXCLUDED_6317"]?.get() ?: 0L
-            sb.append("  LIVE ENTRY AUTHORITY:  hold=$armedStr governor=$gov minScore=${com.lifecyclebot.engine.LiveEntrySafetyHold.minLiveCandidateScore.toInt()} $statLine hcAge=${hcAgeS}s hcFailed=${hcReasons.joinToString(",").take(60)}\n")
+            sb.append("  LIVE ENTRY AUTHORITY:  hold=$armedStr governor=$gov(pooledWouldBe=${com.lifecyclebot.engine.LiveEntrySafetyHold.wouldState9806.name},R269) minScore=${com.lifecyclebot.engine.LiveEntrySafetyHold.minLiveCandidateScore.toInt()} $statLine hcAge=${hcAgeS}s hcFailed=${hcReasons.joinToString(",").take(60)}\n")
             if (preHotfixSkipped6317 > 0L) {
                 sb.append("  ⚠ Pre-hotfix rows excluded from governor: ${preHotfixSkipped6317}× (WADDLE-era corrupted history quarantined by 6317)\n")
             }

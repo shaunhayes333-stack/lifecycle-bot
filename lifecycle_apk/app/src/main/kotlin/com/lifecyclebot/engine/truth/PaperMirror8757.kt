@@ -36,6 +36,7 @@ object PaperMirror8757 {
         "CHART_NOT_GREEN_9607",   // V5.0.9607 — nor one whose own trade history reads red or stalled at its high (ChartDirection9607)
         // V5.0.8758 — code audit: structural / executional refusals the mirror must never override.
         "CURVE_NOBODY_BOUGHT", "AT_LAUNCH_CAP", "NET_EDGE", "PRICE_COLLAPSED", "BUY_DOOR_PROOF",
+        "LIVE_STAGE_UNREAD_8711",   // V5.0.9806 (R267) — nor one whose stage nobody read
     )
     /** V5.0.8758 — at most this many mirrored admits per rolling hour (open exposure bound while the stop reads closes). */
     const val MAX_PER_HOUR_8758 = 4

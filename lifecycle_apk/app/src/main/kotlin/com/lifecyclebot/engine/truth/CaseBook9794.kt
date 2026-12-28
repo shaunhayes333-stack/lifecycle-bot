@@ -208,6 +208,7 @@ object CaseBook9794 {
      * written down when it does not wait; its room is kept for the exit of the position it opens.
      */
     fun decide(ts: TokenState, lane: String, setup: String?, nowMs: Long = System.currentTimeMillis()): Decision {
+        try { StageTrail9806.noteBuy(ts.mint, lane, setup, nowMs) } catch (_: Throwable) {}   // V5.0.9806 (R267) — the stage at the buy
         val s = com.lifecyclebot.engine.cortex.CortexOutcomeRoute8144.setupOf8144(setup).ifBlank { return NONE_9794 }
         ensureLoaded(); refresh(nowMs)
         val facts = factsNow9794(ts, nowMs)

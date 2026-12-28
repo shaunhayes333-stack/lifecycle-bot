@@ -616,7 +616,14 @@ object LiveEdgeGate7877 {
                 bindingReason9325(ts, l, raw, nowMs, proofAdmission9325?.chosenSetup, false, sources)
             } ?: unprovenLive8536(ts, l, nowMs, candidateVersion, proofAdmission9325))
                 ?.let { retainFinalProof9326(ts, l, it, nowMs, proofAdmission9325?.chosenSetup) }
-        val doors8577 = core ?: hold ?: niche ?: wait ?: proof8536
+        // V5.0.9806 §NO_GROUP_RECORD_REFUSES_A_LIVE_COIN (R268, completes R194) — owner, 28 Dec 2026 23:03: "the gates that let
+        //    them thru are build totally wrong. probably on aggregate data". [proof8536] is a group's verdict: no group this coin
+        //    belongs to is proven, or every source that found it has a losing pooled record. R194 (9727) ruled that neither may
+        //    refuse a coin, but only the record-door path (GateOutcome8418) obeyed; here it still refused humanslop (+507 % after)
+        //    at MOONSHOT on 28 Dec. It is still read and filed on its record; it never refuses. A certified per-coin negative
+        //    (retainFinalProof9326) is this coin's own and still binds.
+        val doors8577 = core ?: hold ?: niche ?: wait ?: proof8536?.takeUnless { PerCoinTruth9256.groupVerdict9727(it) &&
+            !PerCoinTruth9256.certified9325(it, ts.mint, l, nowMs, proofAdmission9325?.chosenSetup, "LIVE") }
         // V5.0.8577 §LANE_AUTHORITY — a lane-qualified LIVE candidate is refused only by a binding door (safety, structure,
         // the executable minimum, the kill switch); every learned door's refusal is advisory: counted, traced and filed on
         // its forward record below (observeTail7996 / noteFinal8365 read the door's answer), never the verdict.

@@ -1200,3 +1200,23 @@ Owner, 28 December 2026 22:50: "we cant keep building blindly over what is worki
 Every build replays each coin of ci/protected_winners_9805.json through ChartDirection9607.verdict9805, the function the LIVE admission and the send use (Aate9805ProtectedReplayTest). A protected winner whose verdict changes, or a locked loser that would be signed again, fails the build. Coins are only added: each one's mint is pinned in ci/locked_rules.json. Every LIVE buy keeps the coin's own prints from 10 minutes before it to its close (BuyTape9805), saved beside the report as aate_buy_tapes_9805_*.jsonl.gz, so a winner the owner confirms is added with its whole tape.
 
 Winners: 613w3AVZ +33.5 % and CM8HcX49 +0.5 % replay from their buy rows; 8LfGm2V7 +42.4 % and CBXQ4kVP +20.8 % had no chart read kept and replay once taped. Losers locked: 94gHQf, 8pyD4T, 2H3oWMkN, E9TE8T. The replay covers the at-top and quiet reads, not the whole pipeline or the exits; exits replay once the tapes exist.
+
+## R267. No stage read, no buy; the stage is read at the buy, the hold and the sell (5.0.9806, amends R168)
+
+Owner, 28 December 2026 (phone time) 23:14: "we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items".
+
+A LIVE meme buy whose lifecycle stage is unread waits unless its launch phase is read. No record, advisory, pick or the paper mirror stands it aside. The coin's stage is read again while it is held and at the sell, and the SELL row carries the buy's, the hold's and the sell's stage with the buy's setup.
+
+Evidence: 94gHQf (stage UNKNOWN, -16.6 %) and 2H3oWMkN (UNKNOWN, -0.3 %) were bought live on 5.0.9803. Owner-chosen downside: CM8HcX49 (+0.5 %, UNKNOWN) waits. 5.0.9590's reason is kept: a launch seconds old (63hc4n3M) is read by its launch phase.
+
+## R268. No group record refuses a live coin (5.0.9806, completes R194)
+
+Owner, 28 December 2026 23:03: "the gates that let them thru are build totally wrong. probably on aggregate data".
+
+The live edge gate's 8536 verdict (no group this coin belongs to is proven, or every source that found it has a losing pooled record) is filed on its record and never refuses a LIVE coin. A certified per-coin negative of this coin still binds. Evidence: it refused humanslop at MOONSHOT on 28 December; the report lists it +507 % after.
+
+## R269. The governor reads no pooled record (5.0.9806)
+
+Owner, 28 December 2026 23:03, and his standing rule: "0 averages should have influence".
+
+The live confidence governor always applies BASELINE size and floor. The state the pooled record of recent closes would have chosen is printed beside it on the LIVE ENTRY AUTHORITY line. Per-coin sizing stays with the case book (R257).

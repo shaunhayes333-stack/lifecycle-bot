@@ -74,6 +74,7 @@ object ExecTrace9087 {
         /** V5.0.9607 — a BUY's chart read at its admission (ChartDirection9607): the coin's own move over the last 60 s and
          * 5 min, its share of its own high and the state the read gave. "" for a sell or a buy older than 9607. */
         @Volatile var chart9607 = ""
+        @Volatile var stage9806 = ""
         /** V5.0.9607 — a SELL's entry basis, read at the sell call while the position was still open: the entry price the
          * stop measured the mark against (the coin's own position) and the ledger's entry beside it, each with its source.
          * 0 / "" = not read (a buy, or a sell older than 9607). Kept on the leg, so a restart cannot blank the row. */
@@ -220,6 +221,7 @@ object ExecTrace9087 {
                 it.observedTrigger9497 = trig != null
                 it.latestCallReason9465 = reason
                 stampStopBasis9607(it)   // V5.0.9607
+                it.stage9806 = try { StageTrail9806.atSell(mint) } catch (_: Throwable) { "" }   // V5.0.9806 (R267)
             }
     }
 
@@ -961,7 +963,7 @@ object ExecTrace9087 {
                 (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "") +   // V5.0.9114
                 (if (l.side == "BUY") buyPrice9603(l, opened?.entryPriceUsd ?: Double.NaN, opened?.entryPriceSource.orEmpty(), opened?.entryCostSol ?: Double.NaN) else "") +   // V5.0.9603
                 (if (l.side == "SELL") sellPrice9604(l, sold?.entryPriceUsd ?: Double.NaN, sold?.entryPriceSource.orEmpty(), sold?.entryCostSol ?: Double.NaN,
-                    sold?.realizedProceedsSol ?: Double.NaN, sold?.feesSol ?: Double.NaN, sold?.closed == true) + stopBasis9607(l) else "") +   // V5.0.9604; 9607
+                    sold?.realizedProceedsSol ?: Double.NaN, sold?.feesSol ?: Double.NaN, sold?.closed == true) + stopBasis9607(l) + l.stage9806 else "") +   // V5.0.9604; 9607; 9806
                 (if (l.side == "SELL") " sellTiming9497{origin=" + when (l.observedTrigger9497) {
                     null -> "LEGACY_UNKNOWN"
                     false -> if (l.partialPosition != null) "PARTIAL_TRIGGER_UNKNOWN" else "CALL_FALLBACK"

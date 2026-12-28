@@ -158,6 +158,7 @@ object LaneAuthority8577 {
     /** CandidateAdmission8136.assess8136 (LIVE): the refusal of a meme entry at the high or at a losing stage, else null. */
     fun memeEntryRefusal8626(ts: com.lifecyclebot.data.TokenState, lane: String, stage: String?, nowMs: Long, pocket8874: Boolean = false): String? {
         val first8724 = memeEntryState8696(ts, lane, stage, nowMs) ?: return null
+        if (first8724 == LIVE_STAGE_UNREAD_8711) return first8724   // V5.0.9806 (R267) — the coin's own missing reading: no record answers it
         // V5.0.8723 / 8724 — the lane's own record of the coin's market cell (PayingCell8723) answers the lane-wide and broader
         // entry-state priors ([CELL_ANSWERS_8724]). The coin's own chart shapes and the losing record of the setup it trades
         // as are narrower evidence: they are read again and still refuse.
@@ -274,6 +275,15 @@ object LaneAuthority8577 {
         // V5.0.8692 — the expert playbook's avoid shapes (spike-and-fade, staircase down).
         expertAvoid8692(ts, nowMs)?.let { return it }
         val unread9590 = stageUnread8711(stage)
+        // V5.0.9806 §NO_STAGE_NO_BUY (R267, brings 8711 back over 9590) — owner, 28 Dec 2026 23:14: "we have to have setup and
+        //    stage at time of buy, during hold and at time of sell". 9590 made an unread stage a count only, and live bought
+        //    94gHQf (stage UNKNOWN, -16.6 %) and 2H3oWMkN (UNKNOWN, -0.3 %) blind of it. A launch whose stage is not read yet is
+        //    read by its launch phase (LanePlaybook7907.features), the reading 9590 was missing for 63hc4n3M at 3 s old; with
+        //    neither read, a LIVE buy waits. Downside, owner-chosen: CM8HcX49 (+0.5 %, stage UNKNOWN) waits.
+        if (stageRefuses9806(stage, f?.launchPhase)) {
+            stageUnreadRefused9806.incrementAndGet()
+            return LIVE_STAGE_UNREAD_8711
+        }
         if (unread9590) stageUnreadPassed9590.incrementAndGet()
         val st = if (unread9590) null else try { ForwardReturnLabeler7731.stageStatFor7928(l, stage.orEmpty()) } catch (_: Throwable) { null }
         if (stageLoses8626(stage, st?.n60 ?: 0, st?.meanNet60Pct ?: Double.NaN, st?.stderr60Pct ?: Double.NaN)) aggregateStageShadow9651.incrementAndGet()
@@ -310,8 +320,12 @@ object LaneAuthority8577 {
      */
     const val LIVE_STAGE_UNREAD_8711 = "LIVE_STAGE_UNREAD_8711"
     private val stageUnreadPassed9590 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val stageUnreadRefused9806 = java.util.concurrent.atomic.AtomicLong(0L)
     /** DiagnosisBrief8438: coins whose stage was unread at the entry-state check and were not refused for it (5.0.9590). */
-    fun stageUnreadLine9590(): String = "stageUnread9590[passedUnrefused=${stageUnreadPassed9590.get()} rule=an unread stage is a missing reading: counted, never a refusal]"
+    fun stageUnreadLine9590(): String = "stageUnread9806[refused=${stageUnreadRefused9806.get()} readByLaunchPhase=${stageUnreadPassed9590.get()} rule=a LIVE meme buy needs the coin's stage read, or a launch's launch phase; with neither it waits (R267)]"
+
+    /** Pure (V5.0.9806, R267): does a LIVE meme buy wait for its stage? Neither the stage nor a launch's launch phase is read. */
+    internal fun stageRefuses9806(stage: String?, launchPhase: String?): Boolean = stageUnread8711(stage) && stageUnread8711(launchPhase)
 
     /** Pure: is [stage] unread (absent or the UNKNOWN placeholder)? */
     fun stageUnread8711(stage: String?): Boolean = stage.isNullOrBlank() || stage.trim().equals("UNKNOWN", ignoreCase = true)
@@ -846,6 +860,12 @@ object LaneAuthority8577 {
         // V5.0.9043 — this argument carries ALL entry-state refusals, not only the current-high guard.
         // 9022/9025 already adjudicated their learned priors. Reapplying LIVE_STAGE_LOSES here reversed the
         // model/fire's ADMIT after its counter had recorded success. Preserve the actual high, safety and data guards.
+        // V5.0.9806 (R267) — an unread stage is this coin's own missing reading: no advisory, record or pick stands it aside.
+        if (highRefusal8582 == LIVE_STAGE_UNREAD_8711 && c.live) {
+            try { PipelineHealthCollector.labelInc("${LIVE_STAGE_UNREAD_8711}_${c.lane.uppercase()}") } catch (_: Throwable) {}
+            return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = LIVE_STAGE_UNREAD_8711, specific = true,
+                trace = d.trace + "entryState=$LIVE_STAGE_UNREAD_8711")
+        }
         if (highRefusal8582 != null) {
             val certifiedHigh = PerCoinTruth9256.certified9325(highRefusal8582, c.mint, c.lane, nowMs9325,
                 resolved.chosenSetup ?: c.nativeSetup8213 ?: "UNKNOWN", "LIVE")
