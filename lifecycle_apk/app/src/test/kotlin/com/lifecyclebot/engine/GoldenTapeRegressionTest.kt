@@ -681,7 +681,7 @@ class GoldenTapeRegressionTest {
         assertTrue(exec.contains("fmtPctPrecise()"))
         assertTrue(exec.contains("fmtSignedSol()"))
         assertTrue(exec.contains("Partial Profit (PAPER)"))
-        assertTrue(exec.contains("PnL " + "$" + "{pnlPct.fmtPctPrecise()} (" + "$" + "{profitSol.fmtSignedSol()} SOL)"))
+        assertTrue(exec.contains("PnL " + "$" + "{partialPnlPct9863.fmtPctPrecise()} (" + "$" + "{partialSellNetPnl.fmtSignedSol()} SOL)"))
         assertFalse("Partial paper alert must not round percent to Int", exec.contains("Sold " + "$" + "{(pct * 100).toInt()}% @ +" + "$" + "{pnlPct.toInt()}%"))
         assertFalse("Partial paper alert must not hide small SOL PnL at 4 decimals", exec.contains("String.format(\"%.4f\", profitSol)"))
         val phc = java.io.File("src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt").readText()
@@ -9184,7 +9184,12 @@ class GoldenTapeRegressionTest {
         val main = java.io.File("src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt").readText()
 
         assertTrue(executor.contains("canonicalTerminalPosition6492.quantityScale.coerceIn(0, 18)"))
-        assertFalse(executor.contains("canonicalTerminalPosition6492.tokenDecimals.takeIf"))
+        // Ledger raw quantity uses the canonical quantity scale. The external quote alone
+        // converts that quantity to the mint's proven decimals, never the ledger decode.
+        val termQuote = executor.substringAfter("val sellQuoteReceipt9545 =").substringBefore("var effectivePrice =")
+        assertTrue(termQuote.contains("terminalRemainingRaw6492, terminalDecimals6492, solUsdForImpact7287"))
+        assertTrue(termQuote.contains("canonicalTerminalPosition6492.tokenDecimals.takeIf"))
+        assertFalse(executor.contains("val terminalDecimals6492 = canonicalTerminalPosition6492.tokenDecimals"))
         assertTrue(sizing.contains("applyPaperMemeMinimum") && sizingBridge.contains("applyPaperMemeMinimum = assetClass == AssetClass.SOLANA_TOKEN"))
         assertTrue(sizing.contains("val effectiveShapedLamports6506 = laneClampedLamports6491"))
         assertFalse(sizing.contains("ORDER_SIZE_PROMOTED_TO_MIN_EXECUTABLE_6506"))

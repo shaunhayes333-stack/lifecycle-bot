@@ -702,7 +702,7 @@ class Aate8527ConfirmedPartialProjectionTest {
         assertTrue(live.contains("canonicalSlice8527 = nativeCompletion8527.receipt"))
         val request = executor.substringAfter("private fun requestPartialSellWithDelivery8527(")
             .substringBefore("private fun isNonRouteSellWait")
-        assertTrue(request.contains("NativeTerminalClose8527.close8527(partial6510.canonicalSlice8527, currentPrice)"))
+        assertTrue(request.contains("NativeTerminalClose8527.close8527(partial6510.canonicalSlice8527, partialPrice9863)"))
         assertTrue(request.indexOf("NativeTerminalClose8527.close8527(settled7835.canonicalSlice8527, currentPrice)") <
             request.indexOf("partialCompletion8527.publishSettled8527()"))
         val paperBridge = File(root + "engine/truth/CanonicalPaperTerminalBridge6469.kt").readText()

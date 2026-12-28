@@ -1,140 +1,88 @@
 {
-  "version": "5.0.9864",
-  "baseline": "60af8f30978b5f6713a3b8767e2a4f910bb65421",
+  "version": "5.0.9865",
+  "baseline": "8370e1612a978dbd34bcb7b126bd77ab76a28e21",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Unaccepted/raw history marks could trigger a current runner stop, paper quote units could diverge from ledger amount, candidate learning cache blocks new stamps, crypto paper transient basis failures terminalize attempts, Enhanced WS leaks orphan/duplicate subscriptions, V3 chart fold copies and sorts heavy lists. Correct exact authority, retain valid stops and intended strategy.",
-  "authority": "Shaun 29 Dec 06:34\u201306:35 Brisbane directed parallel worker repairs incl Rust and main push with GitHub CI repair. No live trading order or new exposure authorized. Distinguish paper and live; protect intended locked rules.",
+  "hypothesis": "9864 CI rejected outdated Executor published source checksum before Android compilation. Independently reconstruct Executor from both reviewed worker patches and verify exact bytes; align old static source pins to the same accepted mark, quote and exact canonical raw quantities.",
+  "authority": "Owner 29 Dec 06:35 Brisbane: \"just push it dude f8x it if it fails github\"; 06:51 cumulative engineering directive. No trading authority change in 9865.",
   "regression_risks": [
-    "Do not suppress a genuine fresh hard collapse or treat stale tape as an executable quote.",
-    "Exact paper receipt scale and slice quantity must match canonical lot; no dust close with positive remaining raw.",
-    "Cache must preserve pending/active exact identities and not borrow later verdict. Missing-seal one-shot still unresolved.",
-    "Crypto waits must stay bounded and maintain hard safety/current price basis.",
-    "Unknown WebSocket ID never promoted to a whale; preserve legitimate acknowledged stream.",
-    "Rust exact stable tape parity and safe Kotlin fallback; device CPU and memory unverified."
+    "A source guard must reject any incomplete or substituted Executor; do not bypass its required markers.",
+    "Static pins must preserve chain truth, canonical raw qty and precise realized net PnL; old compiled classes cannot establish 9864 dynamic behavior.",
+    "Device and profitability outcomes still unverified."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Enhanced subscription ownership and one start/request generation, per-coin accepted mark sequencing.",
-      "measure": "Same fake-wire replay 1000 orphan callbacks to zero, one valid to one; start race two requests to one.",
-      "acceptance": "Keep correct owned events; no fake price or dropped valid ownership.",
-      "missing": "Actual device transfer/coverage unknown."
+      "mechanism": "No production authority change; retain 9864 mechanics.",
+      "measure": "Source-identity guard and unchanged/new exact static source contracts; full GitHub regression pending.",
+      "acceptance": "Complete source hash and required markers match, all regression tests pass.",
+      "missing": "Matched actual per-token after-cost performance and device CPU/latency remain unverified."
     },
     "buys": {
-      "mechanism": "Crypto paper unavailable fresh basis retries the exact candidate using original hydration.",
-      "measure": "9 predicate controls plus same-generation strict retry/terminal behavior.",
-      "acceptance": "Only transient paper basis changes; safety and exact current price binding.",
-      "missing": "No proof of new realized buys or financial improvement."
+      "mechanism": "No production authority change; retain 9864 mechanics.",
+      "measure": "Source-identity guard and unchanged/new exact static source contracts; full GitHub regression pending.",
+      "acceptance": "Complete source hash and required markers match, all regression tests pass.",
+      "missing": "Matched actual per-token after-cost performance and device CPU/latency remain unverified."
     },
     "decision_delay": {
-      "mechanism": "Native per-coin tape avoids materializing objects/sorting all sizes; missing paper stamps can resume.",
-      "measure": "20k exact differential stable paths, wrapped ring and cache capacity replay.",
-      "acceptance": "Same outputs and no lost identity; keep original clocks.",
-      "missing": "Actual device discovery-to-verdict latency unknown."
+      "mechanism": "No production authority change; retain 9864 mechanics.",
+      "measure": "Source-identity guard and unchanged/new exact static source contracts; full GitHub regression pending.",
+      "acceptance": "Complete source hash and required markers match, all regression tests pass.",
+      "missing": "Matched actual per-token after-cost performance and device CPU/latency remain unverified."
     },
     "buy_delay": {
-      "mechanism": "Bounded retry for transient crypto paper only, no new live admission authority.",
-      "measure": "Exact candidate decision clock controls.",
-      "acceptance": "No execution delay claim or reset of original clock.",
-      "missing": "Actual fills and delay unknown."
+      "mechanism": "No production authority change; retain 9864 mechanics.",
+      "measure": "Source-identity guard and unchanged/new exact static source contracts; full GitHub regression pending.",
+      "acceptance": "Complete source hash and required markers match, all regression tests pass.",
+      "missing": "Matched actual per-token after-cost performance and device CPU/latency remain unverified."
     },
     "speed": {
-      "mechanism": "Rust ABI 9864 allocation-light per-coin window; stale WS duplicate retirement.",
-      "measure": "Host 128 prints 5.56\u21921.48us; 512 28.38\u21926.57us; 800 46.96\u219210.70us, 20k parity; all 3 SHA receipts.",
-      "acceptance": "Same venue, clock and projection with Kotlin failback; valid streams maintained.",
-      "missing": "Phone CPU, data, RAM and latency not measured."
+      "mechanism": "No production authority change; retain 9864 mechanics.",
+      "measure": "Source-identity guard and unchanged/new exact static source contracts; full GitHub regression pending.",
+      "acceptance": "Complete source hash and required markers match, all regression tests pass.",
+      "missing": "Matched actual per-token after-cost performance and device CPU/latency remain unverified."
     },
     "profit_capture": {
-      "mechanism": "Accepted current mark before exit callback; paper full/partial quote exact units; no new doctrine or thresholds.",
-      "measure": "Real 9862 reported simulated negative runner close alongside manual paper winner and genuine crash control; exact mark, quote scale, quantity unit tests.",
-      "acceptance": "Genuine hard stop retained, unaccepted/stale mark cannot trigger; no imaginary profit.",
-      "missing": "Actual automatic PBD capture and Nayantara exact sell-time provenance unknown."
+      "mechanism": "No production authority change; retain 9864 mechanics.",
+      "measure": "Source-identity guard and unchanged/new exact static source contracts; full GitHub regression pending.",
+      "acceptance": "Complete source hash and required markers match, all regression tests pass.",
+      "missing": "Matched actual per-token after-cost performance and device CPU/latency remain unverified."
     },
     "net_equity": {
-      "mechanism": "Exact paper ledger SOL output, proportional basis, terminal only zero remaining; no live exposure change.",
-      "measure": "Partial raw rounding, changing SOL/USD, low quote loss and real high quote controls.",
-      "acceptance": "No manufactured win, no wrong-lot/missing remainder.",
-      "missing": "Paper tests alone do not prove actual after-cost equity or win-rate uplift."
+      "mechanism": "No production authority change; retain 9864 mechanics.",
+      "measure": "Source-identity guard and unchanged/new exact static source contracts; full GitHub regression pending.",
+      "acceptance": "Complete source hash and required markers match, all regression tests pass.",
+      "missing": "Matched actual per-token after-cost performance and device CPU/latency remain unverified."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so",
-    "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so",
-    "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ChainFedMarks8418.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperPartialOperation6510.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperCorrespondence9018.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperFillCore8418.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperPartialQuoteLot9863.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperQuote9189.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/EnhancedSubscriptionFence9863.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ValidatorMarket8506.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CoinTapeWindow9838.kt",
-    "lifecycle_apk/native/aate_core/src/lib.rs",
-    "lifecycle_apk/native/aate_core/src/mem.rs",
-    "lifecycle_apk/native/aate_core/src/coin_window.rs"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8870CryptoDecisionClockTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320PaperCorrespondenceIdentityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751EarlyProbationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863EnhancedSubscriptionFenceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8419ReviewTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527ConfirmedPartialProjectionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8552PriceFactsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863PaperPartialQuoteLotTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863PaperSellReceiptScaleTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863RunnerMarkAuthorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9864EnhancedOpenRaceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9864NativeCoinWindowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
+    "lifecycle_apk/ci/test_publication_integrity_9541.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
-    "lifecycle_apk/native/tests/CoinWindowBenchmark.kt",
-    "lifecycle_apk/native/tests/NativeCore9765.java",
-    "lifecycle_apk/native/tests/run_coin_window_host.sh",
     "tools/build_evidence.py",
     "tools/no_regression.py",
     "tools/paired_evidence.py",
     "tools/test_no_regression.py"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9864NativeCoinWindowTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9864NativeCoinWindowTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9864NativeCoinWindowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863RunnerMarkAuthorityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ChainFedMarks8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863RunnerMarkAuthorityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320PaperCorrespondenceIdentityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863PaperPartialQuoteLotTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863RunnerMarkAuthorityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863RunnerMarkAuthorityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperPartialOperation6510.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863PaperPartialQuoteLotTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9864NativeCoinWindowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperCorrespondence9018.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320PaperCorrespondenceIdentityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperFillCore8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863PaperSellReceiptScaleTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperPartialQuoteLot9863.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863PaperPartialQuoteLotTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperQuote9189.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863PaperSellReceiptScaleTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9864NativeCoinWindowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/EnhancedSubscriptionFence9863.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863EnhancedSubscriptionFenceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863EnhancedSubscriptionFenceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ValidatorMarket8506.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863RunnerMarkAuthorityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8870CryptoDecisionClockTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CoinTapeWindow9838.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9864NativeCoinWindowTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "1bb21de223c9cbbe3b59fed49cf0efe99e54e27a6e6dff9dc47fdbdfbe3c82a5",
+    "tested_change": "5e6b02fc74e6b101a521a2d0ebcb1878f0ca2d5cc54770be7bcdf7d38facf975",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "All worker focused controls passed separately: learning 15/15; marks 5/5; paper quotes 4/4 and partials 3/3; crypto predicate 9/9; Enhanced sockets 3/3; Rust real tape 2/2 and 20k random bitwise parity; existing 20k wallet/raw event parity. Compared stale vs valid quote and exact raw quantities rather than future peaks. Local 9864 combined source compile started; full integrated, device and actual equity proof remain pending."
+  "controlled_comparison": "Full Executor independent byte-for-byte reconstruction from actual 9863 + worker patches; verified 2,274,835 bytes, 34,325 lines, same SHA-256, marker check passed. 9864 production code unchanged. 9864 full Android compile and device results not yet accepted."
 }

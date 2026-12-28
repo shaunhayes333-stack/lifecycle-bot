@@ -34,9 +34,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed V5.0.9839: an urgent pump sale pays at least its own coin's accounts' fee level (R297; +346 bytes, +3 lines).
 # Refreshed V5.0.9840: one comment's rule number (R296 -> R297; +0 bytes).
 # Refreshed V5.0.9842: the buy's own read stores a paired curve converted; paired build stops counted (R302; +1589 bytes, +18 lines).
-EXPECTED_BYTES = 2_273_044
-EXPECTED_LINES = 34_297
-EXPECTED_SHA256 = '56da63b6ae2e850f1e063f0ec2f11efd60c55727e256e42a8c132da06a8d319d'
+# Refreshed 9865 for the reviewed exact full/partial paper quote changes in 9864; independently replayed both worker patches from 9863 and byte-compared the complete result.
+EXPECTED_BYTES = 2_274_835
+EXPECTED_LINES = 34_325
+EXPECTED_SHA256 = 'b040fab9e2334d41a8489d7e6c2db6992b564271419ec83e3c2ab27db1bff69e'
 
 
 def main() -> None:
