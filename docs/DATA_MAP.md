@@ -12485,3 +12485,9 @@ Backtest on his three 28 Dec reports: no coin changes. The operator take level w
 The R251 ratchet falls from 37 to 33 reads and now fails the build if any of these sources is called again outside its book, or if LaneExitTuner stops being neutral.
 
 Replaced code: RunnerBank9499.climbTake9786, TradePlan7739.underwaterMsFor7877, ChopFilter.earlyDeathCutoffPct, ShitCoinTraderAI's scratch multiplier. No phone run of 5.0.9799 exists.
+
+## 5.0.9800. A terminal whose receipt delete failed stays covered by the book it was left out of (R253 amended)
+
+CI on 5.0.9795: Aate9313LabelerCheckpointTest.ordinaryCheckpointSaveRetiresExternalTerminalOnlyAfterItsDeleteCommits still failed (the other three labeler failures from 9789 passed). The save that commits the book took the terminals it had just acknowledged out of the book's coverage, assuming their receipt rows would go in the same save. When that delete failed, the terminal stayed queued but no longer counted as covered, so the next cleanup did nothing for it until the book aged out. Every terminal queued before the rows are chosen is left out of that book, so they all stay covered now.
+
+Replaced code: ForwardReturnLabeler7731.persistLocked8401's coverage line. No phone run of 5.0.9800 exists.

@@ -8777,6 +8777,12 @@
           "change": "The no-rewrite cleanup also needs the store to be the one the book was committed to; another store takes the old rewrite (CI: Aate9313 and Aate8401 failures on 9791/9792).",
           "datamap": "## 5.0.9795. The saved book is skipped only on the store it was written to (R253 amended); 9789 to 9794 unit-test fixes",
           "approval": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\"."
+        },
+        {
+          "version": "5.0.9800",
+          "change": "Every terminal queued before the rows are chosen stays covered, including one whose receipt delete failed in the same save (CI 9795: Aate9313 ordinaryCheckpointSave...).",
+          "datamap": "## 5.0.9800. A terminal whose receipt delete failed stays covered by the book it was left out of (R253 amended)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\"."
         }
       ]
     },

@@ -1220,7 +1220,7 @@ object ForwardReturnLabeler7731 {
                 }
             val committed = commitCheckpoint9313(editor)
             if (committed) {
-                covered9789.removeAll(acknowledged.toSet())
+                // V5.0.9800 — a terminal whose receipt this save could not delete is still left out of this book: it stays covered.
                 coveredByBook9789 = covered9789
                 bookCommittedAtMs9789 = now
                 coveredPrefs9789 = p

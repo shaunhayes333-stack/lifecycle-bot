@@ -1,65 +1,62 @@
 {
-  "version": "5.0.9799",
-  "baseline": "8c91c3c7cc46a856507e6f7bc122fac65bf9da74",
+  "version": "5.0.9800",
+  "baseline": "bfecf7c21d505b27d851f5f5d8003a8a70f41189",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "No exit decision reads a book pooled over other coins' closes; nothing drifts as the run goes on. No coin on today's reports changes (the books were not yet active).",
+  "hypothesis": "R253's coverage keeps a terminal whose receipt delete failed, so the next cleanup removes it; the last labeler test failing since 9789 passes.",
   "authority": {
     "entry": "No change.",
-    "exit": "R261: runner-bank climb level ARM, 45-minute underwater horizon, -1.5 % early-death cutoff, no ShitCoin streak multiplier.",
-    "accounting": "No change."
+    "exit": "No change.",
+    "accounting": "R253 amended: coverage includes terminals acknowledged in the same save."
   },
   "regression_risks": [
-    "A lane where the operator's graded sales would have proven a higher climb level now banks at +25 % net."
+    "None beyond R253's: a covered terminal's receipt goes without a book rewrite."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
+      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9799.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
+      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9799.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
+      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9799.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
+      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9799.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
+      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9799.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
+      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9799.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "See R261; otherwise unchanged from 5.0.9798.",
+      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9799.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ChopFilter.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -204,20 +201,17 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ChopFilter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9799NoPooledExitBookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9799NoPooledExitBookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9799NoPooledExitBookTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9799NoPooledExitBookTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b35dae731185dc03789deca368204a5dc99abf369fcd4eb4204566284ada813e",
+    "tested_change": "7da0cb1f2f9c0d98823af941cfa91127f98f902e6bc0b91a22c649f2371c4237",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "28 Dec reports: operatorSales9648 takeAt unproven (n=1), underwaterExtended=false, earlyDeathCutoffPct uncalled: no coin changes.",
-    "No phone run of 5.0.9799 exists."
+    "CI 9795: Aate9313LabelerCheckpointTest.ordinaryCheckpointSaveRetiresExternalTerminalOnlyAfterItsDeleteCommits failed at line 341; fixed here.",
+    "No phone run of 5.0.9800 exists."
   ]
 }
