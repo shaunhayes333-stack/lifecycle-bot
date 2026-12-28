@@ -1,6 +1,11 @@
 package com.lifecyclebot.ui
 
 import android.app.Activity
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
@@ -22,18 +27,41 @@ internal object DataKeysCard7962 {
 
     private fun field(a: Activity, id: Int): EditText? = try { a.findViewById(id) } catch (_: Throwable) { null }
 
-    fun bind(a: Activity, current: () -> BotConfig, saveConfig: (BotConfig) -> Unit) {
-        try {
-            val keys = ConfigStore.marketDataKeys7958(a)
-            MARKET_IDS.forEachIndexed { i, id -> field(a, id)?.setText(keys.getOrNull(i).orEmpty()) }
-            field(a, R.id.etPumpPortalKeyMain7962)?.setText(current().pumpPortalApiKey)
-            field(a, R.id.etPumpFunApiKeyMain8713)?.setText(ConfigStore.pumpFunApiKey8713(a))
-            field(a, R.id.etHeliusDailyCredits8731)?.setText(ConfigStore.heliusDailyCredits8731(a).takeIf { it > 0.0 }?.toLong()?.toString().orEmpty())
-            a.findViewById<Button?>(R.id.btnSaveDataKeys7962)?.setOnClickListener {
-                save(a, current, saveConfig)
-                Toast.makeText(a, "Data keys saved — sources pick them up within a minute", Toast.LENGTH_SHORT).show()
+    fun bind(a: MainActivity, current: () -> BotConfig, saveConfig: (BotConfig) -> Unit) {
+        a.findViewById<Button?>(R.id.btnSaveDataKeys7962)?.setOnClickListener {
+            save(a, current, saveConfig)
+            Toast.makeText(a, "Data keys saved — sources pick them up within a minute", Toast.LENGTH_SHORT).show()
+        }
+        val ids = MARKET_IDS + listOf(R.id.etPumpPortalKeyMain7962, R.id.etPumpFunApiKeyMain8713, R.id.etHeliusDailyCredits8731)
+        val context = a.applicationContext
+        a.lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val request = KeyCardRead()
+            val watchers = ids.mapNotNull { id ->
+                val input = field(a, id) ?: return@mapNotNull null
+                input to input.doAfterTextChanged { request.markEdited(id) }
             }
-        } catch (_: Throwable) {}
+            try {
+                request.populate(
+                    read = {
+                        ConfigStore.marketDataKeys7958(context) + listOf(
+                            current().pumpPortalApiKey,
+                            ConfigStore.pumpFunApiKey8713(context),
+                            ConfigStore.heliusDailyCredits8731(context).takeIf { it > 0.0 }?.toLong()?.toString().orEmpty(),
+                        )
+                    },
+                    active = { !a.isFinishing && !a.isDestroyed },
+                    ids = ids,
+                ) { id, value ->
+                    field(a, id)?.takeIf { it.text.isNullOrEmpty() && !it.hasFocus() }?.setText(value)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Leave the fields editable. Never log the preferences or write fallback values.
+            } finally {
+                watchers.forEach { (input, watcher) -> input.removeTextChangedListener(watcher) }
+            }
+        }
     }
 
     /** Persist the card's keys (also called by MainActivity.saveSettings). */
