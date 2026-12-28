@@ -23,7 +23,7 @@ class Aate7565ExitStaleLedgerAndHelperTruthTest {
         assertTrue(src("engine/runtime/ExecutionCounterContract.kt").contains("fun recordJournalSellWrite()"))
         assertTrue(src("engine/truth/FinalizedSellProof6386.kt").contains("fun classifyPartial("))
         assertTrue(src("engine/truth/IdempotencyKeyStore6437.kt").contains("fun sellKey("))
-        assertTrue(src("engine/truth/LearnerRuntimeBudgetGuard6441.kt").contains("fun shouldStop(): Boolean"))
+        assertTrue(src("engine/truth/LearnerRuntimeBudgetGuard6441.kt").contains("fun shouldStop(nowMs: Long = System.currentTimeMillis()): Boolean"))   // 9850: the slice's own clock
         assertTrue(src("engine/LiveStrategyTuner.kt").contains("fun tpMultiplier(rawLane: String?): Double = adjustment(rawLane).tpMult"))
     }
 

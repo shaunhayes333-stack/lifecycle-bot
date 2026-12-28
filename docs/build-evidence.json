@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9858",
-  "baseline": "f3de7dd506a5fef4cf221027d561eb6c012dfc29",
+  "version": "5.0.9859",
+  "baseline": "84edb0cd4e1479859fe0a8aec234fdf02bb2d120",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "CI is red on test pins that still name lines the code changed in 5.0.9836, 9838, 9839, 9842 and 9844-9835; the pins now name the current lines. No production change.",
+  "hypothesis": "Two test pins still name lines 5.0.9850 and 5.0.9855 changed: the learner guard's shouldStop now takes the slice's clock, and the live-learner list in the budget's status line now ends with the wallet grader. The pins name the current lines. No production change.",
   "authority": {
     "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None in production; test pins only."
+    "None in production: test pins only."
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "No phone run; test-only build."
     },
     "speed": {
-      "mechanism": "No change to this authority (tests only).",
-      "measure": "GitHub unit suite: the nine named tests pass and no new failure appears.",
-      "acceptance": "Unit regression delta reports no new failure.",
-      "missing": "No phone run; test-only build."
+      "mechanism": "No production change.",
+      "measure": "CI unit tests on the named classes.",
+      "acceptance": "The named test classes pass.",
+      "missing": "No phone run of 5.0.9859 exists. No production change."
     },
     "profit_capture": {
       "mechanism": "No change to this authority (tests only).",
@@ -56,15 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8806ManualReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8857CryptoSignalEngineTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9124PairedBuyTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9118LocalPumpRouteTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLocalSellFallbackTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8189ExitBankingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094EmergencyExitDeterminismTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7565ExitStaleLedgerAndHelperTruthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -75,26 +68,19 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8806ManualReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8857CryptoSignalEngineTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9124PairedBuyTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9118LocalPumpRouteTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLocalSellFallbackTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8189ExitBankingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094EmergencyExitDeterminismTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7565ExitStaleLedgerAndHelperTruthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9171LiveLearnersRunTest.kt"
   ],
   "non_regression": {
     "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "fb3cf9b927d666697c19a9cb2c8d36fc72756c8161ce1b6cbe54b5a92d09ce82",
+    "tested_change": "93e71e28f698df22be2eb8279deb46d1e0bf101e07ae3534510c88b3478b92bf",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9842 CI (run 52350151231): 9 unit failures named; each pin now matches its current source line. No phone run."
+    "No production change in 5.0.9859."
   ]
 }

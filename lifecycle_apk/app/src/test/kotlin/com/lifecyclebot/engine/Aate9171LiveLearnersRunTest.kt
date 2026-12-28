@@ -20,7 +20,7 @@ class Aate9171LiveLearnersRunTest {
         assertFalse("the lab still waits for the charger", EngineBudget9133.mayRun9133("strategyLab"))
         EngineBudget9133.behindForTest9133 = true
         assertFalse("memory pressure still holds it", EngineBudget9133.mayRun9133("launchAge9073"))
-        assertTrue(EngineBudget9133.statusLine9133().contains("the live learners launchAge9073/catchHead9069/pathShelf9575/xsDesk/hlDesk always run"))   // V5.0.9842 (R301) — the two desks too
+        assertTrue(EngineBudget9133.statusLine9133().contains("the live learners launchAge9073/catchHead9069/pathShelf9575/xsDesk/hlDesk/smartMoney8756 always run"))   // V5.0.9842 (R301) — the two desks too; V5.0.9855 (R600) — and the wallet grader
     }
 
     /** V5.0.9172 — the launch-age head may learn what its rows banked, as the runner model does (9166). */
