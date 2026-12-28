@@ -10556,6 +10556,39 @@
           "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; goal list items 5 and 9 (cheat sheet tactic 1, \"No buy on the same leg after that window\")"
         }
       ]
+    },
+    {
+      "id": "R311_THIN_BUYERS_AT_THE_TOP_WAIT_9852",
+      "rule": "At 95 %+ of its own whole-life high, a buy needs its current wave to show at least 3 SOL bought and at least 1.5x the SOL sold, at admission and at signing; below its high nothing changes.",
+      "owner": "Owner 28 Dec 2026: \"fix everything you find along the way\"; 28 Dec 22:54 \"all now\" to buying at a high only with buyers arriving",
+      "evidence": "SPEED -78.3 % (a few buys of 0.29 SOL at its high, after the creator's 85 SOL buy); UMBERFINCH -25.2 % (51.4 SOL bought vs 37.6 at its high). 613w3AVZ (0.89 of its high) stays bought.",
+      "datamap": "## 5.0.9852 — At its own high, buyers arriving means real SOL bought (R311)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "thinAtTop9852(w, lifeShare) -> THIN_AT_TOP_REASON_9852"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "!(w.buySol.isFinite() && w.buySol >= AT_TOP_MIN_BUY_SOL_9852 && w.buySol >= AT_TOP_BUY_RATIO_9852 * w.sellSol)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "setOf(HIGH_REASON_9607, TOP_REASON_9735, NO_BUYERS_REASON_9735, SELLERS_REASON_9735, TURN_WAIT_9750, THIN_AT_TOP_REASON_9852)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "internal const val AT_TOP_MIN_BUY_SOL_9852 = 3.0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9852",
+          "change": "added",
+          "datamap": "## 5.0.9852 — At its own high, buyers arriving means real SOL bought (R311)",
+          "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; 28 Dec 22:54 \"all now\" to buying at a high only with buyers arriving"
+        }
+      ]
     }
   ]
 }

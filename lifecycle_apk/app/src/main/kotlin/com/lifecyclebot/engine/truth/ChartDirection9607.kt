@@ -152,8 +152,29 @@ object ChartDirection9607 {
      */
     fun waveWait9735(w: Wave9735, lifeShare: Double): String? = demandWait(w) ?: when {
         w.share > TOP_SHARE_9735 && w.pulledBack < PULLBACK_9735 && !(lifeShare.isFinite() && lifeShare <= TOP_SHARE_9735) -> TOP_REASON_9735
+        thinAtTop9852(w, lifeShare) -> THIN_AT_TOP_REASON_9852
         else -> null
     }
+
+    /**
+     * V5.0.9852 §AT_ITS_HIGH_BUYERS_MEAN_REAL_SOL (R311, amends R265 / R276) — the exits worker's coin-by-coin read (29 Dec):
+     * SPEED (5ikSNV8p) was bought in paper at +64 s at x26.5 of its first print, at its own high; the x26 was the creator's own
+     * 85 SOL buy in the first second, and the wave at the buy held two to four buys of 0.29 SOL in all with none sold, which
+     * passed "buyers arriving". It went sideways (58.6 SOL sold against 31.6 bought from 2 to 5 min) and a 130 SOL sell at
+     * 18 min took 77 %: -78.3 %. UMBERFINCH (DcKSdNAJ) was bought at 9 min 40 s within 13 % of its x4.70 high, after its run,
+     * with 51.4 SOL bought against 37.6 sold in its 5 to 10 min bucket (1.37 to 1), and sold at -25.2 %. At [AT_TOP_SHARE_9805]
+     * of its own whole-life high a buy now needs the low-ignition flow of the cheat sheet's tactic 2 in its current wave: at
+     * least [AT_TOP_MIN_BUY_SOL_9852] SOL bought, and at least [AT_TOP_BUY_RATIO_9852] times the SOL sold. Below its high,
+     * nothing changes (613w3AVZ, a dip 11 % under its high with 0.42 SOL bought against 0.91, stays bought).
+     */
+    const val THIN_AT_TOP_REASON_9852 = "CHART_NOT_GREEN_9607_THIN_BUYERS_AT_TOP_9852"
+    internal const val AT_TOP_MIN_BUY_SOL_9852 = 3.0
+    internal const val AT_TOP_BUY_RATIO_9852 = 1.5
+
+    /** Pure (R311): at its own high, is the current wave's buying too thin to call buyers arriving? */
+    internal fun thinAtTop9852(w: Wave9735, lifeShare: Double): Boolean =
+        lifeShare.isFinite() && lifeShare >= TOP_SHARE_9735 &&
+            !(w.buySol.isFinite() && w.buySol >= AT_TOP_MIN_BUY_SOL_9852 && w.buySol >= AT_TOP_BUY_RATIO_9852 * w.sellSol)
 
     // R227 is common to admission and each live route. A ticket, a reserve price,
     // or another lane's last diagnostic cannot certify demand when the order is built.
@@ -867,7 +888,7 @@ object ChartDirection9607 {
     //    this: 613w3AVZ, bought 11 % under its high with sellers ahead, made +33.5 %. Downside, owner-accepted: CM8HcX49 (+0.5 %,
     //    at its high, one buy) waits.
     internal val AT_TOP_REASONS_9805: Set<String> get() =
-        setOf(HIGH_REASON_9607, TOP_REASON_9735, NO_BUYERS_REASON_9735, SELLERS_REASON_9735, TURN_WAIT_9750)
+        setOf(HIGH_REASON_9607, TOP_REASON_9735, NO_BUYERS_REASON_9735, SELLERS_REASON_9735, TURN_WAIT_9750, THIN_AT_TOP_REASON_9852)
     internal const val AT_TOP_SHARE_9805 = TOP_SHARE_9735
     private val atTopWaits9805 = ConcurrentHashMap<String, AtomicLong>()
 

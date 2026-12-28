@@ -12834,3 +12834,9 @@ Replaced code. The guard keeps one slice per job name on the thread that runs it
 - engine/truth/CandidateAdmission8136.kt: SameLeg9847.gate9847 in the admission chain after CopyLaunch9844.
 - engine/truth/ChartDirection9607.kt: the report's chart section prints sameLeg9847[...].
 - Test: Aate9847SameLegTest.
+
+## 5.0.9852 — At its own high, buyers arriving means real SOL bought (R311)
+- Source: the exits worker's coin-by-coin read (29 Dec). SPEED (5ikSNV8p): paper bought at +64 s at x26.5 of its first print, at its own high; the x26 was the creator's own 85.01 SOL buy in the first second; the wave at the buy held a few buys of 0.29 SOL in all; then 58.6 SOL sold against 31.6 bought from 2 to 5 min and one 130 SOL sell at 18 min: -78.3 %. UMBERFINCH (DcKSdNAJ): bought at 9 min 40 s within 13 % of its x4.70 high, after its run, 51.4 SOL bought against 37.6 sold in its 5 to 10 min bucket; -25.2 %. Both passed R276 as "buyers arriving".
+- engine/truth/ChartDirection9607.kt: waveWait9735 adds thinAtTop9852: at 95 %+ of the coin's whole-life high (CoinLife9603), the current wave needs at least 3 SOL bought and at least 1.5 times the SOL sold (the cheat sheet's tactic 2 low-ignition flow); else CHART_NOT_GREEN_9607_THIN_BUYERS_AT_TOP_9852, a binding at-the-top wait (AT_TOP_REASONS_9805), at admission and at signing. Below its high nothing changes (613w3AVZ stays bought).
+- Not changed, checked: the creator's 85 SOL buy sat outside the 60 s wave at SPEED's buy, so it was not counted as buyers there; its x26.5 is the creator's curve move, which this at-the-high read now meets on the coin's own wave.
+- Test: Aate9852ThinAtTopTest.

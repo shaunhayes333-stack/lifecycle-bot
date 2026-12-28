@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9851",
-  "baseline": "1b1e084284006e3ae9159f6063ee041a1fe78ad4",
+  "version": "5.0.9852",
+  "baseline": "748789bebee83d9fb0d1a2f3795477743764e729",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "R291 sells a coin into its distribution window, but a later decision could buy the same leg back higher (2027 at x5.87, 3fgkgq at $189k); refusing a buy on a distributed leg until a new base with the coin's own buyers stops that.",
-  "authority": "Owner 28 Dec 2026: fix everything you find along the way; goal list items 5 and 9 (cheat sheet tactic 1).",
+  "hypothesis": "SPEED and UMBERFINCH were bought at their own highs on thin buying that passed R276's buyers-arriving read; at the high, requiring the cheat sheet's ignition flow (3 SOL bought, 1.5x sold) in the current wave stops those buys and leaves dips untouched.",
+  "authority": "Owner 28 Dec 2026: fix everything you find along the way; 22:54 all now (buy a high only with buyers arriving). Exits worker's coin-by-coin read, 29 Dec.",
   "regression_risks": [
-    "A heavy even window mid-run (NORA had several before x25) refuses the rest of that leg; a new base with buyers reopens it",
-    "Reads the coin's tape on each admitted decision, one pass over its closed 30 s windows"
+    "A coin at its high with modest real buying under 3 SOL a wave waits; CM8HcX49-type small wins at the high already waited on one buy",
+    "At signing the same read can hold a buy admitted a moment earlier"
   ],
   "metrics": {
     "discovery": {
@@ -53,9 +53,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -72,20 +70,20 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7809LearningAttributionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7565ExitStaleLedgerAndHelperTruthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847SameLegTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847SameLegTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9852ThinAtTopTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847SameLegTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847SameLegTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847SameLegTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9852ThinAtTopTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d2d634badf63a99ad50a445071cd6b237f4dd521145bc9a4deee444afe66283d",
+    "tested_change": "3e7cea4f33d5dd7443614451f0b78620ff069ae53eef5816a08986b938edac84",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Aate9847SameLegTest: a run with no distribution is free; the leg after it is refused (still dropping, or never pulled back); a new base passes only with own buyers; the one-pass read equals distribution9835 on every prefix of 2,000 random tapes."
+  "controlled_comparison": "Aate9852ThinAtTopTest: SPEED's and UMBERFINCH's waves at their highs wait; real buying at the high passes; 613w3AVZ's dip and thin buying below the high are unchanged. Aate9805ProtectedReplayTest keeps every protected winner's and loser's verdict."
 }
