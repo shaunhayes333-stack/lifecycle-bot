@@ -84,7 +84,7 @@ internal object LiveProfitLock9499 {
             waiting.incrementAndGet()
             // V5.0.9738 — which input the floor is waiting on (26 Dec: 533 polls waiting, 0 offers, cause not shown)
             waitingWhy9738.computeIfAbsent(when {
-                p == null -> "NO_VERIFIED_RETURN"
+                p == null -> "NO_VERIFIED_RETURN_" + PositionDisplayTruth8078.miss9834(ts.mint)   // V5.0.9834 — the link that failed
                 p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST -> "NOT_NET_SOL_BASIS"
                 else -> ExitAudit9497.rejectedMarkClock(p.markAtMs, now)
             }) { AtomicLong() }.incrementAndGet()

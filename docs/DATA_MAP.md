@@ -12701,3 +12701,9 @@ Replaced code: CoinExit9452.owns9452 excludes paper positions again (9820's chan
 Owner 29 Dec 2026 02:23 (Brisbane): "they need to move fluidly with each coin"; 02:23: "ensure tbe already built trading tools are actually put to use".
 
 Replaced code, CoinExit9452.kt: R_MIN_PCT_9452, R_MAX_PCT_9452, TRAIL_SHARE_9452, KIND_BREAKEVEN_9452, DOCTRINE_STOP_PCT_9462, DOCTRINE_STOP_MAX_PCT_9462, risk9452, decide9452, liveRisk9462 and takeDue9462 deleted; risk9832, seed9832, recoveredDip9832, pivotLow9832, trailLine9832 and decide9832 in their place; room9794 uncapped. Built from existing tools: the coin's own 10 s closes (medianSwing9452), its 1 m candle history before the buy (TokenState.history), CaseBook9794.roomFor, RunnerHold9807 (now also on the half). HunterShadow9375.perCoinNet9452 replays decide9832. Not replayed: the saved runner charts are 5-60 minute buckets. No phone run exists.
+
+## 5.0.9834. The live profit floor names why it waits
+
+Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way".
+
+The live profit floor (LiveProfitLock9499) waited on the verified net return on every poll (26 Dec 533 of 533, 28 Dec 23:04 43 of 43, 29 Dec 01:16 1 of 1, all NO_VERIFIED_RETURN) while the held sell quotes it rests on were answered (01:16: 110 asked, 110 ok). PositionDisplayTruth8078.rapidProfit9499 refused on one combined test, so the report could not say which link failed. Changed code: rapidProfit9499 names each refusal (no held sell quote, quote without proceeds, basis and its reason, mark age, mark older than the peak record, peak step refused, record not this mark) and the floor's existing waiting line prints it as NO_VERIFIED_RETURN_<link>. No decision changes. The next live report names the link to fix.

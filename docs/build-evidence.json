@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9833",
-  "baseline": "92fe7aa65a1f81fcee8e66509bf70291d12011f1",
+  "version": "5.0.9834",
+  "baseline": "eb12ae3798827d21ae9f046ead15ebd58d217960",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "One fixed stop and trail share sold coins whose own dips were deeper than the line and then ran (26 stopped runners, 40 trail sales followed by new highs). Lines set from each coin's own swing, recovered dips and swing lows keep a deep-dipping coin and tighten on a coin that never dips.",
+  "hypothesis": "The live floor never armed because one link of the verified return fails on live; naming it in the floor's existing waiting line shows which.",
   "authority": {
     "entry": "No change.",
-    "exit": "CoinExit9452: R, stop, trail and half from the coin's own data.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin with a deep recovered dip before or after the buy gets a deep stop; the catastrophe net (-30 % after 60 s) still sells it.",
-    "A coin that never dips gets a tight line and may be sold on its first real pullback."
+    "None to decisions: each refusal returns null exactly as before."
   ],
   "metrics": {
     "discovery": {
@@ -57,8 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,27 +68,21 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751HeldStopTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465LiveReturnBasisTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9834VerifiedReturnMissTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9834VerifiedReturnMissTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9834VerifiedReturnMissTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "606c07ac93399a6b5e76c6a25b46bc2fca5c21cae80f3d70e6cacceac224e23b",
+    "tested_change": "c74fb3bd597570d76f108aa04e5aa71a0b5854b467a3003901b212ce1c3b50a1",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Shapes tested: a 25 % recovered dip gives R over 25 %; a coin with 0.5 % moves gets R under 8 %; its swing low binds before its peak less R.",
-    "No phone run of 5.0.9833 exists; the saved charts are too coarse to replay the 26 stopped runners."
+    "Same refusals as before; only their names are new."
   ]
 }

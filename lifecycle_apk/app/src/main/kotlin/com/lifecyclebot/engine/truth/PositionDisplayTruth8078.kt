@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine.truth
 
 import com.lifecyclebot.data.TokenState
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * V5.0.8078 — ONE PRICE, ONE BASIS, EVERY SCREEN.
@@ -265,26 +266,43 @@ object PositionDisplayTruth8078 {
     // The rapid loop can receive a new sell quote even when the raw price feed
     // is quiet. Feed it through the same basis, jump and checkpoint writer,
     // exactly once per observed quote. No synthetic price or time is supplied.
+    // V5.0.9834 — the live profit floor waited on this return on every poll (28 Dec 23:04: 43 of 43, 29 Dec 01:16: 1 of 1, 26 Dec:
+    // 533 of 533) while held sell quotes were answered (01:16: 110 asked, 110 ok); the one combined test hid which link failed.
+    // Each refusal now names its link for the floor's own waiting line (LiveProfitLock9499.waitingWhy9738).
+    private val miss9834 = ConcurrentHashMap<String, String>()
+    internal fun miss9834(mint: String): String = miss9834[mint] ?: "UNKNOWN"
+    private fun missed9834(mint: String, why: String): ProfitReturn9465? {
+        if (miss9834.size > 512) miss9834.clear()
+        miss9834[mint] = why
+        return null
+    }
+
     internal fun rapidProfit9499(ts: TokenState, nowMs: Long): ProfitReturn9465? {
         val pos = ts.position
-        val scope = profitScope9465(ts) ?: return null
+        val scope = profitScope9465(ts) ?: return missed9834(ts.mint, "NO_SCOPE")
         val v = view(ts, nowMs)
         if (v.solanaPosition && pos === ts.position) try {
             refreshVenue9743(ts.mint, pos.positionId, nowMs, v.heldQuote)
         } catch (_: Exception) { /* A rejected refresh must not prevent an existing stop or lock. */ }
-        if (!v.solanaPosition || !v.canonicalBasis || !v.markVerified || !v.basisOk ||
-            !v.pnlPct.isFinite() || v.markAgeMs !in 0L..5_000L || pos !== ts.position ||
-            scope != profitScope9465(ts)) return null
-        val at = nowMs - v.markAgeMs
-        if (at < scope.entryTime) return null
-        val prior = synchronized(profitWitness9465) { profitWitness9465[scope] }
-        if (prior != null && at < prior.observedAtMs) return null
-        if (prior == null || prior.observedAtMs < at) {
-            acceptLive9499(ts, pos, scope, v, nowMs, v.pnlPct, "RAPID_QUOTE_9499") ?: return null
+        when {
+            !v.solanaPosition -> return missed9834(ts.mint, "NOT_SOLANA_PRICED")
+            !v.canonicalBasis -> return missed9834(ts.mint, "NO_CANONICAL_LOT")
+            !v.markVerified -> return missed9834(ts.mint, if (v.heldQuote == null) "NO_HELD_SELL_QUOTE" else "HELD_QUOTE_NO_PROCEEDS")
+            !v.basisOk -> return missed9834(ts.mint, "BASIS_" + v.basisReason.ifBlank { "REJECTED" }.take(40))
+            !v.pnlPct.isFinite() -> return missed9834(ts.mint, "PNL_NAN")
+            v.markAgeMs !in 0L..5_000L -> return missed9834(ts.mint, "MARK_AGE_" + (if (v.markAgeMs < 0L) "NEG" else "${v.markAgeMs / 1000L}S"))
+            pos !== ts.position || scope != profitScope9465(ts) -> return missed9834(ts.mint, "LOT_CHANGED")
         }
-        val seen = synchronized(profitWitness9465) { profitWitness9465[scope] } ?: return null
-        if (seen.observedAtMs != at || ts.position !== pos || scope != profitScope9465(ts)) return null
-        return profitReturnFromView9465(scope, v, nowMs)
+        val at = nowMs - v.markAgeMs
+        if (at < scope.entryTime) return missed9834(ts.mint, "MARK_BEFORE_ENTRY")
+        val prior = synchronized(profitWitness9465) { profitWitness9465[scope] }
+        if (prior != null && at < prior.observedAtMs) return missed9834(ts.mint, "MARK_OLDER_THAN_WITNESS")
+        if (prior == null || prior.observedAtMs < at) {
+            acceptLive9499(ts, pos, scope, v, nowMs, v.pnlPct, "RAPID_QUOTE_9499") ?: return missed9834(ts.mint, "PEAK_STEP_REFUSED")
+        }
+        val seen = synchronized(profitWitness9465) { profitWitness9465[scope] } ?: return missed9834(ts.mint, "NO_WITNESS")
+        if (seen.observedAtMs != at || ts.position !== pos || scope != profitScope9465(ts)) return missed9834(ts.mint, "WITNESS_NOT_THIS_MARK")
+        return profitReturnFromView9465(scope, v, nowMs) ?: missed9834(ts.mint, "RETURN_REFUSED")
     }
 
     private fun acceptLive9499(ts: TokenState, pos: com.lifecyclebot.data.Position, scope9465: ProfitScope9465?,
