@@ -10523,6 +10523,39 @@
           "approval": "Owner 28 Dec 2026: \"they should just train on the out of trading loop cycle\" and \"great fi dings. fix everything you find along the way\"; the lab's H2 find relayed by the coordinator."
         }
       ]
+    },
+    {
+      "id": "R310_NO_BUY_ON_A_DISTRIBUTED_LEG_9851",
+      "rule": "Paper and live, no buy is admitted on a leg whose own trades show R291's distribution window; a new leg needs a new base (pulled back below the window's close, its low held for 4 closed windows) and the coin's own buyers arriving now.",
+      "owner": "Owner 28 Dec 2026: \"fix everything you find along the way\"; goal list items 5 and 9 (cheat sheet tactic 1, \"No buy on the same leg after that window\")",
+      "evidence": "Cheat sheet tactic 1: 2027 paper-bought at x5.87 after its x9.39 peak and its 109/111 distribution bucket, -12.5 %; 3fgkgq re-bought at $189k after its run, -35 %.",
+      "datamap": "## 5.0.9851 — No buy on a leg past its distribution window until a new base with the coin's own buyers (R310)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": ".let { SameLeg9847.gate9847(ts, candidate, it, nowMs) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
+          "contains": "if (lowAt < 0 || !(low < dist.closePx)) return Leg9847.SAME_LEG"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
+          "contains": "return if (after.size - 1 - lowAt >= BASE_WINDOWS_9847) Leg9847.NEW_BASE else Leg9847.SAME_LEG"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
+          "contains": "Leg9847.NEW_BASE -> if (ownBuyersNow) null else REASON_NO_BUYERS_9847"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9851",
+          "change": "added",
+          "datamap": "## 5.0.9851 — No buy on a leg past its distribution window until a new base with the coin's own buyers (R310)",
+          "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; goal list items 5 and 9 (cheat sheet tactic 1, \"No buy on the same leg after that window\")"
+        }
+      ]
     }
   ]
 }

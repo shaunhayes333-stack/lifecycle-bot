@@ -1,0 +1,104 @@
+package com.lifecyclebot.engine.truth
+
+import com.lifecyclebot.data.TokenState
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9851 §NO_BUY_ON_A_DISTRIBUTED_LEG (R310) — the cheat sheet's tactic 1 (relayed 29 Dec), its second half: "Never. No buy
+ * on the same leg after that window (NORA, FLOWER, 8LfGm2V7, 2027)". 2027 (2Ntc3gWK) peaked x9.39 at 13 min, its 20 min
+ * bucket 109 SOL bought against 111 sold, and paper bought it at x5.87 after the peak and lost 12.5 %; 3fgkgq (18 Dec) was
+ * re-bought at a $189k cap after its run and lost 35 %. R291 (DistributionExit9835) sells into that window; nothing kept a
+ * later decision from buying the leg it sold.
+ *
+ * On the coin's own executed trades, in the same closed 30 s windows R291 reads ([DistributionExit9835.windows9835]): the leg
+ * has distributed when any window, read with only the windows before it, is R291's distribution window (a 3x run from the
+ * tape low, then the coin's heaviest window with SOL sold at least 90 % of SOL bought). A buy on that leg is refused, paper and
+ * live. A new leg starts from a new base: after the distribution window the coin pulled back below that window's close, made
+ * its low, and held above it for [BASE_WINDOWS_9847] closed windows. On a new base the buy also needs the coin's own buyers
+ * arriving now (ChartDirection9607.runNow9840, R276). A tape that no longer holds the window decides nothing here.
+ */
+object SameLeg9847 {
+    const val REASON_SAME_LEG_9847 = "SAME_LEG_AFTER_DISTRIBUTION_9847"
+    const val REASON_NO_BUYERS_9847 = "NEW_BASE_WAITS_FOR_BUYERS_9847"
+    internal const val BASE_WINDOWS_9847 = 4
+
+    enum class Leg9847 { NO_DISTRIBUTION, SAME_LEG, NEW_BASE }
+
+    private val refusedSame = AtomicLong(0L)
+    private val refusedNoBuyers = AtomicLong(0L)
+    private val newBase = AtomicLong(0L)
+
+    /** Pure: the leg state of a coin's closed windows, oldest first. */
+    fun leg9847(w: List<DistributionExit9835.Window9835>): Leg9847 {
+        val d = lastDistribution9847(w)
+        if (d < 0) return Leg9847.NO_DISTRIBUTION
+        val dist = w[d]
+        val after = w.subList(d + 1, w.size)
+        if (after.isEmpty()) return Leg9847.SAME_LEG
+        var lowAt = -1
+        var low = Double.POSITIVE_INFINITY
+        for (i in after.indices) if (after[i].lowPx.isFinite() && after[i].lowPx < low) { low = after[i].lowPx; lowAt = i }
+        if (lowAt < 0 || !(low < dist.closePx)) return Leg9847.SAME_LEG
+        return if (after.size - 1 - lowAt >= BASE_WINDOWS_9847) Leg9847.NEW_BASE else Leg9847.SAME_LEG
+    }
+
+    /**
+     * Pure: the index of the last window that is R291's distribution window read with only the windows before it, or -1.
+     * One pass with running prior maximum volume, prior lowest low and running highest high; the same test as
+     * [DistributionExit9835.distribution9835] on each prefix (Aate9847SameLegTest checks the two agree).
+     */
+    fun lastDistribution9847(w: List<DistributionExit9835.Window9835>): Int {
+        if (w.size < 2) return -1
+        var found = -1
+        var priorMaxVol = w[0].volume
+        var priorLow = w[0].lowPx
+        var peak = w[0].highPx
+        for (i in 1 until w.size) {
+            val x = w[i]
+            peak = maxOf(peak, x.highPx)
+            if (x.volume > 0.0 && x.closePx.isFinite() && x.volume > priorMaxVol &&
+                priorLow > 0.0 && priorLow.isFinite() && peak / priorLow >= DistributionExit9835.RUN_X_9835 &&
+                (x.sellSol > x.buySol || x.sellSol >= DistributionExit9835.EVEN_9835 * x.buySol)) found = i
+            priorMaxVol = maxOf(priorMaxVol, x.volume)
+            priorLow = minOf(priorLow, x.lowPx)
+        }
+        return found
+    }
+
+    /** Pure: the refusal reason for [leg] given the coin's own buyers now, or null. */
+    fun refusal9847(leg: Leg9847, ownBuyersNow: Boolean): String? = when (leg) {
+        Leg9847.NO_DISTRIBUTION -> null
+        Leg9847.SAME_LEG -> REASON_SAME_LEG_9847
+        Leg9847.NEW_BASE -> if (ownBuyersNow) null else REASON_NO_BUYERS_9847
+    }
+
+    private fun windowsOf(mint: String, nowMs: Long): List<DistributionExit9835.Window9835>? =
+        TradeTape8100.onTape9737(mint) { q ->
+            val n = q.size
+            val at = LongArray(n); val sol = DoubleArray(n); val buy = BooleanArray(n); val px = DoubleArray(n)
+            var m = 0
+            for (i in 0 until n) {
+                if (q.isPriceOnlyAt(i)) continue
+                at[m] = q.atMsAt(i); sol[m] = q.solAt(i); buy[m] = q.isBuyAt(i); px[m] = q.priceSolAt(i); m++
+            }
+            DistributionExit9835.windows9835(at, sol, buy, px, m, nowMs)
+        }
+
+    /** CandidateAdmission8136's chain, paper and live: an admitted buy on a distributed leg is refused. */
+    fun gate9847(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
+                 nowMs: Long): CandidateAdmission8136.Decision8136 {
+        if (!d.admitted) return d
+        val w = try { windowsOf(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return d
+        val leg = leg9847(w)
+        if (leg == Leg9847.NO_DISTRIBUTION) return d
+        val own = leg == Leg9847.NEW_BASE && (try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false })
+        val why = refusal9847(leg, own)
+        if (why == null) { newBase.incrementAndGet(); return d.copy(trace = d.trace + "sameLeg9847=NEW_BASE_WITH_BUYERS") }
+        (if (why == REASON_SAME_LEG_9847) refusedSame else refusedNoBuyers).incrementAndGet()
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${why}_${c.lane}") } catch (_: Throwable) {}
+        return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = why, specific = true,
+            trace = d.trace + "sameLeg9847=$leg")
+    }
+
+    fun line9847(): String = "sameLeg9847[sameLeg=${refusedSame.get()} newBaseNoBuyers=${refusedNoBuyers.get()} newBasePassed=${newBase.get()}]"
+}

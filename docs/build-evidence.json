@@ -1,17 +1,12 @@
 {
-  "version": "5.0.9850",
-  "baseline": "8809278ae6db0485cbf375f8120e008f2a8be99a",
+  "version": "5.0.9851",
+  "baseline": "1b1e084284006e3ae9159f6063ee041a1fe78ad4",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The learner budget guard had no caller and the exit-regret tick hid six other clocks, so the learning work that allocates the most per run (exit regret 11 MB, labeler 7.6 MB) had no per-job time and no owner for its bytes. Running each job as its own slice and meter on the learning thread names each one's cost, and lets the exit-regret book stop at its budget.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "R291 sells a coin into its distribution window, but a later decision could buy the same leg back higher (2027 at x5.87, 3fgkgq at $189k); refusing a buy on a distributed leg until a new base with the coin's own buyers stops that.",
+  "authority": "Owner 28 Dec 2026: fix everything you find along the way; goal list items 5 and 9 (cheat sheet tactic 1).",
   "regression_risks": [
-    "The five clocks that rode in ExitRegret7752.tick now run after it rather than before it, in the same learning tick",
-    "Once its slice is over 2 s the exit-regret tick books its remaining due lots on its next tick (inside their 20-minute grace)",
-    "The rent reclaimer is no longer also called from the learning tick; it runs from the live loop's wallet reconcile"
+    "A heavy even window mid-run (NORA had several before x25) refuses the rest of that leg; a new base with buyers reopens it",
+    "Reads the coin's tape on each admitted decision, one pass over its closed 30 s windows"
   ],
   "metrics": {
     "discovery": {
@@ -58,10 +53,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerRuntimeBudgetGuard6441.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LabelClock8442.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -77,24 +71,21 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8031DecisionReasonsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7809LearningAttributionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7565ExitStaleLedgerAndHelperTruthTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7565ExitStaleLedgerAndHelperTruthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847SameLegTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9850LearnerBudgetRunsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRegret7752.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9850LearnerBudgetRunsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LabelClock8442.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9850LearnerBudgetRunsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerRuntimeBudgetGuard6441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9850LearnerBudgetRunsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847SameLegTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847SameLegTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847SameLegTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c4d775b92216cb2d40f44fd627d6b4e80727f1a4532bc770bb8b0e0d27823023",
+    "tested_change": "d2d634badf63a99ad50a445071cd6b237f4dd521145bc9a4deee444afe66283d",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "29 Dec 01:16 report: Learner budget slices=0; EXIT_REGRET_7752 11,439 KB/run, LABELER_7731 7,625 KB/run.",
-    "No phone run of 5.0.9850 exists."
-  ]
+  "controlled_comparison": "Aate9847SameLegTest: a run with no distribution is free; the leg after it is refused (still dropping, or never pulled back); a new base passes only with own buyers; the one-pass read equals distribution9835 on every prefix of 2,000 random tapes."
 }
