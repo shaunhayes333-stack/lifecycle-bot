@@ -1,16 +1,12 @@
 {
-  "version": "5.0.9817",
-  "baseline": "b46017e7645d622354edc8eb9f63ba224b21a672",
+  "version": "5.0.9818",
+  "baseline": "836e8b354b149e5a7807ccc919733f7d3ffd5690",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The report Save re-read the whole coin grades table every time (15.0 s CPU of 33.3 s sampled at 29 Dec 00:44). Numbering every write and exporting only rows above the last landed Save's mark takes that read to the rows that changed (R277).",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change. CoinGrades9286 stores a change number per row; report Save exports by it."
-  },
+  "hypothesis": "Every build from 5.0.9806 to 5.0.9817 failed CI on three stale unit-test pins and the API 35 full-screen notice in the smoke screens check; fixing those turns CI green without changing behaviour.",
+  "authority": "Owner 28 Dec 2026: \"ensure we dont carry forward errors add the fix to the next build if not done already\"; \"getting clean functioning builds to main\".",
   "regression_risks": [
-    "A Save file holds only rows new since the previous landed Save; the whole table is the chain of files (range line and file name name the numbers).",
-    "First Save after the upgrade still exports every old row once."
+    "StopAuthority7887 header comment only; no behaviour change",
+    "Test pins now match 9806 (R267) and 9809 (R270) as shipped"
   ],
   "metrics": {
     "discovery": {
@@ -57,8 +53,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -70,22 +65,21 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9622ReportSaveTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9622ReportSaveTest.kt",
+    "com.lifecyclebot.engine.Aate8711StageUnreadTest",
+    "com.lifecyclebot.engine.Aate9636SelfImproveTest",
+    "com.lifecyclebot.engine.Aate9812CortexExitsPerCoinTest"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9622ReportSaveTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt": "com.lifecyclebot.engine.Aate9812CortexExitsPerCoinTest"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "86fe5eb266d6e3d753afd81d97248123b07b462f2a6e68979398a20b5b70efff",
+    "tested_change": "934de79d22e2d1ce06ba7b09aaaed544efac405ed4358c29f8eabbc137036496",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "Trading verdicts unchanged: no entry, exit or sizing code touched.",
-    "No phone run of 5.0.9817 exists."
-  ]
+  "controlled_comparison": "5.0.9815 CI: NEW FAILURE Aate8711, Aate9636, Aate9812 and screens FAIL SecurityActivity focus=ImmersiveModeConfirmation; 9818 local: the three pins checked against source, cortex-jvm 426 OK, full exit refusal OK."
 }

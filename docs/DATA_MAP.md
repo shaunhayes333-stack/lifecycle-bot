@@ -12587,3 +12587,11 @@ Replaced code: ChartDirection9607.bindingWait9805 now holds, at any height, NO_B
 Owner, 28 December 2026 (his plan, relayed): export only what's new since the last save.
 
 29 Dec 00:44 CPU sample: AATE-ReportSave-8381 held 15.0 s CPU of 33.3 s in SQLite cursor fills under CoinGrades9286.export (full ORDER BY read of coin_events). Replaced code: CoinGrades9286.export's full-table read is gone; the store is version 3 with column changed_seq (index coin_changed) and table export_mark. save() stamps every INSERT and both UPDATEs with the next number; persistAndProcess9320 and importRetained's flush hold writes9817, so no smaller number is uncommitted when the export reads the top one. ReportCopyDialog8198 moves the mark (exported9817) only after the gzip lands; the file is aate_coin_grades_<first>-<last>_<ms>.jsonl.gz with an EXPORT_RANGE_9817 first line. Old rows carry 0 and leave in the first Save after the upgrade. Not changed: the trade journal rows (small, updated in place) still ride whole. No phone run of 5.0.9817 exists.
+
+## 5.0.9818 — CI green again: three stale pins and the API 35 full-screen notice
+- 5.0.9806 to 5.0.9817 all failed CI on the same three unit tests and the smoke test's screens check. The code was right; the pins were stale.
+- Aate8711StageUnreadTest: 9806 (R267) brought back the live refusal of a coin with neither stage nor launch phase read; the test still pinned 9590's "never returned". It now pins `if (stageRefuses9806(stage, f?.launchPhase))` and the return.
+- Aate9636SelfImproveTest: 9809 (R270) made the doctrine rung hold while the coin's buyers arrive; the test pinned the old one-line `return null`. It now pins the rung still yielding to the promoted arm and the 9809 hold.
+- Aate9812CortexExitsPerCoinTest: StopAuthority7887's header comment still named the removed lane tuner call; the comment now says it was removed in 9812.
+- ci/runtime_device_checks_8418.sh: API 35 (9813) shows its once-per-app "viewing full screen" notice over the first immersive screen and takes the focus (SecurityActivity failed on ImmersiveModeConfirmation). The check marks it confirmed before opening the screens.
+- Checked, no change: the PUMP_LOCAL buy builder (PumpLocalTx9117) uses pump.fun's buy_exact_quote_in_v3, which takes the newer account set; 14 of 16 live legs in the 1:16 AM report landed through it.

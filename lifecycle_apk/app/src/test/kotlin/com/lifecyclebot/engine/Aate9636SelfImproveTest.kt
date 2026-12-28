@@ -103,7 +103,10 @@ class Aate9636SelfImproveTest {
     @Test fun theLiveExitHandsOverToTheProvenArm() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt").readText()
         assertTrue(s.contains("if (promoted9636 != null) com.lifecyclebot.engine.truth.ExitPromotion9636.decide9636(promoted9636, g, st.peak,"))
-        assertTrue(s.contains("ladderRides9456(ts) && !promotedOwns9636()) return null"))
+        // V5.0.9809 (R270): the rung still yields to the promoted arm; it now holds while the coin's buyers arrive.
+        // was: s.contains("ladderRides9456(ts) && !promotedOwns9636()) return null")
+        assertTrue(s.contains("ladderRides9456(ts) && !promotedOwns9636())   // V5.0.9456"))
+        assertTrue(s.contains("return if (runnerHolds9809(ts)) \"COINEXIT_RUNNER_HOLD_9809\" else null"))
         val h = File("src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt").readText()
         assertTrue(h.contains("ExitPromotion9636.record9636(r[0])"))
     }

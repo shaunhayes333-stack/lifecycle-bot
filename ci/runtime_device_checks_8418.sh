@@ -258,6 +258,10 @@ record doze "$([ $dz_ok -eq 1 ] && echo PASS || echo FAIL)" "$dz_detail"
 echo "::endgroup::"
 
 echo "::group::V5.0.8418 screens: open every activity"
+# V5.0.9817 — API 35 shows its once-per-app "viewing full screen" confirmation over the first immersive screen and takes the
+# focus (9813 to 9816 failed SecurityActivity on mCurrentFocus=ImmersiveModeConfirmation). Mark it confirmed, as a user who
+# has seen it once would have.
+adb shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1 || true
 mapfile -t SCREENS < <(python3 - "$SRC_MAIN/AndroidManifest.xml" <<'PY'
 import re, sys
 names = re.findall(r'<activity[^>]*?android:name="\.ui\.(\w+)"', open(sys.argv[1]).read(), re.S)

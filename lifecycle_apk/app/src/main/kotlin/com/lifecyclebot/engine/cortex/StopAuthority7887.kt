@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong
  *   2. otherwise the lane's educated base: the specialist lanes' own stop
  *      bands (ShitCoin/Quality/BlueChip/DipHunter/... trader constants), and
  *      HoldingLogicLayer's per-style band for anything else;
- *   3. x LaneExitTuner.getSlMult(lane): the closed-loop learned multiplier,
+ *   3. (removed 9812) the lane tuner's closed-loop learned multiplier,
  *      which in LIVE already includes ExitRegret7752 (whether stops on this
  *      lane cut runners: 5.0.7876 HARD_STOP realised -5.2%, price +24.9% after);
  *   4. runner lanes never tighter than their 15% floor (7330/7366 doctrine);

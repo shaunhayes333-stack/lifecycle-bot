@@ -22,7 +22,10 @@ class Aate8711StageUnreadTest {
         // superseded by V5.0.9590 — the entry-state path still refused it at LaneAuthority8577:262 although 9456 called it advisory
         // (17 Dec: 18 refusals; the reference coin refused here at 3 s old). An unread stage is counted and never returned.
         // was: fn.indexOf("if (stageUnread8711(stage)) return LIVE_STAGE_UNREAD_8711") after the meme-lane line and before stageLoses8626
-        assertFalse(fn.contains("return LIVE_STAGE_UNREAD_8711"))
+        // superseded by V5.0.9806 (R267) — owner 28 Dec 23:14: "we have to have setup and stage at time of buy": with neither the
+        // stage nor the launch phase read, a live buy waits again. was: assertFalse(fn.contains("return LIVE_STAGE_UNREAD_8711"))
+        assertTrue(fn.contains("if (stageRefuses9806(stage, f?.launchPhase)) {"))
+        assertTrue(fn.contains("return LIVE_STAGE_UNREAD_8711"))
         assertTrue("only the meme lanes, after the at-the-high and shape doors",
             fn.indexOf("if (l !in MEME_LANES_8582) return null") in 0 until fn.indexOf("val unread9590 = stageUnread8711(stage)"))
         assertTrue(fn.indexOf("val st = if (unread9590) null else") < fn.indexOf("stageLoses8626(stage"))
