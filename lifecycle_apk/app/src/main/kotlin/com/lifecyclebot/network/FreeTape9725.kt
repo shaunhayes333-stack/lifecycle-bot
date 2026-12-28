@@ -308,6 +308,36 @@ object FreeTape9725 {
     /** ChainLaunchFeed8179.start8179: the bot started. The next [tick] opens the stream. */
     fun start() = relay.start()
 
+    // ── V5.0.9813 (R274) — owner, 28 Dec 2026: "A switch in Settings". Wi-Fi always has the whole trade stream; on mobile data the
+    //    switch decides. Off on mobile, the curve tape runs on the held and near-decision coins' own streams (HeliusCurveTape8354),
+    //    and launches are still heard on the create-signer socket (OwnFeed9723, about 0.15 MB where this stream takes 23 MB). ──
+    const val MOBILE_SETTING_KEY_9813 = "whole_stream_on_mobile_9813"
+    @Volatile var mobileOn9813 = true
+    @Volatile private var heldForMobile9813 = false
+    @Volatile private var meteredAtMs9813 = 0L
+    @Volatile private var metered9813 = false
+
+    /** Pure: may the whole trade stream run on this link? */
+    internal fun wholeStreamAllowed9813(metered: Boolean, mobileOn: Boolean): Boolean = !metered || mobileOn
+
+    private fun meteredNow9813(nowMs: Long): Boolean {
+        if (nowMs - meteredAtMs9813 in 0L until 10_000L) return metered9813
+        meteredAtMs9813 = nowMs
+        metered9813 = try {
+            val ctx = com.lifecyclebot.AATEApp.appContextOrNull()
+            (ctx?.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager)?.isActiveNetworkMetered ?: false
+        } catch (_: Throwable) { false }
+        return metered9813
+    }
+
+    /** HeliusCurveTape8354.sync8354 (every 10 s): stop or restart this stream for the link; true while it may run. */
+    fun applyMobile9813(nowMs: Long): Boolean {
+        val allowed = wholeStreamAllowed9813(meteredNow9813(nowMs), mobileOn9813)
+        if (!allowed && !heldForMobile9813) { heldForMobile9813 = true; relay.stop() }
+        else if (allowed && heldForMobile9813) { heldForMobile9813 = false; relay.start() }
+        return allowed
+    }
+
     fun stop() = relay.stop()
 
     /** [HeliusCurveTape8354.sync8354], every 10 s while the bot runs. */

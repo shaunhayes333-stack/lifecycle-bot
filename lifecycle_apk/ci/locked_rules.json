@@ -133,7 +133,7 @@
     },
     {
       "id": "R06_LOGS_FIRST_TAPE",
-      "rule": "The free node carries the pump.fun program tape while it delivers (R198). While it does not, the tape rides the Helius logs transport whenever the shared socket is up; Enhanced carries it only while that socket is down.",
+      "rule": "The free node carries the pump.fun program tape while it delivers (R198). While it does not, the tape rides the Helius logs transport whenever the shared socket is up; Enhanced carries it only while that socket is down. From 5.0.9813 (R274): on mobile data with the owner's Settings switch off, no transport carries the whole program stream; the held and near-decision coins keep their own streams.",
       "owner": "29 Nov 'all buy and sell decisions must process rapidly'",
       "evidence": "logs 2.3-5.7 kB per decoded trade vs Enhanced 7.5-10.1 kB; prints < 2 s behind chain 53-73 % vs 22-36 % (12 builds, 1-4 Dec)",
       "datamap": "## 351. The bot's eyes on pump.fun (9246)",
@@ -155,6 +155,12 @@
           "change": "Amended: the free node's compressed stream comes first; the Helius order is unchanged behind it.",
           "datamap": "## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)",
           "approval": "Owner, 24 December 2026: \"keep working on the late picks while it builds\"; \"build our own free data streams\"; \"don't delete the old streams use the new ones and keep all functional\"; \"use them in combination to reduce costs to users\"."
+        },
+        {
+          "version": "5.0.9813",
+          "change": "Amended for R274: the whole stream runs on mobile data only with the owner's switch on.",
+          "datamap": "## 5.0.9813. A Settings switch for the whole pump.fun stream on mobile data (R274); the smoke test on API 35",
+          "approval": "Owner 28 Dec 2026 00:24 (Brisbane): \"A switch in Settings\" (answering: the whole pump.fun trade stream on mobile data); 28 Dec: \"its fine extremely mobile data heavy again. over 50 gig in 48 hours\"."
         }
       ]
     },
@@ -6993,7 +6999,7 @@
     },
     {
       "id": "R198_FREE_TAPE_FIRST_REPLACED_WHEN_BEHIND_9725",
-      "rule": "Every pump.fun trade is read from the free node on its own compressed socket, spending no Helius credits; while it has delivered a trade within 15 s, Helius is not asked for the same stream. A connection whose trades arrive more than 4 s later than it began, for 3 s, gets a successor, and is closed only after it has delivered every trade up to the successor's first one; a trade both brought is read once. When it does not deliver, Helius, PumpPortal and the per-coin streams carry the tape as before. Since 5.0.9757 delivering means on time and without holes: of the last 30 chain seconds, three quarters must each have brought a trade within 8 s of the best delay seen, and it stops when under half did. Since 5.0.9760 the stream is never switched off for being late. A link that answers but stays short for 30 s (doubling to 2 minutes while it stays short) has its connection ended, which drops the backlog, and one fresh one opened in the same tick; it never holds a second full stream meanwhile. Its late trades are filed as before, and the per-coin streams and PumpPortal run beside it. Helius's uncompressed copy is not opened beside it. A silent node is still replaced by Helius.",
+      "rule": "Every pump.fun trade is read from the free node on its own compressed socket, spending no Helius credits; while it has delivered a trade within 15 s, Helius is not asked for the same stream. A connection whose trades arrive more than 4 s later than it began, for 3 s, gets a successor, and is closed only after it has delivered every trade up to the successor's first one; a trade both brought is read once. When it does not deliver, Helius, PumpPortal and the per-coin streams carry the tape as before. Since 5.0.9757 delivering means on time and without holes: of the last 30 chain seconds, three quarters must each have brought a trade within 8 s of the best delay seen, and it stops when under half did. Since 5.0.9760 the stream is never switched off for being late. A link that answers but stays short for 30 s (doubling to 2 minutes while it stays short) has its connection ended, which drops the backlog, and one fresh one opened in the same tick; it never holds a second full stream meanwhile. Its late trades are filed as before, and the per-coin streams and PumpPortal run beside it. Helius's uncompressed copy is not opened beside it. A silent node is still replaced by Helius. From 5.0.9813 (R274): on mobile data with the owner's Settings switch off, no transport carries the whole program stream; the held and near-decision coins keep their own streams.",
       "owner": "Owner, 24 December 2026: \"keep working on the late picks while it builds\"; \"build our own free data streams\"; \"don't delete the old streams use the new ones and keep all functional\"; \"use them in combination to reduce costs to users\".",
       "evidence": "Phone reports 23 and 24 December: median trade 15, 30 and 30 s behind the chain on the runs with 13, 15 and 10 connections dropped for a missed pong, under 5 s on the run with none; Helius sends the stream uncompressed (wireDeflate=off). This class with OkHttp 4.12 on the free node from a Linux client, 24 December, 8 minutes: 27,090 trades, first copy 1.9 s behind the chain at the median and 6.3 s at the 95th percentile, 54 over 15 s; none of the 20,977 trades an independent two-connection reference saw was missing; 121 MB on the wire. Not measured on the phone. Aate9725FreeTapeTest.",
       "datamap": "## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)",
@@ -7049,6 +7055,12 @@
           "change": "Since 5.0.9760 the stream is never switched off for being late. A link that answers but stays short for 30 s (doubling to 2 minutes while it stays short) has its connection ended, which drops the backlog, and one fresh one opened in the same tick; it never holds a second full stream meanwhile. Its late trades are filed as before, and the per-coin streams and PumpPortal run beside it.",
           "datamap": "## 5.0.9760. A late trade stream stays on, and a waiting coin is read from its own pool (R198, R235)",
           "approval": "Owner, 27 December 2026: \"dude wtf it doesnt trade at all anymore ... here's a complete data set. fix the issues push it to main asap. do not skip data\"; standing word: \"you can modify anyrule that is costing money and good trades\"."
+        },
+        {
+          "version": "5.0.9813",
+          "change": "Amended for R274: the whole stream runs on mobile data only with the owner's switch on.",
+          "datamap": "## 5.0.9813. A Settings switch for the whole pump.fun stream on mobile data (R274); the smoke test on API 35",
+          "approval": "Owner 28 Dec 2026 00:24 (Brisbane): \"A switch in Settings\" (answering: the whole pump.fun trade stream on mobile data); 28 Dec: \"its fine extremely mobile data heavy again. over 50 gig in 48 hours\"."
         }
       ]
     },
@@ -9384,6 +9396,35 @@
           "change": "Added.",
           "datamap": "## 5.0.9812. Cortex's exit hold, forecast sell and the lane stop learners decide nothing from pooled records (R273)",
           "approval": "Owner 28 Dec 2026 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust\"."
+        }
+      ]
+    },
+    {
+      "id": "R274_WHOLE_STREAM_ON_MOBILE_BY_SWITCH_9813",
+      "rule": "Wi-Fi always runs the whole pump.fun trade stream. On mobile data it runs only while the Settings switch 'Whole pump.fun trade stream on mobile data' (BotConfig.wholeStreamOnMobile9813, default on) is on. Off on mobile: FreeTape9725 is stopped, Helius is not asked for the program stream, the held and near-decision coins keep their own streams (Source8354.HELIUS_PER_MINT), and launches are still heard on the create-signer socket (OwnFeed9723).",
+      "owner": "Owner 28 Dec 2026 00:24 (Brisbane): \"A switch in Settings\" (answering: the whole pump.fun trade stream on mobile data); 28 Dec: \"its fine extremely mobile data heavy again. over 50 gig in 48 hours\".",
+      "evidence": "23:04 report: the whole stream is about 24 MB a minute; the create-signer socket heard 718 launches on about 0.15 MB; 389 watched and 200 probation coins.",
+      "datamap": "## 5.0.9813. A Settings switch for the whole pump.fun stream on mobile data (R274); the smoke test on API 35",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
+          "contains": "internal fun wholeStreamAllowed9813(metered: Boolean, mobileOn: Boolean): Boolean = !metered || mobileOn"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "if (!FreeTape9725.applyMobile9813(nowMs)) {"
+        },
+        {
+          "file": "app/src/main/res/layout/dialog_settings.xml",
+          "contains": "@+id/switchWholeStreamMobile9813"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9813",
+          "change": "Added.",
+          "datamap": "## 5.0.9813. A Settings switch for the whole pump.fun stream on mobile data (R274); the smoke test on API 35",
+          "approval": "Owner 28 Dec 2026 00:24 (Brisbane): \"A switch in Settings\" (answering: the whole pump.fun trade stream on mobile data); 28 Dec: \"its fine extremely mobile data heavy again. over 50 gig in 48 hours\"."
         }
       ]
     }

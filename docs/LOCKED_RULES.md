@@ -1248,3 +1248,9 @@ Before: Cortex7885.convictionMult sized a live stake up to 2.5x from pooled lane
 Owner, 28 December 2026 23:56: "they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust".
 
 Before: CortexExit7897 held and sold positions on a lane's pooled forecast record, and stops came from the lane's pooled path stop, the lane tuner's multiplier and the key profile's pooled winner dips. After: the hold is the coin's own buyers (RunnerHold9807), the forecast sells nothing, and the stop is the lane's base widened only by the coin's nearest named coins (CaseBook9794). Downside: a stop the pooled learners had widened or tightened is back at the lane's base. Test: Aate9812CortexExitsPerCoinTest.
+
+## R274. A Settings switch decides the whole pump.fun trade stream on mobile data (5.0.9813)
+
+Owner, 28 December 2026: "its fine extremely mobile data heavy again. over 50 gig in 48 hours"; asked whether the whole stream should run on mobile, he answered "A switch in Settings".
+
+Before: the free node's whole pump.fun trade stream (about 24 MB a minute) ran on every link, with Helius's copy behind it. After: Wi-Fi always runs it; on mobile data it runs only with the switch on (default on). Off on mobile, the held and near-decision coins keep their own streams and launches are still heard on the create-signer socket. R06 and R198 amended. Downside: off on mobile, a coin the bot is not already following is not taped from its first trade. Test: Aate9813WholeStreamMobileTest.

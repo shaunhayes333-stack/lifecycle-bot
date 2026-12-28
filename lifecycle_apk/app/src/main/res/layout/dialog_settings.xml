@@ -997,6 +997,38 @@
                     android:checked="false"/>
             </LinearLayout>
 
+            <!-- V5.0.9813 (R274) — owner: "A switch in Settings" (whole pump.fun trade stream on mobile data) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="10dp">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Whole pump.fun trade stream on mobile data"
+                        android:textColor="@color/aate_text"
+                        android:textSize="12sp"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="About 1.4 GB an hour. Off: on mobile data, held and near-decision coins come on their own streams; launches are still heard. Wi-Fi always has it."
+                        android:textColor="@color/aate_text_muted"
+                        android:textSize="9sp"/>
+                </LinearLayout>
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/switchWholeStreamMobile9813"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"/>
+            </LinearLayout>
+
             <!-- V5.0.8462 — owner: "kill the smart money scan. put it in a toggle in settings" (side setting, default OFF) -->
             <LinearLayout
                 android:layout_width="match_parent"

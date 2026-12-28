@@ -390,6 +390,14 @@ object HeliusCurveTape8354 {
             // byte governor. The moment it does not, the choice below is made as before.
             FreeTape9725.tick(nowMs)
             try { HeldTape9726.sync(held, nowMs) } catch (_: Throwable) {}   // V5.0.9726
+            // V5.0.9813 (R274) — on mobile data with the owner's switch off, neither the free node nor Helius carries the whole
+            // program stream: the held and near-decision coins keep their own streams, as on an overloaded link.
+            if (!FreeTape9725.applyMobile9813(nowMs)) {
+                why = "MOBILE_WHOLE_STREAM_OFF_9813"
+                apply(Source8354.HELIUS_PER_MINT, Transport8354.NONE, nowMs)
+                rehomePending8751(nowMs)
+                return
+            }
             if (FreeTape9725.carries(nowMs)) {
                 why = "-"
                 apply(Source8354.HELIUS_PROGRAM, Transport8354.FREE_NODE, nowMs)

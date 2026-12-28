@@ -92,6 +92,7 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
     private lateinit var switchCryptoAltsTrader: SwitchCompat
     private lateinit var switchLossStreakCooldown: SwitchCompat
     private lateinit var switchPumpPortalTradeStream8354: SwitchCompat  // V5.0.8354
+    private lateinit var switchWholeStreamMobile9813: SwitchCompat  // V5.0.9813 (R274)
     private lateinit var switchSmartMoneyScan8462: SwitchCompat  // V5.0.8462 — side setting (ConfigStore), not BotConfig
     // V5.7.7: Individual Markets sub-trader switches
     private lateinit var switchPerpsEnabled: SwitchCompat
@@ -198,6 +199,7 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
         switchCryptoAltsTrader = view.findViewById(R.id.switchCryptoAltsTrader)
         switchLossStreakCooldown = view.findViewById(R.id.switchLossStreakCooldown)
         switchPumpPortalTradeStream8354 = view.findViewById(R.id.switchPumpPortalTradeStream8354)
+        switchWholeStreamMobile9813 = view.findViewById(R.id.switchWholeStreamMobile9813)
         switchSmartMoneyScan8462 = view.findViewById(R.id.switchSmartMoneyScan8462)
         // V5.7.7: Individual Markets sub-trader switches
         switchPerpsEnabled = view.findViewById(R.id.switchPerpsEnabled)
@@ -374,6 +376,7 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
         switchCryptoAltsTrader.isChecked = cfg.cryptoAltsEnabled
         switchLossStreakCooldown.isChecked = cfg.lossStreakCooldownEnabled
         switchPumpPortalTradeStream8354.isChecked = cfg.pumpPortalTradeStreamEnabled
+        switchWholeStreamMobile9813.isChecked = cfg.wholeStreamOnMobile9813
         switchSmartMoneyScan8462.isChecked = com.lifecyclebot.data.ConfigStore.loadSmartMoneyScan8462(requireContext())
         // V5.7.7: Sub-trader switches
         switchPerpsEnabled.isChecked = cfg.perpsEnabled
@@ -456,6 +459,7 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
             cryptoAltsEnabled = switchCryptoAltsTrader.isChecked,
             lossStreakCooldownEnabled = switchLossStreakCooldown.isChecked,
             pumpPortalTradeStreamEnabled = switchPumpPortalTradeStream8354.isChecked,  // V5.0.8354
+            wholeStreamOnMobile9813 = switchWholeStreamMobile9813.isChecked,  // V5.0.9813 (R274)
             // V5.7.7: Individual Markets sub-trader toggles
             perpsEnabled = switchPerpsEnabled.isChecked,
             stocksEnabled = switchStocksEnabled.isChecked,

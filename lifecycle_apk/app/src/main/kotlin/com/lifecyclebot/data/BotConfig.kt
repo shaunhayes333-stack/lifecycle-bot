@@ -158,6 +158,8 @@ data class BotConfig(
     // V5.0.8354 — PumpPortal meters `subscribeTokenTrade` per frame (it drained the owner's data wallet): OFF by default.
     // The create / migration streams stay on; the curve trade tape comes from Helius (HeliusCurveTape8354).
     val pumpPortalTradeStreamEnabled: Boolean = false,
+    /** V5.0.9813 (R274) — owner, 28 Dec 2026: "A switch in Settings". Wi-Fi always has the whole pump.fun trade stream; this decides mobile data. */
+    val wholeStreamOnMobile9813: Boolean = true,
     // V5.0.7958 — the free-tier market-data keys (5.0.7955) live outside this class in
     // ConfigStore.marketDataKeys7958: six more constructor params pushed BotConfig's
     // synthetic default constructor past the JVM's 255-slot limit (ClassFormatError).
@@ -666,6 +668,7 @@ object ConfigStore {
             putBoolean("loss_streak_cooldown_enabled_8117", cfg.lossStreakCooldownEnabled)
             remove("entry_8114_mode_enabled_8326") // retired policy setting; cannot reactivate on upgrade
             putBoolean(com.lifecyclebot.network.PumpFunWS.TRADE_STREAM_SETTING_KEY_8354, cfg.pumpPortalTradeStreamEnabled)  // V5.0.8354
+            putBoolean(com.lifecyclebot.network.FreeTape9725.MOBILE_SETTING_KEY_9813, cfg.wholeStreamOnMobile9813)  // V5.0.9813
             putFloat("max_price_impact_pct",          cfg.maxPriceImpactPct.toFloat())
             putBoolean("close_positions_on_stop",     cfg.closePositionsOnStop)
             putBoolean("auto_add_new_tokens",         cfg.autoAddNewTokens)
@@ -839,6 +842,7 @@ object ConfigStore {
             circuitBreakerPauseMin      = p.getInt("circuit_breaker_pause_min", 15),
             lossStreakCooldownEnabled   = p.getBoolean("loss_streak_cooldown_enabled_8117", false),
             pumpPortalTradeStreamEnabled = p.getBoolean(com.lifecyclebot.network.PumpFunWS.TRADE_STREAM_SETTING_KEY_8354, com.lifecyclebot.network.PumpFunWS.TRADE_STREAM_DEFAULT_8354),  // V5.0.8354
+            wholeStreamOnMobile9813 = p.getBoolean(com.lifecyclebot.network.FreeTape9725.MOBILE_SETTING_KEY_9813, true),  // V5.0.9813
             maxPriceImpactPct           = p.getFloat("max_price_impact_pct", 3.0f).toDouble(),
             closePositionsOnStop        = p.getBoolean("close_positions_on_stop", true),
             // Missing credentials remain blank. Provider health must expose
@@ -975,6 +979,7 @@ object ConfigStore {
             // V5.0.8326 — the persisted Entry 8114 mode reaches the live entry decision.
             // V5.0.8354 — the persisted PumpPortal trade-stream switch reaches the socket (default OFF: paid per frame).
             try { com.lifecyclebot.network.PumpFunWS.noteTradeStreamConfig8354(it.pumpPortalTradeStreamEnabled) } catch (_: Throwable) {}
+            com.lifecyclebot.network.FreeTape9725.mobileOn9813 = it.wholeStreamOnMobile9813   // V5.0.9813 (R274)
             loadSmartMoneyScan8462(ctx)   // V5.0.8462 — the smart-money scan switch (side setting, default OFF)
             // V5.9.706 — kept for 2s to avoid repeated AES-GCM decryption on main thread (SnapshotCache8864 holds it)
         }
