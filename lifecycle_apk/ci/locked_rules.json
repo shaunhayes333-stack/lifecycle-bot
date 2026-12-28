@@ -9640,6 +9640,31 @@
           "approval": "Owner 29 Dec 2026 01:21: \"buys are in the wrong wave\"; research §7 relayed by the coordinator 01:56."
         }
       ]
+    },
+    {
+      "id": "R282_FAMILIES_ARE_THE_COINS_SETUPS_9825",
+      "rule": "A MemeStrategies8546 family that fired on the coin in the last two minutes is one of its fired setups at admission; no pooled record decides it.",
+      "owner": "Owner 29 Dec 2026 02:23: \"ensure the already built trading tools are actually put to use\"",
+      "evidence": "00:41 report: 119 family fires in 2 h, paperProven{none yet}: none reached a live buy.",
+      "datamap": "## 5.0.9825 — the meme families that fired on a coin's own tape are its setups at admission (R282)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "(try { MemeStrategies8546.firedNow9824(ts.mint, nowMs) } catch (_: Throwable) { emptySet() }),"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt",
+          "contains": "fun firedNow9824(mint: String, nowMs: Long): Set<String> = firedWithin9824(lastSignal[mint], nowMs)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9825",
+          "change": "Added.",
+          "datamap": "## 5.0.9825 — the meme families that fired on a coin's own tape are its setups at admission (R282)",
+          "approval": "Owner 29 Dec 2026 02:23: \"ensure the already built trading tools are actually put to use\"."
+        }
+      ]
     }
   ]
 }

@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9824",
-  "baseline": "dcc5d4e1ad82a17b2cbc7b2d6589173cbe3d562f",
+  "version": "5.0.9825",
+  "baseline": "b10f2a7d6659c73383f447046019a0de75236bd2",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "RunnerChartStore9521 re-read up to 40,000 rows of the 48 h trade tape every 3 s with a grouped, printf-formatting query (3.9 % of running stacks, 4.6 % of CPU on 29 Dec). Handing it each row the tape's writer inserts removes that work and leaves what is folded, kept and printed unchanged.",
-  "authority": "Owner 28 Dec 2026: \"surely we can redesign how the bot is handling data then too. same c9ncept. advanced code faster data handling cleaner interpretation then faster processing overall\".",
+  "hypothesis": "The meme families fire on a coin's own bars and executed prints (119 fires in 2 h on the 00:41 report) but reach no live buy: live needs a pooled cohort proof that never passed, and the admission's named-setup checks read only the lane playbook. Counting the coin's own recent family fires as its setups puts the built detectors to use.",
+  "authority": "Owner 29 Dec 2026 02:23: \"ensure the already built trading tools are actually put to use\".",
   "regression_risks": [
-    "A row handed while 65,536 already wait is dropped from the running counts (counted); a coin can then be folded later than before",
-    "After a start, the catch-up walk still reads the rows already in the tape once"
+    "A coin whose family fired but whose lane named no setup can pass the named-setup checks; R276, R278, safety and the chart waits still decide",
+    "Only fires inside the last two minutes count"
   ],
   "metrics": {
     "discovery": {
@@ -53,8 +53,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -66,19 +66,20 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824TapeHandsRowsOverTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824FamiliesAreTheCoinsSetupsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824TapeHandsRowsOverTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824TapeHandsRowsOverTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824FamiliesAreTheCoinsSetupsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824FamiliesAreTheCoinsSetupsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "8bfd20bd770537044ffc5811346927c2e23ceb96ec12fcee36d7505e285c9dcc",
+    "tested_change": "4fe44744bd2a0898a5608b386390484492fec19c1b85996a23df22ac7abc4bce",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "NORA's described shape (snipers in, one sellers-won bucket, low held, buyers won next) passes; the same tape before buyers return, with the low broken, with no exit, or read before the exit waits (Aate9820SnipersWaitTheirExitTest; logic run in a standalone harness: [true,false,false,false,false])."
+  "controlled_comparison": "A family fired 30 s and 119.999 s ago counts; one fired 120 s ago or stamped in the future does not; every family name is a named setup (Aate9824FamiliesAreTheCoinsSetupsTest)."
 }

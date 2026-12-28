@@ -3003,7 +3003,10 @@ object CandidateAdmission8136 {
             lane = lane,
             launchFire9043 = launchFire9043, launchSnapshotCaptured9043 = true, sourceExitAt9043 = ts.lastExitTs,
             selectedSetup = selected,
-            firedSetups8528 = try { pb.matchedSetups8083(ts, lane, nowMs).filter(::triggered8535).toSet() } catch (_: Throwable) { emptySet() },
+            // V5.0.9825 (R282) — the meme families that fired on this coin's own tape in the last two minutes are its setups
+            //    too (MemeStrategies8546.firedNow9824): they opened paper positions and never reached a live buy.
+            firedSetups8528 = (try { pb.matchedSetups8083(ts, lane, nowMs).filter(::triggered8535).toSet() } catch (_: Throwable) { emptySet() }) +
+                (try { MemeStrategies8546.firedNow9824(ts.mint, nowMs) } catch (_: Throwable) { emptySet() }),
             edgeDecisionAt9470 = nowMs,
             edge8537 = edge8874,  // V5.0.8537 (read once above, V5.0.8874)
             liveEdge8114 = if (live8290) LiveEdgeGate7877.edge8114Live8538(ts, lane, nowMs) else null,  // V5.0.8538

@@ -1294,3 +1294,6 @@ Before: the live doctrine trail kept 70 % of a 2x+ peak, a share chosen by LaneE
 
 ## R281. A sniper-heavy launch waits for its snipers' exit, never refused outright (5.0.9823)
 A pump.fun launch with snipers on 10 %+ of supply is not refused: it waits until its own tape shows the snipers' exit bucket (sellers won) and a later bucket where buyers won with the price held above that bucket's low, then is admitted like a clean launch; R276 still needs its buyers at the call. Owner, 28 Dec 2026: "buys are in the wrong wave"; research §7 (NORA, RIGZ, Pumpdit). Check: Aate9820SnipersWaitTheirExitTest.
+
+## R282. The meme families that fired on a coin's own tape are its setups at admission (5.0.9825)
+A MemeStrategies8546 family that fired on the coin in the last two minutes is one of the coin's fired setups at admission (NO_SETUP, DUMPING reversal and the named-setup check read it). No pooled record decides it. Owner, 29 Dec 2026 02:23: "ensure the already built trading tools are actually put to use". Check: Aate9824FamiliesAreTheCoinsSetupsTest.

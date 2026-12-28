@@ -418,6 +418,21 @@ object MemeStrategies8546 {
         n >= PROVEN_MIN_N_8546 && meanPct.isFinite() && sePct.isFinite() && meanPct - sePct > 0.0 &&
             profitFactor >= PROVEN_MIN_PF_8546
 
+    /**
+     * V5.0.9825 §THE_FAMILIES_ARE_THE_COINS_SETUPS (R282) — owner, 29 Dec 02:23: "ensure the already built trading tools are
+     * actually put to use". These nine detectors read the coin's own bars and executed prints and fired 119 times in the 00:41
+     * report's two hours (PULLBACK_RECLAIM 16, BASE_BREAKOUT_FLOW 8, GRADUATION_RETEST 51, DIP_BUY_VOLUME 24,
+     * SIGNED_DEMAND_FORMING 18, EARLY_FLOW_RECLAIM 2). Each fire opened a paper position; live used one only once its pooled
+     * cohort was proven (paperProven{none yet}), and the admission's named-setup checks (NO_SETUP, DUMPING reversal, R229)
+     * never saw them. The families that fired on [mint] in the last [SIGNAL_TTL_MS_8546] are its setups at admission, by name;
+     * the chart and buyer reads (R276) still decide the buy.
+     */
+    fun firedNow9824(mint: String, nowMs: Long): Set<String> = firedWithin9824(lastSignal[mint], nowMs)
+
+    /** Pure: the families in [recent] (family to last fire) that fired inside the signal's two minutes before [nowMs]. */
+    internal fun firedWithin9824(recent: Map<Family8546, Long>?, nowMs: Long): Set<String> =
+        recent?.entries?.filter { nowMs - it.value in 0L until SIGNAL_TTL_MS_8546 }?.mapTo(HashSet()) { it.key.name } ?: emptySet()
+
     /** The latest evaluation saw the pullback hold and reclaim on same-venue swaps or closed bars. */
     fun currentMarketReclaim(mint: String, nowMs: Long): Boolean {
         val signals = lastSignal[mint] ?: return false
