@@ -12355,3 +12355,19 @@ Hardly-traded launches. R243 left a pump.fun coin's whole first hour out. Live b
 Launch-minute stop: not changed. Of the 18 live buys made in a coin's first 5 minutes, a wider stop would have kept ywrgG12D (bought at 37 s, -15 % at 60 s, then 3.4x its buy price) and 7wz5sqAY (-19 % at its sale, then +34 % over its buy at 3 min 48 s), and lost more on 2CFufWCF (-33 % by 2 min against a -21.5 % sale), 42cHUCX7 (-56 % at 5 min against -13.4 %), E4fR6ZEi (-63 % at 10 min against -18.5 %) and AUuaD5Tv (-32 % against -24.5 %). The coins' own trades at the dip do not separate them: ywrgG12D's dip window had 9.2 SOL bought against 21.6 sold, the same shape as the dumps, and 42cHUCX7 and E4fR6ZEi had more than a hundred buyers in their falls. No rule from these rows holds the two without deepening the four, so the stop stands.
 
 Replaced code: ChartDirection9607.seeQuiet9771 and quietOf9771 skipped any launch hour (launchHour9744); they now skip only a launch's first ten minutes (firstTenMinutes9788). No phone run of 5.0.9788 exists. No profit is claimed.
+
+## 5.0.9789. The label clock no longer unpacks and repacks the whole saved book every 30 seconds (R253); the live profit tests read the bank on the climb (R250)
+
+Owner, 28 December 2026 (phone time): "those CPU heavy processes need to be flipped to rust asap"; "ok go".
+
+Rows: his CPU sample of 28 Dec 16:20 on 5.0.9784 (method trace, thread CPU time under the tracer). ForwardReturnLabeler7731.tickOnce8442 6,442 ms, of which drainTerminals8395 3,449 ms was one cleanupTerminals8401 call: ForwardCheckpoint8401.filterPendingRows9313 read the gzip book of open observations once to check it, once to choose rows and once more to pack the survivors (scanPendingRows9313 2,271 ms, packPendingRows9313 3,413 ms with its 1,177 ms string build). It ran every 30 s, or at once when 256 terminals were acknowledged.
+
+Change: the full save (persistLocked8401, every 180 s) already leaves out every terminal queued before its rows are chosen. That set is now kept with the save's time. A cleanup whose acknowledged terminals are all in it removes their receipt rows and never reads or writes the book; terminals the newest book may still hold wait for the next save, which removes them itself. Only when the newest book is older than 360 s (saves held back under memory pressure, or none since start) does a cleanup filter the stored book as before. No native code: the work is removed rather than moved. The status line shows bookCleanupNoRewrite9789 and rewrites.
+
+Replaced code: ForwardReturnLabeler7731.cleanupTerminals8401 always called filterPendingRows9313; it now calls it only on the stale-book path. persistLocked8401 records the terminals its book leaves out (covered9789).
+
+Also: 5.0.9786's CI failed four Aate9499LiveProfitTest cases that still expected the runner bank to sell only on a pullback (R131 before R250). They now expect one quarter at the first mark past +25 % on the climb, with the pullback bank and the whole floor as before.
+
+5.0.9786's device test ended twice on Android 11's JIT compiler queue filling the global reference table (AATE-Entry-6647 at 95 s after the restart, then DefaultDispatch); 5.0.9785 and the three builds before it did not. No JNI call was added. Read again on 5.0.9787 and 5.0.9788.
+
+No phone run of 5.0.9789 exists. No profit is claimed.

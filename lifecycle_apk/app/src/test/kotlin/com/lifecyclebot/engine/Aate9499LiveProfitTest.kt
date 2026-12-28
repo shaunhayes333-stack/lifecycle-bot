@@ -31,13 +31,17 @@ class Aate9499LiveProfitTest {
         val now = System.currentTimeMillis()
         LiveProfitFixture9465(ts).use { f ->
             val reasons = mutableListOf<String>()
+            val climb = mutableListOf<Double>()
+            var net0 = 0.0
             fun step(net: Double, offset: Long): Double? {
+                net0 = net
                 f.mark(net, 150.0, now - 1000L + offset)
                 ts.lastPriceUpdate = now - 60_000L
                 val p = P.rapidProfit9499(ts, now)!!
                 LiveProfitLock9499.offer(ts, p, now) { _, fraction, r ->
-                    assertEquals(1.0, fraction, 0.0)
-                    reasons.add(r)
+                    // V5.0.9786 (R250): the quarter is banked on the climb; the whole floor still sells everything.
+                    if (RunnerBank9499.bank(r)) { assertEquals(0.25, fraction, 0.0); climb.add(net0) }
+                    else { assertEquals(1.0, fraction, 0.0); reasons.add(r) }
                 }
                 return LiveProfitLock9499.saved(p, now)
             }
@@ -46,6 +50,7 @@ class Aate9499LiveProfitTest {
             assertEquals(39.0, step(60.0, 2)!!, 1e-6)
             assertEquals(39.0, step(59.0, 3)!!, 1e-6)
             assertTrue(reasons.isEmpty())
+            assertEquals("one quarter on the climb, at the first mark past +25 %", listOf(60.0), climb)
             step(22.0, 4)
             val r = reasons.single()
             assertTrue(CoinExit9452.ownReason9452(r))
@@ -154,9 +159,11 @@ class Aate9499LiveProfitTest {
                     if (i == path.lastIndex) assertEquals(expected, LiveProfitLock9499.saved(p, now)!!, 1e-5)
                 }
             }
-            assertTrue(banks.size <= 1)
-            if (expected == 31.85) assertEquals(listOf(23.3), banks)
-            if (expected == 56.03) assertTrue(banks.isEmpty())
+            // V5.0.9786 (R250): the quarter is banked on the climb at the first mark past +25 %, then a break may bank again.
+            assertEquals(path.first { it >= RunnerBank9499.ARM }, banks.first(), 0.0)
+            assertTrue(banks.size <= 2)
+            if (expected == 31.85) assertEquals(listOf(34.5, 23.3), banks)
+            if (expected == 56.03) assertEquals(listOf(82.6), banks)
         }
     }
 
@@ -177,12 +184,15 @@ class Aate9499LiveProfitTest {
             assertNull(mark(24.0, 0))
             val first = mark(25.0, 1)!!
             assertTrue(first in 17.49..24.99)
+            // V5.0.9786 (R250): the quarter is offered on the climb from +25 %, once inside the retry window.
+            assertTrue(calls.size <= 1)
             val raised = mark(60.0, 2)!!
             assertTrue(raised > first)
-            assertTrue(calls.isEmpty())
+            assertEquals(1, calls.size)
             assertEquals(raised, mark(45.0, 3)!!, 1e-9)
             mark(45.0, 4)
-            val r = calls.single()
+            assertEquals(2, calls.size)
+            val r = calls.last()
             assertTrue(ProfitExitTruth8163.profitTaking(r))
             assertFalse(CoinExit9452.partialHeld9452(ts, r))
             assertTrue(RunnerBank9499.valid(ts, r, 0.25, 25_000_000L))
@@ -197,7 +207,7 @@ class Aate9499LiveProfitTest {
             mark(61.0, 5)
             assertFalse(RunnerBank9499.valid(ts, r, 0.25))
             mark(45.0, 6)
-            assertEquals(2, calls.size)
+            assertEquals(3, calls.size)
             val next = calls.last()
             assertTrue(RunnerBank9499.valid(ts, next, 0.25))
             f.confirmQuarter9499()
@@ -246,6 +256,7 @@ class Aate9499LiveProfitTest {
         val moves = listOf(50.0,100.0,210.0,400.0,700.0,900.0,1600.0,2900.0,5000.0,8900.0,
             9900.0,16500.0,29900.0)
         val offers = mutableListOf<String>()
+        val climb = mutableListOf<Double>()
         val rungs = linkedSetOf<Int>()
         LiveProfitFixture9465(ts).use { f ->
             fun tick(net: Double, index: Int): Double {
@@ -253,7 +264,7 @@ class Aate9499LiveProfitTest {
                 val p = requireNotNull(P.rapidProfit9499(ts, now)) {
                     "rung $index net=$net basis=" + P.view(ts, now).basisReason
                 }
-                LiveProfitLock9499.offer(ts, p, now) { _,_,reason -> offers.add(reason) }
+                LiveProfitLock9499.offer(ts, p, now) { _,_,reason -> if (RunnerBank9499.bank(reason)) climb.add(net) else offers.add(reason) }
                 return LiveProfitLock9499.saved(p, now)!!
             }
             var floor = 0.0
@@ -265,6 +276,8 @@ class Aate9499LiveProfitTest {
             }
             assertEquals((0..6).toSet(), rungs)
             assertTrue(offers.isEmpty())
+            // V5.0.9786 (R250): one quarter banked on the climb, at the first rung; the whole position rides on.
+            assertEquals(listOf(50.0), climb)
             assertEquals(19400.0, floor, 1e-5)
             tick(floor - 1.0, moves.size)
             assertEquals(1, offers.size)

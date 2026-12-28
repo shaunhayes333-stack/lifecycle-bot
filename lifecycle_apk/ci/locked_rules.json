@@ -8730,6 +8730,31 @@
           "approval": "Owner 28 Dec 2026 (phone time): \"smaller losses bigger wins\"; \"change what ever locked rules no longer make sense. back tested changes\"; \"go\"."
         }
       ]
+    },
+    {
+      "id": "R253_BOOK_NOT_REWRITTEN_FOR_COVERED_TERMINALS_9789",
+      "rule": "A terminal cleanup whose acknowledged terminals the newest full save already leaves out removes their receipt rows and never reads or writes the saved book of open observations. Only when that save is older than twice the save gap does it filter the stored book.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\".",
+      "evidence": "His CPU sample of 28 Dec 16:20 (5.0.9784): ForwardReturnLabeler7731.tickOnce8442 6,442 ms, drainTerminals8395 3,449 ms in one cleanupTerminals8401 call, filterPendingRows9313 reading the gzip book three times and packing it once, every 30 s. Downside: a terminal acknowledged after a save keeps its receipt row until the next save (180 s on a normal run).",
+      "datamap": "## 5.0.9789. The label clock no longer unpacks and repacks the whole saved book every 30 seconds (R253); the live profit tests read the bank on the climb (R250)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "coveredByBookOf9789(acknowledged, coveredByBook9789, bookCommittedAtMs9789, System.currentTimeMillis())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "val covered9789 = terminalOutbox8395.keys.toHashSet()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9789",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9789. The label clock no longer unpacks and repacks the whole saved book every 30 seconds (R253); the live profit tests read the bank on the climb (R250)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\"."
+        }
+      ]
     }
   ]
 }

@@ -1,63 +1,63 @@
 {
-  "version": "5.0.9788",
-  "baseline": "3e50db95aa8e0cb0b9e7a8da4f85a2ba47b76e66",
+  "version": "5.0.9789",
+  "baseline": "162c3692b586ff74a7e5ee3e8a589eb55dfd1f9c",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Live buys of pump.fun launches 10 to 60 minutes old on a tape with almost no trades all lost (BxhRFAin, CLuLCwPt, C1qyL1Q6, rushTurR, 4cvzoThg, 2q68mqEb). From ten minutes old a launch is read on R243's line (R252). No profit is claimed.",
+  "hypothesis": "The label clock's terminal cleanup no longer reads or writes the saved book when the newest save already leaves those terminals out (R253). CPU only; no trading decision changes. No profit is claimed.",
   "authority": {
-    "entry": "R252: a pump.fun launch from ten minutes old reads its own trades before signing and waits when it traded in fewer than 6 of its last ten minutes; under ten minutes the launch probation decides as before.",
-    "exit": "No change from 5.0.9787.",
+    "entry": "No change from 5.0.9788.",
+    "exit": "No change from 5.0.9788.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A quiet launch past ten minutes that then runs is bought only once its buyers show, or missed (5T9YnDW6 +5.9 % may be one).",
-    "A launch read before signing can be signed up to 2 s later."
+    "A terminal acknowledged after a save keeps its receipt row until the next save (180 s normally).",
+    "If a save holds rows it should not, the stale-book path still filters them once the save is 360 s old."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9787.",
+      "mechanism": "Unchanged from 5.0.9788.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "A hardly-traded launch past ten minutes waits for buyers (R252).",
+      "mechanism": "Unchanged from 5.0.9788.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9787.",
+      "mechanism": "Unchanged from 5.0.9788.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9787.",
+      "mechanism": "Unchanged from 5.0.9788.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9787.",
+      "mechanism": "Unchanged from 5.0.9788.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9787.",
+      "mechanism": "Unchanged from 5.0.9788.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9787.",
+      "mechanism": "Unchanged from 5.0.9788.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -187,21 +187,23 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9786PauseAndClimbTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9788QuietLaunchTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9788QuietLaunchTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9789BookCleanupTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9788QuietLaunchTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9789BookCleanupTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "f2e84f6a928d9f6db69487456c5d73241758e8794506e007db7cafa5af4703dc",
+    "tested_change": "5f169a019a758fc9e6e1a73d03a67f7255c6fd96dacccde7d364a898cf2cbba2",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "BxhRFAin (6 prints, 18 min) -11.1 %, CLuLCwPt (16, 11 min) -4.3 %, C1qyL1Q6 (11, 13 min) -8.2 %, rushTurR (32, 29 min) -14.4 %, 4cvzoThg (41, 30 min) -10.4 %, 2q68mqEb (37 min) -12.4 %: 28 Dec 16:02 and 16:20 reports. Winners under ten minutes untouched.",
-    "No phone run of 5.0.9788 exists. No profit is claimed."
+    "28 Dec 16:20 CPU sample (5.0.9784): drainTerminals8395 3,449 ms of tickOnce8442 6,442 ms in one book rewrite.",
+    "No phone run of 5.0.9789 exists. No profit is claimed."
   ]
 }

@@ -1185,6 +1185,8 @@ object ForwardReturnLabeler7731 {
             // Freeze acknowledgements BEFORE selecting observations. A terminal created during encoding must retain
             // its tombstone, even if this snapshot still contains its old observation row.
             val acknowledged = terminalOutbox8395.keys.filter { deliveredTerminals8395.contains(it) }
+            // V5.0.9789 (R253) — every terminal queued before the rows are chosen has no row in this book.
+            val covered9789 = terminalOutbox8395.keys.toHashSet()
             val selected = selectedPending8401(now)
             val paired = try { com.lifecyclebot.engine.cortex.Cortex7885.checkpointForward8401(
                 selected.filter { (!it.done60 || (!it.done240 && it.targetHorizon8521 > H60_MS_7731)) &&
@@ -1218,6 +1220,9 @@ object ForwardReturnLabeler7731 {
                 }
             val committed = commitCheckpoint9313(editor)
             if (committed) {
+                covered9789.removeAll(acknowledged.toSet())
+                coveredByBook9789 = covered9789
+                bookCommittedAtMs9789 = now
                 dirty9678.set(false)
                 if (writeCells9678) cellsDirty9678.set(false)
                 if (writeBooks9678) booksDirty9678.set(false)
@@ -3974,6 +3979,27 @@ object ForwardReturnLabeler7731 {
     private var lastTerminalCleanup8401 = 0L
     private var lastTerminalCleanupFailureAtMs9313 = 0L
 
+    /**
+     * V5.0.9789 §THE_SAVED_BOOK_IS_NOT_REWRITTEN_EVERY_HALF_MINUTE (R253) — owner, 28 Dec 2026: "those CPU heavy processes need to
+     * be flipped to rust asap"; "ok go". His 16:20 CPU sample (5.0.9784): this cleanup ran every 30 s and each run unpacked the
+     * whole gzip book of open observations three times and packed it again (3.4 s of 6.4 s in the label clock under the tracer).
+     * The book written every [SAVE_GAP_MS_9407] already leaves out every terminal queued before its rows were chosen
+     * ([coveredByBook9789]); such a terminal's receipt row can go with no rewrite. Only a terminal the newest book may still hold,
+     * while that book is older than [BOOK_STALE_MS_9789] (saves held back under memory pressure, or none yet since start), is
+     * filtered out of the stored book as before. Removing the work beats moving it to native code: nothing is decoded at all.
+     */
+    @Volatile private var coveredByBook9789: Set<String> = emptySet()
+    @Volatile private var bookCommittedAtMs9789 = 0L
+    internal const val BOOK_STALE_MS_9789 = 2 * SAVE_GAP_MS_9407
+    private val cleanupsWithoutRewrite9789 = AtomicLong(0)
+    private val cleanupRewrites9789 = AtomicLong(0)
+
+    /** Pure: the acknowledged terminals the newest committed book already leaves out, or null when that book is too old to lean on. */
+    internal fun coveredByBookOf9789(acknowledged: List<String>, covered: Set<String>, committedAtMs: Long, nowMs: Long): List<String>? =
+        if (committedAtMs <= 0L || nowMs - committedAtMs !in 0L until BOOK_STALE_MS_9789) null else acknowledged.filter { it in covered }
+
+    internal fun cleanupLine9789(): String = "bookCleanupNoRewrite9789=${cleanupsWithoutRewrite9789.get()} rewrites=${cleanupRewrites9789.get()}"
+
     /** Remove at most one acknowledged batch and its old checkpoint rows atomically, without rebuilding learner books. */
     private fun cleanupTerminals8401() = synchronized(checkpointLock8401) {
         if (pendingRestoreBlocked9313 && !retryPendingRestore9313()) return@synchronized
@@ -3982,6 +4008,20 @@ object ForwardReturnLabeler7731 {
         // a 5,000-terminal outbox: 8418b queued=5015), and the multi-MB pending checkpoint is rewritten only when it holds one.
         val acknowledged = TerminalOutbox8419.cleanupBatch8419(terminalOutbox8395.keys.filter { deliveredTerminals8395.contains(it) })
         if (acknowledged.isEmpty()) return@synchronized
+        // V5.0.9789 (R253) — a fresh book already leaves these out: their receipt rows go, the book is not read or written.
+        coveredByBookOf9789(acknowledged, coveredByBook9789, bookCommittedAtMs9789, System.currentTimeMillis())?.let { ready ->
+            if (ready.isEmpty()) return@synchronized
+            if (removeRows8409(ready)) {
+                lastTerminalCleanupFailureAtMs9313 = 0L
+                ready.forEach { terminalOutbox8395.remove(it); deliveredTerminals8395.remove(it) }
+                cleanupsWithoutRewrite9789.incrementAndGet()
+            } else {
+                lastTerminalCleanupFailureAtMs9313 = System.currentTimeMillis()
+                terminalStorageFailures8401.incrementAndGet()
+            }
+            return@synchronized
+        }
+        cleanupRewrites9789.incrementAndGet()
         try {
             val old = com.lifecyclebot.engine.OffloadedPrefs8501.readStringStrict9311(p, PENDING_KEY_7946).orEmpty()
             val retained = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.filterPendingRows9313(old, ROW_SEP_7735) { row ->
@@ -4930,7 +4970,7 @@ object ForwardReturnLabeler7731 {
     private fun terminalStatus8401(): String {
         val oldest = terminalOutbox8395.entries.asSequence().filterNot { deliveredTerminals8395.contains(it.key) }
             .mapNotNull { try { org.json.JSONObject(it.value).optLong("terminalAt").takeIf { at -> at > 0L } } catch (_: Exception) { null } }.minOrNull()
-        return "entryTarget8521=frozen ${rowStoreLine8409()} terminal8401[queued=${terminalOutbox8395.size} ack=${deliveredTerminals8395.size} oldestMs=${oldest?.let { System.currentTimeMillis() - it } ?: 0L} capacity=${terminalCapacityRefusals8401.get()} storageFailures=${terminalStorageFailures8401.get()}] ${forwardOutbox8404.parkedLine9029()}"
+        return "entryTarget8521=frozen ${rowStoreLine8409()} terminal8401[queued=${terminalOutbox8395.size} ack=${deliveredTerminals8395.size} oldestMs=${oldest?.let { System.currentTimeMillis() - it } ?: 0L} capacity=${terminalCapacityRefusals8401.get()} storageFailures=${terminalStorageFailures8401.get()} ${cleanupLine9789()}] ${forwardOutbox8404.parkedLine9029()}"
     }
 
     fun statusLine(): String {

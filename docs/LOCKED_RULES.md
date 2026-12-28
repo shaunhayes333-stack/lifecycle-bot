@@ -1116,3 +1116,9 @@ Before: OutcomeGates cut a flat coin when the lane's past closes at the same hol
 Owner, 28 December 2026 (phone time): "smaller losses bigger wins"; "change what ever locked rules no longer make sense. back tested changes".
 
 Before (R243): a pump.fun coin in its first hour was never read for how often it traded. After: only its first ten minutes are left to the launch probation; from ten minutes old it is read on R243's line (fewer than 6 traded minutes in the last ten waits for buyers). Coins: BxhRFAin -11.1 %, CLuLCwPt -4.3 %, C1qyL1Q6 -8.2 %, rushTurR -14.4 %, 4cvzoThg -10.4 %, 2q68mqEb -12.4 %, all bought 10 to 60 minutes old on a tape with almost no trades. Downside: a quiet launch past ten minutes that then runs is bought only once its buyers show, or missed (5T9YnDW6 +5.9 % may be one).
+
+## R253. The saved book of open observations is not rewritten to clean terminals it already leaves out (5.0.9789)
+
+Owner, 28 December 2026 (phone time): "those CPU heavy processes need to be flipped to rust asap"; "ok go".
+
+Before: every 30 s the label clock unpacked the whole gzip book of open observations three times and packed it again to remove acknowledged terminals (3.4 s of 6.4 s in the label clock in his 16:20 CPU sample). After: terminals the newest full save already leaves out are cleaned by removing their receipt rows only; the book is filtered as before only when the newest save is older than 360 s. Downside: a terminal acknowledged after a save keeps its receipt row until the next save, at most 180 s on a normal run.
