@@ -1,62 +1,63 @@
 {
-  "version": "5.0.9795",
-  "baseline": "26248baec748071c6bab745470690c7ae97de07e",
+  "version": "5.0.9796",
+  "baseline": "b207c6aade4d61c12d0ce716125cd8ef7ce9ebd9",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "R253's no-rewrite cleanup applies only to the store the book was committed to; the four labeler tests that failed on 9791/9792 pass again.",
+  "hypothesis": "The decision pass no longer waits on the holder list inside the safety check (97.4 s over 23 reads in the 16:20 sample); live buys still wait for the chain read at the pre-trade gate.",
   "authority": {
-    "entry": "No change.",
+    "entry": "R258: no change to what may be bought live; the pre-trade gate's holder defer is unchanged.",
     "exit": "No change.",
-    "accounting": "R253 amended: a re-attached store's book is rewritten as before 5.0.9789."
+    "accounting": "No change."
   },
   "regression_risks": [
-    "After a re-attach the first cleanup rewrites the book once (the pre-9789 cost)."
+    "A coin's first safety report can show holders unknown until the read lands (seconds); the redo on landing re-runs the check once."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9794.",
+      "mechanism": "See R258; otherwise unchanged from 5.0.9795.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9794.",
+      "mechanism": "See R258; otherwise unchanged from 5.0.9795.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9794.",
+      "mechanism": "See R258; otherwise unchanged from 5.0.9795.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9794.",
+      "mechanism": "See R258; otherwise unchanged from 5.0.9795.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9794.",
+      "mechanism": "See R258; otherwise unchanged from 5.0.9795.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9794.",
+      "mechanism": "See R258; otherwise unchanged from 5.0.9795.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "See R253 amendment; otherwise unchanged from 5.0.9794.",
+      "mechanism": "See R258; otherwise unchanged from 5.0.9795.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -193,21 +194,23 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9792HoursSlimNativeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9793NoMarketIndexDecidesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9796SafetyHolderAsyncTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9789BookCleanupTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9796SafetyHolderAsyncTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9796SafetyHolderAsyncTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d3ad3746fca2e4eb054f3406fcaaf4335dcd0dba7dfb905dc759a81d4fc7f360",
+    "tested_change": "fc58647bb6ee1914ecd7191dc150acc91f6bfdf31e39e70da83068270d229cd6",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "CI 9791/9792: Aate9313LabelerCheckpointTest x3 and Aate8401DeliveryTest x1 failed from R253's store-blind skip; fixed here.",
-    "No phone run of 5.0.9795 exists."
+    "16:20 CPU sample (5.0.9785): 23 holder reads in TokenSafetyChecker.check, 97.4 s wall.",
+    "No phone run of 5.0.9796 exists."
   ]
 }

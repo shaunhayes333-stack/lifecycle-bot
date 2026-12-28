@@ -12440,3 +12440,11 @@ Replaced code: FinalDecisionGate's live stake now passes CaseBook9794 before R20
 CI on 5.0.9791 and 5.0.9792: four labeler tests failed (Aate9313LabelerCheckpointTest x3, Aate8401DeliveryTest x1). R253's cleanup skipped the book rewrite for any acknowledged terminal the last committed book left out, even when the labeler had since been attached to another store whose book that save never wrote (each test gives it a new store; a phone re-attach does the same). The skip now also needs the store to be the one the book was committed to (`coveredPrefs9789`); any other store takes the old rewrite. Also: Aate9790NoCountMovesAThresholdTest read the guard script from the wrong folder (the unit tests run in app/).
 
 Replaced code: ForwardReturnLabeler7731.cleanupTerminals8401's fast path; nothing else. No phone run of 5.0.9795 exists.
+
+## 5.0.9796. The safety check does not wait on the holder list (R258)
+
+Owner, 28 December 2026 (phone time): "those CPU heavy processes need to be flipped to rust asap"; "ok go" to the plan whose third step takes the network calls out of the decision pass.
+
+His 16:20 CPU sample (5.0.9785): TokenSafetyChecker.check read the holder list on the decision thread (OnChainHolderConcentration7379.observation8522, three call sites), 23 reads holding the pass 97.4 s of wall time. Change: the check takes the holder read from the cache (peek8522) and, when there is none, asks for it on the holder read's own worker (requestFresh) and goes on with the holders unknown. A cached report made with the holders unknown is redone once the read is in. A live buy is unchanged: PreTradeHardGate.holderProof8960 reads the same cache and defers HOLDER_DATA_PENDING / HOLDER_DATA_UNKNOWN until it lands, and the landed read re-runs the deferred coin (ProofLanded9409). The report's safetyHolderAsync9796 line counts reads asked behind the check and reports redone on landing.
+
+Replaced code: TokenSafetyChecker.chainHoldersRead9358, the whitelisted-major holder read and the rugcheck-missing holder read (all three observation8522 calls). No phone run of 5.0.9796 exists.

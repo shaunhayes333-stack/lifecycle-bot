@@ -12598,8 +12598,9 @@ class GoldenTapeRegressionTest {
         // LIVE retains the bounded holder observation and its original source clock.
         val holderRead = t.substringAfter("if (topHolderPct < 0) {")
             .substringBefore("// ── 5. Holder concentration")
-        assertTrue(holderRead.contains("OnChainHolderConcentration7379.observation8522("))
-        assertTrue(holderRead.contains("mint, maxAgeMs = if (isPaperMode) Long.MAX_VALUE else 120_000L"))
+        // V5.0.9796 (R258) — the bounded read now comes from the cache, else is asked for behind the check
+        assertTrue(holderRead.contains("holderNow9796(mint, isPaperMode)?.let {"))
+        assertTrue(t.contains("OnChainHolderConcentration7379.peek8522(mint, if (paper) Long.MAX_VALUE else HOLDER_FRESH_MS_9796, nowMs)"))
         assertTrue(holderRead.contains("topHolderPct = it.pct"))
         assertTrue(holderRead.contains("topHolderObservedAtMs8522 = it.observedAtMs"))
         assertTrue(holderRead.contains("topHolderSource8522 = \"RPC_TOP10\""))

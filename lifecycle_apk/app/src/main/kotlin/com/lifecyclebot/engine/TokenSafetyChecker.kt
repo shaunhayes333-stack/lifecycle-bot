@@ -189,6 +189,30 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
     private val deferred = ConcurrentHashMap<String, Long>()
 
     companion object {
+        /**
+         * V5.0.9796 §THE_SAFETY_CHECK_DOES_NOT_WAIT_ON_THE_HOLDER_LIST (R258) — owner, 28 Dec 2026: "those CPU heavy processes need to be
+         * flipped to rust asap" / "ok go" (network calls out of the decision pass). His 16:20 CPU sample: the holder list was read on the
+         * decision thread inside [check], 23 reads holding the pass 97.4 s. The read now comes from the cache when it is there and is
+         * otherwise asked for on the holder read's own worker (OnChainHolderConcentration7379.requestFresh); this check goes on with
+         * the holders unknown. A live buy still needs the chain read: PreTradeHardGate.holderProof8960 reads the same cache and defers
+         * HOLDER_DATA_PENDING / HOLDER_DATA_UNKNOWN, and the landed read re-runs the deferred coin (ProofLanded9409). A cached report
+         * made before the read landed is not reused once it has ([holderLanded9796]).
+         */
+        internal fun holderNow9796(mint: String, paper: Boolean,
+                                   nowMs: Long = System.currentTimeMillis()): com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.Observation8522? = try {
+            com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.peek8522(mint, if (paper) Long.MAX_VALUE else HOLDER_FRESH_MS_9796, nowMs)
+                ?: null.also { com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.requestFresh(mint, HOLDER_FRESH_MS_9796); asked9796.incrementAndGet() }
+        } catch (_: Throwable) { null }
+
+        internal const val HOLDER_FRESH_MS_9796 = 120_000L
+        private val asked9796 = java.util.concurrent.atomic.AtomicLong(0)
+        private val relanded9796 = java.util.concurrent.atomic.AtomicLong(0)
+
+        /** Pure (V5.0.9796). A report made with the holders unknown is redone once the chain read is in. */
+        internal fun holderLanded9796(cachedTopHolderPct: Double, landed: Boolean): Boolean = cachedTopHolderPct < 0.0 && landed
+
+        internal fun line9796(): String = "safetyHolderAsync9796{askedBehind=${asked9796.get()} redoneOnLanding=${relanded9796.get()}}"
+
 
         /** Resolve overlapped completions in one atomic cache operation.
          * Do not import an answer across a mode, mint or pool, or turn a block into an allow. */
@@ -443,9 +467,8 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
      * OnChainHolderConcentration7379) only when it did not. 5.0.9352 report: HARD_BLOCK_TOP_HOLDER_78%=2, the figure a curve
      * account shows at ~22 % sold. A fresh on-chain read now answers first; rugcheck fills in only without one.
      */
-    private fun chainHoldersRead9358(mint: String, paper: Boolean): Boolean = try {
-        com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.observation8522(mint, maxAgeMs = if (paper) Long.MAX_VALUE else 120_000L) != null
-    } catch (_: Throwable) { false }
+    private fun chainHoldersRead9358(mint: String, paper: Boolean): Boolean = holderNow9796(mint, paper) != null
+
 
     fun check(
         mint: String,
@@ -466,6 +489,10 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         val policyKey8522 = "$mint:${if (isPaperMode) "paper" else "live"}:$selectedPoolAddress8522"
 
         val cached = cache[mint]?.takeIf { cacheUsable8522(it, isPaperMode, maxCacheAgeMs, System.currentTimeMillis(), selectedPoolAddress8522) }
+            ?.takeUnless { c ->   // V5.0.9796 (R258) — the holder read landed after this report: redo it with the holders known
+                holderLanded9796(c.topHolderPct, (try { com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.peek8522(mint,
+                    if (isPaperMode) Long.MAX_VALUE else HOLDER_FRESH_MS_9796) } catch (_: Throwable) { null }) != null).also { if (it) relanded9796.incrementAndGet() }
+            }
         if (cached != null && !cached.isStale) {
             // V5.9.605 — don't let a transient false-zero liquidity block
             // suppress a fresh launch for the full 10-minute cache window.
@@ -536,7 +563,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
 
         if (mint in WHITELISTED_MINTS) {
             val holderMaxAge8522 = if (isPaperMode) Long.MAX_VALUE else 120_000L
-            val holder8522 = com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.observation8522(mint, holderMaxAge8522)
+            val holder8522 = holderNow9796(mint, isPaperMode)   // V5.0.9796 (R258) — never read on this thread
             val safeReport = withHolderObservation8522(SafetyReport(
                 tier = SafetyTier.SAFE,
                 summary = "✅ VERIFIED: $symbol is a whitelisted major token",
@@ -1118,9 +1145,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         // Birdeye is dead); read it from chain, counting only wallet owners so the
         // bonding curve and pool vaults are not mistaken for whales.
         if (topHolderPct < 0) {
-            com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.observation8522(
-                mint, maxAgeMs = if (isPaperMode) Long.MAX_VALUE else 120_000L,
-            )?.let {
+            holderNow9796(mint, isPaperMode)?.let {   // V5.0.9796 (R258) — from the cache, else asked for behind this check
                 topHolderPct = it.pct
                 topHolderObservedAtMs8522 = it.observedAtMs
                 topHolderSource8522 = "RPC_TOP10"

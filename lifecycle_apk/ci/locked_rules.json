@@ -8885,6 +8885,35 @@
           "approval": "Owner 28 Dec 2026 (phone time): \"it is meant to be a self improving engine which means wins should increase in volume and size over time and losses should shrink in size and volume. but still maintaining trade volume, wallet growth and self sustaining trading\"; \"Build 9794\"."
         }
       ]
+    },
+    {
+      "id": "R258_SAFETY_CHECK_NEVER_WAITS_ON_HOLDERS_9796",
+      "rule": "TokenSafetyChecker.check never reads the holder list on its own thread: it takes the cached read or asks for one on the holder read's worker and goes on with the holders unknown; a cached report made before the read landed is redone once it lands. The pre-trade gate still defers a live buy until the chain read is in.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\" (plan step 3: network calls out of the decision pass).",
+      "evidence": "His 16:20 CPU sample (5.0.9785): 23 holder reads inside TokenSafetyChecker.check held the decision pass 97.4 s of wall time.",
+      "datamap": "## 5.0.9796. The safety check does not wait on the holder list (R258)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+          "contains": "OnChainHolderConcentration7379.requestFresh(mint, HOLDER_FRESH_MS_9796)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+          "contains": "private fun chainHoldersRead9358(mint: String, paper: Boolean): Boolean = holderNow9796(mint, paper) != null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+          "contains": "if (holder8522.freshPct == null) pendingProofs.add(\"HOLDER_DATA_UNKNOWN\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9796",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9796. The safety check does not wait on the holder list (R258)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\" (plan step 3: network calls out of the decision pass)."
+        }
+      ]
     }
   ]
 }
