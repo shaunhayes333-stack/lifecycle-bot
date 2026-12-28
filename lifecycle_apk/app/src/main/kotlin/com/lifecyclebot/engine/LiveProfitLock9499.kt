@@ -53,7 +53,7 @@ internal object LiveProfitLock9499 {
     fun failed() { errors.incrementAndGet() }
 
     fun saved(p: ProfitReturn9465, now: Long): Double? =
-        if (p.returnBasis == ExitReturnBasis9465.NET_SOL_ON_COST && ProfitFloorBook9499.fresh(p.markAtMs, now))
+        if (p.returnBasis == ExitReturnBasis9465.NET_SOL_ON_COST && ProfitFloorBook9499.markFresh9843(p.markAtMs, now))
             book.saved(p.comparisonKey) else null
 
     /** Normal position snapshots carry proven style even if a peak has not armed yet. */
@@ -80,7 +80,7 @@ internal object LiveProfitLock9499 {
         val lot = ts.position
         if (lot.isPaperPosition || !lot.isOpen || lot.positionId.isBlank()) return
         if (p == null || p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST ||
-            !ProfitFloorBook9499.fresh(p.markAtMs, now)) {
+            !ProfitFloorBook9499.markFresh9843(p.markAtMs, now)) {   // V5.0.9847 (R309) — the held quote's own freshness
             waiting.incrementAndGet()
             // V5.0.9738 — which input the floor is waiting on (26 Dec: 533 polls waiting, 0 offers, cause not shown)
             waitingWhy9738.computeIfAbsent(when {

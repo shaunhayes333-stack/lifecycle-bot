@@ -71,7 +71,9 @@ class Aate9499FloorBookTest {
             assertNull(book.saved(other))
         }
         assertFalse(ProfitFloorBook9499().stillDue(key, 200, 200, 201, 15.0))
-        assertFalse(book.stillDue(key, 200, 200, 5201, 15.0))
+        // V5.0.9847 (R309) — the re-check takes the held quote while the quote is fresh by its own 20 s rule (was 5 s)
+        assertTrue(book.stillDue(key, 200, 200, 5201, 15.0))
+        assertFalse(book.stillDue(key, 200, 200, 20_201, 15.0))
         assertFalse(book.stillDue(key, 200, 205, 205, 25.0))
     }
 

@@ -67,7 +67,7 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
 
     @Synchronized fun stillDue(key: String, trigger: Long, at: Long, now: Long, current: Double): Boolean {
         val w = windows[key] ?: return false
-        return trigger > 0L && w.trigger == trigger && fresh(at, now) && at >= w.at &&
+        return trigger > 0L && w.trigger == trigger && markFresh9843(at, now) && at >= w.at &&   // V5.0.9847 (R309)
             (at != w.at || current == w.now) && current.isFinite() && current <= w.floor
     }
 
@@ -75,5 +75,19 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
         const val FAST_RETRY_MS_9724 = 400L
         const val FAST_RETRIES_9724 = 8
         fun fresh(at: Long, now: Long): Boolean = at > 0L && now - at in 0L..5_000L
+
+        /**
+         * V5.0.9847 §THE_FLOOR_READS_A_SELL_QUOTE_AS_FRESH_AS_THE_QUOTE_IS (R309) — owner, 29 Dec 02:44: "fix everything you find
+         * along the way". The live floor waited on every poll (28 Dec 16:20 live report: 645 of 645 NO_VERIFIED_RETURN) while the
+         * same verified net return passed the 30 s profit read on 356 of 368 reads (lockRead9398). Its mark is a held sell quote
+         * stamped at the time it was ASKED (HeldExitQuote8189), and 8262 measured a Jupiter round trip at over 4 s, which is why a
+         * held quote counts as an exit mark for [com.lifecyclebot.engine.truth.HeldExitQuote8189.QUOTE_FRESH_MS_8189]. The floor
+         * alone kept 5 s, so a Jupiter-priced quote was too old for it on arrival. The floor, its bank and its re-check now take a
+         * held quote while the quote itself is fresh. [fresh] keeps 5 s where it times the venue's own reserve reads.
+         */
+        fun markFresh9843(at: Long, now: Long): Boolean = at > 0L && now - at in 0L..QUOTE_MARK_FRESH_MS_9843
+
+        /** The held quote's own freshness (HeldExitQuote8189.QUOTE_FRESH_MS_8189; Aate9847FloorQuoteFreshTest holds them equal). */
+        const val QUOTE_MARK_FRESH_MS_9843 = 20_000L
     }
 }

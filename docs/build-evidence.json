@@ -1,12 +1,15 @@
 {
-  "version": "5.0.9846",
-  "baseline": "c9379d877c8c48f4974714f3cf854653d351750b",
+  "version": "5.0.9847",
+  "baseline": "4b5b88c4f5870dd8832f950e7f1731980fcb4d32",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The runner grab that feeds the 20 Nov 10x ladder never grabbed because it needed a pooled proven cell; grabbing on the coin's own observed run and its own buyers now puts it to work per coin.",
-  "authority": "Owner 28 Dec 2026: 0 averages should have influence; hundreds of features sit dormant. Lab notes H3, 29 Dec.",
+  "hypothesis": "The floor never armed on live because a Jupiter-priced held quote is over 5 s old on arrival; taking it while the quote is fresh lets the floor arm and sell.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "The live floor and bank arm and sell on a held quote up to 20 s old.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "A grab raises size to 2x and defers soft exits while structure stands; more grabs means more runner holds",
-    "A forming coin in a losing cell can now be admitted natively; R276 at signing and the stage read still bind"
+    "The floor can trigger on a quote up to 20 s old; the sale re-quotes at send, and the floor's re-check uses the same 20 s window."
   ],
   "metrics": {
     "discovery": {
@@ -53,7 +56,11 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BankedRunnerFloor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,24 +71,26 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302FormingRunProofTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9257LanesGradeOnThePhoneTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9846GrabIsTheCoinsOwnRunTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499FloorBookTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9846GrabIsTheCoinsOwnRunTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499FloorBookTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BankedRunnerFloor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9847FloorQuoteFreshTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d0111837eec561784c87dec4dedb4e63e9bd3e1de80b75820b45de11820e74e7",
+    "tested_change": "fb932c13eb43e9ce040008f5a64a01db3c0e0ccc2a13478e179edc4c68b47b78",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Aate9846GrabIsTheCoinsOwnRunTest: a grab needs both the observed forming run and own buyers now; no proven-cell line or pooled stand-down remains in grab7967; a losing cell counts and does not refuse."
+  "controlled_comparison": [
+    "28 Dec 16:20 live: 645 floor waits vs 356 verified 30 s reads on the same positions.",
+    "No phone run of 5.0.9847 exists."
+  ]
 }

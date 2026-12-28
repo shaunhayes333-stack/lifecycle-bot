@@ -10465,6 +10465,31 @@
           "approval": "Owner 28 Dec 2026: \"0 averages should have influence. aggregate data and scoring is banned\"; \"the sliding profit locks only run in paper... hundreds of features tools setups tactics cheat sheets... sit dormant\""
         }
       ]
+    },
+    {
+      "id": "R309_FLOOR_QUOTE_FRESH_9847",
+      "rule": "The live profit floor (LiveProfitLock9499), its bank (RunnerBank9499, BankedRunnerFloor) and its re-check before the sale (recheckLock9499, ProfitFloorBook9499.stillDue) take a held sell quote while the quote itself is fresh (HeldExitQuote8189.QUOTE_FRESH_MS_8189, 20 s from the time it was asked), as every other profit consumer does, not 5 s. The venue's own reserve-read clocks keep 5 s.",
+      "owner": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\".",
+      "evidence": "28 Dec 16:20 live report: liveFloor9499 waitingPolls=645 NO_VERIFIED_RETURN=645 offers=0, while lockRead9398 verified=356 unproved9465=12 on the same session (the same verified net return, read with a 30 s limit). The floor's fast read and re-check required a mark under 5 s; the held quote is stamped when it is asked, and 8262 measured a Jupiter round trip over 4 s (why the quote's own freshness is 20 s). 23:04 and 01:16 reports: 43 of 43 and 1 of 1 the same. 26 Dec: 533 of 533.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt",
+          "contains": "fun markFresh9843(at: Long, now: Long): Boolean ="
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "!ProfitFloorBook9499.markFresh9843(p.markAtMs, now)) {"
+        }
+      ],
+      "datamap": "## 5.0.9847. The live floor reads a sell quote as fresh as the quote is (R309)",
+      "history": [
+        {
+          "version": "5.0.9847",
+          "change": "Added.",
+          "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\".",
+          "datamap": "## 5.0.9847. The live floor reads a sell quote as fresh as the quote is (R309)"
+        }
+      ]
     }
   ]
 }

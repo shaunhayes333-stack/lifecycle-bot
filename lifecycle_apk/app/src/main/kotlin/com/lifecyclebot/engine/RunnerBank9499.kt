@@ -37,14 +37,14 @@ internal object RunnerBank9499 {
 
     fun display(ts: TokenState, p: Truth.ProfitReturn9465, now: Long): Double? {
         if (p.peakPct < ARM || p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST ||
-            !ProfitFloorBook9499.fresh(p.markAtMs, now)) return null
+            !ProfitFloorBook9499.markFresh9843(p.markAtMs, now)) return null   // V5.0.9847 (R309)
         return book.saved(p.comparisonKey)?.takeIf { untouched(ts) != null }
     }
 
     fun offer(ts: TokenState, p: Truth.ProfitReturn9465, now: Long, wholeFloor: Double,
               sell: (TokenState, Double, String) -> Unit) {
         if (p.peakPct < ARM || !p.peakPct.isFinite() || p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST ||
-            !ProfitFloorBook9499.fresh(p.markAtMs, now)) return
+            !ProfitFloorBook9499.markFresh9843(p.markAtMs, now)) return   // V5.0.9847 (R309)
         val lot = ts.position
         val lane = RunnerDoctrine8584.entryLane8630(ts)
         if (!RunnerDoctrine8584.rides8584(lane) || untouched(ts) == null) return

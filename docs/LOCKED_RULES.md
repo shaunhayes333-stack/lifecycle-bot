@@ -1400,3 +1400,9 @@ In PROJECT_SNIPER, MOONSHOT and CORE, a LIVE coin forming a run (its RunnerPlay 
 
 ## R308. The runner grab is the coin's own run, not a pooled proven cell (5.0.9846)
 RunnerGrab7967 grabs a coin when its forming run is observed on its own chart or trades and its own buyers are arriving in its current wave, not at the top of it. No lane cell's pooled record, proven or losing, and no pooled grab record decides a grab; they are counted and reported. Hard safety and Mayhem refuse; R276 at signing, the stage read and safety still bind. Owner 28 Dec 2026: "0 averages should have influence. aggregate data and scoring is banned"; "hundreds of features... sit dormant". Test: Aate9846GrabIsTheCoinsOwnRunTest.
+
+## R309. The live floor reads a sell quote as fresh as the quote is (5.0.9847)
+
+Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way".
+
+Before: the live profit floor, its bank and its re-check refused any held sell quote over 5 s old; the quote is stamped when asked and a Jupiter round trip runs over 4 s, so on the 28 Dec 16:20 live session the floor waited on 645 of 645 polls while the same verified return passed the 30 s profit read 356 times. After: they take the quote while it is fresh by its own rule (20 s). The venue's own reserve-read clocks keep 5 s. Downside: the floor can trigger on a quote up to 20 s old; the sale itself re-quotes at send. Test: Aate9847FloorQuoteFreshTest.

@@ -157,7 +157,7 @@ object PositionDisplayTruth8078 {
         val scope = profitScope9465(ts) ?: return null
         val v = view(ts, nowMs)
         if (!v.solanaPosition || !v.canonicalBasis || !v.markUsd.isFinite() || v.markUsd <= 0.0 ||
-            v.markAgeMs !in 0L..5_000L || pos !== ts.position || scope != profitScope9465(ts)) return null
+            v.markAgeMs !in 0L..HeldExitQuote8189.QUOTE_FRESH_MS_8189 || pos !== ts.position || scope != profitScope9465(ts)) return null   // V5.0.9847 (R309)
         return profitReturnFromView9465(scope, v, nowMs)
     }
 
@@ -290,7 +290,7 @@ object PositionDisplayTruth8078 {
             !v.markVerified -> return missed9834(ts.mint, if (v.heldQuote == null) "NO_HELD_SELL_QUOTE" else "HELD_QUOTE_NO_PROCEEDS")
             !v.basisOk -> return missed9834(ts.mint, "BASIS_" + v.basisReason.ifBlank { "REJECTED" }.take(40))
             !v.pnlPct.isFinite() -> return missed9834(ts.mint, "PNL_NAN")
-            v.markAgeMs !in 0L..5_000L -> return missed9834(ts.mint, "MARK_AGE_" + (if (v.markAgeMs < 0L) "NEG" else "${v.markAgeMs / 1000L}S"))
+            v.markAgeMs !in 0L..HeldExitQuote8189.QUOTE_FRESH_MS_8189 -> return missed9834(   // V5.0.9847 (R309) — the quote's own freshnessts.mint, "MARK_AGE_" + (if (v.markAgeMs < 0L) "NEG" else "${v.markAgeMs / 1000L}S"))
             pos !== ts.position || scope != profitScope9465(ts) -> return missed9834(ts.mint, "LOT_CHANGED")
         }
         val at = nowMs - v.markAgeMs

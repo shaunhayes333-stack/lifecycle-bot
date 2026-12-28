@@ -12811,3 +12811,9 @@ Replaced: nothing was deleted. The copy farm and copy war checks are new; Hunter
 - Coin by coin, the five runners the grab's audit named: USA (94gHQf) was bought live at x9.1 in another lane and lost 16.6 %; SPEED and UMBERFINCH were bought in paper and lost on their exits (-80.8 % holding through the peak, -25.2 % sold before it); AY1MCg was first heard at x2.76, 95 minutes old, a minute after its peak; FLOWS was refused at its own high on 27 Dec (5.0.9759) with buys 12.41 SOL to 1.37, before R265 let an at-the-high buy with buyers arriving through. None was a grab miss.
 - Still binding: hard safety and Mayhem (in the grab), R276 at signing, the stage read (R267), costs, holds.
 - Test: Aate9846GrabIsTheCoinsOwnRunTest.
+
+## 5.0.9847. The live floor reads a sell quote as fresh as the quote is (R309)
+
+Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way".
+
+Changed code: ProfitFloorBook9499 (markFresh9843; stillDue uses it), LiveProfitLock9499 (saved, offer), RunnerBank9499 (display, offer), BankedRunnerFloor (level), PositionDisplayTruth8078 (rapidProfit9499 and recheckLock9499: 5 s -> the quote's own 20 s). Kept at 5 s: ProfitFloorBook9499.fresh where it times the venue's reserve reads (HeldExitQuote8189.reAsk9512, HeldProtectionEvidence). No phone run exists.

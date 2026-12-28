@@ -37,7 +37,7 @@ internal class BankedRunnerFloor {
     fun level(p: ProfitReturn9465, now: Long, row: C.Position?): Double? {
         if (row == null || p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST ||
             !p.pnlPct.isFinite() || p.pnlPct < LifecycleHold8065.PROMOTE_PCT || p.pnlPct != p.peakPct ||
-            p.markAtMs <= row.lastMutationMs || !ProfitFloorBook9499.fresh(p.markAtMs, now)) return null
+            p.markAtMs <= row.lastMutationMs || !ProfitFloorBook9499.markFresh9843(p.markAtMs, now)) return null   // V5.0.9847 (R309)
         val bank = synchronized(banks) { banks[row.positionId] } ?: return null
         if (bank.row !== row || !p.comparisonKey.startsWith("${row.mint}|${row.positionId}|") ||
             p.comparisonKey.substringAfterLast('|').toLongOrNull() != bank.epoch) return null
