@@ -36,9 +36,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed V5.0.9842: the buy's own read stores a paired curve converted; paired build stops counted (R302; +1589 bytes, +18 lines).
 # Refreshed 9865 for the reviewed exact full/partial paper quote changes in 9864; independently replayed both worker patches from 9863 and byte-compared the complete result.
 # 9866 independent complete reconstruction from 9865 + reviewed candidate version and runner bank hunks + same post-commit report extraction.
-EXPECTED_BYTES = 2_276_341
-EXPECTED_LINES = 34_350
-EXPECTED_SHA256 = 'b218ce1017403d6d433f79f25ce52d05ef67c647a10235bcc5da6e7eb20a6886'
+# 9868 exact terminal caller guards independently applied to 9867, byte-for-byte verified.
+EXPECTED_BYTES = 2_278_163
+EXPECTED_LINES = 34_370
+EXPECTED_SHA256 = '0db915a03db22eb586de04c508bd247b9dcc2c0363a316431c7f09d7cb300c05'
 
 
 def main() -> None:

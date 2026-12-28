@@ -58,7 +58,10 @@ class CortexEntrySeal8395<A>(private val cap: Int = 4_000) {
     fun size(): Int = seals.size
 
     fun snapshot(): List<Triple<String, Entry<A>, Long>> =
-        seals.entries.map { Triple(it.key.substringBeforeLast("|v"), it.value, it.key.substringAfterLast("|v").toLongOrNull() ?: 0L) }
+        // A queued native encoder must not observe a pending seal filling after capture.
+        // The read reference has already been detached at registration/publication.
+        seals.entries.map { Triple(it.key.substringBeforeLast("|v"), Entry(it.value.read, it.value.sealedAtMs),
+            it.key.substringAfterLast("|v").toLongOrNull() ?: 0L) }
 
     fun restore(readKey: String, version: Long, read: A?, sealedAtMs: Long) { seal(readKey, version, read, sealedAtMs) }
 

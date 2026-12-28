@@ -121,24 +121,9 @@ object AateDecisionFabric6512 {
             try { PipelineHealthCollector.labelInc("AATE_POSITION_ATTRIBUTION_MISSING_6681") } catch (_: Throwable) {}
             return false
         }
-        run {
-            val weight6713 = e.contributors.sumOf { it.weight }.coerceAtLeast(0.0001)
-            val effect6713 = e.contributors.sumOf {
-                ((it.effect + 1.0) * 0.5).coerceIn(0.0, 1.0) * it.weight
-            } / weight6713
-            try {
-                UnifiedPolicyHead.bindDecisionFallback6713(
-                    positionId = positionId,
-                    mint = mint,
-                    ownerLane = lane,
-                    scoreFinal = e.scoreFinal,
-                    pWin = e.pWin,
-                    expectedPnlPct = e.expectedPnlPct,
-                    rugP = e.rugP,
-                    contributorEffect01 = effect6713,
-                )
-            } catch (_: Throwable) { false }
-        }
+        // No policy feature reconstruction at open. The actual six inputs ride
+        // the immutable FDG ticket in ForecastEntryCredit9553; the challenger
+        // consumes only the durable bound version after exact terminal proof.
 
         // V5.0.7470 P0-8 — bind the exact hypothesis/variant at the SAME
         // canonical OPEN boundary as UnifiedPolicy. The engine previously had
@@ -200,13 +185,7 @@ object AateDecisionFabric6512 {
     private fun restoreFromIdentity8136(env: CanonicalFinalizedTradeBus6464.Envelope): AateDecisionEnvelope6512? {
         val id = AateEntryIdentityBook8136.identity8136(env.positionId) ?: return null
         if (!id.mode.equals(env.mode, true) || id.mint != env.mint) return null
-        try {
-            UnifiedPolicyHead.bindDecisionFallback6713(
-                positionId = env.positionId, mint = id.mint, ownerLane = id.ownerLane,
-                scoreFinal = id.scoreFinal, pWin = id.pWin, expectedPnlPct = id.expectedPnlPct, rugP = id.rugP,
-                contributorEffect01 = AateEntryIdentityBook8136.contributorEffect8136(id.contributors),
-            )
-        } catch (_: Throwable) {}
+        // Restoring identity alone never reconstructs the policy's features.
         val restored = AateDecisionEnvelope6512(
             envelopeId = "restored8136:${id.mode}:${id.mint}:${id.candidateVersion}", revision = 0L,
             context = AateStrategyContext6512(
@@ -323,15 +302,9 @@ object AateDecisionFabric6512 {
                     // when it exists; env.lane match is no longer a
                     // gate, only a diagnostic.
                     val laneAgree6752 = ledgerLane6747.equals(env.lane, true)
-                    val bound6747 = try {
-                        UnifiedPolicyHead.bindDecisionFallback6713(
-                            positionId = env.positionId, mint = env.mint,
-                            ownerLane = ledgerLane6747,
-                            scoreFinal = 0.0, pWin = null,
-                            expectedPnlPct = null, rugP = null,
-                            contributorEffect01 = 0.5,
-                        )
-                    } catch (_: Throwable) { false }
+                    // Owner provenance is valid for lane accounting, never a
+                    // substitute for the six inputs that actually made the prediction.
+                    val bound6747 = true
                     if (bound6747) {
                         PipelineHealthCollector.labelInc("CAUSAL_OWNER_ATTRIBUTION_LEDGER_FALLBACK_6747")
                         PipelineHealthCollector.labelInc("CAUSAL_OWNER_ATTRIBUTION_LEDGER_FALLBACK_6747|${ledgerLane6747.uppercase()}")
@@ -342,7 +315,7 @@ object AateDecisionFabric6512 {
                             if (laneAgree6752) "CAUSAL_OWNER_ATTRIBUTION_LEDGER_FALLBACK_6747"
                                 else "CAUSAL_OWNER_LEDGER_TRUTH_OVERRIDE_ENV_LANE_6752",
                             "positionId=${env.positionId.take(18)} envLane=${env.lane} ledgerLane=$ledgerLane6747 " +
-                                "laneAgree=$laneAgree6752 action=bind_specialist_to_ledger_owner",
+                                "laneAgree=$laneAgree6752 action=owner_economics_only_no_policy_features",
                         )
                     }
                 }
@@ -368,8 +341,12 @@ object AateDecisionFabric6512 {
         // StrategyHypothesisEngine) all learn from mint/lane paths that don't
         // require the UnifiedPolicyHead per-position observation, so they MUST
         // still run. rewardedPositions still enforces one-time delivery.
+        // Stop historical synthetic feature training without blocking the
+        // causal terminal or downstream learners. An independent retry consumer
+        // owns the durable exact-feature challenger, not this ACK.
         val policyAck6713 = try {
-            UnifiedPolicyHead.recordOutcome6681(env.positionId, env.mint, env.lane, env.realizedReturnPct)
+            UnifiedPolicyHead.releasePosition7809(env.positionId)
+            true
         } catch (_: Throwable) { false }
         val memeOwner6713 = env.lane.uppercase() in setOf(
             "QUALITY","BLUECHIP","BLUE_CHIP","SHITCOIN","CYCLIC","EXPRESS","CORE",

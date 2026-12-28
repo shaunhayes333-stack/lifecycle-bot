@@ -16,7 +16,9 @@ class Aate7534CanonicalOwnerLearningIdentityTest {
         assertTrue(block.contains("ForecastEntryCredit9553.Stamp(ts.mint, learningOwnerLane7534, mode.name, candidateVersion7623"))
         assertFalse(block.contains("AutonomousMetaPolicy.stampDecision("))
         assertFalse(block.contains("ForwardOutcomeModel.stamp("))
-        assertTrue(block.contains("UnifiedPolicyHead.stamp(ts.mint, learningOwnerLane7534"))
+        assertTrue(block.contains("credit.copy(policySignals9866 = policyVector9866)"))
+        assertTrue(block.contains("UnifiedPolicyHead.observeActualInputs9866(uphSignals)"))
+        assertFalse(block.contains("UnifiedPolicyHead.stamp("))
         assertTrue(Regex("StrategyHypothesisEngine\\.getSizeBias\\(\\s*learningOwnerLane7534").containsMatchIn(block))
         assertTrue(block.contains("AgenticStyleRouter.decide(ts, cls7430, learningOwnerLane7534)"))
     }

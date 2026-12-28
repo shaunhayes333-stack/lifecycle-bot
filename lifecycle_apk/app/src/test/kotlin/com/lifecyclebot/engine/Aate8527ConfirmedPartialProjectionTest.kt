@@ -706,8 +706,8 @@ class Aate8527ConfirmedPartialProjectionTest {
         assertTrue(request.indexOf("NativeTerminalClose8527.close8527(settled7835.canonicalSlice8527, currentPrice)") <
             request.indexOf("partialCompletion8527.publishSettled8527()"))
         val paperBridge = File(root + "engine/truth/CanonicalPaperTerminalBridge6469.kt").readText()
-        assertTrue(paperBridge.contains("preRemainingRaw = capture8527.receipt?.preRaw ?: preRemainingRaw"))
-        assertTrue(paperBridge.contains("postRemainingRaw = capture8527.receipt?.remainingRaw ?: preRemainingRaw"))
+        assertTrue(paperBridge.contains("preRemainingRaw = exact.preRaw"))
+        assertTrue(paperBridge.contains("postRemainingRaw = exact.remainingRaw"))
         assertTrue(service.contains("getPartialSellPct(ts.mint, ts.position.isPaperPosition)"))
         assertTrue(service.contains("!blueSellResult8527.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot8527)"))
         assertTrue(service.contains("!dipSellResult8527.settled8521() || !specialistCloseConfirmed8521(ts.mint, closingLot8527)"))

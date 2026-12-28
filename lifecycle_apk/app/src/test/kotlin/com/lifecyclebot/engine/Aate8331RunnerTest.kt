@@ -105,7 +105,7 @@ class Aate8331RunnerTest {
         val grab = src("engine/RunnerGrab7967.kt")
         // 9465 changes only the profit comparison here; the raw hard-risk threshold still bypasses soft grace.
         assertTrue(grab.contains("if (nowMs - pos.entryTime < 60_000L && !peakGiveback7980(peak, profitNow9465) && g > HARD_STOP_PCT) return"))
-        assertTrue(grab.contains("try { ExitTruthArbiterLive8144.claimProtective8144(ts, why, nowMs) } catch (_: Throwable) {}"))
+        assertTrue("Only the exact winning protective claim dispatches a runner stop", grab.contains("if (!try { ExitTruthArbiterLive8144.claimProtective8144(ts, why, nowMs) } catch (_: Throwable) { false }) return"))
     }
 
     @Test fun runnerIdentitySurvivesForThePositionsLife() {

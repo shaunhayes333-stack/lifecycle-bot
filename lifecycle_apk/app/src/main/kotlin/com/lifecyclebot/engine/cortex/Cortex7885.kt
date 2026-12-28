@@ -1634,27 +1634,30 @@ object Cortex7885 {
                     g.trace.preds, g.trace.pWins, a.edges, revision) { edgeReference8513(it, edgeCache8513) }))
                 into9729?.drain()
             }
-            val seals8395 = StringBuilder("[")
-            sealRows8395.forEach { (rk, e, v) ->
-                if (seals8395.length > 1) seals8395.append(',')
-                val o = e.read?.let { encodeEntryRead8076(it) } ?: org.json.JSONObject()
-                seals8395.append(o.put("rk", rk).put("v", v).put("sat", e.sealedAtMs))
-            }
-            val bound = StringBuilder("[")
-            bounds.forEach { b ->
-                if (bound.length > 1) bound.append(',')
-                bound.append(encodeEntryRead8076(b.read).put("pid", b.positionId).put("mint", b.mint).put("mode", b.mode))
-            }
             arr.apply {
                 append("],\"dict\":").append(org.json.JSONArray(dict.keys.toList()))
                 append(",\"forwardEpoch8521\":").append(CortexForwardEpoch8521.EPOCH)
-                append(",\"bound8076\":").append(bound.append(']'))
-                append(",\"seal8395\":").append(seals8395.append(']'))
+                // Exact bound and sealed reads can be thousands of graph rows. Write each
+                // to the same native destination as p/g8013; never assemble two large
+                // Java builders and then copy them into the final buffer.
+                append(",\"bound8076\":")
+                into9729?.drain()
+                CortexSnapshotArray9866.append(this, bounds, { into9729?.drain() }) { b ->
+                    section8418("bound8076", encodeEntryRead8076(b.read).put("pid", b.positionId)
+                        .put("mint", b.mint).put("mode", b.mode).toString())
+                }
+                append(",\"seal8395\":")
+                CortexSnapshotArray9866.append(this, sealRows8395, { into9729?.drain() }) { (rk, e, v) ->
+                    val o = e.read?.let { encodeEntryRead8076(it) } ?: org.json.JSONObject()
+                    section8418("seal8395", o.put("rk", rk).put("v", v).put("sat", e.sealedAtMs).toString())
+                }
                 // V5.0.8418 §PENDING_SECTIONS_VALIDATED — every spliced section is a complete JSON value before it is committed:
                 // Android's JSONObject.toString() returns null on failure, which spliced as "null" and silently committed a blob
                 // without its outcomes / cold archive beside a matching model generation (9aeeaf044 dropped the check).
                 append(",\"outcomes8372\":").append(if (outcomes == null) "null" else section8418("outcomes8372", outcomes.encode().toString()))
+                into9729?.drain()
                 append(",\"cold8372\":").append(if (archive == null) "null" else section8418("cold8372", archive.snapshot(now8144).toString()))
+                into9729?.drain()
                 append(",\"unpaired8401\":").append(org.json.JSONArray(missing8401.toList()))
                 generation8403?.let { append(",\"snapshotGeneration8386\":").append(it) }
                 append('}')

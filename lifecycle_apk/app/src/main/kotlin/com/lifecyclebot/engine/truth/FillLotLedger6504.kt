@@ -169,12 +169,20 @@ object FillLotLedger6504 {
             var result: Long = -1L
             try {
                 val existing = db.query(
-                    "fill_lot", arrayOf("_id", "finalized"),
+                    "fill_lot", arrayOf("_id", "finalized", "qty_token_raw", "lamports", "is_paper"),
                     "mint=? AND lot_id=? AND side='SELL'",
                     arrayOf(mint, lotId), null, null, null, "1",
                 ).use { c ->
-                    if (c.moveToFirst()) c.getLong(0) to (c.getInt(1) == 1)
-                    else -1L to false
+                    if (c.moveToFirst()) {
+                        // A same-key row is idempotent only for the same paper
+                        // quantity and gross proceeds, not a different fill.
+                        if (isPaper && (c.getString(2) != qtyTokenRaw.toString() ||
+                                c.getString(3) != lamports.toString() || c.getInt(4) != 1)) {
+                            try { PipelineHealthCollector.labelInc("PAPER_FILL_LOT_IDENTITY_CONFLICT_9865") } catch (_: Throwable) {}
+                            return -1L
+                        }
+                        c.getLong(0) to (c.getInt(1) == 1)
+                    } else -1L to false
                 }
                 val existingId = existing.first
                 val existingFinal = existing.second

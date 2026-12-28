@@ -1063,15 +1063,60 @@ object ExecutableOpenGate {
         )
     } catch (_: Throwable) { RETRY_PENDING_TTL_MS_6548 }
 
-    fun retryPendingFor6548(mint: String): RetryPending6548? {
+    fun retryPendingFor6548(mint: String): RetryPending6548? =
+        retryPendingAt9866(mint, System.currentTimeMillis())
+
+    internal fun retryPendingAt9866(mint: String, now: Long): RetryPending6548? {
         val key = mint.trim()
         val entry = retryPending6548[key] ?: return null
-        val now = System.currentTimeMillis()
-        if (now - entry.stampedAtMs > effectiveRetryPendingTtlMs6692()) {
+        val ticket = executionTickets[entry.attemptId]
+        if (ticket == null || !matchesPaperRetry9866(entry, ticket)) {
+            retryPending6548.remove(key, entry)
+            return null
+        }
+        // A new defer stamped the retry later than its original seal. The longer retry
+        // clock must not cause the next caller to dispatch an already-dead ticket.
+        if (!ticketLive(ticket, now)) {
+            retireExpiredPaperRetry9866(entry, ticket, now)
+            return null
+        }
+        if (now - entry.stampedAtMs !in 0L..effectiveRetryPendingTtlMs6692()) {
             retryPending6548.remove(key, entry)
             return null
         }
         return entry
+    }
+
+    private fun matchesPaperRetry9866(entry: RetryPending6548, ticket: ExecutionIntent): Boolean =
+        ticket.mode == "PAPER" && ticket.attemptId == entry.attemptId &&
+            ticket.mint == entry.mint && canonicalLane(ticket.canonicalLane) == canonicalLane(entry.lane)
+
+    private fun retireExpiredPaperRetry9866(entry: RetryPending6548, ticket: ExecutionIntent, now: Long): Boolean {
+        if (!matchesPaperRetry9866(entry, ticket) || ticketLive(ticket, now)) return false
+        val key = executableClaimKey6487(ticket.mode, ticket.mint, ticket.candidateVersion)
+        val positions = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+        // Retire only an exact deferred owner. Do not cancel a running buy, committed
+        // position, pending canonical reservation or another lane's newer attempt.
+        if (executableBuyClaim6487.containsKey(key) ||
+            ExecutionAttemptLease.hasActivePaperBuy9866(ticket.mint, now) ||
+            positions.hasOpenMint(ticket.mint, "PAPER") ||
+            positions.pendingEntryPositions6461().any { it.mint == ticket.mint && it.mode.equals("PAPER", true) }) return false
+        if (!retryPending6548.remove(entry.mint, entry)) return false
+        if (!executionTickets.remove(ticket.attemptId, ticket)) {
+            // A concurrent same-attempt update won. Restore only that owner, never
+            // overwrite a newer pending slot; let the next read check it again.
+            if (executionTickets[ticket.attemptId]?.let { matchesPaperRetry9866(entry, it) } == true)
+                retryPending6548.putIfAbsent(entry.mint, entry)
+            return false
+        }
+        activeExecutionIntents6519.remove(intentKey6519(ticket.mode, ticket.mint, ticket.candidateVersion), ticket)
+        allowedAttempts.entries.removeIf { it.value.first == ticket.attemptId }
+        openRequests.remove(ticket.attemptId)
+        restorePenalties.remove(ticket.attemptId)
+        try { com.lifecyclebot.engine.truth.CausalFeedbackAuthority6715.releaseAttempt(ticket.attemptId) } catch (_: Throwable) {}
+        ToolkitSignalSheet.terminalizeUnexecutedTicket7948(ticket.canonicalLane, ticket.attemptId,
+            "PAPER_RETRY_TICKET_EXPIRED_9866")
+        return true
     }
 
     fun clearRetryPending6548(mint: String, reason: String, attemptId: String) {
@@ -1204,7 +1249,13 @@ object ExecutableOpenGate {
     private fun publishTicket(ticket: ExecutionIntent) {
         val now = System.currentTimeMillis()
         for ((id, expired) in executionTickets) {
-            if (ticketLive(expired, now) || !executionTickets.remove(id, expired)) continue
+            if (ticketLive(expired, now)) continue
+            val pending9866 = if (expired.mode == "PAPER") retryPending6548[expired.mint] else null
+            if (pending9866 != null && matchesPaperRetry9866(pending9866, expired)) {
+                retireExpiredPaperRetry9866(pending9866, expired, now)
+                continue
+            }
+            if (!executionTickets.remove(id, expired)) continue
             if (expired.mode.equals("LIVE", true)) {
                 ToolkitSignalSheet.terminalizeUnexecutedTicket7948(expired.canonicalLane, id, "LIVE_TICKET_EXPIRED_UNEXECUTED_45S")
             }

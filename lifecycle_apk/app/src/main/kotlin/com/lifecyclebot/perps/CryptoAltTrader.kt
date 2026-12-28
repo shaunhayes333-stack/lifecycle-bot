@@ -2056,7 +2056,10 @@ object CryptoAltTrader {
                 CryptoLaneDesk7391.recordTick(
                     deskIdentity7391, price, bandMcap7391, vol, buys24h7391, sells24h7391,
                     observedAtMs = priceObserved8832, nowMs = decisionNow8832,
+                    pairAddress9865 = refreshed.pairAddress, quoteAddress9865 = refreshed.quoteAddress,
                 )
+                if (priceObserved8832 > 0L && CryptoLaneDesk7391.prices(deskIdentity7391).size < 4)
+                    CryptoLaneDesk7391.requestLocal9865(deskIdentity7391, refreshed.pairAddress, refreshed.quoteAddress, decisionNow8832, priceObserved8832)
                 if (priceObserved8832 <= 0L) try {
                     PipelineHealthCollector.labelInc("CRYPTO_DESK_UNDATED_PRICE_NOT_CHARTED_8832")
                 } catch (_: Throwable) {}

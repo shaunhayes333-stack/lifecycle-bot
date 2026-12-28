@@ -169,6 +169,7 @@ class JupiterApi(
         private const val KEYED_V6_7397 = "https://api.jup.ag/swap/v1"
         private const val OBSERVATION_YIELD_MS_7397 = 30_000L
         @Volatile private var last429AtMs7397 = 0L
+        private val observationAuth9867 = JupiterObservationAuth9867()
         private const val BASE_URL = "https://api.jup.ag"
         // V5.0.8089 — Jupiter POST 5xx (503 Service Unavailable on /swap and /execute) is a provider outage, not a
         // candidate fault. Three 5xx within the window mark the builder degraded so live buys go venue-first
@@ -1349,9 +1350,19 @@ class JupiterApi(
         if (quoteLockedOut && !observationOnly7397) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("JUPITER_TRADE_QUOTE_THROUGH_LOCKOUT_8496") } catch (_: Throwable) {}
         if (quoteLockedOut && ExitHttpScope7314.active()) ExitHttpScope7314.noteBypass("JUPITER_QUOTE_PRECHECK")
 
+        // Only the unsigned observation route is eligible: never delay or reuse a trade,
+        // held exit estimate, binding order, or swap/build response.
+        val background9867 = observationOnly7397 && !ExitHttpScope7314.active() &&
+            JupiterObservationAuth9867.backgroundUnsigned(true, false, req.url.host, req.url.encodedPath, req.url.queryParameter("taker") != null)
+        val wireKey9867 = if (background9867) req.header("x-api-key").orEmpty() else ""
+        if (background9867 && observationAuth9867.resting(req.url.host, req.url.encodedPath, wireKey9867, System.nanoTime()))
+            throw RuntimeException(JupiterObservationAuth9867.LOCAL_AUTH_REST)
+
         var lastErr: RuntimeException = RuntimeException("Jupiter GET failed")
         for (attempt in 0..(if (ExitQuoteBudget7863.remainingMs() != null) 0 else 1)) {
             if (attempt > 0) Thread.sleep(JupiterQuoteHealth8288.retrySleepMs8288(attempt, kotlin.random.Random.nextLong(0L, 200L)))  // V5.0.8288 — jitter
+            // Another reader may have seen 429 while this reader was between tries.
+            if (background9867) yieldObservation9743()
             try {
                 val quoteClient7863 = ExitQuoteBudget7863.remainingMs()?.let { remaining ->
                     quoteHttp8288.newBuilder().callTimeout(remaining, TimeUnit.MILLISECONDS).build()
@@ -1363,10 +1374,21 @@ class JupiterApi(
                     isLocalFailure8288 = { e -> JupiterQuoteHealth8288.localFailure8288(e, budgetScoped8288, Thread.currentThread().isInterrupted) },
                 ).use { resp ->
                     val code = resp.code
+                    val action9867 = JupiterObservationAuth9867.action(background9867, code,
+                        background9867 && HostCircuitInterceptor.isSyntheticBlock(resp))
+                    // A synthetic refusal is not a real route/credential/price answer.
+                    // Changing maxAccounts or slippage cannot reopen a locally blocked host.
+                    if (action9867 == JupiterObservationAuth9867.Action.BACKGROUND_HOST_MISS)
+                        throw RuntimeException(JupiterObservationAuth9867.LOCAL_HOST_FAILURE)
+                    if (background9867) observationAuth9867.observe(req.url.host, req.url.encodedPath, wireKey9867, code, false, System.nanoTime())
                     val body = resp.body?.string()
                     if (code == 429) {
                         last429AtMs7397 = System.currentTimeMillis()
                         if (req.url.encodedPath.endsWith("/order")) ultraBuyRetryAfterNs = System.nanoTime() + 30_000_000_000L
+                        // The existing pause is global for ordinary quote observations. Do not
+                        // burn another GET here before getQuote's next yield check.
+                        if (action9867 == JupiterObservationAuth9867.Action.BACKGROUND_QUOTA_PAUSE)
+                            throw ObservationDeferred9743("Jupiter observation quote yielded after 429 (quota reserved for trades)")
                         val msg = "Jupiter GET $code: ${body?.take(300) ?: "no body"}"
                         lastErr = RuntimeException(msg)
                         return@use

@@ -846,6 +846,23 @@ object EconomicEventSchema6464 {
         }
         return rows7499
     }
+    // New sale normally sits at deque head; no snapshot/copy or whole-history
+    // aggregation. Duplicate event keys cannot stand in for different amounts.
+    @Synchronized
+    internal fun hasExactPaperSell9865(
+        eventId: String, positionId: String, mint: String, terminal: Boolean,
+        sold: java.math.BigInteger, remaining: java.math.BigInteger,
+        basis: Double, gross: Double, fees: Double,
+    ): Boolean {
+        if (!eventKeys.contains("paper:$eventId")) return false
+        val row = events.firstOrNull { it.mode == "paper" && it.idempotencyKey == eventId } as? Sell ?: return false
+        return row.positionId == positionId && row.mint == mint && row.partial != terminal &&
+            row.soldQty == sold && row.remainingQty == remaining &&
+            PaperSaleCommitWitness9865.same(row.allocatedCostBasisSol, basis) &&
+            PaperSaleCommitWitness9865.same(row.grossProceedsSol, gross) &&
+            PaperSaleCommitWitness9865.same(row.exitFeesSol, fees)
+    }
+
     fun version(): Long = eventVersion.get()
 
     /** V5.0.7500 — exact full-terminal SELL index, version-aligned with snapshot(). */

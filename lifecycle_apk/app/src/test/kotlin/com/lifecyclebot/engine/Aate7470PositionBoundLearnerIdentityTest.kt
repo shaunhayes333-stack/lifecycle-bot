@@ -8,7 +8,7 @@ class Aate7470PositionBoundLearnerIdentityTest {
     @Test fun hypothesis_bind_is_wired_at_canonical_open_attribution() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt").readText()
         val fn = s.substringAfter("fun attachPosition(").substringBefore("fun onFinalized(")
-        assertTrue(fn.contains("UnifiedPolicyHead.bindDecisionFallback6713("))
+        assertFalse(fn.contains("UnifiedPolicyHead.bindDecisionFallback6713("))
         assertTrue(fn.contains("StrategyHypothesisEngine.bindExecutedPosition7428("))
         assertTrue(fn.contains("candidateVersion = e.context.candidateVersion"))
         assertTrue(fn.contains("lane = e.context.primaryStrategy"))

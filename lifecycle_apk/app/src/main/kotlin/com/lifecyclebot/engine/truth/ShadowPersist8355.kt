@@ -152,12 +152,47 @@ object ShadowPersist8355 {
      * 15 MB preference file that SharedPreferences holds in memory and rewrites whole on every apply(). Every decoder
      * parses each field with toDoubleOrNull, so old and new rows read identically (a 1e-4 % return rounding).
      */
-    fun compactRow8396(a: DoubleArray): String = a.joinToString(",") { v ->
-        when {
-            !v.isFinite() -> v.toString()
-            v == Math.rint(v) && kotlin.math.abs(v) < 1e15 -> v.toLong().toString()
-            else -> String.format(java.util.Locale.ROOT, "%.4f", v).trimEnd('0').trimEnd('.')
+    // The cohort hot-store serialises up to 300 rows per key on each close; the
+    // general Formatter allocates locale machinery for every fractional return.
+    // In the ordinary return range, integer ticks of 0.0001% have an unambiguous
+    // decimal rounding except within a small floating-point neighbourhood of a
+    // half tick. Send all ambiguous (and large) values through the identical
+    // historic Formatter, not a binary floating-point guess.
+    fun compactRow8396(a: DoubleArray): String = buildString(a.size * 16) {
+        for (i in a.indices) {
+            if (i != 0) append(',')
+            appendCompact8396(a[i])
         }
+    }
+
+    private fun StringBuilder.appendCompact8396(v: Double) {
+        if (!v.isFinite()) { append(v); return }
+        if (v == Math.rint(v) && kotlin.math.abs(v) < 1e15) { append(v.toLong()); return }
+        val scaled = kotlin.math.abs(v) * 10_000.0
+        if (scaled < 1e12) {
+            val floor = scaled.toLong()
+            val frac = scaled - floor
+            // Leave a generous guard against multiply and decimal-conversion
+            // rounding; even exact halfway values retain Java's old semantics.
+            if (kotlin.math.abs(frac - 0.5) > maxOf(1e-9, 8 * Math.ulp(scaled))) {
+                val n = floor + if (frac > 0.5) 1L else 0L
+                if (v < 0.0) append('-') // including historical "-0" for a negative value rounded to zero
+                append(n / 10_000L)
+                val remainder = (n % 10_000L).toInt()
+                if (remainder != 0) {
+                    append('.')
+                    var divisor = 1_000
+                    var rest = remainder
+                    do {
+                        append(('0'.code + rest / divisor).toChar())
+                        rest %= divisor
+                        divisor /= 10
+                    } while (rest != 0 && divisor > 0)
+                }
+                return
+            }
+        }
+        append(String.format(java.util.Locale.ROOT, "%.4f", v).trimEnd('0').trimEnd('.'))
     }
     /**
      * Pure (V5.0.8418 §LEGACY_SHADOW_KEPT): a pre-8394-contract close (or one with no contract stamp) opened after [sinceMs] and
@@ -218,13 +253,24 @@ object ShadowPersist8355 {
         )
     }
 
-    private fun encodeLeg(l: LegRec8355): String = listOf(
-        clean(l.entry), clean(l.exit), b(l.active), b(l.dead), d(l.entryPx), l.entryAtMs.toString(), d(l.held), d(l.banked),
-        l.tiers.toString(), d(l.peak), d(l.trough),
-        b(l.hold8366), l.taken8366.toString(), l.peakAt8366.toString(),   // V5.0.8366
-        l.exitAt8366.toString(), clean(l.exitWhy8366),   // V5.0.8372
-        d(l.sellFraction8394), l.sellTier8394.toString(), l.sellTaken8394.toString(),
-    ).joinToString(LEG_F.toString())
+    /** Append directly to the ticket buffer; every v1 field and sanitisation remains unchanged. */
+    private fun StringBuilder.clean8355(s: String): StringBuilder {
+        for (c in s) append(if (c == F || c == LEG_SEP || c == LEG_F || c == '\n' || c == '\r') '_' else c)
+        return this
+    }
+    private fun StringBuilder.double8355(v: Double): StringBuilder = if (v.isFinite()) append(v) else append("NaN")
+    private fun StringBuilder.bool8355(v: Boolean): StringBuilder = append(if (v) '1' else '0')
+
+    private fun StringBuilder.encodeLeg8355(l: LegRec8355) {
+        clean8355(l.entry).append(LEG_F).clean8355(l.exit).append(LEG_F)
+        bool8355(l.active).append(LEG_F).bool8355(l.dead).append(LEG_F)
+        double8355(l.entryPx).append(LEG_F).append(l.entryAtMs).append(LEG_F)
+        double8355(l.held).append(LEG_F).double8355(l.banked).append(LEG_F)
+        append(l.tiers).append(LEG_F).double8355(l.peak).append(LEG_F).double8355(l.trough).append(LEG_F)
+        bool8355(l.hold8366).append(LEG_F).append(l.taken8366).append(LEG_F).append(l.peakAt8366).append(LEG_F)
+        append(l.exitAt8366).append(LEG_F).clean8355(l.exitWhy8366).append(LEG_F)
+        double8355(l.sellFraction8394).append(LEG_F).append(l.sellTier8394).append(LEG_F).append(l.sellTaken8394)
+    }
 
     private fun decodeLeg(s: String): LegRec8355? {
         val p = s.split(LEG_F)
@@ -240,15 +286,23 @@ object ShadowPersist8355 {
         )
     }
 
-    fun encodeTicket8355(r: TicketRec8355): String = listOf(
-        VERSION_8355, "T", clean(r.mint), clean(r.symbol), clean(r.lane), clean(r.setup), clean(r.tactic), clean(r.scoreBand), clean(r.band),
-        d(r.signalPx), r.atMs.toString(), d(r.costPct), d(r.stopPct), d(r.armPct), b(r.runner), b(r.nativeEligible),
-        d(r.lastPx), r.lastPxAtMs.toString(), r.legs.joinToString(LEG_SEP.toString()) { encodeLeg(it) },
-        clean(r.kind8360), clean(r.markSrc8360),   // V5.0.8360
-        clean(r.cortex8372.exit), r.cortex8372.atMs.toString(), d(r.cortex8372.netPct), d(r.cortex8372.grossPct),
-        clean(r.cortex8372.unavailable), b(r.cortex8372.delivered),   // V5.0.8372
-        d(r.entryPullbackPct8394), r.contractVersion8394.toString(),
-    ).joinToString(F.toString())
+    fun encodeTicket8355(r: TicketRec8355): String = buildString(160 + minOf(r.legs.size, 6) * 112) {
+        append(VERSION_8355).append(F).append("T").append(F)
+        clean8355(r.mint).append(F).clean8355(r.symbol).append(F).clean8355(r.lane).append(F)
+        clean8355(r.setup).append(F).clean8355(r.tactic).append(F).clean8355(r.scoreBand).append(F).clean8355(r.band).append(F)
+        double8355(r.signalPx).append(F).append(r.atMs).append(F).double8355(r.costPct).append(F)
+        double8355(r.stopPct).append(F).double8355(r.armPct).append(F).bool8355(r.runner).append(F).bool8355(r.nativeEligible).append(F)
+        double8355(r.lastPx).append(F).append(r.lastPxAtMs).append(F)
+        for ((i, l) in r.legs.withIndex()) {
+            if (i != 0) append(LEG_SEP)
+            encodeLeg8355(l)
+        }
+        append(F).clean8355(r.kind8360).append(F).clean8355(r.markSrc8360).append(F)
+        clean8355(r.cortex8372.exit).append(F).append(r.cortex8372.atMs).append(F)
+        double8355(r.cortex8372.netPct).append(F).double8355(r.cortex8372.grossPct).append(F)
+        clean8355(r.cortex8372.unavailable).append(F).bool8355(r.cortex8372.delivered).append(F)
+        double8355(r.entryPullbackPct8394).append(F).append(r.contractVersion8394)
+    }
 
     fun decodeTicket8355(s: String?): TicketRec8355? {
         if (s == null) return null

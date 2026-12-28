@@ -66,7 +66,8 @@ class Aate8585ReceiptCloseOutTest {
         val fn = bridge.substringAfter("fun finalizeSell(")
         assertTrue(fn.indexOf("PaperAccountLedger6430.sellRefusal8585(") in 0 until fn.indexOf("val claim = claimBeforeSideEffects("))
         assertTrue(fn.contains("positionId8585 = positionId,"))
-        assertEquals(2, Regex("CanonicalEconomicEvent6635\\.abandon8585\\(sellSig, ").findAll(fn).count())
+        assertEquals(1, Regex("CanonicalEconomicEvent6635\\.abandon8585\\(sellSig, ").findAll(fn).count())
+        assertTrue(fn.contains("PaperSaleCommitWitness9865.Failure.UNMOVED"))
         val ex = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertEquals(2, Regex("abandon8585\\(entryFinalityId6497, \"PAPER_BUY_ROLLBACK\"\\)").findAll(ex).count())
     }

@@ -36,9 +36,9 @@ class Aate6748CausalOwnerExitPolicyAndOutcomeDedupeTest {
             src.contains("LaneAttributionLedger6427.getEntryLane(env.positionId)"),
         )
         assertTrue(
-            "onFinalized MUST call bindDecisionFallback6713 on the ledger owner",
-            src.contains("UnifiedPolicyHead.bindDecisionFallback6713(") &&
-                src.contains("ownerLane = ledgerLane6747"),
+            "owner economics do not reconstruct a policy vector",
+            !src.contains("UnifiedPolicyHead.bindDecisionFallback6713(") &&
+                src.contains("action=owner_economics_only_no_policy_features"),
         )
         assertTrue(
             "onFinalized MUST emit a dedicated telemetry label so the fallback rate is observable",

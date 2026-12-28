@@ -1692,7 +1692,17 @@ object FinalDecisionGate {
                 fwdPWin      = fwd.pWin,
                 candConf     = (adjustedConfidence / 100.0).coerceIn(0.0, 1.0),
             )
-            UnifiedPolicyHead.stamp(ts.mint, learningOwnerLane7534, uphSignals)
+            // Store the exact features the head is about to consume on the same
+            // immutable forecast credit. Nothing can substitute another mint-generation's read.
+            val policyVector9866 = PolicyVector9866.from(uphSignals.toArray())
+            val forecastIndex9866 = checks.indexOfLast { it.name == "forecast_entry_credit_9553" }
+            if (forecastIndex9866 >= 0 && policyVector9866 != null) {
+                val row9866 = checks[forecastIndex9866]
+                row9866.forecastCredit9553?.let { credit ->
+                    checks[forecastIndex9866] = row9866.copy(forecastCredit9553 = credit.copy(policySignals9866 = policyVector9866))
+                }
+            }
+            UnifiedPolicyHead.observeActualInputs9866(uphSignals)
             // V5.0.4094 — AGI MULTI-HEAD: per-lane authority. The lane-
             // specific head drives sizing once it earns LEARNED tier.
             // Brier-score-aware calibration demotes drifting heads.

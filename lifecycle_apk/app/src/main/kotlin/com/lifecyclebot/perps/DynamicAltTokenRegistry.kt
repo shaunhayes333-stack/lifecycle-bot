@@ -1842,9 +1842,38 @@ object DynamicAltTokenRegistry {
         return registry[key]?.price?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
     }
 
+    // Pair and quote identities are case-sensitive on Solana, case-insensitive on EVM.
+    private fun sameRoutePart9865(chain: String, a: String, b: String): Boolean =
+        if (chain.equals("solana", true)) a == b else a.equals(b, true)
+
+    private fun pairConflict9865(current: DynToken, pool: String, quote: String): Boolean =
+        (current.pairAddress.isNotBlank() && pool.isNotBlank() && !sameRoutePart9865(current.chainId, current.pairAddress, pool)) ||
+        (current.quoteAddress.isNotBlank() && quote.isNotBlank() && !sameRoutePart9865(current.chainId, current.quoteAddress, quote))
+
+    private fun newestMarketClock9865(current: DynToken, now: Long): Long =
+        listOf(current.priceObservedAtMs8372, current.shortWindowObservedAtMs8832, current.txns24hObservedAtMs8752,
+            current.change24hObservedAtMs8752, current.trendObservedAtMs8886).filter { it in 1L..now }.maxOrNull() ?: 0L
+
     /** Every field keeps the clock of the pair that actually measured it, including cached h24 observations. */
     internal fun mergePairObservation8870(latest8752: DynToken, pair: PairInfo, nowMs: Long): DynToken {
         val pairAt8870 = pair.candle.ts.takeIf { it in 1L..nowMs } ?: 0L
+        if (pair.chainId.isNotBlank() && !pair.chainId.equals(latest8752.chainId, true)) return latest8752
+        if (pair.tokenAddress.isNotBlank() && !sameAsset8866(
+                latest8752.canonicalIdentity6544, canonicalIdentity6544(latest8752.chainId, pair.tokenAddress))) return latest8752
+        if (pairConflict9865(latest8752, pair.pairAddress, pair.quoteAddress)) {
+            // A fresh, fully identified pool migration replaces the market observation as a unit.
+            // Missing fields from the new pool must not inherit observations from the old venue.
+            if (pair.chainId.isBlank() || pair.tokenAddress.isBlank() || pair.pairAddress.isBlank() ||
+                pair.quoteAddress.isBlank() || !pair.candle.priceUsd.isFinite() || pair.candle.priceUsd <= 0.0 ||
+                pairAt8870 <= newestMarketClock9865(latest8752, nowMs)) return latest8752
+            val reset = latest8752.copy(price = 0.0, priceObservedAtMs8372 = 0L,
+                priceChange24h = 0.0, change24hObservedAtMs8752 = 0L, buys24h = 0, sells24h = 0, txns24hObservedAtMs8752 = 0L,
+                buys5m8832 = -1, sells5m8832 = -1, volume5m8832 = Double.NaN, change5mPct8832 = Double.NaN, shortWindowObservedAtMs8832 = 0L,
+                change1hPct8886 = Double.NaN, change6hPct8886 = Double.NaN, change7dPct8886 = Double.NaN, trendObservedAtMs8886 = 0L,
+                liquidityUsd = 0.0, volume24h = 0.0, pairAddress = pair.pairAddress, quoteAddress = pair.quoteAddress,
+                dexId = pair.dexId, pairCreatedAtMs = pair.pairCreatedAt)
+            return mergePairObservation8870(reset, pair, nowMs)
+        }
         fun newer8870(existingAtMs: Long) = pairAt8870 > 0L &&
             (existingAtMs > nowMs || preferIncomingShortWindow8833(existingAtMs, pairAt8870))
         val price = pair.candle.priceUsd
@@ -1894,10 +1923,11 @@ object DynamicAltTokenRegistry {
             change5mPct8832 = if (newerPairM58833) pair.priceChangeM5.takeIf { it.isFinite() } ?: Double.NaN
                 else latest8752.change5mPct8832,
             shortWindowObservedAtMs8832 = if (newerPairM58833) pairAt8870 else latest8752.shortWindowObservedAtMs8832,
-            dexId = latest8752.dexId.ifBlank { pair.dexId },
-            pairAddress = latest8752.pairAddress.ifBlank { pair.pairAddress },
-            quoteAddress = latest8752.quoteAddress.ifBlank { pair.quoteAddress },
-            pairCreatedAtMs = latest8752.pairCreatedAtMs.takeIf { it > 0L } ?: pair.pairCreatedAt,
+            dexId = if (newerPrice8833) latest8752.dexId.ifBlank { pair.dexId } else latest8752.dexId,
+            pairAddress = if (newerPrice8833) latest8752.pairAddress.ifBlank { pair.pairAddress } else latest8752.pairAddress,
+            quoteAddress = if (newerPrice8833) latest8752.quoteAddress.ifBlank { pair.quoteAddress } else latest8752.quoteAddress,
+            pairCreatedAtMs = if (newerPrice8833) latest8752.pairCreatedAtMs.takeIf { it > 0L } ?: pair.pairCreatedAt
+                else latest8752.pairCreatedAtMs,
             lastUpdatedMs = nowMs,
         )
     }
@@ -2529,6 +2559,14 @@ object DynamicAltTokenRegistry {
                 newDiscoveries6544.incrementAndGet()
                 if (tok.isFresh6544) freshPoolsDiscovered6544.incrementAndGet()
             } else knownRefreshes6544.incrementAndGet()
+            if (existing != null && pairConflict9865(existing, tok.pairAddress, tok.quoteAddress)) {
+                if (!acceptIncomingPrice8833 || tok.priceObservedAtMs8372 <= newestMarketClock9865(existing, nowMs8870) ||
+                    tok.pairAddress.isBlank() || tok.quoteAddress.isBlank()) return@compute existing
+                return@compute tok.copy(isStatic = existing.isStatic || tok.isStatic,
+                    firstSeenMs = minOf(existing.firstSeenMs, tok.firstSeenMs), logoUrl = tok.logoUrl.ifBlank { existing.logoUrl },
+                    isTrending = existing.isTrending || tok.isTrending, isBoosted = existing.isBoosted || tok.isBoosted,
+                    lastUpdatedMs = nowMs8870)
+            }
             if (existing?.isStatic == true) {
                 // Direct mint match — enrich static token
                 existing.copy(

@@ -130,6 +130,7 @@ object CanonicalUiPositionProjection6686 {
                                         positionId: String, mint: String, paper: Boolean): Boolean =
         positionId.isNotBlank() && position != null && position.positionId == positionId &&
             position.mint == mint && position.mode.equals(if (paper) "paper" else "live", true) &&
+            (!paper || !CanonicalPaperTerminalBridge6469.recoveryPending9865(positionId)) &&
             position.lifecycle == CanonicalPositionAuthority6441.Lifecycle.CLOSED && position.remainingQtyRaw.signum() == 0
 
     /** V5.0.7252 — authoritative ownership check for the MemeTrader dashboard. */

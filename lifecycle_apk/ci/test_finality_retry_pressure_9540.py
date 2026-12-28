@@ -12,6 +12,7 @@ SOURCE = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFina
 CAPTURED_TERMINALS = 5_494
 REGISTERED_CONSUMERS = 29
 PAPER_CORRESPONDENCE_CONSUMERS = 1
+EXACT_POLICY_CHALLENGER_CONSUMERS = 1
 RETRY_BATCH = 32
 
 
@@ -30,6 +31,8 @@ def main() -> None:
         "val limit = if (name == PaperCorrespondence9018.CONSUMER_9864) PAPER_CORRESPONDENCE_BATCH_9864 else RETRY_BATCH_9540",
         "private const val PAPER_CORRESPONDENCE_BATCH_9864 = 32",
         "private const val PAPER_CORRESPONDENCE_WRITES_9864 = 8",
+        "it.exactPolicyAttempts9866 < 32 && it.exactPolicyWrites9866 < 4",
+        "if (name == com.lifecyclebot.engine.ExactPolicyChallenger9866.CONSUMER && !exactPolicyWorkerEligible9866()) continue",
         "val pending = pendingRetries9540[\"ModeLearning9465\"]",
         "settlePending9540(consumer, tradeId)",
         "!consumerAcks.containsKey(consumer)",
@@ -49,7 +52,7 @@ def main() -> None:
     assert "consumer !in consumerAcks" not in pending
 
     baseline = CAPTURED_TERMINALS * REGISTERED_CONSUMERS
-    bounded = RETRY_BATCH * (REGISTERED_CONSUMERS + PAPER_CORRESPONDENCE_CONSUMERS)
+    bounded = RETRY_BATCH * (REGISTERED_CONSUMERS + PAPER_CORRESPONDENCE_CONSUMERS + EXACT_POLICY_CHALLENGER_CONSUMERS)
     reduction = (baseline - bounded) * 100.0 / baseline
 
     # One permanently failing ID is reinserted at the tail; four bounded passes

@@ -90,6 +90,7 @@ object PaperStopLifecycle8521 {
         p: CanonicalPositionAuthority6441.Position?, mint: String, assetClass: String,
     ): Boolean = p != null && p.mode.equals("paper", true) && p.mint == mint &&
         p.assetClass.name == assetClass && p.remainingQtyRaw.signum() == 0 &&
+        !com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(p.positionId) &&
         // V5.0.9017 — a lot retired as unsellable (quarantined, nothing remaining) has left the books: the request is met
         (p.lifecycle == CanonicalPositionAuthority6441.Lifecycle.CLOSED ||
             com.lifecyclebot.engine.truth.PaperRetire9017.isRetired9017(p))

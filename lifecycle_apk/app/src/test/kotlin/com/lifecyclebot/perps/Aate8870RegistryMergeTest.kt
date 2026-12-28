@@ -136,4 +136,23 @@ class Aate8870RegistryMergeTest {
             assertEquals(now - 1_000L, merged.txns24hObservedAtMs8752)
         } finally { rows.remove(key) }
     }
+
+    @Test fun newerFullyIdentifiedPoolReplacesOldPairFactsTogether() {
+        val now = 1_800_000_000_000L
+        val old = token("PairIdentity", now - 90_000L).copy(pairAddress = "OldPool", quoteAddress = "OldQuote")
+        val new = pair(now - 30_000L).copy(chainId = "solana", tokenAddress = old.mint, quoteAddress = "NewQuote",
+            buysM5 = -1, sellsM5 = -1, txnsH24Observed = false, priceChangeH24 = Double.NaN)
+        val merged = DynamicAltTokenRegistry.mergePairObservation8870(old, new, now)
+        assertEquals(new.pairAddress, merged.pairAddress)
+        assertEquals("NewQuote", merged.quoteAddress)
+        assertEquals(new.candle.priceUsd, merged.price, 0.0)
+        assertEquals(0L, merged.shortWindowObservedAtMs8832)
+        assertEquals(0L, merged.txns24hObservedAtMs8752)
+        assertEquals(0L, merged.change24hObservedAtMs8752)
+        assertEquals(-1, merged.buys5m8832)
+        assertEquals(merged, DynamicAltTokenRegistry.mergePairObservation8870(merged,
+            new.copy(pairAddress = "OldPool", candle = new.candle.copy(ts = now - 60_000L)), now))
+        assertEquals(merged, DynamicAltTokenRegistry.mergePairObservation8870(merged,
+            new.copy(tokenAddress = "DifferentMint"), now))
+    }
 }

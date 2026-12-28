@@ -25,9 +25,9 @@ internal object TapeCandles9291 {
             ThreadPoolExecutor.AbortPolicy()).apply { allowCoreThreadTimeOut(true) }
     }
     private val requested = LinkedHashMap<String, Long>(1024, 0.75f, true)
-    fun request(mint: String, learner: Boolean = false, consume: (List<Bar>) -> Unit) {
+    fun request(mint: String, learner: Boolean = false, crypto9865: Boolean = false, asOf9865: Long = 0L, consume: (List<Bar>) -> Unit) {
         if (mint.length !in 32..44 || AATEApp.appContextOrNull() == null) return
-        val key = if (learner) "learn/$mint" else mint
+        val key = when { learner -> "learn/$mint"; crypto9865 -> "crypto/$mint"; else -> mint }
         val minute = System.currentTimeMillis() / MIN
         synchronized(requested) {
             if (requested[key] == minute) return
@@ -40,7 +40,7 @@ internal object TapeCandles9291 {
                     val path = AATEApp.appContextOrNull()?.getDatabasePath("launch_hour_8628.db") ?: return@execute
                     if (!path.exists()) return@execute
                     val bars = SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use {
-                        read(it, mint, System.currentTimeMillis())
+                        read(it, mint, if (crypto9865 && asOf9865 > 0L) asOf9865 else System.currentTimeMillis(), lookbackMs = if (crypto9865) 12L * MIN else 24 * 60 * MIN)
                     }
                     if (bars.isNotEmpty()) consume(bars)
                 } catch (_: Exception) { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SQL_CANDLE_READ_FAILED_9291") }
@@ -54,9 +54,9 @@ internal object TapeCandles9291 {
         max(printf('%016d:%s:%d|%.17g',t,s,side,p)), sum(v)
         FROM trade WHERE m=? AND t>=? AND t<? AND r<=? AND venue IS NOT NULL AND venue<>'' AND v>0 AND p>0
         GROUP BY bucket,venue ORDER BY bucket"""
-    internal fun read(db: SQLiteDatabase, mint: String, asOf: Long): List<Bar> {
+    internal fun read(db: SQLiteDatabase, mint: String, asOf: Long, lookbackMs: Long = 24 * 60 * MIN): List<Bar> {
         val end = asOf / MIN * MIN
-        val start = end - 24 * 60 * MIN
+        val start = end - lookbackMs
         val rates = java.util.TreeMap<Long, Double>()
         db.rawQuery("SELECT t,price FROM sol_usd WHERE t BETWEEN ? AND ? ORDER BY t",
             arrayOf((start - 2 * MIN).toString(), end.toString())).use { c ->

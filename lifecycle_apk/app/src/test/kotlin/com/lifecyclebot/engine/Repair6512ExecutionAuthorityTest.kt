@@ -123,7 +123,7 @@ class Repair6512ExecutionAuthorityTest {
             assertNull(ForecastEntryCredit9553.fromTerminal(env.copy(exitReason = "MANUAL")))
             assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.attachPosition(pid, "paper", mint, lane))
             assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.onFinalized(env))
-            assertTrue(UnifiedPolicyHead.trainedCount() > uphBefore)
+            assertEquals("incumbent serving weights remain frozen; missing exact policy vector is not a sample", uphBefore, UnifiedPolicyHead.trainedCount())
             assertEquals(metaBefore + 1, AutonomousMetaPolicy.totalUpdateCount6512())
             assertTrue(SemanticPatternGraph.nodeCount6512() > graphBefore)
             assertTrue(com.lifecyclebot.engine.truth.AateDecisionFabric6512.onFinalized(env))

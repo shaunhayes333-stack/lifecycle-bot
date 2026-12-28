@@ -149,6 +149,7 @@ object CanonicalFinalizedTradeBus6464 {
         "ModeLearning9465",
         // Paper correspondence shares this exact terminal/retry owner instead of the old one-shot runner callback.
         PaperCorrespondence9018.CONSUMER_9864,
+        com.lifecyclebot.engine.ExactPolicyChallenger9866.CONSUMER,
     )
     fun ensureCanonicalConsumers6485() { CANONICAL_CONSUMERS_6485.forEach(::registerConsumer) }
 
@@ -398,7 +399,7 @@ object CanonicalFinalizedTradeBus6464 {
     // V5.0.9465: initial publication and commit listeners can run on the sell caller.
     // Supersedes the assumption that adding a canonical consumer made its I/O off-thread.
     // Only this new checkpoint consumer defers to the EXISTING retry worker; no new queue/worker.
-    private class ModeRetryPass9465(val held: Boolean, var bookAttempted: Boolean = false, var correspondenceAttempts9864: Int = 0, var correspondenceWrites9864: Int = 0)
+    private class ModeRetryPass9465(val held: Boolean, var bookAttempted: Boolean = false, var correspondenceAttempts9864: Int = 0, var correspondenceWrites9864: Int = 0, var exactPolicyAttempts9866: Int = 0, var exactPolicyWrites9866: Int = 0)
     private val retryWorker9465 = ThreadLocal<ModeRetryPass9465>()
     internal fun modeLearningWorkerEligible9465(): Boolean =
         retryWorker9465.get()?.let { !it.held && !it.bookAttempted } == true
@@ -429,6 +430,18 @@ object CanonicalFinalizedTradeBus6464 {
         retryWorker9465.get()?.let { it.correspondenceWrites9864++ }
     }
 
+    // Exact policy learner has its own bounded retry budget; no SELL caller runs SQLite.
+    private fun exactPolicyWorkerEligible9866(): Boolean =
+        retryWorker9465.get()?.let { !it.held && it.exactPolicyAttempts9866 < 32 && it.exactPolicyWrites9866 < 4 } == true
+
+    private fun reserveExactPolicy9866(): Boolean {
+        val pass = retryWorker9465.get() ?: return false
+        if (!exactPolicyWorkerEligible9866()) return false
+        pass.exactPolicyAttempts9866++
+        return true
+    }
+    internal fun noteExactPolicyWrite9866() { retryWorker9465.get()?.let { it.exactPolicyWrites9866++ } }
+
     /** Read-only protection for any still-unsettled canonical position's stamp. No extra queue or envelope store. */
     internal fun paperCorrespondenceSettled9864(positionId: String): Boolean =
         consumerAcks[PaperCorrespondence9018.CONSUMER_9864]?.contains(positionId) == true ||
@@ -458,6 +471,10 @@ object CanonicalFinalizedTradeBus6464 {
             return
         }
         if (name == PaperCorrespondence9018.CONSUMER_9864 && !reservePaperCorrespondence9864()) {
+            rememberPending9540(name, env.tradeId)
+            return
+        }
+        if (name == com.lifecyclebot.engine.ExactPolicyChallenger9866.CONSUMER && !reserveExactPolicy9866()) {
             rememberPending9540(name, env.tradeId)
             return
         }
@@ -561,6 +578,7 @@ object CanonicalFinalizedTradeBus6464 {
             // a fair bounded queue slice instead of the former complete history cross-product.
             if (name == "ModeLearning9465") continue
             if (name == PaperCorrespondence9018.CONSUMER_9864 && !paperCorrespondenceWorkerEligible9864()) continue
+            if (name == com.lifecyclebot.engine.ExactPolicyChallenger9866.CONSUMER && !exactPolicyWorkerEligible9866()) continue
             val limit = if (name == PaperCorrespondence9018.CONSUMER_9864) PAPER_CORRESPONDENCE_BATCH_9864 else RETRY_BATCH_9540
             for (env in retryBatch9540(name, limit = limit))
                 deliverOne6734(name, env, FinalizedBusConsumerBridge6465::deliver)

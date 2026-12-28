@@ -25,4 +25,14 @@ class Aate9553ForecastCreditTest {
         assertFalse(ForecastEntryCredit9553.decode(org.json.JSONObject())!!
             .matches("live-lot", "mint", "MOONSHOT", "LIVE", 7L, 300L))
     }
+    @Test fun exactPolicyVectorSurvivesBoundCodecAndLegacyIsMissing() {
+        val x = PolicyVector9866.from(doubleArrayOf(.1,.2,.3,.4,.5,.6))!!
+        val b = exact.copy(stamp = live.copy(policySignals9866 = x))
+        val decoded = ForecastEntryCredit9553.decode(ForecastEntryCredit9553.encode(b))!!
+        assertEquals(x, decoded.stamp.policySignals9866)
+        assertNull(ForecastEntryCredit9553.decode(ForecastEntryCredit9553.encode(exact))!!.stamp.policySignals9866)
+        assertFalse(decoded.matches("live-lot", "mint", "MOONSHOT", "LIVE", 8L, 300L))
+        assertFalse(decoded.matches("live-lot", "mint", "MOONSHOT", "PAPER", 7L, 300L))
+        assertFalse(decoded.matches("live-lot", "mint", "MOONSHOT", "LIVE", 7L, 99L))
+    }
 }

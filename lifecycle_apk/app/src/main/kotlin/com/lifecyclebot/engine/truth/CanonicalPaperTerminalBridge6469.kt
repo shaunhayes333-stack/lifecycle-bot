@@ -28,6 +28,36 @@ object CanonicalPaperTerminalBridge6469 {
     private val duplicates = AtomicLong(0L)
     private val fanoutFailures = AtomicLong(0L)
     private val busPublishes = AtomicLong(0L)
+    // Exact position, never mint-wide. Only failed in-flight transactions need
+    // pins; normal journal completion uses the existing atomic commit boundary.
+    // JVM fixture-only failpoints; production always leaves this null.
+    internal var failAtStageForTest9865: PaperSaleCommitWitness9865.Stage? = null
+    private fun testFault9865(stage: PaperSaleCommitWitness9865.Stage) {
+        if (failAtStageForTest9865 == stage) error("PAPER_SALE_FORCED_FAULT_9865:$stage")
+    }
+
+    private val pendingSaleRecovery9865 = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun recoveryPending9865(positionId: String): Boolean {
+        val event = pendingSaleRecovery9865[positionId] ?: return false
+        if (CanonicalEconomicEvent6635.isCommitted(event)) {
+            pendingSaleRecovery9865.remove(positionId, event)
+            return false
+        }
+        return true
+    }
+
+    private fun pinRecovery9865(positionId: String, event: String, stage: String): Result {
+        if (pendingSaleRecovery9865.putIfAbsent(positionId, event) == null) {
+            CanonicalEconomicEvent6635.afterCommitted(event) { pendingSaleRecovery9865.remove(positionId, event) }
+            try {
+                PipelineHealthCollector.labelInc("${PaperSaleCommitWitness9865.RECOVERY_PENDING}_$stage")
+                ForensicLogger.lifecycle(PaperSaleCommitWitness9865.RECOVERY_PENDING,
+                    "positionId=$positionId event=$event stage=$stage action=retain_claim_no_resell_no_projection")
+            } catch (_: Throwable) {}
+        }
+        return Result(false, true, false, "${PaperSaleCommitWitness9865.RECOVERY_PENDING}:$stage")
+    }
 
     data class Result(
         val applied: Boolean,
@@ -64,6 +94,8 @@ object CanonicalPaperTerminalBridge6469 {
      */
     @Synchronized
     fun reserveTerminalSnapshot9545(positionId: String, reason: String): TerminalReservation9545 {
+        if (recoveryPending9865(positionId)) return TerminalReservation9545(
+            PositionStateLedger6454.ReserveResult.REJECTED_UNKNOWN, null, PaperSaleCommitWitness9865.RECOVERY_PENDING)
         val reserved = PositionStateLedger6454.reserveTerminalSell(positionId, reason)
         if (reserved != PositionStateLedger6454.ReserveResult.RESERVED) {
             return TerminalReservation9545(reserved, null, "RESERVE_$reserved")
@@ -193,6 +225,8 @@ object CanonicalPaperTerminalBridge6469 {
         solUsdAtExit7032: Double = 0.0,
         basisDerivedProceeds8083: Boolean = false,
     ): Result {
+        if (recoveryPending9865(positionId))
+            return Result(false, true, false, PaperSaleCommitWitness9865.RECOVERY_PENDING)
         // V5.0.9545 — direct partial operations share this object's monitor
         // with terminal reservation. If the terminal got CLOSING first, refuse
         // before claims, canonical quantity, cash, journal or tier state can
@@ -340,149 +374,152 @@ object CanonicalPaperTerminalBridge6469 {
             return Result(applied = false, terminalClaimed = false, busPublished = false, reason = claim.reason)
         }
 
-        val performanceFee8391 = if (terminal && !suppressLearningFanout6490 && canonicalBefore6522 != null) {
-            com.lifecyclebot.engine.PerformanceFees8391.bind(positionId, "", "paper", mint, canonicalBefore6522.openedAtMs)
-            com.lifecyclebot.engine.PerformanceFees8391.settle(positionId, mint, "paper", sellSig,
-                canonicalBefore6522.realizedProceedsSol + grossProceedsSol - canonicalBefore6522.entryCostSol - canonicalBefore6522.feesSol - feesSol)
-        } else 0.0
-        val settlementFees8391 = feesSol + performanceFee8391
+        val capture8527 = CanonicalPartialReceipt8527.Capture8527().also {
+            it.expectedBefore8418 = canonicalBefore6522
+        }
+        var stage9865 = PaperSaleCommitWitness9865.Stage.BEFORE_POSITION
+        var eventOpened9865 = false
         var feePositionApplied8391 = false
-        try {
 
-        val event6635 = CanonicalEconomicEvent6635.Event(
-            economicEventId = sellSig, positionId = positionId, mint = mint,
-            canonicalMint = ExecutorCanonicalMirror6442.canonicalMint(mint), symbol = symbol,
-            mode = "paper", lane = lane,
-            side = if (terminal) CanonicalEconomicEvent6635.Side.SELL else CanonicalEconomicEvent6635.Side.PARTIAL_SELL,
-            timestampMs = System.currentTimeMillis(), qtyRaw = soldQtyRaw,
-            decimals = sellDecimals6522, executionPriceUsd = 0.0,
-            executionPriceSol = 0.0, notionalSol = grossProceedsSol, feeSol = settlementFees8391,
-            cashDeltaSol = grossProceedsSol - settlementFees8391, positionQtyDeltaRaw = soldQtyRaw.negate(),
-            realizedPnlDeltaSol = grossProceedsSol - soldCostBasisSol - settlementFees8391,
-            terminalFillIndex = if (terminal) 1 else 0,
-        )
-        if (!CanonicalEconomicEvent6635.openEvent(event6635)) {
-            try { PipelineHealthCollector.labelInc("CANONICAL_PAPER_SELL_EVENT_OPEN_REJECTED_6641") } catch (_: Throwable) {}
-            releaseUnmovedClaim8872(claim.idKey, positionId, generation, terminal)   // V5.0.8872
-            return Result(false, true, false, "CANONICAL_EVENT_OPEN_REJECTED")
+        fun failed9865(why: String): Result {
+            val after = CanonicalPositionAuthority6441.getPosition(positionId)
+            val unmodified = canonicalBefore6522 != null && after === canonicalBefore6522
+            val ledgerWitness = PaperEconomicAtomicCommit6632.hasLedgerStamp7407(sellSig)
+            val failure = PaperSaleCommitWitness9865.failed(stage9865, unmodified, ledgerWitness,
+                capture8527.afterPosition != null || feePositionApplied8391)
+            if (failure == PaperSaleCommitWitness9865.Failure.UNMOVED &&
+                (if (eventOpened9865) CanonicalEconomicEvent6635.abandon8585(sellSig, why)
+                 else CanonicalEconomicEvent6635.eventById(sellSig) == null)) {
+                releaseUnmovedClaim8872(claim.idKey, positionId, generation, terminal)
+                return Result(false, false, false, why)
+            }
+            // A mirror may throw after applying the reducer or its durable
+            // store may report failure after writing. Never release owned
+            // cash/quantity based on the exception or returned Boolean alone.
+            return pinRecovery9865(positionId, sellSig, "${stage9865.name}_$why")
         }
 
-        var busPublished = false
-        val capture8527 = CanonicalPartialReceipt8527.Capture8527()
         try {
+            val performanceFee8391 = if (terminal && !suppressLearningFanout6490 && canonicalBefore6522 != null) {
+                com.lifecyclebot.engine.PerformanceFees8391.bind(positionId, "", "paper", mint, canonicalBefore6522.openedAtMs)
+                com.lifecyclebot.engine.PerformanceFees8391.settle(positionId, mint, "paper", sellSig,
+                    canonicalBefore6522.realizedProceedsSol + grossProceedsSol - canonicalBefore6522.entryCostSol - canonicalBefore6522.feesSol - feesSol)
+            } else 0.0
+            val settlementFees8391 = feesSol + performanceFee8391
+            val event6635 = CanonicalEconomicEvent6635.Event(
+                economicEventId = sellSig, positionId = positionId, mint = mint,
+                canonicalMint = ExecutorCanonicalMirror6442.canonicalMint(mint), symbol = symbol,
+                mode = "paper", lane = lane,
+                side = if (terminal) CanonicalEconomicEvent6635.Side.SELL else CanonicalEconomicEvent6635.Side.PARTIAL_SELL,
+                timestampMs = System.currentTimeMillis(), qtyRaw = soldQtyRaw,
+                decimals = sellDecimals6522, executionPriceUsd = 0.0,
+                executionPriceSol = 0.0, notionalSol = grossProceedsSol, feeSol = settlementFees8391,
+                cashDeltaSol = grossProceedsSol - settlementFees8391, positionQtyDeltaRaw = soldQtyRaw.negate(),
+                realizedPnlDeltaSol = grossProceedsSol - soldCostBasisSol - settlementFees8391,
+                terminalFillIndex = if (terminal) 1 else 0,
+            )
+            eventOpened9865 = CanonicalEconomicEvent6635.openEvent(event6635)
+            if (!eventOpened9865) {
+                try { PipelineHealthCollector.labelInc("CANONICAL_PAPER_SELL_EVENT_OPEN_REJECTED_6641") } catch (_: Throwable) {}
+                return failed9865("CANONICAL_EVENT_OPEN_REJECTED")
+            }
             if (!PaperAccountLedger6430.canApplySell6486(soldCostBasisSol)) {
                 try { PipelineHealthCollector.labelInc("PAPER_TERMINAL_LEDGER_BASIS_REJECTED_6486") } catch (_: Throwable) {}
-                CanonicalEconomicEvent6635.abandon8585(sellSig, "LEDGER_BASIS_REJECTED")   // V5.0.8585 — nothing moved: the event is closed, not left open
-                releaseUnmovedClaim8872(claim.idKey, positionId, generation, terminal)   // V5.0.8872
-                return Result(false, true, false, "LEDGER_BASIS_REJECTED")
+                return failed9865("LEDGER_BASIS_REJECTED")
             }
-            // V5.0.6486 — cash may move only after the canonical position
-            // mutation reports APPLIED. A swallowed UNKNOWN_POSITION or invariant
-            // failure must never be converted into free paper cash.
+            testFault9865(stage9865)
             val positionApplied6486 = if (directPositionMutation6486) {
                 CanonicalPositionAuthority6441.partialSell(
-                    idempotencyKey = "DIRECT:${claim.idKey}",
-                    positionId = positionId,
-                    soldQtyRaw = soldQtyRaw,
-                    proceedsSol = grossProceedsSol,
-                    soldCostBasisSol = soldCostBasisSol,
-                    feesSol = settlementFees8391,
-                    paperMode = false,
-                    receiptCapture8527 = capture8527,
+                    idempotencyKey = "DIRECT:${claim.idKey}", positionId = positionId,
+                    soldQtyRaw = soldQtyRaw, proceedsSol = grossProceedsSol,
+                    soldCostBasisSol = soldCostBasisSol, feesSol = settlementFees8391,
+                    paperMode = false, receiptCapture8527 = capture8527,
                 ) == CanonicalPositionAuthority6441.MutateResult.APPLIED
             } else {
                 ExecutorCanonicalMirror6442.mirrorSell(
-                    mint = mint,
-                    generation = generation,
-                    soldQtyRaw = soldQtyRaw,
-                    proceedsSol = grossProceedsSol,
-                    soldCostBasisSol = soldCostBasisSol,
-                    feesSol = settlementFees8391,
-                    paperMode = true,
-                    terminal = terminal,
-                    lane = lane,
-                    reason = exitReason,
-                    positionId7835 = positionId, sellExecutionId7835 = sellSig,
-                    receiptCapture8527 = capture8527,
+                    mint = mint, generation = generation, soldQtyRaw = soldQtyRaw,
+                    proceedsSol = grossProceedsSol, soldCostBasisSol = soldCostBasisSol,
+                    feesSol = settlementFees8391, paperMode = true, terminal = terminal,
+                    lane = lane, reason = exitReason, positionId7835 = positionId,
+                    sellExecutionId7835 = sellSig, receiptCapture8527 = capture8527,
                 )
             }
-            feePositionApplied8391 = positionApplied6486
+            feePositionApplied8391 = positionApplied6486 || capture8527.afterPosition != null
             if (!positionApplied6486) {
                 try { PipelineHealthCollector.labelInc("CANONICAL_PAPER_SELL_POSITION_REJECTED_6486") } catch (_: Throwable) {}
-                CanonicalEconomicEvent6635.abandon8585(sellSig, "POSITION_MUTATION_REJECTED")   // V5.0.8585 — nothing moved: the event is closed, not left open
-                releaseUnmovedClaim8872(claim.idKey, positionId, generation, terminal)   // V5.0.8872
-                return Result(applied = false, terminalClaimed = true, busPublished = false, reason = "POSITION_MUTATION_REJECTED")
+                return failed9865("POSITION_MUTATION_REJECTED")
             }
-            CanonicalEconomicEvent6635.markCommitted(sellSig, CanonicalEconomicEvent6635.Store.POSITION, "CanonicalPaperTerminalBridge6469")
-            if (!SellQtyBoundaryClamp6427.commitRaw(positionId, soldQtyRaw, terminal)) {
+            stage9865 = PaperSaleCommitWitness9865.Stage.POSITION
+            val receipt9865 = capture8527.receipt
+            if (!PaperSaleCommitWitness9865.exactSlice(canonicalBefore6522, receipt9865,
+                    CanonicalPositionAuthority6441.getPosition(positionId), soldQtyRaw, grossProceedsSol,
+                    soldCostBasisSol, settlementFees8391, terminal)) {
+                return failed9865("EXACT_POSITION_RECEIPT_MISSING")
+            }
+            val exact = requireNotNull(receipt9865)
+            if (!CanonicalEconomicEvent6635.markCommitted(sellSig, CanonicalEconomicEvent6635.Store.POSITION,
+                    "CanonicalPaperTerminalBridge6469")) return failed9865("POSITION_EVENT_STAMP_FAILED")
+            testFault9865(stage9865)
+            if (!SellQtyBoundaryClamp6427.commitRaw(positionId, exact.consumedRaw, exact.terminal)) {
                 try { PipelineHealthCollector.labelInc("CANONICAL_PAPER_SELL_QTY_COMMIT_FAILED_6498") } catch (_: Throwable) {}
-                return Result(applied = false, terminalClaimed = true, busPublished = false, reason = "SELL_QTY_COMMIT_FAILED_6498")
+                return failed9865("SELL_QTY_COMMIT_FAILED_6498")
             }
+            stage9865 = PaperSaleCommitWitness9865.Stage.QUANTITY
+            testFault9865(stage9865)
             val ledgerApplied6486 = PaperAccountLedger6430.onSellAtomic6632(
-                grossProceedsSol = grossProceedsSol,
-                costBasisSoldSol = soldCostBasisSol,
-                feeSol = settlementFees8391,
-                mint = mint,  // V5.0.6502 §1 — enable quarantine reject at ledger source
-                attemptKey = sellSig,
-                side = if (terminal) PaperEconomicAtomicCommit6632.Side.SELL
+                // Inputs now have a matched canonical slice witness; preserve
+                // their exact per-fill SOL arithmetic rather than subtracting
+                // cumulative doubles (which can lose a lamport on later rungs).
+                grossProceedsSol = grossProceedsSol, costBasisSoldSol = soldCostBasisSol,
+                feeSol = settlementFees8391, mint = mint, attemptKey = sellSig,
+                side = if (exact.terminal) PaperEconomicAtomicCommit6632.Side.SELL
                     else PaperEconomicAtomicCommit6632.Side.PARTIAL_SELL,
-                // V5.0.6659b — QuantityInvariantAuthority6500's mint
-                // quarantine is a Solana-token domain. Applying it to
-                // canonical cross-asset identifiers (eth|..., robinhood|...)
-                // rejected every Crypto Universe close after the position had
-                // already transitioned terminal. Keep the guard strict for
-                // Solana positions and bypass only for an explicitly typed
-                // non-Solana canonical asset.
                 enforceSolanaMintQuarantine = canonicalBefore6522?.assetClass == AssetClass.SOLANA_TOKEN,
                 positionId8585 = positionId,
             )
-            if (!ledgerApplied6486) {
+            if (!ledgerApplied6486 || !PaperEconomicAtomicCommit6632.hasLedgerStamp7407(sellSig)) {
                 val ledgerWhy9545 = PaperAccountLedger6430.consumeSellAtomicRefusal9545(sellSig)
                 try {
-                    PipelineHealthCollector.labelInc("PAPER_TERMINAL_LEDGER_COMMIT_FAILED_6486")
-                    PipelineHealthCollector.labelInc("PAPER_TERMINAL_LEDGER_COMMIT_FAILED_9545_${ledgerWhy9545.take(64)}")
-                    ForensicLogger.lifecycle(
-                        "PAPER_TERMINAL_LEDGER_COMMIT_FAILED_9545",
-                        "positionId=${positionId.take(18)} mint=${mint.take(10)} event=${sellSig.take(48)} " +
-                            "terminal=$terminal reason=$ledgerWhy9545 gross=$grossProceedsSol basis=$soldCostBasisSol fee=$settlementFees8391 action=receipt_pending_exact_cause",
-                    )
+                    PipelineHealthCollector.labelInc("PAPER_TERMINAL_LEDGER_COMMIT_FAILED_9545")
+                    ForensicLogger.lifecycle("PAPER_TERMINAL_LEDGER_COMMIT_FAILED_9545",
+                        "positionId=$positionId event=$sellSig reason=$ledgerWhy9545 action=receipt_pending_exact_cause")
                 } catch (_: Throwable) {}
-                return Result(false, true, false, "LEDGER_COMMIT_FAILED_$ledgerWhy9545")
+                return failed9865("LEDGER_COMMIT_FAILED_$ledgerWhy9545")
             }
-            CanonicalEconomicEvent6635.markCommitted(sellSig, CanonicalEconomicEvent6635.Store.LEDGER, "CanonicalPaperTerminalBridge6469")
+            stage9865 = PaperSaleCommitWitness9865.Stage.LEDGER
+            if (!CanonicalEconomicEvent6635.markCommitted(sellSig, CanonicalEconomicEvent6635.Store.LEDGER,
+                    "CanonicalPaperTerminalBridge6469")) return failed9865("LEDGER_EVENT_STAMP_FAILED")
+            testFault9865(stage9865)
 
             val sellLotRow6641 = FillLotLedger6504.recordSellFill(
-                mint = mint, lotId = sellSig, qtyTokenRaw = soldQtyRaw,
+                mint = mint, lotId = sellSig, qtyTokenRaw = exact.consumedRaw,
                 lamports = BigInteger.valueOf((grossProceedsSol.coerceAtLeast(0.0) * 1_000_000_000.0).toLong().coerceAtLeast(0L)),
                 finalized = true, isPaper = true, source = lane,
                 note = "paperSell.atomic6641.${exitReason}".take(120),
             )
             if (sellLotRow6641 <= 0L) {
                 try { PipelineHealthCollector.labelInc("PAPER_SELL_FILL_LOT_COMMIT_FAILED_6641") } catch (_: Throwable) {}
-                return Result(false, true, false, "FILL_LOT_COMMIT_FAILED")
+                return failed9865("FILL_LOT_COMMIT_FAILED")
             }
-            CanonicalEconomicEvent6635.markCommitted(sellSig, CanonicalEconomicEvent6635.Store.FILL_LOT, "CanonicalPaperTerminalBridge6469")
+            stage9865 = PaperSaleCommitWitness9865.Stage.FILL_LOT
+            if (!CanonicalEconomicEvent6635.markCommitted(sellSig, CanonicalEconomicEvent6635.Store.FILL_LOT,
+                    "CanonicalPaperTerminalBridge6469")) return failed9865("FILL_LOT_EVENT_STAMP_FAILED")
+            testFault9865(stage9865)
 
-            busPublished = applyFanoutAfterClaim(
-                economicEventId = sellSig,
-                positionId = positionId,
-                mint = mint,
-                symbol = symbol,
-                soldQtyRaw = capture8527.receipt?.consumedRaw ?: soldQtyRaw,
-                preRemainingRaw = capture8527.receipt?.preRaw ?: preRemainingRaw,
-                preRemainingCostBasisSol = capture8527.receipt?.let { it.remainingCostSol + it.soldCostSol } ?: preRemainingCostBasisSol,
-                grossProceedsSol = grossProceedsSol,
-                soldCostBasisSol = capture8527.receipt?.soldCostSol ?: soldCostBasisSol,
-                feesSol = settlementFees8391,
-                lane = lane,
-                exitReason = exitReason,
-                terminal = capture8527.receipt?.terminal ?: terminal,
+            val busPublished = applyFanoutAfterClaim(
+                economicEventId = sellSig, positionId = positionId, mint = mint, symbol = symbol,
+                soldQtyRaw = exact.consumedRaw, preRemainingRaw = exact.preRaw,
+                preRemainingCostBasisSol = exact.remainingCostSol + exact.soldCostSol,
+                grossProceedsSol = grossProceedsSol, soldCostBasisSol = soldCostBasisSol,
+                feesSol = settlementFees8391, lane = lane, exitReason = exitReason, terminal = exact.terminal,
                 suppressLearningFanout6490 = suppressLearningFanout6490,
-                exitPriceUsd7032 = exitPriceUsd7032,
-                solUsdAtExit7032 = solUsdAtExit7032,
-                basisDerived8418 = basisDerivedProceeds8083,   // V5.0.8418 — the durable row says how its proceeds were formed
+                exitPriceUsd7032 = exitPriceUsd7032, solUsdAtExit7032 = solUsdAtExit7032,
+                basisDerived8418 = basisDerivedProceeds8083, strictReceipt9865 = true,
             )
-            CanonicalEconomicEvent6635.markCommitted(sellSig, CanonicalEconomicEvent6635.Store.TERMINAL_EXEC, "CanonicalPaperTerminalBridge6469")
+            if (!CanonicalEconomicEvent6635.markCommitted(sellSig, CanonicalEconomicEvent6635.Store.TERMINAL_EXEC,
+                    "CanonicalPaperTerminalBridge6469")) return failed9865("TERMINAL_EVENT_STAMP_FAILED")
+            stage9865 = PaperSaleCommitWitness9865.Stage.TERMINAL_EXEC
+            testFault9865(stage9865)
             if (terminal) {
                 fullSells.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("CANONICAL_TERMINAL_SELL") } catch (_: Throwable) {}
@@ -492,36 +529,27 @@ object CanonicalPaperTerminalBridge6469 {
             }
             return Result(applied = true, terminalClaimed = true, busPublished = busPublished, reason = "GRANTED",
                 economicEventId = sellSig, grossProceedsSol = grossProceedsSol,
-                soldCostBasisSol = capture8527.receipt?.soldCostSol ?: soldCostBasisSol, feesSol = settlementFees8391,
-                preRemainingCostBasisSol = capture8527.receipt?.let { it.remainingCostSol + it.soldCostSol } ?: preRemainingCostBasisSol,
-                postRemainingCostBasisSol = capture8527.receipt?.remainingCostSol ?: (preRemainingCostBasisSol - soldCostBasisSol).coerceAtLeast(0.0),
-                canonicalConsumedRaw = capture8527.receipt?.consumedRaw ?: soldQtyRaw,
-                preRemainingRaw = capture8527.receipt?.preRaw ?: preRemainingRaw,
-                postRemainingRaw = capture8527.receipt?.remainingRaw ?: preRemainingRaw.subtract(soldQtyRaw).coerceAtLeast(BigInteger.ZERO),
-                tokenDecimals = capture8527.afterPosition?.quantityScale ?: canonicalBefore6522?.quantityScale ?: -1,
-                canonicalSlice8527 = capture8527.receipt)
+                soldCostBasisSol = soldCostBasisSol, feesSol = settlementFees8391,
+                preRemainingCostBasisSol = exact.remainingCostSol + exact.soldCostSol,
+                postRemainingCostBasisSol = exact.remainingCostSol, canonicalConsumedRaw = exact.consumedRaw,
+                preRemainingRaw = exact.preRaw, postRemainingRaw = exact.remainingRaw,
+                tokenDecimals = exact.quantityScale, canonicalSlice8527 = exact)
         } catch (t: Throwable) {
             fanoutFailures.incrementAndGet()
             try {
-                ForensicLogger.lifecycle(
-                    "CANONICAL_PAPER_TERMINAL_BRIDGE_FANOUT_THREW_6469",
-                    "positionId=$positionId mint=${mint.take(10)} err=${t.message}",
-                )
+                ForensicLogger.lifecycle("CANONICAL_PAPER_TERMINAL_BRIDGE_FANOUT_THREW_6469",
+                    "positionId=$positionId mint=${mint.take(10)} stage=$stage9865 err=${t.message}")
                 PipelineHealthCollector.labelInc("CANONICAL_PAPER_TERMINAL_BRIDGE_FANOUT_THREW_6469")
             } catch (_: Throwable) {}
-            return Result(applied = true, terminalClaimed = true, busPublished = busPublished, reason = "APPLIED_WITH_FANOUT_ERROR",
-                economicEventId = sellSig, grossProceedsSol = grossProceedsSol,
-                soldCostBasisSol = capture8527.receipt?.soldCostSol ?: soldCostBasisSol, feesSol = settlementFees8391,
-                preRemainingCostBasisSol = capture8527.receipt?.let { it.remainingCostSol + it.soldCostSol } ?: preRemainingCostBasisSol,
-                postRemainingCostBasisSol = capture8527.receipt?.remainingCostSol ?: (preRemainingCostBasisSol - soldCostBasisSol).coerceAtLeast(0.0),
-                canonicalConsumedRaw = capture8527.receipt?.consumedRaw ?: soldQtyRaw,
-                preRemainingRaw = capture8527.receipt?.preRaw ?: preRemainingRaw,
-                postRemainingRaw = capture8527.receipt?.remainingRaw ?: preRemainingRaw.subtract(soldQtyRaw).coerceAtLeast(BigInteger.ZERO),
-                tokenDecimals = capture8527.afterPosition?.quantityScale ?: canonicalBefore6522?.quantityScale ?: -1,
-                canonicalSlice8527 = capture8527.receipt)
-        }
+            return failed9865("STORE_EXCEPTION")
         } finally {
-            if (!feePositionApplied8391) com.lifecyclebot.engine.PerformanceFees8391.abortUnappliedPaper(positionId)
+            // Only void assessed fee when exact pre-entry state remains and
+            // no cash was witnessed. Never undo a fee on a half-committed lot.
+            if (!feePositionApplied8391 && capture8527.afterPosition == null &&
+                CanonicalPositionAuthority6441.getPosition(positionId) === canonicalBefore6522 &&
+                !PaperEconomicAtomicCommit6632.hasLedgerStamp7407(sellSig)) {
+                com.lifecyclebot.engine.PerformanceFees8391.abortUnappliedPaper(positionId)
+            }
         }
     }
 
@@ -603,6 +631,7 @@ object CanonicalPaperTerminalBridge6469 {
         exitPriceUsd7032: Double = 0.0,
         solUsdAtExit7032: Double = 0.0,
         basisDerived8418: Boolean = false,
+        strictReceipt9865: Boolean = false,
     ): Boolean {
         try {
             CanonicalLotQuantity6464.onSellFilled(
@@ -631,12 +660,17 @@ object CanonicalPaperTerminalBridge6469 {
                 performanceFeeSol8391 = if (terminal) com.lifecyclebot.engine.PerformanceFees8391.fee(positionId) else 0.0,
                 basisDerived8418 = basisDerived8418,
             )
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
             // V5.0.8585b — never swallow a lost sell receipt silently. A dropped recordSell starves the
             // journal's receipt-rebuild (NO_TERMINAL_RECEIPT) and strands the lot journal-open. Surface it;
             // JournalEconomicReplay6619.rebuildClosedLotFromCanonical8585 reconciles from the canonical close.
             try { PipelineHealthCollector.labelInc("PAPER_SELL_RECEIPT_WRITE_FAILED_8585") } catch (_: Throwable) {}
+            if (strictReceipt9865) throw t
         }
+        if (strictReceipt9865 && !EconomicEventSchema6464.hasExactPaperSell9865(
+                economicEventId, positionId, mint, terminal, soldQtyRaw, preRemainingRaw - soldQtyRaw,
+                soldCostBasisSol, grossProceedsSol, feesSol))
+            error("PAPER_TYPED_RECEIPT_NOT_EXACT_9865")
 
         var busPublished = false
         if (terminal && !suppressLearningFanout6490) try {
@@ -726,6 +760,8 @@ object CanonicalPaperTerminalBridge6469 {
             "fanoutFail=${fanoutFailures.get()}"
 
     internal fun resetForTest() {
+        failAtStageForTest9865 = null
+        pendingSaleRecovery9865.clear()
         fullSells.set(0L); partialSells.set(0L)
         duplicates.set(0L); fanoutFailures.set(0L); busPublishes.set(0L)
     }

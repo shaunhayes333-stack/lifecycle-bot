@@ -116,32 +116,20 @@ class Aate8872PaperOffInLiveTest {
         val claim = b.substringAfter("private fun claimBeforeSideEffects(").substringBefore("private val claimsReleased8872")
         assertTrue(claim.indexOf("TerminalSellIdempotency6464.releaseFailed7835(idKey, positionId)") in 0 until claim.indexOf("return Claim(idKey, granted = false, reason = claim.name)"))
         val fn = b.substringAfter("fun finalizeSell(").substringBefore("fun emitCanonicalFanout(")
-        assertEquals(3, Regex("releaseUnmovedClaim8872\\(claim\\.idKey, positionId, generation, terminal\\)").findAll(fn).count())
-        for (unmoved in listOf("return Result(false, true, false, \"CANONICAL_EVENT_OPEN_REJECTED\")",
-                "return Result(false, true, false, \"LEDGER_BASIS_REJECTED\")", "reason = \"POSITION_MUTATION_REJECTED\")")) {
-            val at = fn.indexOf(unmoved)
-            assertTrue(unmoved, at > 0 && fn.substring((at - 260).coerceAtLeast(0), at).contains("releaseUnmovedClaim8872("))
+        // All failure branches share a witnessed, before-mutation-only release.
+        assertEquals(1, Regex("releaseUnmovedClaim8872\\(claim\\.idKey, positionId, generation, terminal\\)").findAll(fn).count())
+        val failure = fn.substringAfter("fun failed9865(").substringBefore("val performanceFee8391")
+        assertTrue(failure.contains("PaperSaleCommitWitness9865.Failure.UNMOVED"))
+        assertTrue(failure.contains("CanonicalEconomicEvent6635.abandon8585(sellSig, why)"))
+        assertTrue(failure.contains("return pinRecovery9865(positionId, sellSig"))
+        for (reason in listOf("CANONICAL_EVENT_OPEN_REJECTED", "LEDGER_BASIS_REJECTED",
+                "POSITION_MUTATION_REJECTED", "SELL_QTY_COMMIT_FAILED_6498",
+                "LEDGER_COMMIT_FAILED_\$ledgerWhy9545", "FILL_LOT_COMMIT_FAILED")) {
+            assertTrue(reason, fn.contains("return failed9865(\"$reason\")"))
         }
-        // Keep post-mutation claims for reconciliation, even when the ledger
-        // failure carries the precise refusal cause instead of a fixed reason.
-        val committedPosition = fn.indexOf("CanonicalEconomicEvent6635.Store.POSITION")
-        assertTrue("canonical position commit is present", committedPosition >= 0)
-        var previous = committedPosition
-        for ((guard, result) in listOf(
-                "if (!SellQtyBoundaryClamp6427.commitRaw(" to "reason = \"SELL_QTY_COMMIT_FAILED_6498\")",
-                "if (!ledgerApplied6486)" to "return Result(false, true, false, \"LEDGER_COMMIT_FAILED_\$ledgerWhy9545\")",
-                "if (sellLotRow6641 <= 0L)" to "return Result(false, true, false, \"FILL_LOT_COMMIT_FAILED\")",
-        )) {
-            val start = fn.indexOf(guard, previous)
-            assertTrue("missing post-mutation guard: $guard", start > previous)
-            val resultAt = fn.indexOf(result, start)
-            val branchEnd = fn.indexOf("\n            }", start)
-            assertTrue("missing guarded refusal: $result", branchEnd >= 0 && resultAt in start until branchEnd)
-            assertFalse("after the position moved the claim is kept: $result",
-                fn.substring(start, branchEnd).contains("releaseUnmovedClaim8872"))
-            previous = branchEnd
-        }
-        assertTrue("the unapplied fee is still voided", fn.contains("if (!feePositionApplied8391) com.lifecyclebot.engine.PerformanceFees8391.abortUnappliedPaper(positionId)"))
+        assertTrue(fn.contains("capture8527.afterPosition == null"))
+        assertTrue(fn.contains("com.lifecyclebot.engine.PerformanceFees8391.abortUnappliedPaper(positionId)"))
+        assertFalse(fn.contains("APPLIED_WITH_FANOUT_ERROR"))
         val ex = src("engine/Executor.kt")
         assertTrue(ex.contains("paperBridgeWhy8872 = close6474.reason"))
         assertTrue(ex.contains("reason=\$reason why=\$paperBridgeWhy8872 action=no_successful_sell_journal"))

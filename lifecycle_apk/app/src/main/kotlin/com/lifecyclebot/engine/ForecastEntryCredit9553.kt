@@ -10,7 +10,8 @@ import org.json.JSONObject
 object ForecastEntryCredit9553 {
     data class Stamp(val mint: String, val lane: String, val mode: String, val version: Long,
                      val at: Long, val score: Int, val regime: String, val quality: String, val phase: String,
-                     val predictedPWin: Double = Double.NaN, val expectedPnl: Double = Double.NaN)
+                     val predictedPWin: Double = Double.NaN, val expectedPnl: Double = Double.NaN,
+                     val policySignals9866: PolicyVector9866? = null)
     data class Bound(val positionId: String, val attempt: String, val sealedAt: Long, val stamp: Stamp) {
         internal fun matches(pid: String, mint: String, lane: String, mode: String, version: Long, terminalAt: Long): Boolean =
             pid.isNotBlank() && positionId == pid && attempt.isNotBlank() &&
@@ -48,12 +49,15 @@ object ForecastEntryCredit9553 {
         .put("quality", b.stamp.quality).put("phase", b.stamp.phase).apply {
             if (b.stamp.predictedPWin.isFinite()) put("pWin", b.stamp.predictedPWin)
             if (b.stamp.expectedPnl.isFinite()) put("ePnl", b.stamp.expectedPnl)
+            b.stamp.policySignals9866?.let { put("policySignals9866", org.json.JSONArray(it.values().toList())) }
         }
 
     internal fun decode(j: JSONObject?): Bound? = j?.let {
         Bound(it.optString("pid"), it.optString("attempt"), it.optLong("seal"),
             Stamp(it.optString("mint"), it.optString("lane"), it.optString("mode"), it.optLong("v"),
                 it.optLong("at"), it.optInt("score"), it.optString("regime"), it.optString("quality"), it.optString("phase"),
-                it.optDouble("pWin", Double.NaN), it.optDouble("ePnl", Double.NaN)))
+                it.optDouble("pWin", Double.NaN), it.optDouble("ePnl", Double.NaN),
+                it.optJSONArray("policySignals9866")?.takeIf { a -> a.length() == 6 }
+                    ?.let { a -> PolicyVector9866.from(DoubleArray(6) { k -> a.optDouble(k, Double.NaN) }) }))
     }
 }

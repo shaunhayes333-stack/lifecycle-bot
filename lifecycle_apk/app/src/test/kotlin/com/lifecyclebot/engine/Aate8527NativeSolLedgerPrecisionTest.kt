@@ -313,9 +313,13 @@ class Aate8527NativeSolLedgerPrecisionTest {
         }
         val executor = java.io.File(root + "engine/Executor.kt").readText()
         val partial = executor.substringAfter("private fun requestPartialSellWithDelivery8527(")
-        val booking = partial.indexOf("TreasuryManager.contributeFromMemeSell(")
+        val paperReporter = executor.substringAfter("private fun reportPaperPartial9866(")
+            .substringBefore("private fun requestPartialSellWithDelivery8527(")
+        assertTrue(paperReporter.contains("TreasuryManager.contributeFromMemeSell("))
+        val accountingCommit = partial.indexOf("CanonicalPaperPartialOperation6510.commit(")
+        val booking = partial.indexOf("reportPaperPartial9866(")
         val completion = partial.indexOf("NativeTerminalClose8527.close8527(")
-        assertTrue(booking >= 0 && completion > booking)
+        assertTrue(accountingCommit >= 0 && booking > accountingCommit && completion > booking)
     }
 
     @Test fun entrySizingConsumesTheSameExactLedgerMultiplierWithoutChangingTheCapOrProbe() {

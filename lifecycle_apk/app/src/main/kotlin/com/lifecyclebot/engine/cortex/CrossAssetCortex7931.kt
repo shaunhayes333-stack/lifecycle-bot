@@ -198,7 +198,7 @@ object CrossAssetCortex7931 {
         // candidate's own validated entry price.
         if (priceAt > 0L) {
             ts.history.addAll(
-                com.lifecyclebot.perps.CryptoLaneDesk7391.observedCandles8834(dyn.canonicalIdentity6544)
+                com.lifecyclebot.perps.CryptoLaneDesk7391.observedCandles8834(dyn.canonicalIdentity6544, priceAt)
                     .filter { it.ts in 1L..priceAt },
             )
         }

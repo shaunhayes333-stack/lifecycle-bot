@@ -6723,7 +6723,7 @@ class GoldenTapeRegressionTest {
         // losses as "optimal exits", so the brain learned to paper-hand every winner.
         // Correct: real banked win only (>= 2%) OR managed TP/trailing exit; SL never.
         // superseded by V5.0.8418 — ForwardOutcomeModel.recordOutcome also takes the close id and its book (one admit per id per book)
-        assertTrue("Canonical fanout trains entry heads and archives unlabeled exit forecasts", bridge.contains("ForwardOutcomeModel.recordExactOutcome9553(stamp9553, env.realizedReturnPct, env.tradeId)") && envelope.contains("UnifiedPolicyHead.recordOutcome6681(env.positionId, env.mint, env.lane, env.realizedReturnPct)") && bridge.contains("UnifiedExitPolicyHead.archiveUnlabeledClose9553(env)"))
+        assertTrue("Canonical fanout trains entry heads and archives unlabeled exit forecasts", bridge.contains("ForwardOutcomeModel.recordExactOutcome9553(stamp9553, env.realizedReturnPct, env.tradeId)") && bridge.contains("deliverToExactPolicy9866(env)") && envelope.contains("UnifiedPolicyHead.releasePosition7809(env.positionId)") && bridge.contains("UnifiedExitPolicyHead.archiveUnlabeledClose9553(env)"))
         // V5.0.6696/7835 superseded the 6009 reason/pnl label: optimal = realized captured >= 70% of an observed MFE; unobservable MFE is excluded.
         assertTrue("MFE is descriptive, not an optimal-action label", !bridge.contains("env.realizedReturnPct >= env.mfePct * 0.70") && bridge.contains("EXIT_TIMING_EXECUTABLE_ALTERNATIVE_UNOBSERVED_9553"))
     }
@@ -8467,7 +8467,7 @@ class GoldenTapeRegressionTest {
         assertTrue(executor.contains("PositionStateLedger6454.onEntry(pid6485)") && executor.contains("syncAuthoritativeRaw(pid6485"))
         assertTrue(executor.indexOf("canonicalPaperSellCommitted6474 = close6474.applied") in 1 until executor.lastIndexOf("PaperTerminalProjectionConvergence6509.converge"))
         assertTrue(paperTx.contains("PositionStateLedger6454.onEntry(positionId)") && paperTx.contains("SellQtyBoundaryClamp6427.syncAuthoritativeRaw(positionId"))
-        assertTrue(bridge.contains("admitRaw(positionId, soldQtyRaw") && bridge.contains("commitRaw(positionId, soldQtyRaw, terminal)"))
+        assertTrue(bridge.contains("admitRaw(positionId, soldQtyRaw") && bridge.contains("commitRaw(positionId, exact.consumedRaw, exact.terminal)"))
         assertTrue(boundary.contains("SELL_QTY_BOUNDARY_ADMITTED_" + "6498") && boundary.contains("SELL_QTY_BOUNDARY_REJECTED_" + "6498"))
         assertTrue(parity.contains("canonicalStateByMint" + "6498") && parity.contains("c=$" + "expectedState6498"))
         assertTrue(registry.contains("state = p.state") && registry.contains("PARTIALLY_CLOSED"))
@@ -8877,7 +8877,7 @@ class GoldenTapeRegressionTest {
         assertTrue(model.contains("val entryRawQty: BigInteger") && model.contains("val canonicalConsumedRaw: BigInteger") && model.contains("val remainingRawQty: BigInteger"))
         // superseded by V5.0.8418 — paperBuy's raw quantity moved unchanged into PaperFillCore8418.buyRaw8418.
         assertTrue(executor.contains("PaperFillCore8418.buyRaw8418(") && java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/PaperFillCore8418.kt").readText().contains("paperRawFromEconomics(") && !executor.contains("journalSoldRaw(trade.soldQtyToken"))
-        assertTrue(executor.contains("canonicalConsumedRaw = rawVerdict6520.normalizedRaw") && terminal.contains("canonicalConsumedRaw = capture8527.receipt?.consumedRaw ?: soldQtyRaw"))
+        assertTrue(executor.contains("canonicalConsumedRaw = rawVerdict6520.normalizedRaw") && terminal.contains("canonicalConsumedRaw = exact.consumedRaw"))
         assertTrue(history.contains("entry_raw_qty TEXT") && history.contains("put(" + "\"canonical_consumed_raw\"" + ", t.canonicalConsumedRaw.toString())"))
         assertTrue(authority.contains("LEGACY_ROUNDING_EPSILON_RAW: BigInteger = BigInteger.ONE") && authority.contains("DECIMAL_SCALE_MISMATCH"))
         assertFalse(authority.contains("BigDecimal(double)"))

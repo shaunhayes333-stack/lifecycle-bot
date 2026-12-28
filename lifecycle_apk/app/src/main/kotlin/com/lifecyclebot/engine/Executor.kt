@@ -24636,6 +24636,9 @@ class Executor(
     private fun requestSellCore7948(ts: TokenState, reason: String, wallet: SolanaWallet?, walletSol: Double,
                                     receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527? = null,
                     expectedLot: com.lifecyclebot.data.Position): SellResult {
+        if (expectedLot.isPaperPosition &&
+            com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(expectedLot.positionId))
+            return SellResult.FAILED_RETRYABLE
         if (!com.lifecyclebot.engine.sell.SellLot.matches(expectedLot, ts.position)) return SellResult.ALREADY_CLOSED
         if (retireClosedRuntimePosition8094(ts, reason)) return SellResult.ALREADY_CLOSED
         // V5.0.8141 — an issuer-frozen live holding is FROZEN_HELD_UNSELLABLE: settled once, no sell routed, the poller owns the thaw.
@@ -25326,6 +25329,9 @@ class Executor(
         // refused tranche never holds the position's ticket; they read the requested fraction.
         val partialCalledAt = System.currentTimeMillis()
         val requestedLot = ts.position
+        if (requestedLot.isPaperPosition &&
+            com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(requestedLot.positionId))
+            return rejectPartial9539(receipt6566, "SALE_RECOVERY_PENDING_9865")
         val requested8337 = sellPercentage.coerceIn(0.0, 1.0)
         val bank9499 = RunnerBank9499.bank(reason)
         val paperBank9864 = PaperRunnerBank9864.bank(reason)
@@ -26425,6 +26431,10 @@ class Executor(
                        expectedPaper8521: Boolean? = null,
                        receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527? = null,
                     expectedLot: com.lifecyclebot.data.Position? = null): SellResult {
+        if ((expectedPaper8521 == true || expectedLot?.isPaperPosition == true || ts.position.isPaperPosition) &&
+            com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(
+                expectedPositionId8521 ?: expectedLot?.positionId ?: ts.position.positionId))
+            return SellResult.FAILED_RETRYABLE
         if (expectedLot != null && !com.lifecyclebot.engine.sell.SellLot.matches(expectedLot, ts.position)) return SellResult.ALREADY_CLOSED
         if (!selectedPositionMatches8521(ts, expectedPositionId8521, expectedPaper8521)) return SellResult.FAILED_RETRYABLE
         val checked8521 = freshExitDecision8521(ts, reason)
@@ -26994,6 +27004,7 @@ class Executor(
     }
 
     private fun reconcileCanonicalClosedPaper7836(ts: TokenState, reason: String): Boolean {
+        if (com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(ts.position.positionId)) return false
         if (!PaperTerminalProjectionConvergence6509.canonicalClosedNoActive(ts.mint)) return false
         PaperTerminalProjectionConvergence6509.converge(ts.mint, ts.symbol, "CANONICAL_ALREADY_CLOSED_6509:$reason", 0)
         ts.position = Position()
@@ -27244,6 +27255,8 @@ class Executor(
 
     fun paperSell(ts: TokenState, reason: String, identity: TradeIdentity? = null,
                   freshnessChecked7836: Boolean = false, expectedPositionId8521: String? = null): SellResult {
+        if (com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(
+                expectedPositionId8521 ?: ts.position.positionId)) return SellResult.FAILED_RETRYABLE
         if (expectedPositionId8521 != null && PaperStopLifecycle8521.confirmedClosed(expectedPositionId8521)) return SellResult.ALREADY_CLOSED
         if (!selectedPositionMatches8521(ts, expectedPositionId8521, true)) return SellResult.FAILED_RETRYABLE
         val tradeId = identity ?: TradeIdentityManager.getOrCreate(ts.mint, ts.symbol, ts.source)
@@ -27357,6 +27370,8 @@ class Executor(
             return SellResult.FAILED_RETRYABLE
         }
         val terminalPid6455 = canonicalTerminalCandidate6492.positionId
+        if (com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(terminalPid6455))
+            return SellResult.FAILED_RETRYABLE
         try { com.lifecyclebot.engine.truth.PositionStateLedger6454.onEntry(terminalPid6455) } catch (_: Throwable) {}
         try {
             com.lifecyclebot.engine.truth.SellQtyBoundaryClamp6427.syncAuthoritativeRaw(
@@ -27372,6 +27387,7 @@ class Executor(
         val terminalReservation9545 = com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469
             .reserveTerminalSnapshot9545(terminalPid6455, reason)
         val reserveResult6455 = terminalReservation9545.result
+        if (terminalReservation9545.reason == "SALE_RECOVERY_PENDING_9865") return SellResult.FAILED_RETRYABLE
         if (reserveResult6455 != com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.RESERVED ||
             terminalReservation9545.position == null
         ) {
@@ -27803,6 +27819,8 @@ class Executor(
             // V5.0.9017 — the refusal is counted by reason; a lot the books refuse every time, for long enough, leaves them
             // (PaperRetire9017): its local copy is dropped here and the exit stops asking.
             // (kept out of this frame: paperSell's own frame is at ART's limit, see paperSellMarkRefusal7858)
+            if (com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(terminalPid6455))
+                return SellResult.FAILED_RETRYABLE
             if (retiredOnRefusal9017(ts, terminalPid6455, paperBridgeWhy8872)) return SellResult.ALREADY_CLOSED
             return SellResult.FAILED_FATAL
         }
@@ -28845,7 +28863,8 @@ class Executor(
         } finally {
             // V5.9.720: release under ALL exit paths (normal + exception + shutdown)
             val paperState = try { PaperPositionCloseAuthority.stateOf("PAPER", ts.mint) } catch (_: Throwable) { null }
-            if (paperState == PaperPositionCloseAuthority.State.CLOSE_REQUESTED || paperState == PaperPositionCloseAuthority.State.CLOSING) {
+            if (!com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(terminalPid6455) &&
+                (paperState == PaperPositionCloseAuthority.State.CLOSE_REQUESTED || paperState == PaperPositionCloseAuthority.State.CLOSING)) {
                 try { PaperPositionCloseAuthority.markFailed("PAPER", ts.mint, ts.symbol, "PAPER_SELL_EXITED_WITHOUT_CLOSE:$reason") } catch (_: Throwable) {}
             }
             releasePaperSellLock(ts.mint)
@@ -28853,7 +28872,8 @@ class Executor(
             // transitioned to CLOSED (function threw / returned early after
             // reserve), abandon the reservation so the position can retry.
             try {
-                if (com.lifecyclebot.engine.truth.PositionStateLedger6454.lifecycle(terminalPid6455) ==
+                if (!com.lifecyclebot.engine.truth.CanonicalPaperTerminalBridge6469.recoveryPending9865(terminalPid6455) &&
+                    com.lifecyclebot.engine.truth.PositionStateLedger6454.lifecycle(terminalPid6455) ==
                     com.lifecyclebot.engine.truth.PositionStateLedger6454.Lifecycle.CLOSING) {
                     com.lifecyclebot.engine.truth.PositionStateLedger6454
                         .abandonTerminalSell(terminalPid6455, "paperSell_exited_without_confirm:$reason")

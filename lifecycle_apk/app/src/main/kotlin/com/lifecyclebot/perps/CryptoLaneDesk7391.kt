@@ -7,6 +7,7 @@ import com.lifecyclebot.engine.ModeRouter
 import com.lifecyclebot.engine.MovementPatternSignal
 import com.lifecyclebot.engine.PipelineHealthCollector
 import com.lifecyclebot.engine.ToolkitSignalSheet
+import com.lifecyclebot.engine.truth.TapeCandles9291
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -100,6 +101,58 @@ object CryptoLaneDesk7391 {
     private val series = ConcurrentHashMap<String, ArrayDeque<Candle>>()
     private val lastObservedAt8832 = ConcurrentHashMap<String, Long>()
 
+    private const val SOL_MINT_9865 = "So11111111111111111111111111111111111111112"
+    private const val MIN_9865 = 60_000L
+    private data class Pool9865(val pool: String, val quote: String)
+    private val pools9865 = ConcurrentHashMap<String, Pool9865>()
+    private data class Local9865(val pool: Pool9865, val asOf: Long, val bars: List<TapeCandles9291.Bar>)
+    private val local9865 = object : LinkedHashMap<String, Local9865>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Local9865>?): Boolean = size > 128
+    }
+    private var requestMinute9865 = -1L
+    private var requests9865 = 0
+    private val requested9865 = HashSet<String>()
+
+    /** Exact Solana pool, not a ticker, not another chain, not another quote currency. */
+    internal fun localPoolEligible9865(identity: String, pool: String, quote: String): Boolean =
+        identity.startsWith("solana|") && DynamicAltTokenRegistry.solanaMintOf8866(identity) != null &&
+            DynamicAltTokenRegistry.solanaMintOf8866(pool) == pool && quote == SOL_MINT_9865
+
+    /** Closed, contiguous executed minutes from this exact pool and known by the candidate price clock.
+     * Quiet witness bars are valid for other readers but do not count as independent crypto observations. */
+    internal fun localBars9865(rows: List<TapeCandles9291.Bar>, pool: String, asOf: Long): List<TapeCandles9291.Bar> {
+        if (asOf <= MIN_9865 || pool.isBlank()) return emptyList()
+        val end = asOf / MIN_9865 * MIN_9865
+        val ordered = rows.filter { it.venue == pool && it.at in (end - 12L * MIN_9865)..(end - MIN_9865) &&
+            it.volumeSol.isFinite() && it.volumeSol > 0.0 && it.volumeUsd.isFinite() && it.volumeUsd > 0.0 &&
+            it.open.isFinite() && it.open > 0.0 && it.close.isFinite() && it.close > 0.0 &&
+            it.low.isFinite() && it.low > 0.0 && it.high.isFinite() &&
+            it.low <= minOf(it.open, it.close) && it.high >= maxOf(it.open, it.close) }
+            .sortedBy { it.at }
+        val last = ordered.lastOrNull() ?: return emptyList()
+        if (end - last.at > 2L * MIN_9865) return emptyList()
+        val first = (1 until ordered.size).lastOrNull { ordered[it].at - ordered[it - 1].at != MIN_9865 } ?: 0
+        return ordered.drop(first).takeIf { it.size >= 4 } ?: emptyList()
+    }
+
+    /** Uses the existing local SQLite worker, bounded independently of the scanner. No provider request. */
+    internal fun requestLocal9865(identity: String, pool: String, quote: String, now: Long, asOf: Long) {
+        if (asOf <= 0L || asOf > now || !localPoolEligible9865(identity, pool, quote)) return
+        val expected = Pool9865(pool, quote)
+        synchronized(local9865) {
+            val minute = now / MIN_9865
+            if (requestMinute9865 != minute) { requestMinute9865 = minute; requests9865 = 0; requested9865.clear() }
+            if (requests9865 >= 8 || !requested9865.add(identity)) return
+            requests9865++
+        }
+        val mint = DynamicAltTokenRegistry.solanaMintOf8866(identity) ?: return
+        TapeCandles9291.request(mint, crypto9865 = true, asOf9865 = asOf) { rows ->
+            if (pools9865[identity] != expected) return@request
+            synchronized(local9865) { local9865[identity] = Local9865(expected, asOf, rows) }
+        }
+    }
+
+
     /**
      * V5.0.8832: a registry scan is not a market print. The prior method
      * stamped System.currentTimeMillis() onto the same cached Dex price every
@@ -111,26 +164,36 @@ object CryptoLaneDesk7391 {
         identity: String, priceUsd: Double, marketCapUsd: Double, volume24h: Double,
         buys24h: Int, sells24h: Int, observedAtMs: Long,
         nowMs: Long = System.currentTimeMillis(),
+        pairAddress9865: String = "", quoteAddress9865: String = "",
     ) {
         if (identity.isBlank() || !priceUsd.isFinite() || priceUsd <= 0.0 ||
             observedAtMs <= 0L || nowMs - observedAtMs !in 0L..120_000L) return
         if (series.size > MAX_TRACKED) {
             series.clear()
             lastObservedAt8832.clear()
+            pools9865.clear()
+            synchronized(local9865) { local9865.clear() }
         }
         val q = series.getOrPut(identity) { ArrayDeque(MAX_CANDLES) }
         synchronized(q) {
             val last = q.lastOrNull()
             if (observedAtMs <= (lastObservedAt8832[identity] ?: last?.ts ?: 0L)) return
+            val pool = Pool9865(pairAddress9865, quoteAddress9865)
+            val previous = pools9865.put(identity, pool)
+            if (previous != null && previous != pool) {
+                q.clear()
+                synchronized(local9865) { local9865.remove(identity) }
+            }
+            val lastInPool = q.lastOrNull()
             lastObservedAt8832[identity] = observedAtMs
-            if (last != null && observedAtMs - last.ts < MIN_CANDLE_SPACING_MS) {
+            if (lastInPool != null && observedAtMs - lastInPool.ts < MIN_CANDLE_SPACING_MS) {
                 // A fixed bucket start prevents fast prints moving the 20 s
                 // window forever. The last observation clock is separate.
                 q.removeLast()
-                q.addLast(last.copy(
+                q.addLast(lastInPool.copy(
                     priceUsd = priceUsd,
-                    highUsd = maxOf(last.highUsd, priceUsd),
-                    lowUsd = if (last.lowUsd > 0.0) minOf(last.lowUsd, priceUsd) else priceUsd,
+                    highUsd = maxOf(lastInPool.highUsd, priceUsd),
+                    lowUsd = if (lastInPool.lowUsd > 0.0) minOf(lastInPool.lowUsd, priceUsd) else priceUsd,
                 ))
                 return
             }
@@ -147,7 +210,7 @@ object CryptoLaneDesk7391 {
 
     /** Recent price series for [identity] (oldest first). */
     fun prices(identity: String): List<Double> =
-        series[identity]?.let { q -> synchronized(q) { q.map { it.priceUsd } } } ?: emptyList()
+        observedCandles8834(identity).map { it.priceUsd }
 
     /**
      * V5.0.8834 — the canonical cross-asset gate must judge the SAME dated
@@ -155,8 +218,21 @@ object CryptoLaneDesk7391 {
      * a candle; recordTick already enforces source timestamps and spacing.
      * Return a snapshot, never a mutable reference to the resident deque.
      */
-    internal fun observedCandles8834(identity: String): List<Candle> =
-        series[identity]?.let { q -> synchronized(q) { q.toList() } } ?: emptyList()
+    internal fun observedCandles8834(identity: String, asOf: Long = lastObservedAt8832[identity] ?: 0L): List<Candle> {
+        val poll = series[identity]?.let { q -> synchronized(q) { q.filter { it.ts in 1L..asOf } } } ?: emptyList()
+        // Preserve the existing fast 20-second desk after it has its required observations.
+        if (poll.size >= 4) return poll
+        val pool = pools9865[identity] ?: return poll
+        val cached = synchronized(local9865) { local9865[identity] } ?: return poll
+        if (cached.pool != pool || cached.asOf > asOf) return poll
+        val bars = localBars9865(cached.bars, pool.pool, asOf)
+        if (bars.isEmpty()) return poll
+        // A same-pool current observed mark may follow the closed minutes; it is
+        // still synthetic price-only, never merged into chain OHLCV or trade counts.
+        val tail = poll.filter { it.ts >= bars.last().at + MIN_9865 }
+        if (tail.isEmpty()) return poll
+        return bars.map { it.candle() } + tail
+    }
 
     /** The crypto token as the meme desk reads a token. */
     fun tokenState(
@@ -193,7 +269,7 @@ object CryptoLaneDesk7391 {
         if (ageHours.isFinite() && ageHours in 0.0..9_000.0) {
             ts.addedToWatchlistAt = System.currentTimeMillis() - (ageHours * 3_600_000.0).toLong()
         }
-        series[identity]?.let { q -> synchronized(q) { ts.history.addAll(q) } }
+        ts.history.addAll(observedCandles8834(identity, ts.lastPriceUpdate))
         return ts
     }
 

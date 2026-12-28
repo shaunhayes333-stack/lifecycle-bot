@@ -175,6 +175,7 @@ object FinalizedBusConsumerBridge6465 {
             "CopyTrade9311" -> deliverToCopy9311(env)
             "ModeLearning9465" -> deliverToMode9465(env)
             PaperCorrespondence9018.CONSUMER_9864 -> deliverToPaperCorrespondence9864(env)
+            com.lifecyclebot.engine.ExactPolicyChallenger9866.CONSUMER -> deliverToExactPolicy9866(env)
             "ExactStrategyPerformance7429" -> deliverToExactStrategyPerformance7429(env)
             "MemeCausalLearning6568" -> deliverToMemeCausalLearning6568(env)
             "ForwardOutcomeModel" -> deliverToForwardOutcomeModel6696(env)
@@ -190,7 +191,8 @@ object FinalizedBusConsumerBridge6465 {
         if (ok) delivered.incrementAndGet() else refused.incrementAndGet()
         // Correspondence owns its exact seal/confirmed-missing decision. Do not allocate another
         // per-ID refusal streak for its already bounded canonical retry.
-        if (consumer != PaperCorrespondence9018.CONSUMER_9864) retireIfPermanentlyRefused7169(consumer, env, ok)
+        if (consumer != PaperCorrespondence9018.CONSUMER_9864 && consumer != com.lifecyclebot.engine.ExactPolicyChallenger9866.CONSUMER)
+            retireIfPermanentlyRefused7169(consumer, env, ok)
         // V5.0.7154 — per-consumer tallies the report can actually print.
         // The operator's snapshot said only "delivered=400 refused=522", which
         // names no consumer and no cause; the per-consumer labels below have
@@ -418,6 +420,20 @@ object FinalizedBusConsumerBridge6465 {
                 false
             }
             PaperCorrespondence9018.Delivery9864.RETRY -> false
+        }
+    }
+
+    private fun deliverToExactPolicy9866(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean {
+        val head = com.lifecyclebot.engine.ExactPolicyChallenger9866
+        val result = head.deliver(env)
+        return when(result.delivery) {
+            com.lifecyclebot.engine.ExactPolicyChallenger9866.Delivery.APPLIED,
+            com.lifecyclebot.engine.ExactPolicyChallenger9866.Delivery.DUPLICATE -> true
+            com.lifecyclebot.engine.ExactPolicyChallenger9866.Delivery.EXCLUDED -> {
+                CanonicalFinalizedTradeBus6464.exclude(head.CONSUMER, env.tradeId, result.reason)
+                false
+            }
+            com.lifecyclebot.engine.ExactPolicyChallenger9866.Delivery.RETRY -> false
         }
     }
 

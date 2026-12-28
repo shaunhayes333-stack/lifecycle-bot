@@ -24,25 +24,56 @@ class Aate6713CausalLearningCoreTest {
         assertFalse(miss.contains("return true"))
     }
 
-    @Test fun `policy rewarded latch occurs after exact owner mutation`() {
-        val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt").readText()
-        val fn = s.substringAfter("fun onFinalized(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean")
+    private fun executable(s: String): String =
+        s.replace(Regex("(?s)/\\*.*?\\*/"), "").lineSequence().map { it.substringBefore("//") }.joinToString("\n")
+
+    private fun exactTerminalContract(fabric: String, challenger: String, bridge: String): Boolean {
+        val fn = executable(fabric).substringAfter("fun onFinalized(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean")
             .substringBefore("private fun emitPolicy")
-        assertTrue(fn.indexOf("recordOutcome6681(") >= 0)
-        assertTrue(fn.indexOf("rewardedPositions.add(env.positionId)") > fn.indexOf("recordOutcome6681("))
-        // V5.0.6717 §CAUSAL_LOOP_UNSEVERANCE — soft-miss counter replaces the
-        // V5.0.6713 hard-return-false. The rewardedPositions latch still
-        // enforces one-time delivery (asserted above by ordering), but a
-        // missing per-position binding no longer freezes the causal loop.
-        assertTrue(fn.contains("AATE_POLICY_REWARD_SOFT_MISS_6717"))
-        assertTrue(fn.contains("CausalFeedbackAuthority6715.markLearned(env.positionId)"))
+        val release = fn.indexOf("UnifiedPolicyHead.releasePosition7809(env.positionId)")
+        val latch = fn.indexOf("rewardedPositions.add(env.positionId)")
+        val feedback = fn.indexOf("CausalFeedbackAuthority6715.markLearned(env.positionId)")
+        val learn = executable(challenger)
+        val commit = learn.indexOf("LearningPersistence.commitOnce8090(receipt,mapOf(key to next.encode()))")
+        val update = learn.indexOf("next.update(lane,vector,env.realizedReturnPct")
+        val ack = learn.indexOf("Receipt(Delivery.APPLIED)")
+        val dispatch = executable(bridge)
+        val receive = dispatch.substringAfter("private fun deliverToExactPolicy9866(").substringBefore("private fun deliverToCortexOutcome7885")
+        return release >= 0 && latch > release && feedback > latch &&
+            fn.contains("AATE_POLICY_REWARD_SOFT_MISS_6717") && !fn.contains("UnifiedPolicyHead.recordOutcome6681(") &&
+            update >= 0 && commit > update && ack > commit &&
+            learn.contains("if(LearningPersistence.receiptCommitted8818(receipt)) return Receipt(Delivery.DUPLICATE)") &&
+            learn.contains("val receipt=\"UNIFIED_POLICY_EXACT_RECEIPT_9866|\${env.tradeId}\"") &&
+            dispatch.contains("ExactPolicyChallenger9866.CONSUMER -> deliverToExactPolicy9866(env)") &&
+            receive.contains("Delivery.DUPLICATE -> true") && receive.contains("Delivery.RETRY -> false")
     }
 
-    @Test fun `sealed AATE decision is only fallback source for missing policy observation`() {
+    @Test fun `exact policy mutation is independently durable and causal reward release is idempotent`() {
         val fabric = File("src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt").readText()
+        val challenger = File("src/main/kotlin/com/lifecyclebot/engine/ExactPolicyChallenger9866.kt").readText()
+        val bridge = File("src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt").readText()
+        assertTrue(exactTerminalContract(fabric, challenger, bridge))
+        // Negative controls: a removed original-release, skipped commit, or retry treated
+        // as ACK would each invalidate this source contract.
+        assertFalse(exactTerminalContract(fabric.replace("UnifiedPolicyHead.releasePosition7809(env.positionId)", ""), challenger, bridge))
+        assertFalse(exactTerminalContract(fabric, challenger.replace("LearningPersistence.commitOnce8090(receipt,mapOf(key to next.encode()))", "unsafeWrite()"), bridge))
+        assertFalse(exactTerminalContract(fabric, challenger, bridge.replace("Delivery.RETRY -> false", "Delivery.RETRY -> true")))
+    }
+
+    @Test fun `only the original pre-entry policy vector is eligible for terminal learning`() {
+        val fabric = executable(File("src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt").readText())
+        val gate = executable(File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText())
+        val credit = executable(File("src/main/kotlin/com/lifecyclebot/engine/ForecastEntryCredit9553.kt").readText())
+        val challenger = executable(File("src/main/kotlin/com/lifecyclebot/engine/ExactPolicyChallenger9866.kt").readText())
         val uph = File("src/main/kotlin/com/lifecyclebot/engine/UnifiedPolicyHead.kt").readText()
-        assertTrue(fabric.contains("bindDecisionFallback6713("))
-        assertTrue(uph.contains("source=SEALED_AATE_DECISION"))
+        assertFalse(fabric.contains("bindDecisionFallback6713("))
+        assertFalse(fabric.contains("UnifiedPolicyHead.recordOutcome6681("))
+        assertTrue(gate.contains("credit.copy(policySignals9866 = policyVector9866)"))
+        assertTrue(credit.contains("bound.matches(env.positionId, env.mint, env.lane, env.mode, snap.candidateVersion8090, env.atMs)"))
+        assertTrue(challenger.contains("val stamp=ForecastEntryCredit9553.fromTerminal(env)"))
+        assertTrue(challenger.contains("val vector=stamp?.policySignals9866"))
+        assertTrue(challenger.contains("if(vector==null)"))
+        assertTrue(challenger.contains("EXACT_POLICY_ORIGINAL_VECTOR_UNAVAILABLE_9866"))
         assertFalse(uph.contains("source=POST_HOC_MARKET"))
     }
 }

@@ -320,6 +320,11 @@ object ExecutionAttemptLease {
         return key.isNotBlank() && states[key]?.activeUntilMs?.let { it > n } == true
     }
 
+    // Read-only: while any paper buy of the mint owns a lease, expiry must not cancel its ticket.
+    internal fun hasActivePaperBuy9866(mint: String, nowMs: Long): Boolean =
+        states.values.any { it.mint == mint && it.mode.equals("PAPER", true) &&
+            it.side.equals("BUY", true) && it.activeUntilMs > nowMs }
+
     fun activeBuyLeases(): Int { val n = now(); pruneExpired(n); return states.values.count { it.side.equals("BUY", true) && it.activeUntilMs > n } }
     fun activeSellLeases(): Int { val n = now(); pruneExpired(n); return states.values.count { it.side.equals("SELL", true) && it.activeUntilMs > n } }
     /**

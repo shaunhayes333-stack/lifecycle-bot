@@ -170,6 +170,7 @@ object PaperRetire9017 {
      * quantity slot and mint occupancy released. False when it was not an open paper lot (already terminal, unknown, LIVE).
      */
     fun retire9017(positionId: String, why: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (CanonicalPaperTerminalBridge6469.recoveryPending9865(positionId)) return false
         val before = (try { CanonicalPositionAuthority6441.retireUnsellablePaper9017(positionId, why, nowMs) } catch (_: Throwable) { null })
             ?: return false
         ensureLoaded()

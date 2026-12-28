@@ -38,6 +38,7 @@ object JupiterQuoteHealth8288 {
     /** Pure: a quote failure that says the HOST is unusable (not the route): try the next host. */
     fun hostFailover8288(msg: String?): Boolean {
         val m = msg ?: return false
+        if (m == JupiterObservationAuth9867.LOCAL_HOST_FAILURE || m == JupiterObservationAuth9867.LOCAL_AUTH_REST) return true
         if (m.contains("Cannot resolve Jupiter host") || m.contains("Jupiter GET network error") ||
             m.contains("Jupiter API 401") || m.contains("Empty Jupiter GET response") || m.contains("backoff lockout")) return true
         return com.lifecyclebot.engine.Rx9764.of("Jupiter GET (403|500|502|503|504)\\b").containsMatchIn(m)

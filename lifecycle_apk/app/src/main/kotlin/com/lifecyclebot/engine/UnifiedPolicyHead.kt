@@ -390,7 +390,14 @@ object UnifiedPolicyHead {
         } catch (_: Throwable) { null }
     }
 
-    /** Decision-time observation only; no outcome is attached here. */
+    /** Production observation preserves the incumbent input-health meter, but no
+     * mint-wide scratch observation is written: exact features travel with the ticket.
+     * The serving weights remain frozen until the separate challenger earns proof. */
+    internal fun observeActualInputs9866(s: Signals) {
+        observeInputs7389(s.toArray())
+    }
+
+    /** Decision-time observation only; no outcome is attached here. (Legacy/test API.) */
     fun stamp(mint: String, s: Signals) { stamp(mint, "STANDARD", s) }
     fun stamp(mint: String, lane: String, s: Signals) {
         try {
@@ -924,6 +931,7 @@ object UnifiedPolicyHead {
             if (trained < 1 && laneHeads.isEmpty() && pendingByPosition6681.isEmpty()) return ""
             val names = listOf("mlConf","symGreen","evRatio","metaConv","fwdPWin","candConf")
             val sb = StringBuilder("\n===== Unified Policy Head (V5.9.1262, multi-head AGI V5.0.6681) — position-bound owner learning =====\n")
+            sb.append("  provenance9866=FROZEN_LEGACY_UNVERIFIED challenger=SEPARATE_NO_SERVING_AUTHORITY\n")
             sb.append("  global: trained=$trained  bias=${"%+.2f".format(bias)}  authority=${globalAuthority().name}\n  ")
             for (i in 0 until NF) sb.append("${names[i]}=${"%+.2f".format(w[i])}  ")
             sb.append("\n")

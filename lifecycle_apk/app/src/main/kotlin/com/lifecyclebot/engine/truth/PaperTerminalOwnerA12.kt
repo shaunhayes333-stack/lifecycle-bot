@@ -13,5 +13,6 @@ data class PaperTerminalOwnerA12(
 
     fun mayRetire(row: CanonicalPositionAuthority6441.Position?): Boolean =
         row != null && matches(row) && row.remainingQtyRaw.signum() == 0 &&
+            !CanonicalPaperTerminalBridge6469.recoveryPending9865(positionId) &&
             (row.lifecycle == CanonicalPositionAuthority6441.Lifecycle.CLOSED || PaperRetire9017.isRetired9017(row))
 }
