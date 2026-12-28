@@ -9448,18 +9448,22 @@
     },
     {
       "id": "R275_BUYER_FLOW_IN_RUST_9814",
-      "rule": "BuyerFlow8666.read computes a coin's last-minute view in native/aate_core flow.rs (buyerFlow, ABI 9814) from rows packed into one reused set of arrays per thread, with wallets made dense per call: no list of prints is built per decision beyond the existing snapshot, and no per-wallet object. BuyerFlow8666.calculate stays the reference: every 16th answer is compared and one difference puts the Kotlin back for good.",
+      "rule": "Each coin's last-minute buyer flow lives in one primitive store in BuyerFlow8666 (time-ordered rows: event ms, SOL, wallet id, flags; no Print object per swap) and is read in place by native/aate_core flow.rs (flowRead): the live view and the research evidence in one pass, no list copied per read, no Kotlin read beside it.",
       "owner": "Owner 28 Dec 2026: \"rust work first then changes after\"; \"bundle them as they make sense\"; \"work thru the full list\".",
-      "evidence": "Rust flow.rs against a field-for-field port of the Kotlin: 20,000 random books x 2 clocks, 0 differences to the bit; Aate9814BuyerFlowNativeTest compares the real Kotlin and the library on 3,000 books.",
-      "datamap": "## 5.0.9814. The data core's first piece in Rust: each coin's last-minute buyer flow (R275)",
+      "evidence": "Aate9822BuyerFlowStoreTest: 60 random streams of 700 prints into the 5.0.9819 store (verbatim) and the new one, every read identical over 100,000 comparisons; per print 738 to 218 bytes and 3.4 to 1.3 us, per read 350 to 131 bytes, on one JVM.",
+      "datamap": "## 5.0.9822. Each coin's buyer flow is one primitive store read in place by Rust (R275 changed)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
-          "contains": "Read9302(if (rows == null) null else calculateNow9814(rows, nowMs))   // V5.0.9814 — in Rust once proven"
+          "contains": "Read9302(if (q == null) null else synchronized(q) { readOf9822(q, nowMs, timed = false)?.let { viewOf9822(it, q.at) } })"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+          "contains": "var at = LongArray(16); var sol = DoubleArray(16); var wid = IntArray(16); var flags = ByteArray(16)"
         },
         {
           "file": "native/aate_core/src/flow.rs",
-          "contains": "pub fn calculate(at: &[i64], sol: &[f64], widx: &[i32], flags: &[u8], n: usize, identified: &[u8], k: usize,"
+          "contains": "pub fn read(at: &[i64], sol: &[f64], wid: &[i32], flags: &[u8], n: usize, now: i64, min_age: i64, timed_only: bool,"
         }
       ],
       "history": [
@@ -9468,6 +9472,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9814. The data core's first piece in Rust: each coin's last-minute buyer flow (R275)",
           "approval": "Owner 28 Dec 2026: \"rust work first then changes after\"; \"bundle them as they make sense\"; \"work thru the full list\"."
+        },
+        {
+          "version": "5.0.9822",
+          "change": "Changed: one primitive store read in place by Rust; the Kotlin read, the packing and the every-16th comparison removed.",
+          "datamap": "## 5.0.9822. Each coin's buyer flow is one primitive store read in place by Rust (R275 changed)",
+          "approval": "Owner 28 Dec 2026: \"trust it the same and flip to rust\"; \"make sure its cleaning out bad code conflicting patches etc as it goes\"."
         }
       ]
     },

@@ -1261,6 +1261,8 @@ Owner, 28 December 2026: "rust work first then changes after"; "work thru the fu
 
 Before: BuyerFlow8666.calculate built a HashMap of wallet objects for each read. After: the same numbers come from native/aate_core flow.rs on reused arrays, checked against the Kotlin every 16th answer; one difference puts the Kotlin back for good. Downside: none in the verdicts (identical to the bit on 20,000 books). Test: Aate9814BuyerFlowNativeTest.
 
+Changed in 5.0.9822. Owner, 28 December 2026: "trust it the same and flip to rust"; "make sure its cleaning out bad code conflicting patches etc as it goes". Before: the Kotlin kept a Print object per swap, copied the book per read, packed it for Rust and ran itself beside the Rust. After: the coin's rows are one primitive store and flow.rs reads them in place, the live view and the research evidence in one pass; the Kotlin read, the packing and the parallel check are gone. Downside: if the library does not load there is no buyer view (counted), not a Kotlin one. Test: Aate9822BuyerFlowStoreTest (every read identical to the 5.0.9819 store).
+
 ## R276. A buy needs the coin's own buyers in its current wave, on every door (5.0.9816, amends R237 and R265)
 
 Owner, 29 December 2026 01:21: "still blocking everything and buys are in the wrong wave. how hard is too literally just get back to behaviour that was already shown to be working???"

@@ -1,7 +1,6 @@
 package com.lifecyclebot.engine.market
 
 import com.lifecyclebot.engine.DecisionSnapshot9302
-import java.util.ArrayDeque
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -27,6 +26,7 @@ object BuyerFlow8666 {
     private const val MAX_KNOWN_WALLETS = 400
     private const val BUYER_MEMORY_MS = 5L * 60_000L
 
+    /** A print as a caller states it (tests and the pure [calculate]); the store itself keeps no row objects. */
     internal data class Print(val atMs: Long, val wallet: String, val sol: Double, val buy: Boolean,
                               val firstSeenBuyer: Boolean = true,
                               /** Retained only on walletless prints so a richer duplicate can fill its identity. */
@@ -39,13 +39,86 @@ object BuyerFlow8666 {
             other === this || (other is SigKey9653 && other.h == h && other.buy == buy && other.sig == sig)
     }
 
+    // V5.0.9822 §ONE_PRIMITIVE_STORE_READ_IN_RUST (R275, changed: no packing) — a coin's prints are time-ordered primitive
+    // rows (event ms, SOL, wallet id, flags) plus the two string references the store already holds (the wallet, and the
+    // signature of a walletless signed row for its later repair). No Print object is made per swap, no copy is taken per read,
+    // and the read (live view and research evidence in one pass) runs in native/aate_core flow.rs over these very arrays.
+    // Row flags: 1 buy, 2 first-seen buyer, 4 signed swap, 8 source time known, 16 live identity. Wallet ids: 0 = "" (no
+    // decoded wallet), a negative id = a blank but non-empty wallet (its own key, never an identified buyer), positive = a wallet.
+    private const val F_BUY = 1
+    private const val F_FIRST = 2
+    private const val F_SIGNED = 4
+    private const val F_TIMED = 8
+    private const val F_LIVE = 16
+    private const val CAP = MAX_PRINTS_PER_MINT + 1   // one over: an insert lands before the oldest is trimmed, as it always did
+
     private class MintWindow {
-        val prints = ArrayDeque<Print>()
+        var at = LongArray(16); var sol = DoubleArray(16); var wid = IntArray(16); var flags = ByteArray(16)
+        var wallet = arrayOfNulls<String>(16); var missingSig = arrayOfNulls<String>(16)
+        var size = 0
+        val walletIds = HashMap<String, Int>()
+        var nextId = 1; var nextBlankId = -1
         val seenBuyerAtMs = LinkedHashMap<String, Long>()
         val signatures = LinkedHashMap<SigKey9653, Long>()
         var oldestBuyerMs = Long.MAX_VALUE
         var latestMutationReceipt9056 = 0L
         @Volatile var revision9302 = 0L
+
+        fun lastAt(): Long? = if (size == 0) null else at[size - 1]
+
+        fun idOf(w: String): Int {
+            if (w.isEmpty()) return 0
+            walletIds[w]?.let { return it }
+            if (walletIds.size >= 4 * CAP) pruneIds()
+            val id = if (w.isBlank()) nextBlankId-- else nextId++
+            walletIds[w] = id
+            return id
+        }
+
+        /** Keeps the ids rows still hold; a wallet seen again later takes a new id, never one a row still carries. */
+        private fun pruneIds() {
+            val held = HashSet<String>(size * 2)
+            for (i in 0 until size) wallet[i]?.let { held.add(it) }
+            walletIds.keys.retainAll(held)
+        }
+
+        private fun fit(n: Int) {
+            if (at.size >= n) return
+            val c = minOf(CAP, maxOf(n, at.size * 2))
+            at = at.copyOf(c); sol = sol.copyOf(c); wid = wid.copyOf(c); flags = flags.copyOf(c)
+            wallet = wallet.copyOf(c); missingSig = missingSig.copyOf(c)
+        }
+
+        /** After every equal or earlier row: the same place the ordered insert always gave it. */
+        fun insert(a: Long, w: String, s: Double, f: Int, miss: String?) {
+            fit(size + 1)
+            var idx = size
+            if (size > 0 && at[size - 1] > a) { idx = 0; while (idx < size && at[idx] <= a) idx++ }
+            val move = size - idx
+            if (move > 0) {
+                System.arraycopy(at, idx, at, idx + 1, move); System.arraycopy(sol, idx, sol, idx + 1, move)
+                System.arraycopy(wid, idx, wid, idx + 1, move); System.arraycopy(flags, idx, flags, idx + 1, move)
+                System.arraycopy(wallet, idx, wallet, idx + 1, move); System.arraycopy(missingSig, idx, missingSig, idx + 1, move)
+            }
+            at[idx] = a; sol[idx] = s; wid[idx] = idOf(w); flags[idx] = f.toByte(); wallet[idx] = w; missingSig[idx] = miss
+            size++
+        }
+
+        fun dropFirst(k: Int) {
+            if (k <= 0) return
+            val rest = size - k
+            System.arraycopy(at, k, at, 0, rest); System.arraycopy(sol, k, sol, 0, rest)
+            System.arraycopy(wid, k, wid, 0, rest); System.arraycopy(flags, k, flags, 0, rest)
+            System.arraycopy(wallet, k, wallet, 0, rest); System.arraycopy(missingSig, k, missingSig, 0, rest)
+            java.util.Arrays.fill(wallet, rest, size, null); java.util.Arrays.fill(missingSig, rest, size, null)
+            size = rest
+        }
+
+        /** Clears the first-seen flag on every buy row of wallet id [id]. */
+        fun clearFirst(id: Int) {
+            for (i in 0 until size) if (wid[i] == id && (flags[i].toInt() and F_BUY) != 0)
+                flags[i] = (flags[i].toInt() and F_FIRST.inv()).toByte()
+        }
     }
 
     data class View(
@@ -78,13 +151,14 @@ object BuyerFlow8666 {
     private val freshReads8790 = AtomicLong(0L)
     private val emptyReads8790 = AtomicLong(0L)
     private val earlyCap9058 = AtomicLong(0L)
+    private val nativeAbsent9822 = AtomicLong(0L)
 
     /** The next capture distinguishes an absent trade feed from an undecoded buyer address. */
     fun statusLine8790(): String = "buyerFlow8790[accepted=${accepted8790.get()} walletlessSigned=${signedWalletless8790.get()} " +
         "walletRecovered=${walletRepaired8790.get()} duplicates=${duplicate8790.get()} stale=${stale8790.get()} " +
         "unsignedWalletless=${unsignedWalletless8790.get()} freshReads=${freshReads8790.get()} " +
         "emptyReads=${emptyReads8790.get()} earlyCap9058=${earlyCap9058.get()} earlyRetiredExpired9602=${earlyRetired9602.get()} trackedMints=${prints.size} " +
-        "exactRead9302{${reads9302.stats()}}]"
+        "nativeAbsent9822=${nativeAbsent9822.get()} exactRead9302{${reads9302.stats()}}]"
 
     /** Pre-care launch publication must not churn the entire buyer book on every new program mint.
      * The normal tape path still admits/replaces quiet mints under its existing bounded policy.
@@ -107,7 +181,7 @@ object BuyerFlow8666 {
         var victim: String? = null
         var oldest = Long.MAX_VALUE
         for ((key, q) in prints) {
-            val last = synchronized(q) { q.prints.peekLast()?.atMs ?: 0L }
+            val last = synchronized(q) { q.lastAt() ?: 0L }
             if (nowMs - last > WINDOW_MS && last < oldest) { oldest = last; victim = key }
         }
         return victim
@@ -149,29 +223,7 @@ object BuyerFlow8666 {
                 // The same signed swap may be decoded by a walletless backfill first,
                 // then by a program stream with a buyer address. Repair identity on
                 // the original row; do not double its volume or its transaction.
-                if (wallet.isNotBlank()) {
-                    val older = q.prints.firstOrNull { it.missingWalletSignature == signature && it.buy == buy && it.wallet.isBlank() }
-                    if (older != null) {
-                        val priorFirst = q.seenBuyerAtMs[wallet]
-                        val firstSeen = buy && (priorFirst == null || older.atMs < priorFirst)
-                        if (firstSeen) {
-                            q.seenBuyerAtMs[wallet] = older.atMs
-                            if (older.atMs < q.oldestBuyerMs) q.oldestBuyerMs = older.atMs
-                        }
-                        val amended = q.prints.map {
-                            when {
-                                it === older -> it.copy(wallet = wallet, firstSeenBuyer = firstSeen, missingWalletSignature = "",
-                                    liveIdentity = older.liveIdentity && liveIdentity && sourceTimeKnown9058 && older.atMs == nowMs)
-                                firstSeen && it.wallet == wallet && it.buy -> it.copy(firstSeenBuyer = false)
-                                else -> it
-                            }
-                        }
-                        q.prints.clear(); q.prints.addAll(amended)
-                        q.latestMutationReceipt9056 = maxOf(q.latestMutationReceipt9056, availableAtMs9058)
-                        q.revision9302 = revisionSequence9302.incrementAndGet()
-                        walletRepaired8790.incrementAndGet()
-                    }
-                }
+                if (wallet.isNotBlank()) repair9822(q, wallet, signature, buy, nowMs, sourceTimeKnown9058, liveIdentity, availableAtMs9058)
                 return
             }
             while (q.signatures.size > MAX_PRINTS_PER_MINT * 2) q.signatures.remove(q.signatures.keys.first())
@@ -192,35 +244,18 @@ object BuyerFlow8666 {
                 if (nowMs < q.oldestBuyerMs) q.oldestBuyerMs = nowMs
                 // An older event can arrive after a newer buy from the same wallet.
                 // Move the first-buy flag to its event time, never count both as new.
-                if (previousFirst != null) {
-                    val corrected = q.prints.map { if (it.wallet == wallet && it.buy) it.copy(firstSeenBuyer = false) else it }
-                    q.prints.clear(); q.prints.addAll(corrected)
-                }
+                if (previousFirst != null) q.walletIds[wallet]?.let { q.clearFirst(it) }
             }
             while (q.seenBuyerAtMs.size > MAX_KNOWN_WALLETS) q.seenBuyerAtMs.remove(q.seenBuyerAtMs.keys.first())
-            val row = Print(nowMs, wallet, sol, buy, firstSeen,
-                missingWalletSignature = if (wallet.isBlank()) signature else "", signed9056 = signature.isNotBlank(),
-                sourceTimeKnown9058 = sourceTimeKnown9058, liveIdentity = liveIdentity)
+            val f = (if (buy) F_BUY else 0) or (if (firstSeen) F_FIRST else 0) or (if (signature.isNotBlank()) F_SIGNED else 0) or
+                (if (sourceTimeKnown9058) F_TIMED else 0) or (if (liveIdentity) F_LIVE else 0)
             q.latestMutationReceipt9056 = maxOf(q.latestMutationReceipt9056, availableAtMs9058)
             accepted8790.incrementAndGet()
             if (wallet.isBlank()) signedWalletless8790.incrementAndGet()
-            if (q.prints.isEmpty() || q.prints.peekLast().atMs <= nowMs) q.prints.addLast(row)
-            else {
-                // Single-pass ordered insert without building two lists + TimSort.
-                val ordered = ArrayList<Print>(q.prints.size + 1)
-                var inserted = false
-                for (p in q.prints) {
-                    if (!inserted && row.atMs < p.atMs) {
-                        ordered.add(row)
-                        inserted = true
-                    }
-                    ordered.add(p)
-                }
-                if (!inserted) ordered.add(row)
-                q.prints.clear(); q.prints.addAll(ordered)
-            }
-            while (q.prints.isNotEmpty() && (q.prints.size > MAX_PRINTS_PER_MINT ||
-                        receivedAtMs - q.prints.peekFirst().atMs > WINDOW_MS)) q.prints.removeFirst()
+            q.insert(nowMs, wallet, sol, f, if (wallet.isBlank()) signature else null)
+            var drop = 0
+            while (drop < q.size && (q.size - drop > MAX_PRINTS_PER_MINT || receivedAtMs - q.at[drop] > WINDOW_MS)) drop++
+            q.dropFirst(drop)
             q.revision9302 = revisionSequence9302.incrementAndGet()
         }
         if (prints.size > MAX_MINTS) {
@@ -231,7 +266,7 @@ object BuyerFlow8666 {
                 var oldest = Long.MAX_VALUE
                 for ((key, w) in prints) {
                     if (key == mint) continue
-                    val ts = synchronized(w) { w.prints.peekLast()?.atMs ?: 0L }
+                    val ts = synchronized(w) { w.lastAt() ?: 0L }
                     if (ts < oldest) { oldest = ts; victimKey = key }
                 }
                 if (victimKey == null) break
@@ -241,6 +276,31 @@ object BuyerFlow8666 {
         }
     }
 
+    /** A richer duplicate of a walletless signed row gives the ORIGINAL row its wallet: never another trade or more SOL. */
+    private fun repair9822(q: MintWindow, wallet: String, signature: String, buy: Boolean, nowMs: Long, timed: Boolean,
+                           live: Boolean, available: Long) {
+        var older = -1
+        for (i in 0 until q.size) {
+            if (q.missingSig[i] == signature && ((q.flags[i].toInt() and F_BUY) != 0) == buy && (q.wallet[i]?.isBlank() != false)) { older = i; break }
+        }
+        if (older < 0) return
+        val olderAt = q.at[older]
+        val priorFirst = q.seenBuyerAtMs[wallet]
+        val firstSeen = buy && (priorFirst == null || olderAt < priorFirst)
+        if (firstSeen) {
+            q.seenBuyerAtMs[wallet] = olderAt
+            if (olderAt < q.oldestBuyerMs) q.oldestBuyerMs = olderAt
+            q.walletIds[wallet]?.let { q.clearFirst(it) }
+        }
+        val of = q.flags[older].toInt()
+        val keepLive = (of and F_LIVE) != 0 && live && timed && olderAt == nowMs
+        q.flags[older] = ((of and (F_FIRST or F_LIVE).inv()) or (if (firstSeen) F_FIRST else 0) or (if (keepLive) F_LIVE else 0)).toByte()
+        q.wallet[older] = wallet; q.wid[older] = q.idOf(wallet); q.missingSig[older] = null
+        q.latestMutationReceipt9056 = maxOf(q.latestMutationReceipt9056, available)
+        q.revision9302 = revisionSequence9302.incrementAndGet()
+        walletRepaired8790.incrementAndGet()
+    }
+
     /** Cheap evidence priority check; observed trades, not a buy signal or approval.
      * No allocating a full flow View on each discovery skip. The existing read
      * and every safety/entry gate still apply.
@@ -248,9 +308,11 @@ object BuyerFlow8666 {
     internal fun freshEvidence9049(mint: String, nowMs: Long): Boolean {
         val q = prints[mint] ?: return false
         return synchronized(q) {
-            val latest = q.prints.peekLast()?.atMs ?: return@synchronized false
-            q.prints.size >= 3 && nowMs - latest in 0L..FRESH_MS &&
-                q.prints.count { nowMs - it.atMs in 0L..WINDOW_MS } >= 3
+            val latest = q.lastAt() ?: return@synchronized false
+            if (q.size < 3 || nowMs - latest !in 0L..FRESH_MS) return@synchronized false
+            var n = 0
+            for (i in 0 until q.size) if (nowMs - q.at[i] in 0L..WINDOW_MS) n++
+            n >= 3
         }
     }
 
@@ -261,8 +323,10 @@ object BuyerFlow8666 {
         return synchronized(q) {
             if (q.latestMutationReceipt9056 !in 1L..nowMs) return@synchronized 0.0
             var total = 0.0
-            for (p in q.prints) if (p.signed9056 && p.sourceTimeKnown9058 &&
-                nowMs - p.atMs in 0L..WINDOW_MS && p.sol.isFinite() && p.sol > 0.0) total += p.sol
+            for (i in 0 until q.size) {
+                val f = q.flags[i].toInt(); val s = q.sol[i]
+                if ((f and F_SIGNED) != 0 && (f and F_TIMED) != 0 && nowMs - q.at[i] in 0L..WINDOW_MS && s.isFinite() && s > 0.0) total += s
+            }
             if (total.isFinite()) total else 0.0
         }
     }
@@ -278,14 +342,15 @@ object BuyerFlow8666 {
             var count = 0
             var earliest = Long.MAX_VALUE
             var latest = 0L
-            for (p in q.prints) {
-                val age = at - p.atMs
-                if (!p.buy || !p.liveIdentity || !p.signed9056 || !p.sourceTimeKnown9058 ||
-                    age !in 0L..WINDOW_MS || !p.sol.isFinite() || p.sol <= 0.0) continue
-                val wallet = p.wallet.trim()
+            for (i in 0 until q.size) {
+                val f = q.flags[i].toInt(); val atMs = q.at[i]; val s = q.sol[i]
+                val age = at - atMs
+                if ((f and F_BUY) == 0 || (f and F_LIVE) == 0 || (f and F_SIGNED) == 0 || (f and F_TIMED) == 0 ||
+                    age !in 0L..WINDOW_MS || !s.isFinite() || s <= 0.0) continue
+                val wallet = (q.wallet[i] ?: "").trim()
                 if (wallet.length !in 32..44 || wallet.any { it !in "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz" }) continue
-                earliest = minOf(earliest, p.atMs)
-                latest = maxOf(latest, p.atMs)
+                earliest = minOf(earliest, atMs)
+                latest = maxOf(latest, atMs)
                 if (count < 3 && wallet != first && wallet != second) {
                     if (count == 0) first = wallet else if (count == 1) second = wallet
                     count++
@@ -307,13 +372,11 @@ object BuyerFlow8666 {
 
     /** A non-fetching, freshness-stamped read; null is genuinely unobserved. */
     fun read(mint: String, nowMs: Long = System.currentTimeMillis()): View? {
-        // calculate() is pure over immutable prints and this exact clock. Reuse only
-        // that result; all other setup/risk/provider reads stay live in LanePlaybook.
+        // The read is pure over the coin's rows and this exact clock. Reuse only that result;
+        // all other setup/risk/provider reads stay live in LanePlaybook.
         val view = reads9302.read(mint, nowMs, { revision9302(mint) }) {
             val q = prints[mint]
-            // V5.0.9727 — a book without one fresh print has no view ([calculate] answers null): it is not copied to learn that
-            val rows = if (q == null) null else synchronized(q) { if (q.prints.any { freshPrint9727(it, nowMs) }) q.prints.toList() else null }
-            Read9302(if (rows == null) null else calculateNow9814(rows, nowMs))   // V5.0.9814 — in Rust once proven
+            Read9302(if (q == null) null else synchronized(q) { readOf9822(q, nowMs, timed = false)?.let { viewOf9822(it, q.at) } })
         }.view
         if (view == null) emptyReads8790.incrementAndGet() else freshReads8790.incrementAndGet()
         return view
@@ -325,22 +388,21 @@ object BuyerFlow8666 {
     internal fun readForLearning9056(mint: String, nowMs: Long): View? {
         val q = prints[mint]
         if (q == null) { emptyReads8790.incrementAndGet(); return null }
-        val (observed, receipt) = synchronized(q) {
+        val (view, frozen) = synchronized(q) {
             if (q.latestMutationReceipt9056 !in 1L..nowMs) {
                 emptyReads8790.incrementAndGet(); return null
             }
-            q.prints.toList() to q.latestMutationReceipt9056
+            // Untimed provider trades are not event-time evidence. They stay in the live view, are counted separately here,
+            // and never make unique or new buyers.
+            val o = readOf9822(q, nowMs, timed = true) ?: run { emptyReads8790.incrementAndGet(); return null }
+            val e = 13
+            val newest = if (o[e + 7] >= 0.0) q.at[o[e + 7].toInt()] else 0L
+            val evidence = if (o[e] == 0.0) null else BuyerFlowEvidence9056.Snapshot(nowMs, newest, q.latestMutationReceipt9056,
+                o[e].toInt(), o[e + 1].toInt(), o[e + 2].toInt(), o[e + 3].toInt(), o[e + 4].toInt(), o[e + 5].toInt(),
+                nowMs - q.at[o[e + 6].toInt()], o[e + 8].toInt(), o[e + 9], o[e + 10], o[e + 11]).takeIf { it.validFor(nowMs, newest) }
+                ?.copy(undated60 = o[e + 12].toInt(), undatedBuy60 = o[e + 13].toInt(), publicationClock9058 = true)
+            viewOf9822(o, q.at) to evidence
         }
-        // Untimed provider trades are not event-time evidence. Preserve them in the legacy live view,
-        // but expose their count separately and do not manufacture unique/new buyers from them.
-        val undated = observed.filter { !it.sourceTimeKnown9058 && nowMs-it.atMs in 0L..WINDOW_MS }
-        val timed = observed.filter { it.sourceTimeKnown9058 }
-        val view = calculate(timed, nowMs)
-        if (view == null) { emptyReads8790.incrementAndGet(); return null }
-        val evidence = BuyerFlowEvidence9056.Builder(nowMs)
-        for (row in timed) evidence.add(row.atMs, row.buy, row.wallet.isNotBlank(), row.signed9056, row.sol)
-        val frozen = evidence.freeze(receipt)?.copy(undated60 = undated.size, undatedBuy60 = undated.count { it.buy },
-            publicationClock9058 = true)
         if (frozen == null || !frozen.validFor(nowMs, view.atMs)) { emptyReads8790.incrementAndGet(); return null }
         freshReads8790.incrementAndGet()
         return view.copy(evidence9056 = frozen)
@@ -356,171 +418,59 @@ object BuyerFlow8666 {
     fun activeMints8845(nowMs: Long = System.currentTimeMillis(), limit: Int = 48): List<String> {
         if (limit <= 0) return emptyList()
         return prints.entries.mapNotNull { (mint, q) ->
-            val newest = synchronized(q) { q.prints.peekLast()?.atMs } ?: return@mapNotNull null
+            val newest = synchronized(q) { q.lastAt() } ?: return@mapNotNull null
             if (nowMs - newest in 0L..FRESH_MS) mint to newest else null
         }.sortedByDescending { it.second }.take(limit).map { it.first }
     }
 
-    private class WalletTotals9508(val identified: Boolean) {
-        var buys = 0
-        var newBuyer15 = false
-        var bought15 = 0.0
-    }
-
-    /** Pure window arithmetic, also used by executable regression tests. */
-    internal fun calculate(rows: List<Print>, nowMs: Long, allowFutureSkew: Boolean = false): View? {
-        val minAge = if (allowFutureSkew) -MAX_FUTURE_SKEW_MS_9650 else 0L
-        var count = 0
-        var first = Long.MAX_VALUE
-        var last = Long.MIN_VALUE
-        // Establish freshness before allocating wallet state, including on an expired book.
-        for (row in rows) {
-            if (nowMs - row.atMs !in minAge..WINDOW_MS || !row.sol.isFinite() || row.sol <= 0.0) continue
-            count++
-            first = minOf(first, row.atMs)
-            last = maxOf(last, row.atMs)
-        }
-        if (count == 0 || nowMs - last > FRESH_MS) return null
-
-        val wallets = HashMap<String, WalletTotals9508>()
-        var distinctBuyers = 0
-        var repeatBuyers = 0
-        var newBuyers = 0
-        var priorCount = 0
-        var buyTx15 = 0
-        var buyTxPrev15 = 0
-        var total = 0.0
-        var bought = 0.0
-        var recentVolume = 0.0
-        var priorVolume = 0.0
-        var recentNet = 0.0
-        var priorNet = 0.0
-        var recentBought = 0.0
-        var largestRecentBuyer = 0.0
-        // Each sum sees exactly the same rows in encounter order as its former filtered list.
-        for (row in rows) {
-            val rawAge = nowMs - row.atMs
-            if (rawAge !in minAge..WINDOW_MS || !row.sol.isFinite() || row.sol <= 0.0) continue
-            val age = rawAge.coerceAtLeast(0L)
-            total += row.sol
-            if (age < 15_000L) {
-                recentVolume += row.sol
-                recentNet += if (row.buy) row.sol else -row.sol
-                if (row.buy) { buyTx15++; recentBought += row.sol }
-            } else if (age <= 29_999L) {
-                priorCount++
-                priorVolume += row.sol
-                priorNet += if (row.buy) row.sol else -row.sol
-                if (row.buy) buyTxPrev15++
-            }
-            if (row.buy) {
-                bought += row.sol
-                val wallet = wallets.getOrPut(row.wallet) { WalletTotals9508(row.wallet.isNotBlank()) }
-                wallet.buys++
-                if (wallet.identified) {
-                    if (wallet.buys == 1) distinctBuyers++
-                    else if (wallet.buys == 2) repeatBuyers++
-                    if (age < 15_000L && row.firstSeenBuyer && !wallet.newBuyer15) {
-                        wallet.newBuyer15 = true
-                        newBuyers++
-                    }
-                }
-                if (age < 15_000L) {
-                    // Walletless buys still participate in concentration, exactly as before.
-                    wallet.bought15 += row.sol
-                    largestRecentBuyer = maxOf(largestRecentBuyer, wallet.bought15)
-                }
-            }
-        }
-        val span = (nowMs - first).coerceAtLeast(15_000L).coerceAtMost(WINDOW_MS)
-        val sold = total - bought
-        // One prior dust trade cannot establish an acceleration baseline; NaN remains unknown.
-        val accel = if (priorCount >= 2 && priorVolume > 0.0) {
-            ((recentVolume / priorVolume - 1.0) * 200.0).coerceIn(0.0, 100.0)
-        } else Double.NaN
-        return View(
-            atMs = last,
-            distinctBuyers60s = distinctBuyers,
-            newBuyers15s = newBuyers,
-            buyersPerMin = distinctBuyers * 60_000.0 / span,
-            buySharePct = if (count >= 3 && total > 0.0) bought / total * 100.0 else Double.NaN,
-            netSol60s = bought - sold,
-            buyTx15s = buyTx15,
-            buyTxPrev15s = buyTxPrev15,
-            repeatBuyers60s = repeatBuyers,
-            txPerMin = count.toDouble(), // actual swaps in the trailing minute
-            volumeAccelScore = accel,
-            // Preserve both net-bought windows, two new identified buyers and the 50% concentration limit.
-            sustainedDemand = newBuyers >= 2 && priorCount >= 2 && priorNet > 0.0 && recentNet > 0.0 &&
-                largestRecentBuyer <= recentBought * 0.5,
-        )
-    }
-
-    // ── V5.0.9814 — the data core's first piece in Rust (native/aate_core flow.rs). Owner, 28 Dec 2026: "rust work first then changes
-    //    after"; "work thru the full list". The rows are packed into one reused set of arrays per thread, wallets made dense per call
-    //    with an open-addressed table on the same arrays: no list copy and no per-wallet object. [calculate] stays the reference:
-    //    every [CHECK_EVERY_9814]th answer is compared, and one difference puts the Kotlin back for good. ──
-    private const val CHECK_EVERY_9814 = 16
-    private val served9814 = AtomicLong(0L)
-    @Volatile private var mismatch9814 = 0L
-
-    private class Pack9814 {
-        var at = LongArray(64); var sol = DoubleArray(64); var widx = IntArray(64); var flags = ByteArray(64)
-        var ident = ByteArray(64); var scratch = DoubleArray(192); var table = IntArray(128); val out = DoubleArray(13)
+    // ── V5.0.9822 — the read itself, in native/aate_core flow.rs (flowRead, ABI 9822) over the store's own arrays. ──
+    private class Work9822 {
+        var table = IntArray(64); var scratch = DoubleArray(96); val out = DoubleArray(27)
         fun fit(n: Int) {
-            if (at.size < n) { val c = Integer.highestOneBit(n) shl 1; at = LongArray(c); sol = DoubleArray(c); widx = IntArray(c); flags = ByteArray(c)
-                ident = ByteArray(c); scratch = DoubleArray(3 * c) }
-            val t = Integer.highestOneBit(maxOf(2 * n, 16)) shl 1
+            val t = 2 * (Integer.highestOneBit(maxOf(2 * n, 16)) shl 1)
             if (table.size < t) table = IntArray(t)
+            if (scratch.size < 3 * n + 3) scratch = DoubleArray(3 * n + 3)
         }
     }
-    private val packs9814 = ThreadLocal.withInitial { Pack9814() }
+    private val work9822 = ThreadLocal.withInitial { Work9822() }
 
-    /** The view by Rust from [rows], or null when the library is absent or answered a code (the caller then reads Kotlin's). */
-    internal fun calculateNative9814(rows: List<Print>, nowMs: Long, allowFutureSkew: Boolean = true): Result<View?>? {
-        if (!com.lifecyclebot.engine.truth.NativeCore9765.loaded()) return null
-        val n = rows.size
-        val p = packs9814.get(); p.fit(n)
-        val mask = p.table.size - 1
-        java.util.Arrays.fill(p.table, 0, p.table.size, -1)
-        var k = 0
-        for ((i, r) in rows.withIndex()) {
-            p.at[i] = r.atMs; p.sol[i] = r.sol
-            p.flags[i] = ((if (r.buy) 1 else 0) or (if (r.firstSeenBuyer) 2 else 0)).toByte()
-            var h = r.wallet.hashCode() and mask
-            while (true) {
-                val e = p.table[h]
-                if (e < 0) { p.table[h] = i; p.widx[i] = k; p.ident[k] = if (r.wallet.isNotBlank()) 1 else 0; k++; break }
-                if (rows[e].wallet == r.wallet) { p.widx[i] = p.widx[e]; break }
-                h = (h + 1) and mask
-            }
-        }
+    /** The native read over [n] rows: the out row (view, then evidence), or null when the coin has no fresh view. */
+    private fun readRows9822(at: LongArray, sol: DoubleArray, wid: IntArray, flags: ByteArray, n: Int, nowMs: Long,
+                             minAge: Long, timed: Boolean): DoubleArray? {
+        if (!com.lifecyclebot.engine.truth.NativeCore9765.loaded()) { nativeAbsent9822.incrementAndGet(); return null }
+        val w = work9822.get(); w.fit(n)
         val code = try {
-            com.lifecyclebot.engine.truth.NativeCore9765.buyerFlow(p.at, p.sol, p.widx, p.flags, n, p.ident, k, p.scratch, nowMs,
-                if (allowFutureSkew) -MAX_FUTURE_SKEW_MS_9650 else 0L, p.out)
+            com.lifecyclebot.engine.truth.NativeCore9765.flowRead(at, sol, wid, flags, n, nowMs, minAge, if (timed) 1 else 0,
+                w.table, w.scratch, w.out)
         } catch (_: Throwable) { -9 }
-        if (code < 0) return null
-        if (code == 0) return Result.success(null)
-        val o = p.out
-        return Result.success(View(atMs = o[0].toLong(), distinctBuyers60s = o[1].toInt(), newBuyers15s = o[2].toInt(), buyersPerMin = o[3],
-            buySharePct = o[4], netSol60s = o[5], buyTx15s = o[6].toInt(), buyTxPrev15s = o[7].toInt(), repeatBuyers60s = o[8].toInt(),
-            txPerMin = o[9], volumeAccelScore = o[10], sustainedDemand = o[11] != 0.0))
+        if (code < 0) nativeAbsent9822.incrementAndGet()
+        return if (code == 1) w.out else null
     }
 
-    private fun calculateNow9814(rows: List<Print>, nowMs: Long): View? {
-        if (mismatch9814 == 0L) calculateNative9814(rows, nowMs)?.let { r ->
-            val n = r.getOrNull()
-            if (served9814.incrementAndGet() % CHECK_EVERY_9814 != 0L) return n
-            val k = calculate(rows, nowMs, allowFutureSkew = true)
-            if (k != n) mismatch9814++
-            return k
+    private fun readOf9822(q: MintWindow, nowMs: Long, timed: Boolean): DoubleArray? =
+        readRows9822(q.at, q.sol, q.wid, q.flags, q.size, nowMs, if (timed) 0L else -MAX_FUTURE_SKEW_MS_9650, timed)
+
+    /** The view from the native answer [o]; its newest event is the time of the row [o] names in [at]. */
+    private fun viewOf9822(o: DoubleArray, at: LongArray) = View(atMs = at[o[0].toInt()], distinctBuyers60s = o[1].toInt(), newBuyers15s = o[2].toInt(),
+        buyersPerMin = o[3], buySharePct = o[4], netSol60s = o[5], buyTx15s = o[6].toInt(), buyTxPrev15s = o[7].toInt(),
+        repeatBuyers60s = o[8].toInt(), txPerMin = o[9], volumeAccelScore = o[10], sustainedDemand = o[11] != 0.0)
+
+    /** Pure window arithmetic over caller-stated [rows] (time-ordered), by the same native read the store uses. */
+    internal fun calculate(rows: List<Print>, nowMs: Long, allowFutureSkew: Boolean = false): View? {
+        val n = rows.size
+        val at = LongArray(n); val sol = DoubleArray(n); val wid = IntArray(n); val flags = ByteArray(n)
+        val ids = HashMap<String, Int>(); var next = 1; var blank = -1
+        for ((i, r) in rows.withIndex()) {
+            at[i] = r.atMs; sol[i] = r.sol
+            wid[i] = if (r.wallet.isEmpty()) 0 else ids.getOrPut(r.wallet) { if (r.wallet.isBlank()) blank-- else next++ }
+            flags[i] = ((if (r.buy) F_BUY else 0) or (if (r.firstSeenBuyer) F_FIRST else 0)).toByte()
         }
-        return calculate(rows, nowMs, allowFutureSkew = true)
+        return readRows9822(at, sol, wid, flags, n, nowMs, if (allowFutureSkew) -MAX_FUTURE_SKEW_MS_9650 else 0L, false)?.let { viewOf9822(it, at) }
     }
 
     internal fun clearForTest() {
         prints.clear()
         listOf(accepted8790, signedWalletless8790, walletRepaired8790, duplicate8790, stale8790,
-            unsignedWalletless8790, freshReads8790, emptyReads8790, earlyCap9058, earlyRetired9602).forEach { it.set(0L) }
+            unsignedWalletless8790, freshReads8790, emptyReads8790, earlyCap9058, earlyRetired9602, nativeAbsent9822).forEach { it.set(0L) }
     }
 }

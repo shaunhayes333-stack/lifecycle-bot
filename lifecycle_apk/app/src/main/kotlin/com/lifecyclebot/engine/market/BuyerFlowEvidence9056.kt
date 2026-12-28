@@ -21,23 +21,6 @@ object BuyerFlowEvidence9056 {
         val coverage15: Double get() = if (undatedBuy60==0 && buy15>0) id15.toDouble()/buy15 else Double.NaN
     }
 
-    internal class Builder(private val cutoffMs: Long) {
-        private var n=0; private var b=0; private var ids=0; private var b15=0; private var ids15=0
-        private var signed=0; private var b5=0; private var oldest=Long.MAX_VALUE; private var newest=0L
-        private var net5=0.0; private var net15=0.0; private var netPrev15=0.0
-        fun add(atMs: Long, buy: Boolean, knownWallet: Boolean, signedSwap: Boolean, sol: Double) {
-            if (cutoffMs <= 0L || atMs <= 0L || atMs > cutoffMs || cutoffMs-atMs > 60_000L || !sol.isFinite() || sol <= 0.0) return
-            val age=cutoffMs-atMs; val net=if(buy)sol else -sol
-            n++; if(signedSwap)signed++; oldest=minOf(oldest,atMs);newest=maxOf(newest,atMs)
-            if(buy){b++;if(knownWallet)ids++}
-            if(age<15_000L){net15+=net;if(buy){b15++;if(knownWallet)ids15++}}
-            else if(age<30_000L)netPrev15+=net
-            if(age<5_000L){net5+=net;if(buy)b5++}
-        }
-        fun freeze(receiptMs:Long):Snapshot? {
-            if(n==0)return null
-            val s=Snapshot(cutoffMs,newest,receiptMs,n,b,ids,b15,ids15,signed,cutoffMs-oldest,b5,net5,net15,netPrev15)
-            return s.takeIf{it.validFor(cutoffMs,newest)}
-        }
-    }
+    // V5.0.9822 — the Builder that summed these rows is gone: BuyerFlow8666.readForLearning9056 takes them from the native read
+    // (flow.rs evidence), in the same pass as the view and in the same order of operations.
 }

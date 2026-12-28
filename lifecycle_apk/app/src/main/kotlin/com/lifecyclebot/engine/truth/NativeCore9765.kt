@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 /** V5.0.9765 — native/aate_core (Rust, about 6 KB, no libc): the entry points. It makes no Java object: every buffer is the caller's and is reused where it can be. */
 object NativeCore9765 {
-    const val ABI = 9814   // V5.0.9814: buyerFlow added (9811: caseNearest; 9792: slimRows; was 9765)
+    const val ABI = 9822   // V5.0.9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
     external fun abi(): Int
     external fun hunterScore(model: ByteBuffer, work: ByteBuffer, n: Int, thrIdx: Int, lnCap: Double): Double
     /** The key as four little-endian longs: 1 on the ed25519 curve, 0 off it. */
@@ -15,9 +15,10 @@ object NativeCore9765 {
     external fun slimRows(input: ByteArray, len: Int, out: ByteArray): Long
     /** V5.0.9811 (R272) — the case book's [k] nearest packed rows to [q] closed by [now] (CaseBook9794): the count in [out], or negative. */
     external fun caseNearest(q: DoubleArray, rows: DoubleArray, n: Int, now: Double, k: Int, out: IntArray): Int
-    /** V5.0.9814 — BuyerFlow8666's last-minute view over packed rows: 1 with [out] filled, 0 for no fresh view, negative on bad input. */
-    external fun buyerFlow(at: LongArray, sol: DoubleArray, widx: IntArray, flags: ByteArray, n: Int, identified: ByteArray, k: Int,
-                           scratch: DoubleArray, now: Long, minAge: Long, out: DoubleArray): Int
+    /** V5.0.9822 — BuyerFlow8666's last-minute read over its own store's rows (flow.rs): 1 with [out] filled (view, then the research
+     *  evidence when [timed] is 1), 0 for no fresh view, negative on bad input. [table] and [scratch] are the caller's, reused. */
+    external fun flowRead(at: LongArray, sol: DoubleArray, wid: IntArray, flags: ByteArray, n: Int, now: Long, minAge: Long, timed: Byte,
+                          table: IntArray, scratch: DoubleArray, out: DoubleArray): Int
     /** One tree of TreeRanker8737, grown in the caller's buffers; the node count, or -1. */
     external fun growTree(d: ByteBuffer, ix: ByteBuffer, bins: ByteBuffer): Int
 
@@ -25,8 +26,23 @@ object NativeCore9765 {
     @Volatile internal var why = "-"
 
     fun loaded(): Boolean {
-        if (state == 0) synchronized(this) { if (state == 0) load { System.loadLibrary("aate_core") } }
+        if (state == 0) synchronized(this) { if (state == 0) load(::open9822) }
         return state == 1
+    }
+
+    /** V5.0.9822 — the phone loads its packaged library. A JVM (unit tests, the CI harnesses) loads the same x86_64 build, which
+     *  needs no libc, from the source tree: the readers that live only in Rust (BuyerFlow8666's read) run there too. */
+    private fun open9822() {
+        try { System.loadLibrary("aate_core"); return } catch (t: Throwable) {
+            if (System.getProperty("java.vm.name").orEmpty().contains("Dalvik", ignoreCase = true)) throw t
+            val rel = "src/main/jniLibs/x86_64/libaate_core.so"
+            val named = System.getProperty("aate.native.lib")?.let { java.io.File(it) }
+            var dir: java.io.File? = java.io.File("").absoluteFile
+            val found = generateSequence { dir?.also { dir = it.parentFile } }.take(8).flatMap {
+                sequenceOf(java.io.File(it, rel), java.io.File(it, "app/$rel"), java.io.File(it, "lifecycle_apk/app/$rel"))
+            }.firstOrNull { it.isFile }
+            System.load((named?.takeIf { it.isFile } ?: found ?: throw t).absolutePath)
+        }
     }
 
     internal fun loadFileForTest(path: String): Boolean = synchronized(this) { load { System.load(path) }; state == 1 }

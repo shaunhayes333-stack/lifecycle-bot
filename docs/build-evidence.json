@@ -1,15 +1,12 @@
 {
-  "version": "5.0.9821",
-  "baseline": "a3ef9048677ac8b8e0e19f501ee134ff63ebc80d",
+  "version": "5.0.9822",
+  "baseline": "1abd52c59478936703641d4d126b30c2607a113c",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The live doctrine line came from a pooled lane grade (keep 70 %), which the owner's hard rule bans and which sells runners on dips their own trades show they recover from. The doctrine's own 55 % share, held above the line while the coin's own buyers arrive, lets those runs continue (R280).",
-  "authority": {
-    "entry": "No change.",
-    "exit": "RunnerDoctrine8584: the doctrine trail and hold use KEEP_8584; no pooled grade read.",
-    "accounting": "No change."
-  },
+  "hypothesis": "BuyerFlow8666 kept a Print object per swap in a deque, copied the whole book on every read and corrected first-seen buyers by rebuilding it; 5.0.9814 then packed that copy into arrays for Rust and kept the Kotlin as a parallel reference. One primitive store (time-ordered rows: event ms, SOL, wallet id, flags) read in place by native/aate_core flow.rs answers every read the old store answered, to the bit, with no row objects, no per-read copy and no Kotlin twin.",
+  "authority": "Owner 28 Dec 2026: \"trust it the same and flip to rust\"; \"surely we can redesign how the bot is handling data then too\"; \"make sure its cleaning out bad code conflicting patches etc as it goes\".",
   "regression_risks": [
-    "A doctrine coin that turns at its peak and falls straight gives back up to 45 % of its peak multiple (was 30 %)."
+    "If the native library fails to load, BuyerFlow8666 has no view (reads unobserved, counted as nativeAbsent9822), where it used to fall back to the Kotlin",
+    "A wallet id is pruned only when no row still holds that wallet, so a returning wallet can take a new id but never one a row carries"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +34,10 @@
       "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
     },
     "speed": {
-      "mechanism": "Remove startup preference reads from the UI thread and check focus, full report availability, restart, GC and scheduling under the same load.",
-      "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
-      "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
-      "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
+      "mechanism": "Store each coin's last-minute prints as primitive rows and read them in Rust in place: no Print object per swap, no list copy per read, no Kotlin reference run beside the Rust.",
+      "measure": "Bytes allocated and time per note and per read on the same 400,000-print stream (64 coins, 200 wallets), old store against new, same JVM.",
+      "acceptance": "Every read identical to the old store's (Aate9822BuyerFlowStoreTest); fewer bytes and no slower per note and per read.",
+      "missing": "JVM measurement only: per note 738 to 218 bytes, 3.4 to 1.3 us; per read 350 to 131 bytes, 0.70 to 0.65 us. No phone run of 5.0.9822 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
@@ -56,8 +53,11 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlowEvidence9056.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt",
+    "lifecycle_apk/native/aate_core/src/flow.rs",
+    "lifecycle_apk/native/aate_core/src/lib.rs"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,17 +68,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9135LaneKeepWiredTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9650ProductionRepairsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8630DoctrineSellsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/LegacyBuyerFlow9822.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8675BuyerFlowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508BuyerFlowAllocationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9057OrderedBarrierTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9135LaneKeepWiredTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8630DoctrineSellsTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlowEvidence9056.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "7fa8db21a627af76726430b8a0e820927195f4caccd4115017cf0aafa7aac92a",
+    "tested_change": "7cb9e901d5376b7da156dac1ebb98bbf7528dbc942df7877b894a29a94684735",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
