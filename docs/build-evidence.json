@@ -1,12 +1,13 @@
 {
-  "version": "5.0.9825",
-  "baseline": "b10f2a7d6659c73383f447046019a0de75236bd2",
+  "version": "5.0.9826",
+  "baseline": "65ae749f8639c30880951beea03eb8c409a1077b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The meme families fire on a coin's own bars and executed prints (119 fires in 2 h on the 00:41 report) but reach no live buy: live needs a pooled cohort proof that never passed, and the admission's named-setup checks read only the lane playbook. Counting the coin's own recent family fires as its setups puts the built detectors to use.",
-  "authority": "Owner 29 Dec 2026 02:23: \"ensure the already built trading tools are actually put to use\".",
+  "hypothesis": "The bundle analysis every lane, voter, playbook setup and learner reads came only from a 100-credit Helius scan that was rarely bought (bundle, firstBlockSupply, firstBlockBuyers 0 % of 14,443 decisions on 29 Dec). The bot already decodes every pump.fun trade from birth; reading the first block from those trades by the same rule gives those readers the data for every launch the tape saw from birth, at no cost.",
+  "authority": "Owner 28 Dec 2026: \"ensure tbe already built trading tools are actually put to use\".",
   "regression_risks": [
-    "A coin whose family fired but whose lane named no setup can pass the named-setup checks; R276, R278, safety and the chart waits still decide",
-    "Only fires inside the last two minutes count"
+    "The tape's first block is the creation second (two or three slots), so it can hold a wallet the slot read would not",
+    "Readers that scored bundles (shitcoin bundle score, early moonshot hunter, MANIPULATED proof, Cortex voters) now act on launches that read UNKNOWN before",
+    "A safety report made before the first block landed is redone once (one more safety pass per such launch)"
   ],
   "metrics": {
     "discovery": {
@@ -34,10 +35,10 @@
       "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
     },
     "speed": {
-      "mechanism": "The tape's writer hands each inserted trade row to the runner chart recorder; the recorder's SQL walk reads only the rows already in the tape at start.",
-      "measure": "The recorder's share of running stacks and its thread's CPU in the report's hot frames, same device, same mode, before and after.",
-      "acceptance": "Same charts kept and printed; the recorder's share falls from 3.9 % and its thread from 4.6 %.",
-      "missing": "No phone run of 5.0.9824 exists. No measured operational or financial gain."
+      "mechanism": "The first block is read from LaunchFacts8840's existing fold (at most 1,024 wallet slots, at most every 5 s per coin); the paid scan is skipped for launches the tape saw from birth.",
+      "measure": "Learner coverage of bundle, firstBlockSupply and firstBlockBuyers in the report, and BUNDLE_SCAN credits, same device and mode, before and after.",
+      "acceptance": "bundle, firstBlockSupply and firstBlockBuyers rise from 0 % toward bundleBuyers' coverage; BUNDLE_SCAN credits do not rise.",
+      "missing": "No phone run of 5.0.9826 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
@@ -53,8 +54,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -65,17 +67,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824TapeHandsRowsOverTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824FamiliesAreTheCoinsSetupsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8840LaunchFactsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8853LaunchFactsPrimitiveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9340LaunchSeenTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9796SafetyHolderAsyncTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8926LpPullTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727UnansweredReadTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824FamiliesAreTheCoinsSetupsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MemeStrategies8546.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824FamiliesAreTheCoinsSetupsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BundleDetector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826FirstBlockFromTapeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4fe44744bd2a0898a5608b386390484492fec19c1b85996a23df22ac7abc4bce",
+    "tested_change": "594ea93834ad9817d2e40b9dca8b061f160f2930a9c649f561c1e449134cd479",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

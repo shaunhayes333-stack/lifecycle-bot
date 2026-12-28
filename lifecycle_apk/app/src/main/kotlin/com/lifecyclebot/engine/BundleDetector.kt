@@ -34,7 +34,36 @@ object BundleDetector {
     // one off the hot path (Helius, at most four in flight, once per cache window).
     private val inFlight7763 = ConcurrentHashMap.newKeySet<String>()
 
-    fun cachedFresh7763(mint: String): BundleAnalysis? { restoreOnce8169(); return analysisCache[mint]?.takeIf { !it.isStale } }
+    fun cachedFresh7763(mint: String): BundleAnalysis? {
+        restoreOnce8169()
+        val paid = analysisCache[mint]?.takeIf { !it.isStale }
+        // V5.0.9826 — a measured scan stands first; an unanswered one (UNKNOWN) does not hide the launch's own first block
+        return paid?.takeIf { it.bundleRisk != BundleRisk.UNKNOWN } ?: tape9826(mint) ?: paid
+    }
+
+    // ── V5.0.9826 §THE_FIRST_BLOCK_FROM_THE_BOTS_OWN_TAPE — owner, 28 Dec: "ensure the already built trading tools are actually put
+    //    to use". 29 Dec 01:16 report (14,443 decisions): bundle 0 %, firstBlockSupply 0 %, firstBlockBuyers 0 %; the Cortex voters
+    //    BUNDLE_LARGEST_PCT / BUNDLE_SOLD_FRACTION / UNIQUE_WALLETS_FIRST10 / FIRST_BLOCK_BUYERS, the playbook's bundle setup, the
+    //    MANIPULATED lane's bounded-bundle proof, the early moonshot hunter's first-block signals and the shitcoin bundle score all
+    //    read this analysis, and it came only from a 100-credit Helius scan the credit economy rarely bought. The bot already decodes
+    //    every pump.fun trade from birth (LaunchFacts8840): a launch whose create transaction it folded has its whole first block on
+    //    the tape. That launch is classified by the same rule ([classify9826]) from its own trades, at no cost, and the scan is asked
+    //    only for launches the tape did not see from birth. A paid read already held stands first. ──
+    private const val TAPE_TTL_MS_9826 = 5_000L
+    private const val TAPE_MAX_9826 = 4_000
+    private val tapeReads9826 = ConcurrentHashMap<String, BundleAnalysis>()
+
+    private fun tape9826(mint: String, nowMs: Long = System.currentTimeMillis()): BundleAnalysis? {
+        tapeReads9826[mint]?.takeIf { nowMs - it.analyzedAt in 0L until TAPE_TTL_MS_9826 }?.let { return it }
+        val fb = try { com.lifecyclebot.engine.truth.LaunchFacts8840.firstBlock9826(mint, nowMs) } catch (_: Throwable) { null }
+        // A launch past its hour leaves the live fold; its first block never changes, so its last read stands for the window a
+        // measured scan would ([KNOWN_CACHE_DURATION_MS_7881]), its sold count as last seen.
+        if (fb == null) return tapeReads9826[mint]?.takeIf { nowMs - it.analyzedAt in 0L..KNOWN_CACHE_DURATION_MS_7881 }
+        if (tapeReads9826.size >= TAPE_MAX_9826) tapeReads9826.entries.removeIf { nowMs - it.value.analyzedAt !in 0L..KNOWN_CACHE_DURATION_MS_7881 }
+        if (tapeReads9826.size >= TAPE_MAX_9826) tapeReads9826.entries.minByOrNull { it.value.analyzedAt }?.let { tapeReads9826.remove(it.key) }
+        return classify9826(mint, "", fb, fromTape = true, analyzedAt = nowMs).also { tapeReads9826[mint] = it }
+    }
+
 
     // ── V5.0.8169 — credits: a launch block read once is not re-bought after a restart ──
     // Each analysis is one 100-credit Enhanced call (BUNDLE_SCAN: 72.3k of the day's 99.2k credits on 5.0.8168), and a
@@ -187,6 +216,8 @@ object BundleDetector {
 
         val recommendation: String,
         val reason: String,
+        /** V5.0.9826 — read from the bot's own decoded launch (LaunchFacts8840), not the paid Helius scan; never persisted. */
+        val fromTape9826: Boolean = false,
     ) {
         val isStale: Boolean
             get() = System.currentTimeMillis() - analyzedAt >
@@ -211,7 +242,7 @@ object BundleDetector {
 
     private const val WSOL_8926 = "So11111111111111111111111111111111111111112"
 
-    private data class TokenTx(
+    internal data class TokenTx(
         val signature: String,
         val slot: Long,
         val timestampSec: Long,
@@ -278,13 +309,19 @@ object BundleDetector {
             return createUnknownAnalysis(mint, symbol, "Launch block is older than the newest $PAGE_9727 transactions")
         }
 
+        val fb9826 = scanFirstBlock9826(transactions)
+            ?: return createUnknownAnalysis(mint, symbol, "No first-slot transfers found")
+        return classify9826(mint, symbol, fb9826)
+    }
+
+    /** V5.0.9826 — Pure: the first block of a Helius scan ([transactions] in slot order), or null with no first-slot rows. */
+    internal fun scanFirstBlock9826(transactions: List<TokenTx>): FirstBlock9826? {
+        if (transactions.isEmpty()) return null
         val txsBySlot = transactions.groupBy { it.slot }
         val firstSlot = txsBySlot.keys.minOrNull() ?: 0L
         val firstBlockTxs = txsBySlot[firstSlot].orEmpty()
 
-        if (firstBlockTxs.isEmpty()) {
-            return createUnknownAnalysis(mint, symbol, "No first-slot transfers found")
-        }
+        if (firstBlockTxs.isEmpty()) return null
 
         // V5.0.8926 — what each wallet ACQUIRED in the first block: its outbound rows (the curve or pool paying out, a seller,
         // a wallet sending tokens on) were summed in as if bought, so the curve itself read as the first block's biggest buyer
@@ -292,41 +329,62 @@ object BundleDetector {
             .groupBy { it.wallet }
             .mapValues { (_, txs) -> txs.sumOf { max(0.0, it.tokenAmountRaw) } }
 
-        val firstBlockTotalFlow = firstBlockWalletTotals.values.sum().coerceAtLeast(1.0)
-        val firstBlockBuyers = firstBlockWalletTotals.size
-
-        val largestBundlePct = ((firstBlockWalletTotals.values.maxOrNull() ?: 0.0) / firstBlockTotalFlow * 100.0)
-            .coerceIn(0.0, 100.0)
-        // V5.0.7431 — this field was hardcoded to 100.0 for every token while
-        // being consumed downstream as "first-block concentration". Use the
-        // share of early flow held by the top three first-slot wallets: still a
-        // heuristic (not literal token supply), but now it measures the thing
-        // its name/consumers expect instead of manufacturing maximum risk.
-        val firstBlockSupplyPct = firstBlockWalletTotals.values
-            .sortedDescending()
-            .take(3)
-            .sum()
-            .let { it / firstBlockTotalFlow * 100.0 }
-            .coerceIn(0.0, 100.0)
-
-        val uniqueWalletsFirst10 = transactions.take(10).map { it.wallet }.distinct().size
-
-        val bundleWallets = firstBlockWalletTotals.keys
-
-        val bundledWalletsSold = bundleWallets.count { wallet ->
-            transactions.any { it.wallet == wallet && it.isOutboundFromWallet && it.slot > firstSlot }
+        // V5.0.9826 — what the first block's wallets did next, then the one classification ([classify9826]) the bot's own tape uses too.
+        val bundleWallets = firstBlockWalletTotals.keys.toList()
+        val sold9826 = BooleanArray(bundleWallets.size) { k ->
+            transactions.any { it.wallet == bundleWallets[k] && it.isOutboundFromWallet && it.slot > firstSlot }
         }
-        val bundledWalletsHolding = (bundleWallets.size - bundledWalletsSold).coerceAtLeast(0)
-
-        val sellHoldDurationsMin = bundleWallets.mapNotNull { wallet ->
+        val holdMin9826 = DoubleArray(bundleWallets.size) { k ->
+            val wallet = bundleWallets[k]
             val entryTx = firstBlockTxs.firstOrNull { it.wallet == wallet }
             val firstOutbound = transactions.firstOrNull {
                 it.wallet == wallet && it.isOutboundFromWallet && it.slot > firstSlot
             }
             if (entryTx != null && firstOutbound != null && firstOutbound.timestampSec > 0 && entryTx.timestampSec > 0) {
                 ((firstOutbound.timestampSec - entryTx.timestampSec).toDouble() / 60.0).coerceAtLeast(0.0)
-            } else null
+            } else Double.NaN
         }
+        return FirstBlock9826(
+            DoubleArray(bundleWallets.size) { k -> max(0.0, firstBlockWalletTotals.getValue(bundleWallets[k])) },
+            sold9826, holdMin9826, transactions.take(10).map { it.wallet }.distinct().size)
+    }
+
+    /**
+     * V5.0.9826 §ONE_FIRST_BLOCK_FOR_EVERY_READER — a launch's first block as either producer reads it: what each first-block
+     * wallet acquired in it ([walletTokens]), whether that wallet sold after it ([sold]), the minutes from its entry to its first
+     * sale ([holdMin], NaN when it has not sold or the times are unknown), and the distinct wallets among the launch's first ten
+     * trades ([uniqueFirst10]). Wallets in the same order in all three arrays.
+     */
+    class FirstBlock9826(val walletTokens: DoubleArray, val sold: BooleanArray, val holdMin: DoubleArray, val uniqueFirst10: Int) {
+        init { require(walletTokens.size == sold.size && sold.size == holdMin.size) }
+    }
+
+    /** Pure: the bundle analysis of [fb] — the rule 7431/7763 used on the Helius scan, unchanged, for both producers. */
+    fun classify9826(mint: String, symbol: String, fb: FirstBlock9826, fromTape: Boolean = false,
+                     analyzedAt: Long = System.currentTimeMillis()): BundleAnalysis {
+        val totals = fb.walletTokens
+        val firstBlockTotalFlow = totals.sum().coerceAtLeast(1.0)
+        val firstBlockBuyers = totals.size
+
+        val largestBundlePct = ((totals.maxOrNull() ?: 0.0) / firstBlockTotalFlow * 100.0)
+            .coerceIn(0.0, 100.0)
+        // V5.0.7431 — this field was hardcoded to 100.0 for every token while
+        // being consumed downstream as "first-block concentration". Use the
+        // share of early flow held by the top three first-slot wallets: still a
+        // heuristic (not literal token supply), but now it measures the thing
+        // its name/consumers expect instead of manufacturing maximum risk.
+        val firstBlockSupplyPct = totals.sortedDescending()
+            .take(3)
+            .sum()
+            .let { it / firstBlockTotalFlow * 100.0 }
+            .coerceIn(0.0, 100.0)
+
+        val uniqueWalletsFirst10 = fb.uniqueFirst10
+
+        val bundledWalletsSold = fb.sold.count { it }
+        val bundledWalletsHolding = (firstBlockBuyers - bundledWalletsSold).coerceAtLeast(0)
+
+        val sellHoldDurationsMin = fb.holdMin.filter { it.isFinite() }
 
         val avgHoldTimeMinutes = if (sellHoldDurationsMin.isNotEmpty()) {
             sellHoldDurationsMin.average()
@@ -334,8 +392,8 @@ object BundleDetector {
 
         val concentrationTop3Pct = firstBlockSupplyPct
 
-        val rapidExitRatio = if (bundleWallets.isNotEmpty()) {
-            bundledWalletsSold.toDouble() / bundleWallets.size.toDouble()
+        val rapidExitRatio = if (firstBlockBuyers > 0) {
+            bundledWalletsSold.toDouble() / firstBlockBuyers.toDouble()
         } else 0.0
 
         val distributedEntry = firstBlockBuyers >= 6 && largestBundlePct < 35.0
@@ -400,6 +458,7 @@ object BundleDetector {
         return BundleAnalysis(
             mint = mint,
             symbol = symbol,
+            analyzedAt = analyzedAt,
             hasBundles = hasBundles,
             bundleType = bundleType,
             bundleRisk = bundleRisk,
@@ -415,6 +474,7 @@ object BundleDetector {
             isLikelySnipers = isLikelySnipers,
             recommendation = recommendation,
             reason = recommendationReason,
+            fromTape9826 = fromTape,
         )
     }
 
@@ -617,6 +677,7 @@ object BundleDetector {
 
     fun clearCache() {
         analysisCache.clear()
+        tapeReads9826.clear()
     }
 
     fun getCacheStats(): String {

@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine.truth
 
+import com.lifecyclebot.engine.BundleDetector
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -89,6 +90,9 @@ object LaunchFacts8840 {
         }
         private var keys = LongArray(32); private var bought = DoubleArray(32); private var sold = DoubleArray(32)
         private var firstBuyMs = LongArray(32) { Long.MAX_VALUE }; private var firstTokens = DoubleArray(32)
+        // V5.0.9826 — each wallet's first sale after the creation second (as known when it sold), and the first ten traders
+        private var firstSellMs = LongArray(32) { Long.MAX_VALUE }
+        private val first10 = LongArray(10); private var first10N = 0
         private var used = 0
         private var createMs = Long.MIN_VALUE
         private var firstMs = Long.MIN_VALUE
@@ -114,13 +118,14 @@ object LaunchFacts8840 {
         }
 
         private fun grow() {
-            val ok = keys; val ob = bought; val os = sold; val of = firstBuyMs; val ot = firstTokens
+            val ok = keys; val ob = bought; val os = sold; val of = firstBuyMs; val ot = firstTokens; val ox = firstSellMs
             val n = ok.size * 2
             keys = LongArray(n); bought = DoubleArray(n); sold = DoubleArray(n); firstBuyMs = LongArray(n) { Long.MAX_VALUE }; firstTokens = DoubleArray(n)
+            firstSellMs = LongArray(n) { Long.MAX_VALUE }
             used = 0
             for (j in ok.indices) if (ok[j] != 0L) {
                 val i = slot(ok[j], insert = true)
-                bought[i] = ob[j]; sold[i] = os[j]; firstBuyMs[i] = of[j]; firstTokens[i] = ot[j]
+                bought[i] = ob[j]; sold[i] = os[j]; firstBuyMs[i] = of[j]; firstTokens[i] = ot[j]; firstSellMs[i] = ox[j]
             }
         }
 
@@ -135,6 +140,7 @@ object LaunchFacts8840 {
             val tokens = sol / priceSol
             if (wallet.isBlank()) return
             val key = walletKey8853(wallet)
+            if (first10N < first10.size) first10[first10N++] = key
             val created = if (createMs != Long.MIN_VALUE) createMs else firstMs
             if (creatorKey != 0L && key == creatorKey) {
                 if (buy) devBought += tokens else { devSold += tokens; if (tMs - created <= 600_000L) devSold10m += tokens }
@@ -145,7 +151,38 @@ object LaunchFacts8840 {
                 bought[i] += tokens
                 if (firstBuyMs[i] == Long.MAX_VALUE) { firstBuyMs[i] = tMs; firstTokens[i] = tokens }
                 else if (tMs / 1000L == firstBuyMs[i] / 1000L) firstTokens[i] += tokens   // the same chain second
-            } else sold[i] += tokens
+            } else {
+                sold[i] += tokens
+                if (firstSellMs[i] == Long.MAX_VALUE && (createMs == Long.MIN_VALUE || tMs / 1000L > createMs / 1000L)) firstSellMs[i] = tMs
+            }
+        }
+
+        /**
+         * V5.0.9826 — the launch's first block (its creation second) for BundleDetector.classify9826: what each wallet acquired in
+         * that second, whether it sold later, its minutes to that first sale, and the distinct wallets of the first ten trades.
+         * Null unless the fold holds the create transaction's own print and nothing in that second overflowed the wallet table,
+         * and until [settleMs] has passed since creation (the second's last prints still in flight).
+         */
+        fun firstBlock9826(nowMs: Long, settleMs: Long): BundleDetector.FirstBlock9826? {
+            if (createMs == Long.MIN_VALUE || createMs <= 0L || nowMs - createMs < settleMs) return null
+            val createdSec = createMs / 1000L
+            if (overflow > 0 && overflowFirstMs / 1000L <= createdSec) return null
+            var n = 0
+            for (i in keys.indices) if (keys[i] != 0L && firstBuyMs[i] != Long.MAX_VALUE && firstBuyMs[i] / 1000L == createdSec) n++
+            if (n == 0) return null
+            val tok = DoubleArray(n); val sold9826 = BooleanArray(n); val hold = DoubleArray(n)
+            var k = 0
+            for (i in keys.indices) {
+                if (keys[i] == 0L || firstBuyMs[i] == Long.MAX_VALUE || firstBuyMs[i] / 1000L != createdSec) continue
+                tok[k] = maxOf(0.0, firstTokens[i])
+                val out = firstSellMs[i] != Long.MAX_VALUE && firstSellMs[i] / 1000L > createdSec
+                sold9826[k] = out
+                hold[k] = if (out) maxOf(0.0, (firstSellMs[i] - firstBuyMs[i]) / 60_000.0) else Double.NaN
+                k++
+            }
+            var distinct = 0
+            for (a in 0 until first10N) { var seen = false; for (b in 0 until a) if (first10[b] == first10[a]) { seen = true; break }; if (!seen) distinct++ }
+            return BundleDetector.FirstBlock9826(tok, sold9826, hold, distinct)
         }
 
         /**
@@ -534,6 +571,13 @@ object LaunchFacts8840 {
     fun heldTokens9445(mint: String, key: Long): Double? {
         val l = live[mint] ?: return null
         return synchronized(l.fold) { l.fold.held9445(key) }
+    }
+
+    /** V5.0.9826 — [mint]'s first block from its own decoded trades (Fold8840.firstBlock9826), or null when the tape did not see it whole. */
+    internal const val FIRST_BLOCK_SETTLE_MS_9826 = 5_000L
+    fun firstBlock9826(mint: String, nowMs: Long = System.currentTimeMillis()): BundleDetector.FirstBlock9826? {
+        val l = live[mint] ?: return null
+        return synchronized(l.fold) { l.fold.firstBlock9826(nowMs, FIRST_BLOCK_SETTLE_MS_9826) }
     }
 
     fun snapshot8840(mint: String): Pair<Facts, Triple<Int, Int, Int>>? {

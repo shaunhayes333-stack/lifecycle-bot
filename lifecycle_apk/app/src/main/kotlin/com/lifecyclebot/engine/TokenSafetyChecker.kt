@@ -211,6 +211,9 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         /** Pure (V5.0.9796). A report made with the holders unknown is redone once the chain read is in. */
         internal fun holderLanded9796(cachedTopHolderPct: Double, landed: Boolean): Boolean = cachedTopHolderPct < 0.0 && landed
 
+        /** V5.0.9826 — a report made before the launch's first block was readable is not reused once it is. */
+        internal fun bundleLanded9826(cachedBundleRisk: String, landed: Boolean): Boolean = cachedBundleRisk == "UNKNOWN" && landed
+
         internal fun line9796(): String = "safetyHolderAsync9796{askedBehind=${asked9796.get()} redoneOnLanding=${relanded9796.get()}}"
 
 
@@ -491,7 +494,9 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         val cached = cache[mint]?.takeIf { cacheUsable8522(it, isPaperMode, maxCacheAgeMs, System.currentTimeMillis(), selectedPoolAddress8522) }
             ?.takeUnless { c ->   // V5.0.9796 (R258) — the holder read landed after this report: redo it with the holders known
                 holderLanded9796(c.topHolderPct, (try { com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.peek8522(mint,
-                    if (isPaperMode) Long.MAX_VALUE else HOLDER_FRESH_MS_9796) } catch (_: Throwable) { null }) != null).also { if (it) relanded9796.incrementAndGet() }
+                    if (isPaperMode) Long.MAX_VALUE else HOLDER_FRESH_MS_9796) } catch (_: Throwable) { null }) != null).also { if (it) relanded9796.incrementAndGet() } ||
+                    // V5.0.9826 — and when the launch's first block landed after it (the tape read, BundleDetector.cachedFresh7763)
+                    bundleLanded9826(c.bundleRisk, (try { BundleDetector.cachedFresh7763(mint)?.bundleRisk } catch (_: Throwable) { null }).let { it != null && it != BundleDetector.BundleRisk.UNKNOWN })
             }
         if (cached != null && !cached.isStale) {
             // V5.9.605 — don't let a transient false-zero liquidity block
