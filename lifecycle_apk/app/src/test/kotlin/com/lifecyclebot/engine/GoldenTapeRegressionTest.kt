@@ -16093,7 +16093,7 @@ class GoldenTapeRegressionTest {
         assertTrue(ex.contains("val pidLive6486 = if (canonicalOpen6486) committedReceipt9508.positionId"))
         assertTrue(rec.contains("if (bindCurrentStyle9508()) try"))
         val cap = java.io.File(root, "truth/RunnerCapture8017.kt").readText()
-        assertTrue(cap.contains("EntryReceipt8500.onLiveClose8500(env.mint, env.mode, env.terminal, env.realizedReturnPct, env.mfePct, env.positionId, env.atMs, env.holdingTimeMs, env.lane, env.assetClassTag)"))  // V5.0.8522
+        assertTrue(cap.contains("EntryReceipt8500.onLiveClose8500(env.mint, env.mode, env.terminal, env.realizedReturnPct, env.mfePct, env.positionId, env.atMs, env.holdingTimeMs, env.lane, env.assetClassTag, correction9865)"))  // V5.0.8522
         val router = java.io.File(root, "TokenMetricStageRouter.kt").readText()
         assertFalse("V5.0.8696: top-10 concentration no longer stages RUG_PRONE (the safety owner keeps it)", router.contains("TOP10_RUG_PRONE_PCT_8500"))
         assertTrue(router.contains("val rugProne = airRug8500 || thinRug8500"))

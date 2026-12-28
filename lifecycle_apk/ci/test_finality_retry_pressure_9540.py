@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt"
 CAPTURED_TERMINALS = 5_494
 REGISTERED_CONSUMERS = 29
+PAPER_CORRESPONDENCE_CONSUMERS = 1
 RETRY_BATCH = 32
 
 
@@ -25,7 +26,10 @@ def main() -> None:
         "private val pendingRetries9540",
         "private const val RETRY_BATCH_9540 = 32",
         "internal fun retryBatch9540(",
-        "for (env in retryBatch9540(name))",
+        "for (env in retryBatch9540(name, limit = limit))",
+        "val limit = if (name == PaperCorrespondence9018.CONSUMER_9864) PAPER_CORRESPONDENCE_BATCH_9864 else RETRY_BATCH_9540",
+        "private const val PAPER_CORRESPONDENCE_BATCH_9864 = 32",
+        "private const val PAPER_CORRESPONDENCE_WRITES_9864 = 8",
         "val pending = pendingRetries9540[\"ModeLearning9465\"]",
         "settlePending9540(consumer, tradeId)",
         "!consumerAcks.containsKey(consumer)",
@@ -45,7 +49,7 @@ def main() -> None:
     assert "consumer !in consumerAcks" not in pending
 
     baseline = CAPTURED_TERMINALS * REGISTERED_CONSUMERS
-    bounded = RETRY_BATCH * REGISTERED_CONSUMERS
+    bounded = RETRY_BATCH * (REGISTERED_CONSUMERS + PAPER_CORRESPONDENCE_CONSUMERS)
     reduction = (baseline - bounded) * 100.0 / baseline
 
     # One permanently failing ID is reinserted at the tail; four bounded passes
