@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * So, for a pump.fun mint in its first hour:
  *  - ENTRY ([gate9275], CandidateAdmission8136, LIVE): refused when its creator has launched before on this phone
- *    ([REASON_REPEAT_9275]) or snipers hold 10 %+ of supply ([REASON_SNIPERS_9275]); waits while it is under 30 s old or the
+ *    ([REASON_REPEAT_9275]); with snipers on 10 %+ of supply it waits for their exit (V5.0.9823, [snipersLeft9820]); waits while it is under 30 s old or the
  *    phone has not folded its launch ([REASON_WAIT_9275]). Off pump.fun, past the hour: untouched.
  *  - EXIT ([holds9275], the doctrine's door at Executor.runnerDoctrineHolds8584: FULL, PARTIAL and paper): a position bought
  *    on a coin that passed holds every exit that is not a stop, safety, rug, liquidity or tier-1 exit while it is above -10 %
@@ -48,8 +48,52 @@ object LaunchEdge9275 {
     internal const val ARM_MULT_9275 = 1.5
     internal const val KEEP_9275 = 0.6
     private const val REASON_REPEAT_9275 = "LAUNCH_CREATOR_REPEAT_9275"
-    private const val REASON_SNIPERS_9275 = "LAUNCH_SNIPERS_9275"
     private const val REASON_WAIT_9275 = "LAUNCH_FACTS_WAIT_9275"
+    private const val REASON_SNIPERS_WAIT_9820 = "LAUNCH_SNIPERS_WAIT_EXIT_9820"
+    internal const val SNIPER_BUCKET_MS_9820 = 15_000L
+    private const val SNIPER_BUCKETS_9820 = (LAUNCH_HOUR_MS_9275 / SNIPER_BUCKET_MS_9820).toInt()
+
+    /**
+     * Pure (V5.0.9823, R281): has this sniper-heavy launch's own tape [q], born at [bornMs], shown its snipers leaving by
+     * [nowMs]? The tape is cut in 15 s buckets from birth. The exit is the first bucket after the first one where sellers won
+     * (3+ sells, more SOL sold than bought). It counts once a later bucket's buyers won (more SOL bought than sold) and no
+     * print since the exit has gone below the exit bucket's low: the price held.
+     */
+    internal fun snipersLeft9820(q: TradeTape8100.TapeBuf9652, bornMs: Long, nowMs: Long): Boolean {
+        if (bornMs <= 0L || nowMs <= bornMs) return false
+        val n = SNIPER_BUCKETS_9820
+        val bought = DoubleArray(n); val sold = DoubleArray(n); val sells = IntArray(n)
+        val low = DoubleArray(n) { Double.MAX_VALUE }
+        for (i in 0 until q.size) {
+            val at = q.atMsAt(i)
+            if (at < bornMs || at > nowMs || q.recvMsAt(i) > nowMs) continue
+            val b = ((at - bornMs) / SNIPER_BUCKET_MS_9820).toInt()
+            if (b !in 0 until n) continue
+            val px = q.priceSolAt(i)
+            if (px.isFinite() && px > 0.0 && px < low[b]) low[b] = px
+            if (q.isPriceOnlyAt(i)) continue
+            val sol = q.solAt(i)
+            if (!(sol.isFinite() && sol > 0.0)) continue
+            if (q.isBuyAt(i)) bought[b] += sol else { sold[b] += sol; sells[b]++ }
+        }
+        val last = ((nowMs - bornMs) / SNIPER_BUCKET_MS_9820).toInt().coerceAtMost(n - 1)
+        var exit = -1
+        for (b in 1..last) if (sells[b] >= 3 && sold[b] > bought[b]) { exit = b; break }
+        if (exit < 0) return false
+        val floor = low[exit]
+        if (floor == Double.MAX_VALUE) return false
+        var buyersWon = false
+        for (b in exit + 1..last) {
+            if (low[b] != Double.MAX_VALUE && low[b] < floor) return false
+            if (bought[b] > sold[b]) buyersWon = true
+        }
+        return buyersWon
+    }
+
+    private fun snipersLeftNow9820(mint: String, nowMs: Long): Boolean {
+        val born = try { CanonicalTokenBirthTime7440.peekBirthMs8418(mint, nowMs) } catch (_: Throwable) { null } ?: return false
+        return try { TradeTape8100.onTape9737(mint) { snipersLeft9820(it, born, nowMs) } } catch (_: Throwable) { null } ?: false
+    }
 
     enum class Verdict9275 { NOT_LAUNCH, PASS, REPEAT_CREATOR, SNIPERS, TOO_YOUNG, UNSEEN }
 
@@ -126,8 +170,24 @@ object LaunchEdge9275 {
                 try { PipelineHealthCollector.labelInc("${REASON_WAIT_9275}_$v") } catch (_: Throwable) {}
                 d.copy(terminal = CandidateAdmission8136.Terminal8136.DEFER_DATA, reason = REASON_WAIT_9275, specific = false, trace = d.trace + line + "missing=launch:FACTS_$v")
             }
+            Verdict9275.SNIPERS -> {
+                // V5.0.9823 §SNIPERS_WAIT_THEIR_EXIT (R281) — research §7 (coordinator, 29 Dec 01:56): NORA (45 % snipers at 15 s,
+                //    ran x25), RIGZ (41 %) and Pumpdit (55 %) each had one bucket where sellers won, the snipers leaving; the price
+                //    held, the next bucket's buyers won, and the run followed. This gate refused NORA outright on a pooled grade
+                //    (n659). A sniper-heavy launch now waits for its own snipers' exit and is bought once buyers win again with
+                //    the price held (R276 still asks for its buyers at the call). Downside: a sniper-heavy coin that never
+                //    shows a clean exit bucket keeps waiting through its launch hour.
+                if (snipersLeftNow9820(ts.mint, nowMs)) {
+                    inc("SNIPERS_LEFT_9820_${c.lane}")
+                    d.copy(trace = d.trace + line + " snipersLeft9820$TRACE_9277 admitted")
+                } else {
+                    try { PipelineHealthCollector.labelInc("${REASON_SNIPERS_WAIT_9820}_${c.lane}") } catch (_: Throwable) {}
+                    d.copy(terminal = CandidateAdmission8136.Terminal8136.DEFER_DATA, reason = REASON_SNIPERS_WAIT_9820, specific = false,
+                        trace = d.trace + line + " missing=launch:SNIPER_EXIT_9820")
+                }
+            }
             else -> {
-                val reason = if (v == Verdict9275.REPEAT_CREATOR) REASON_REPEAT_9275 else REASON_SNIPERS_9275
+                val reason = REASON_REPEAT_9275
                 try { PipelineHealthCollector.labelInc("${reason}_${c.lane}") } catch (_: Throwable) {}
                 d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = reason, specific = true, trace = d.trace + line)
             }

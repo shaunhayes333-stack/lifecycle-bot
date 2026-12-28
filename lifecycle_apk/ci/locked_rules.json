@@ -9605,6 +9605,31 @@
           "datamap": "## 5.0.9821. No pooled grade sets a live runner's trail line (R280)"
         }
       ]
+    },
+    {
+      "id": "R281_SNIPERS_WAIT_THEIR_EXIT_9823",
+      "rule": "A pump.fun launch with snipers on 10 %+ of supply waits for its own snipers' exit bucket and a later bucket where buyers win with the price held, then is admitted; never refused outright. R276 still applies at the call.",
+      "owner": "Owner 28 Dec 2026: \"buys are in the wrong wave\"",
+      "evidence": "Research §7: NORA 45 % snipers ran x25, RIGZ 41 %, Pumpdit 55 %, each after one sellers-won bucket with price held.",
+      "datamap": "## 5.0.9823 — a sniper-heavy launch waits for its snipers' exit, then buys when buyers win with the price held (R281)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+          "contains": "if (snipersLeftNow9820(ts.mint, nowMs)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+          "contains": "terminal = CandidateAdmission8136.Terminal8136.DEFER_DATA, reason = REASON_SNIPERS_WAIT_9820"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9823",
+          "change": "Added.",
+          "datamap": "## 5.0.9823 — a sniper-heavy launch waits for its snipers' exit, then buys when buyers win with the price held (R281)",
+          "approval": "Owner 29 Dec 2026 01:21: \"buys are in the wrong wave\"; research §7 relayed by the coordinator 01:56."
+        }
+      ]
     }
   ]
 }

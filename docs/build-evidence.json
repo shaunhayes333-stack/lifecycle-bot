@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9822",
-  "baseline": "1abd52c59478936703641d4d126b30c2607a113c",
+  "version": "5.0.9823",
+  "baseline": "8e43afb896a4966714c8e73f7436a9ac4d944b42",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "BuyerFlow8666 kept a Print object per swap in a deque, copied the whole book on every read and corrected first-seen buyers by rebuilding it; 5.0.9814 then packed that copy into arrays for Rust and kept the Kotlin as a parallel reference. One primitive store (time-ordered rows: event ms, SOL, wallet id, flags) read in place by native/aate_core flow.rs answers every read the old store answered, to the bit, with no row objects, no per-read copy and no Kotlin twin.",
-  "authority": "Owner 28 Dec 2026: \"trust it the same and flip to rust\"; \"surely we can redesign how the bot is handling data then too\"; \"make sure its cleaning out bad code conflicting patches etc as it goes\".",
+  "hypothesis": "A sniper-heavy pump.fun launch runs after its snipers sell out (research §7: NORA x25, RIGZ, Pumpdit). Refusing it outright on a pooled grade misses those runs; waiting for the coin's own exit bucket and a buyers-won bucket with the price held buys them.",
+  "authority": "Owner 29 Dec 2026 01:21: \"buys are in the wrong wave\"; research §7 relayed by the coordinator 01:56.",
   "regression_risks": [
-    "If the native library fails to load, BuyerFlow8666 has no view (reads unobserved, counted as nativeAbsent9822), where it used to fall back to the Kotlin",
-    "A wallet id is pruned only when no row still holds that wallet, so a returning wallet can take a new id but never one a row carries"
+    "A sniper-heavy coin that never shows a clean exit bucket keeps waiting through its launch hour",
+    "Admitted coins still face R276 at the call"
   ],
   "metrics": {
     "discovery": {
@@ -53,11 +53,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlowEvidence9056.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt",
-    "lifecycle_apk/native/aate_core/src/flow.rs",
-    "lifecycle_apk/native/aate_core/src/lib.rs"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -72,26 +68,19 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/LegacyBuyerFlow9822.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8675BuyerFlowTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508BuyerFlowAllocationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9057OrderedBarrierTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9057OrderedBarrierTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9820SnipersWaitTheirExitTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlowEvidence9056.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9820SnipersWaitTheirExitTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "7cb9e901d5376b7da156dac1ebb98bbf7528dbc942df7877b894a29a94684735",
+    "tested_change": "4c2efb6075c331d75df3facae02325c8f3b26a881e4ab82c64af793044bd8d01",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "Per coin from the 14 Dec match: XRPUP, Funny, RICK, uinhim, EED2GB were sold before their runs at a 30 % give-back; HBmEsQ lot 45 unchanged (1.5x floor).",
-    "No phone run of 5.0.9821 exists."
-  ]
+  "controlled_comparison": "NORA's described shape (snipers in, one sellers-won bucket, low held, buyers won next) passes; the same tape before buyers return, with the low broken, with no exit, or read before the exit waits (Aate9820SnipersWaitTheirExitTest; logic run in a standalone harness: [true,false,false,false,false])."
 }
