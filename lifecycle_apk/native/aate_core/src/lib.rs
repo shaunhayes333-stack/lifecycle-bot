@@ -5,6 +5,7 @@
 
 use core::ffi::c_void;
 
+mod cases;
 mod curve;
 mod mem;
 mod rows;
@@ -192,7 +193,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9792 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9811 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -205,4 +206,17 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_hunterS
     features(bars, n as usize, thr_idx as f64, ln_cap, &mut out);
     for (a, b) in x.iter_mut().zip(out.iter()) { *a = *b; }
     predict(m, x)
+}
+
+/// V5.0.9811 (R272) — the case book's `k` nearest closed rows to `q` (cases.rs): the count written into `out`, or a negative code.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_caseNearest(
+    env: Env, _c: *mut c_void, q: *mut c_void, rows: *mut c_void, n: i32, now: f64, k: i32, out: *mut c_void) -> i32 {
+    if n < 0 || k < 1 { return -1; }
+    unsafe {
+        let q = match Pinned::<f64>::open(env, q) { Some(v) => v, None => return -2 };
+        let r = match Pinned::<f64>::open(env, rows) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<i32>::open(env, out) { Some(v) => v, None => return -2 };
+        cases::nearest(q.all(), r.all(), n as usize, now, k as usize, o.all())
+    }
 }

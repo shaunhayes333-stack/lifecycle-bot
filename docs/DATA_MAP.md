@@ -12543,3 +12543,9 @@ Replaced code: GreenFloor8363.breachedFor8363 (every hold that reads the floor, 
 Owner, 28 December 2026 23:07: "l9cks and all the trading tools work in paper fine. what the fuck mate".
 
 Paper's admission runs CandidateAdmission8136.decide8136 with no learned door binding; live ran the same function with recordDoor9256, and LiveEdgeGate7877 then refused on the lane playbook's and stage sheet's pooled records. Replaced code: recordDoor9256 never binds a group verdict; LiveEdgeGate7877's prior loop skips a group verdict; PerCoinTruth9256.groupVerdict9727 names the stage-at-high (8545), launch-stage (8559) and native-opinion (8536) doors as group verdicts. The coin's own reads (R265, R267, R243, holders, safety, the pre-trade gate) are unchanged. No phone run of 5.0.9810 exists.
+
+## 5.0.9811. Cortex sizes nothing from pooled records; the case book's nearest named coins run in Rust, off the trading loop (R272)
+
+Owner, 28 December 2026 23:56: "they should just train on the out of trading loop cycle ... trust it the same and flip to rust".
+
+Replaced code: Cortex7885.convictionMult (quarter-Kelly up to 2.5x from a lane's STRONG record and the evidence stake, both pooled) now returns 1.0. CaseBook9794.decide no longer joins closes on the decision thread: upkeep (refresh, packing each setup's closed cases into rows) runs on its own thread at most once a minute, and the nearest named coins come from native/aate_core cases.rs (caseNearest, ABI 9811). The Kotlin nearest9794 stays the reference, compared every 16th answer. The case book's size, room and wait rules are unchanged. No phone run of 5.0.9811 exists.

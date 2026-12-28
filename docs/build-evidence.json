@@ -1,15 +1,17 @@
 {
-  "version": "5.0.9810",
-  "baseline": "fbc0ca7163b2d878b405f306c7ac37b6f89a2371",
+  "version": "5.0.9811",
+  "baseline": "a2524596a40f305093c0c5dd8ce79797fd6b4349",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Paper's admission binds no learned door; live bound group-record doors (8545, 8559, 8536, playbook 7907/7948, stage 7928) that refused coins paper won on. Stand them aside for live (R271).",
+  "hypothesis": "Cortex's conviction stake sized live buys up to 2.5x on pooled records while its own report called it thin. Size only by named coins; run their nearest search in Rust, with upkeep off the decision thread (R272).",
   "authority": {
-    "entry": "recordDoor9256 never binds a group verdict; LiveEdgeGate7877 skips group-verdict priors. The coin's own reads still refuse.",
+    "entry": "No entry change.",
+    "sizing": "Cortex convictionMult is 1.0; CaseBook9794's size/room/wait rules unchanged, its nearest search native.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "Live takes more coins, guarded by R265, R267, R243, holders and safety."
+    "No stake sized above the request.",
+    "Native and Kotlin nearest could differ; checked every 16th answer, a difference reverts to Kotlin."
   ],
   "metrics": {
     "discovery": {
@@ -56,9 +58,12 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt"
+    "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so",
+    "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so",
+    "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -212,23 +217,28 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/KeyCardReadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ade92405cb260101714de8af921ad32d9468292583a13d1e34c8cad3da1cc1f7",
+    "tested_change": "d221af956fd71eaa885e8feed22d9ca443e12d8ef75b01bfd5b8105d6c31ee27",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Report 23:04: LIVE_UNPROVEN_EDGE_8536 refused 24, PLAYBOOK_SETUP_EXPECTED_NEGATIVE_7948 refused 12; paper won on HBmEsQ, TAPP.",
-    "No phone run of 5.0.9810 exists."
+    "Rust selection vs stable-sort reference: 3,000 random queries, 0 mismatches.",
+    "No phone run of 5.0.9811 exists."
   ]
 }

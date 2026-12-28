@@ -9332,6 +9332,35 @@
           "approval": "Owner 28 Dec 2026 23:07: \"l9cks and all the trading tools work in paper fine. what the fuck mate\"; 23:30: \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"."
         }
       ]
+    },
+    {
+      "id": "R272_NAMED_COINS_IN_RUST_OFF_THE_LOOP_9811",
+      "rule": "Cortex7885.convictionMult returns 1.0: no stake is sized up from a lane's or evidence group's pooled mean and variance. A live stake is sized only by the coin's nearest named coins (CaseBook9794). Their search runs in native/aate_core (cases.rs, caseNearest) on rows packed off the trading loop; the case book's upkeep (joining closes, packing) runs on its own thread, never inside a buy decision. The Kotlin nearest9794 is the reference: every 16th answer is compared and one difference puts the Kotlin back for good.",
+      "owner": "Owner 28 Dec 2026 23:53: \"rebuild both in rust\"; 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit to learning, behaviour, drive profitable trading and logic and give an actual edge. same as the trading Oracle. pretty much useless currently. trust it the same and flip to rust\".",
+      "evidence": "11:04 PM report: Cortex 'thin' on every lane while its conviction stake could size to 2.5x on pooled records. Rust selection checked against a stable-sort reference on 3,000 random queries, 0 mismatches; Aate9811CaseBookNativeTest compares Rust to the Kotlin reference coin for coin.",
+      "datamap": "## 5.0.9811. Cortex sizes nothing from pooled records; the case book's nearest named coins run in Rust, off the trading loop (R272)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "contains": "CortexAudit8169.call(\"CONVICTION\")  // V5.0.8169\n        return 1.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
+          "contains": "ensureLoaded(); upkeepBehind9811(nowMs)   // V5.0.9811 (R272) — off the loop; was refresh(nowMs) here"
+        },
+        {
+          "file": "native/aate_core/src/cases.rs",
+          "contains": "pub fn nearest(q: &[f64], rows: &[f64], n: usize, now: f64, k: usize, out: &mut [i32]) -> i32"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9811",
+          "change": "Added.",
+          "datamap": "## 5.0.9811. Cortex sizes nothing from pooled records; the case book's nearest named coins run in Rust, off the trading loop (R272)",
+          "approval": "Owner 28 Dec 2026 23:53: \"rebuild both in rust\"; 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit to learning, behaviour, drive profitable trading and logic and give an actual edge. same as the trading Oracle. pretty much useless currently. trust it the same and flip to rust\"."
+        }
+      ]
     }
   ]
 }

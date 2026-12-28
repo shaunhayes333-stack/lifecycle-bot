@@ -80,6 +80,65 @@ object CaseBook9794 {
             .sortedWith(compareBy<Case> { distance9794(it.facts, facts) }.thenByDescending { it.closedAtMs })
             .take(K_9794).toList()
 
+    /** Pure (V5.0.9811): a buy's facts as [distance9794] compares them, in the order native/aate_core/src/cases.rs reads them. */
+    internal fun packed9811(f: Facts): DoubleArray = doubleArrayOf(lg(f.ageMin), lg(f.buyers60s), lg(f.netSol60s), f.buySharePct / 25.0, f.tradedMinutes / 2.5)
+
+    /** The closed cases of one setup, in book order, and their packed rows (five facts then the close time). Built off the loop. */
+    internal class Pack9811(val cases: List<Case>, val rows: DoubleArray)
+
+    internal fun pack9811(cases: List<Case>, setup: String): Pack9811 {
+        val mine = cases.filter { it.closed && it.setup == setup }
+        val rows = DoubleArray(mine.size * 6)
+        mine.forEachIndexed { i, c -> packed9811(c.facts).copyInto(rows, i * 6); rows[i * 6 + 5] = c.closedAtMs.toDouble() }
+        return Pack9811(mine, rows)
+    }
+
+    /**
+     * V5.0.9811 (R272) — owner, 28 Dec 2026: "they should just train on the out of trading loop cycle ... trust it the same and flip
+     * to rust". The nearest named coins come from native/aate_core (cases.rs) on rows packed off the trading loop; [nearest9794]
+     * stays the reference: every [CHECK_EVERY_9811]th answer is compared and one difference puts the Kotlin back for good.
+     */
+    private const val CHECK_EVERY_9811 = 16
+    @Volatile private var packs9811: Map<String, Pack9811> = emptyMap()
+    private val served9811 = AtomicLong(0)
+    @Volatile private var mismatch9811 = 0L
+
+    internal fun nearestNative9811(pack: Pack9811, facts: Facts, nowMs: Long): List<Case>? {
+        if (pack.cases.isEmpty() || !NativeCore9765.loaded()) return null
+        val out = IntArray(K_9794)
+        val n = try { NativeCore9765.caseNearest(packed9811(facts), pack.rows, pack.cases.size, nowMs.toDouble(), K_9794, out) } catch (_: Throwable) { -1 }
+        return if (n < 0) null else (0 until n).map { pack.cases[out[it]] }
+    }
+
+    private fun nearestNow9811(s: String, facts: Facts, nowMs: Long): List<Case> {
+        val pack = packs9811[s]
+        if (mismatch9811 == 0L && pack != null) nearestNative9811(pack, facts, nowMs)?.let { n ->
+            if (served9811.incrementAndGet() % CHECK_EVERY_9811 != 0L) return n
+            val k = nearest9794(pack.cases, s, facts, nowMs)
+            if (k != n) mismatch9811++
+            return k
+        }
+        return synchronized(cases) { nearest9794(cases.toList(), s, facts, nowMs) }
+    }
+
+    private fun repack9811() {
+        val snap = synchronized(cases) { cases.toList() }
+        packs9811 = snap.filter { it.closed }.map { it.setup }.distinct().associateWith { pack9811(snap, it) }
+    }
+
+    /** The book's upkeep (joining closes, packing rows) runs on its own thread, never inside a buy decision. */
+    private val behind9811 = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "casebook9811").apply { isDaemon = true } }
+    private val queued9811 = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var packedAtMs9811 = 0L
+
+    private fun upkeepBehind9811(nowMs: Long) {
+        if (nowMs - packedAtMs9811 in 0L until REFRESH_MS_9794) return
+        packedAtMs9811 = nowMs
+        if (!queued9811.compareAndSet(false, true)) return
+        try { behind9811.execute { try { refresh(nowMs); repack9811() } catch (_: Throwable) {} finally { queued9811.set(false) } } }
+        catch (_: Throwable) { queued9811.set(false) }
+    }
+
     /** Pure: what the nearest named coins decide for a buy. */
     internal fun decide9794(nearest: List<Case>): Decision {
         if (nearest.size < MIN_CASES_9794) return NONE_9794.copy(nearest = nearest, reason = if (nearest.isEmpty()) "" else "CASEBOOK_9794_TOO_FEW")
@@ -210,9 +269,9 @@ object CaseBook9794 {
     fun decide(ts: TokenState, lane: String, setup: String?, nowMs: Long = System.currentTimeMillis()): Decision {
         try { StageTrail9806.noteBuy(ts.mint, lane, setup, nowMs) } catch (_: Throwable) {}   // V5.0.9806 (R267) — the stage at the buy
         val s = com.lifecyclebot.engine.cortex.CortexOutcomeRoute8144.setupOf8144(setup).ifBlank { return NONE_9794 }
-        ensureLoaded(); refresh(nowMs)
+        ensureLoaded(); upkeepBehind9811(nowMs)   // V5.0.9811 (R272) — off the loop; was refresh(nowMs) here
         val facts = factsNow9794(ts, nowMs)
-        val near = synchronized(cases) { nearest9794(cases.toList(), s, facts, nowMs) }
+        val near = nearestNow9811(s, facts, nowMs)
         val d = decide9794(near)
         decided.incrementAndGet()
         if (d.wait) { waited.incrementAndGet(); return d }
@@ -237,9 +296,9 @@ object CaseBook9794 {
         ensureLoaded()
         val snap = synchronized(cases) { cases.toList() }
         return "caseBook9794{cases=${snap.size} closed=${snap.count { it.closed }} decided=${decided.get()} waited=${waited.get()} " +
-            "shrunk=${shrunk.get()} roomed=${roomed.get()} joined=${closedIn.get()}} " + runCheck9794(snap)
+            "shrunk=${shrunk.get()} roomed=${roomed.get()} joined=${closedIn.get()} rust9811=${served9811.get()}/${mismatch9811}} " + runCheck9794(snap)
     }
 
-    internal fun resetForTest9794() { cases.clear(); roomByMint.clear(); loaded = true; refreshedAtMs = 0L }
+    internal fun resetForTest9794() { cases.clear(); roomByMint.clear(); loaded = true; refreshedAtMs = 0L; packs9811 = emptyMap(); packedAtMs9811 = 0L }
     internal fun addForTest9794(c: Case) { cases.add(c) }
 }

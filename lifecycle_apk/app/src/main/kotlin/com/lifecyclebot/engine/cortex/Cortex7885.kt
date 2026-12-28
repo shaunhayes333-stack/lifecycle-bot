@@ -4925,25 +4925,11 @@ object Cortex7885 {
      * a learning lever at the route minimum); at most 2.5x; downstream caps still apply.
      */
     fun convictionMult(mint: String, laneRaw: String, requestedSol: Double, equitySol: Double): Double {
-        if (operatorDecision8522(mint, laneRaw) != null) return 1.0
+        // V5.0.9811 (R272) — owner, 28 Dec 2026: "rebuild both in rust". The quarter-Kelly stake from a lane's STRONG record and
+        // the evidence stake (cortexStake7893, provenEvidenceStake7948) sized a coin up to 2.5x on OTHER coins' pooled mean and
+        // variance. A stake is sized by the coin's own nearest named coins (CaseBook9794, in native/aate_core) and nothing else.
         CortexAudit8169.call("CONVICTION")  // V5.0.8169
-        if (mint.isBlank() || !(requestedSol > 0.0)) return 1.0
-        val lane = canon(laneRaw)
-        // V5.0.7955 — each stake is scaled by the authority behind it:
-        // 1 + fraction x (KellyMult - 1), capped at CONVICTION_MAX_MULT.
-        val cortexMult = cortexStake7893(mint, lane, equitySol).let { (stake, f) -> graduatedMult7955(f, stake, requestedSol) }
-        // V5.0.7948 — the candidate's own proven evidence sizes it too (see provenEvidenceStake7948).
-        val evidenceMult = provenEvidenceStake7948(mint, lane, equitySol).maxOfOrNull { (stake, f) -> graduatedMult7955(f, stake, requestedSol) } ?: 1.0
-        val mult = maxOf(cortexMult, evidenceMult)
-        if (mult > 1.0) {
-            inc("SIZED_UP_$lane")
-            try {
-                PipelineHealthCollector.labelInc(
-                    if (cortexMult >= evidenceMult) "CORTEX_7893_CONVICTION_SIZE_UP_$lane" else "EVIDENCE_KELLY_SIZE_UP_7948_$lane",
-                )
-            } catch (_: Throwable) {}
-        }
-        return mult
+        return 1.0
     }
 
     /** Pure (V5.0.7955): the request scaled toward a Kelly stake by authority [fraction]: in [1, CONVICTION_MAX_MULT]. */

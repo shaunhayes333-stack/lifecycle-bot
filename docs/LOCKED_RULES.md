@@ -1236,3 +1236,9 @@ Evidence (10:47 PM report, each coin's own trades): CBXQ4kVP sold at +22.1 % wit
 Owner, 28 December 2026 23:07: "l9cks and all the trading tools work in paper fine. what the fuck mate"; 23:30: "the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere".
 
 Before: live's admission bound learned doors through recordDoor9256 (stage at the high 8545, launch stage 8559, native opinion 8536), and LiveEdgeGate7877 refused on the lane playbook's and stage sheet's pooled priors (PLAYBOOK_SETUP_EXPECTED_NEGATIVE_7948 refused 12 on 28 Dec). Paper binds none. After: none of these refuses a live coin. The coin's own reads keep refusing: R265, R267, R243, holders, safety. Downside: live now takes the coins paper takes, with real fills and costs. Test: Aate9810LiveRunsPaperDoorsTest.
+
+## R272. Cortex sizes nothing from pooled records; the nearest named coins run in Rust, off the loop (5.0.9811)
+
+Owner, 28 December 2026 23:53: "rebuild both in rust"; 23:56: "they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust".
+
+Before: Cortex7885.convictionMult sized a live stake up to 2.5x from pooled lane and evidence records, and CaseBook9794 joined closes and scanned up to 3,000 cases in Kotlin inside each buy decision. After: convictionMult is 1.0; the case book's upkeep runs on its own thread and its nearest-coin search runs in native/aate_core (cases.rs), checked against the Kotlin reference every 16th answer. Downside: no stake is sized above the request until named coins earn it. Test: Aate9811CaseBookNativeTest.
