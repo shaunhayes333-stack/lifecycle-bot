@@ -13,41 +13,49 @@ import java.io.File
 class Aate9452CoinExitTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
 
-    @Test fun riskComesFromTheCoinsOwnSwing() {
-        assertEquals(C.R_DEFAULT_PCT_9452, C.risk9452(null), 0.0)                    // under three closes
+    // V5.0.9833 (R289) — every level is the coin's own: no 8 % floor, no 15 % cap, no break-even, no 30 % give-back share.
+    @Test fun riskComesFromTheCoinsOwnSwingAndDips() {
+        assertEquals(C.R_DEFAULT_PCT_9452, C.risk9832(listOf(1.0, 2.0), Double.NaN), 0.0)       // nothing known yet
+        assertEquals("its pre-buy room serves first", 22.0, C.risk9832(listOf(1.0, 2.0), 22.0), 0.0)
         assertNull(C.medianSwing9452(listOf(1.0, 2.0)))
         assertEquals(2.0, C.medianSwing9452(listOf(0.0, 2.0, 0.0, 3.0))!!, 1e-9)    // |d| = 2, 2, 3
-        assertEquals(8.0, C.risk9452(1.0), 0.0)                                      // 3 x 1 under the 8 % floor
-        assertEquals(12.0, C.risk9452(4.0), 1e-9)
-        assertEquals(15.0, C.risk9452(9.0), 0.0)                                     // capped
+        assertEquals("3 x a 1 % swing, no 8 % floor", 3.0, C.risk9832(listOf(0.0, 1.0, 0.0, 1.0, 2.0), Double.NaN), 1e-9)
+        // a coin that dipped 25 % from +20 % and climbed back gets that room: 1.2 -> 0.9 -> 1.3
+        val dipper = listOf(0.0, 10.0, 20.0, 5.0, -10.0, 5.0, 30.0)
+        assertEquals(25.0, C.recoveredDip9832(dipper), 1e-9)
+        assertTrue("no 15 % cap", C.risk9832(dipper, Double.NaN) > 25.0)
+        assertEquals("never under its own floor", 40.0, C.risk9832(listOf(0.0, 1.0, 0.0, 1.0, 2.0), 40.0), 0.0)
+        assertTrue(C.seed9832(listOf(1.0, 0.7, 1.3, 1.2), 1.2) > 30.0)                  // its own minute chart dipped 30 % and recovered
+        assertTrue(C.seed9832(listOf(1.0), 1.0).isNaN())
     }
 
-    @Test fun stopThenBreakEvenThenHalfAtTwoR() {
+    @Test fun stopThenTheCoinsOwnTrailThenHalfAtTwoR() {
         val r = 10.0
-        assertNull(C.decide9452(-9.0, 2.0, r, false))
-        val stop = C.decide9452(-10.0, 2.0, r, false)!!
+        assertNull(C.decide9832(-9.0, 2.0, r, Double.NaN, false))
+        val stop = C.decide9832(-10.0, 2.0, r, Double.NaN, false)!!
         assertTrue(stop.first.startsWith("COINEXIT_9452_HARD_STOP_R10")); assertEquals(1.0, stop.second, 0.0)
-        // once it has shown +R the stop is break-even
-        assertNull(C.decide9452(1.0, 12.0, r, false))
-        assertTrue(C.decide9452(0.0, 12.0, r, false)!!.first.startsWith("COINEXIT_9452_HARD_STOP_BREAKEVEN"))
-        // +2R sells half: the banked half is twice the risk it took
-        val take = C.decide9452(20.0, 20.0, r, false)!!
+        // from +R the line is its peak less R (+12 peak: 1.12 x 0.9 = +0.8 %), not a fixed break-even
+        assertNull(C.decide9832(1.0, 12.0, r, Double.NaN, false))
+        assertTrue(C.decide9832(0.5, 12.0, r, Double.NaN, false)!!.first.startsWith("COINEXIT_9452_STOP_FLOOR_TRAIL"))
+        val take = C.decide9832(20.0, 20.0, r, Double.NaN, false)!!
         assertTrue(take.first.startsWith("COINEXIT_9452_TAKE_PROFIT_2R")); assertEquals(0.5, take.second, 0.0)
+        assertNull("no second half", C.decide9832(25.0, 25.0, r, Double.NaN, true))
     }
 
-    @Test fun theRestTrailsAWideningGiveBackNeverBelowBreakEven() {
+    @Test fun theTrailIsItsOwnSwingLowOrItsPeakLessR() {
         val r = 10.0
-        assertNull(C.decide9452(41.0, 50.0, r, true))                                // give max(10, 15) = 15 from +50
-        assertTrue(C.decide9452(35.0, 50.0, r, true)!!.first.startsWith("COINEXIT_9452_STOP_FLOOR_TRAIL"))
-        assertNull(C.decide9452(215.0, 300.0, r, true))                              // give 90 from +300: floor +210
-        assertTrue(C.decide9452(0.0, 12.0, r, true) != null)                         // floor at break-even
+        assertNull(C.decide9832(36.0, 50.0, r, Double.NaN, true))                   // 1.5 x 0.9 = +35
+        assertTrue(C.decide9832(34.0, 50.0, r, Double.NaN, true)!!.first.startsWith("COINEXIT_9452_STOP_FLOOR_TRAIL"))
+        assertTrue("its own last swing low binds first", C.decide9832(39.0, 50.0, r, 40.0, true) != null)
+        assertNull(C.decide9832(42.0, 50.0, r, 40.0, true))
+        assertEquals(40.0, C.pivotLow9832(listOf(0.0, 30.0, 50.0, 40.0, 55.0), 5.0), 1e-9)
+        assertTrue("a dip smaller than its own noise is no swing low", C.pivotLow9832(listOf(0.0, 50.0, 49.0, 55.0), 5.0).isNaN())
     }
 
     @Test fun theArbiterRanksItsStopsAsHardRiskAndItsTakeAsAProfitSlice() {
-        assertEquals(ExitTruthArbiter8144.Rank8144.HARD_LOSS, ExitTruthArbiter8144.rankOf8144(C.decide9452(-12.0, 0.0, 10.0, false)!!.first))
-        assertEquals(ExitTruthArbiter8144.Rank8144.HARD_LOSS, ExitTruthArbiter8144.rankOf8144(C.decide9452(0.0, 12.0, 10.0, false)!!.first))
-        assertEquals(ExitTruthArbiter8144.Rank8144.HARD_LOSS, ExitTruthArbiter8144.rankOf8144(C.decide9452(30.0, 50.0, 10.0, true)!!.first))
-        assertEquals(ExitTruthArbiter8144.Rank8144.PROFIT_PARTIAL, ExitTruthArbiter8144.rankOf8144(C.decide9452(21.0, 21.0, 10.0, false)!!.first))
+        assertEquals(ExitTruthArbiter8144.Rank8144.HARD_LOSS, ExitTruthArbiter8144.rankOf8144(C.decide9832(-12.0, 0.0, 10.0, Double.NaN, false)!!.first))
+        assertEquals(ExitTruthArbiter8144.Rank8144.HARD_LOSS, ExitTruthArbiter8144.rankOf8144(C.decide9832(30.0, 50.0, 10.0, Double.NaN, true)!!.first))
+        assertEquals(ExitTruthArbiter8144.Rank8144.PROFIT_PARTIAL, ExitTruthArbiter8144.rankOf8144(C.decide9832(21.0, 21.0, 10.0, Double.NaN, false)!!.first))
     }
 
     @Test fun itHoldsTheOrdinaryLayersAndPassesMoneySafety() {

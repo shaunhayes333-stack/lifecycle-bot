@@ -92,7 +92,7 @@ class Aate9751HeldStopTest {
         assertEquals(-15.0, stop.stopDepthPct8489("COINEXIT_9452_HARD_STOP_R15_-17PCT")!!, 0.0)
         for (r in listOf(8.0, 11.25, 15.0, 15.625, 25.0)) {
             val a = CoinExit9452.decideLoss9456(-32.5, r)!!.first
-            val b = CoinExit9452.decide9452(-32.5, 0.0, r, false)!!.first
+            val b = CoinExit9452.decide9832(-32.5, 0.0, r, Double.NaN, false)!!.first
             assertEquals(a, b)
             assertEquals(-r, stop.stopDepthPct8489(a)!!, 0.0)
         }

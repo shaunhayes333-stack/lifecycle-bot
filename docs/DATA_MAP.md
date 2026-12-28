@@ -12695,3 +12695,9 @@ Replaced code: CoinExit9452.owns9452 excludes paper positions again (9820's chan
 ## 5.0.9832 — the sniper-exit wait asks for the coin's trade tape; CI's stale at-the-high pin repaired
 - 5.0.9823 (R281) made a sniper-heavy launch wait (DEFER_DATA, LAUNCH_SNIPERS_WAIT_EXIT_9820) for its own snipers' exit bucket, read from its trade tape. ChainConfirm8950.inputsOf8950, which turns a defer's name into the chain reads that answer it, did not know the name, so a waiting coin asked for nothing and its wait rested on whatever tape the streams happened to deliver. It now asks for the coin's history (Input8950.HISTORY), as every other tape wait does.
 - CI: every build from 5.0.9819 failed Aate9810LiveRunsPaperDoorsTest, which still pinned 9805's at-the-high line; 9816 (R276) added `reason != SELLERS_REASON_9735` to it. The test pins the line as shipped.
+
+## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)
+
+Owner 29 Dec 2026 02:23 (Brisbane): "they need to move fluidly with each coin"; 02:23: "ensure tbe already built trading tools are actually put to use".
+
+Replaced code, CoinExit9452.kt: R_MIN_PCT_9452, R_MAX_PCT_9452, TRAIL_SHARE_9452, KIND_BREAKEVEN_9452, DOCTRINE_STOP_PCT_9462, DOCTRINE_STOP_MAX_PCT_9462, risk9452, decide9452, liveRisk9462 and takeDue9462 deleted; risk9832, seed9832, recoveredDip9832, pivotLow9832, trailLine9832 and decide9832 in their place; room9794 uncapped. Built from existing tools: the coin's own 10 s closes (medianSwing9452), its 1 m candle history before the buy (TokenState.history), CaseBook9794.roomFor, RunnerHold9807 (now also on the half). HunterShadow9375.perCoinNet9452 replays decide9832. Not replayed: the saved runner charts are 5-60 minute buckets. No phone run exists.

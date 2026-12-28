@@ -35,19 +35,9 @@ class Aate9462HeapOwnersAndFluidExitsTest {
     }
 
     @Test fun the_stop_starts_at_the_design_and_follows_regret() {
-        // doctrine lane: the 8 % floor is gone; 15 % is where it starts, the coin's own swing widens it, regret gives room
-        assertEquals(15.0, CoinExit9452.liveRisk9462(8.0, true, 1.0), 1e-9)
-        assertEquals(15.0, CoinExit9452.liveRisk9462(12.0, true, 1.0), 1e-9)
-        assertEquals(22.5, CoinExit9452.liveRisk9462(15.0, true, 1.5), 1e-9)
-        assertEquals(25.0, CoinExit9452.liveRisk9462(15.0, true, 9.0), 1e-9)
-        // other lanes keep the coin's own R, moved by the lane's stop regret
-        assertEquals(8.0, CoinExit9452.liveRisk9462(8.0, false, 1.0), 1e-9)
-        assertEquals(12.0, CoinExit9452.liveRisk9462(8.0, false, 1.5), 1e-9)
-        assertEquals(12.0, CoinExit9452.liveRisk9462(12.0, false, Double.NaN), 1e-9)
-        // the +2R half waits while the lane's takes were followed by the price running on
-        assertTrue(CoinExit9452.takeDue9462(24.0, 12.0, 1.0))
-        assertFalse(CoinExit9452.takeDue9462(24.0, 12.0, 1.5))
-        assertTrue(CoinExit9452.takeDue9462(36.0, 12.0, 1.5))
+        // superseded by V5.0.9833 (R289) — no fixed 15 % start, no 25 % cap, no regret multiplier: R is the coin's own
+        assertTrue(CoinExit9452.risk9832(listOf(0.0, 10.0, 20.0, 5.0, -10.0, 5.0, 30.0), Double.NaN) > 25.0)
+        assertTrue(CoinExit9452.risk9832(listOf(0.0, 0.5, 1.0, 1.5, 2.0), Double.NaN) < 8.0)
     }
 
     @Test fun the_coin_exits_reasons_reach_the_regret_book_as_their_kind() {

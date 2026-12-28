@@ -79,8 +79,9 @@ class Aate9794CaseBookTest {
         assertTrue(fdg.contains("if (case9794.wait) return TicketExec8304.fdgSizeZero8304(lane, case9794.reason)"))
         assertTrue(fdg.indexOf("CaseBook9794.decide(ts, lane,") < fdg.indexOf("val laneStake9725 ="))
         val exit = File("src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt").readText()
-        assertTrue(exit.contains("if (rides9462) room9794(r, com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime)) else r"))
-        assertEquals(25.0, CoinExit9452.room9794(15.0, 40.0), 0.0)
+        // superseded by V5.0.9833 (R289) — the named neighbours' room is the floor under R on every lane, uncapped
+        assertTrue(exit.contains("(try { com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime) } catch (_: Throwable) { Double.NaN })"))
+        assertEquals(40.0, CoinExit9452.room9794(15.0, 40.0), 0.0)
         assertEquals("never narrowed", 18.0, CoinExit9452.room9794(18.0, 17.0), 0.0)
         assertEquals(15.0, CoinExit9452.room9794(15.0, Double.NaN), 0.0)
     }

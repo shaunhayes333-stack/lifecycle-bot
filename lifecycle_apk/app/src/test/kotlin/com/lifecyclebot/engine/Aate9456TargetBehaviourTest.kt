@@ -25,7 +25,7 @@ class Aate9456TargetBehaviourTest {
         assertNull(CoinExit9452.decideLoss9456(0.0, 12.0))     // no break-even
         assertNull(CoinExit9452.decideLoss9456(Double.NaN, 12.0))
         // the other lanes keep 9452's exit unchanged
-        assertEquals(0.5, CoinExit9452.decide9452(24.0, 24.0, 12.0, false)!!.second, 0.0)
+        assertEquals(0.5, CoinExit9452.decide9832(24.0, 24.0, 12.0, Double.NaN, false)!!.second, 0.0)
     }
 
     @Test fun the_doctrine_ladder_and_trails_pass_and_ordinary_profit_exits_do_not() {
@@ -60,7 +60,7 @@ class Aate9456TargetBehaviourTest {
 
     @Test fun wired() {
         val ce = src("engine/CoinExit9452.kt")
-        assertTrue(ce.contains("else if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true"))   // 9636: unless an arm is promoted (R191)
+        assertTrue(ce.contains("else if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true"))   // 9636: unless an arm is promoted (R191)
         assertTrue(ce.contains("if (passes9452(reason)) return null") && ce.contains("if (!ownsRunning9456(ts) && !pausedHolds9786(ts, reason)) return null"))   // 9786: a pause holds time exits (R249)
         // superseded by V5.0.9809 (R270) — the doctrine still sells the green side, except while the coin's own buyers arrive
         assertTrue(ce.contains("return if (runnerHolds9809(ts)) \"COINEXIT_RUNNER_HOLD_9809\" else null"))

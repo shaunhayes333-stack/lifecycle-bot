@@ -21,11 +21,14 @@ import java.util.concurrent.atomic.AtomicLong
  * (LifecycleHold8065.passes8065). A position the lifecycle hold owns (+100 % promotion, lifecycle lanes with runner
  * evidence) stays the hold's: this exit hands it over.
  *
- * The exit, in units of the coin's own risk R:
- *   R      = clamp(3 x the coin's median move between 10 s closes since entry, 8 %, 15 %); 12 % until three closes exist;
- *   STOP   gross <= -R, until the coin has shown +R; from then the stop is break-even (gross 0);
- *   TAKE   gross >= +2R: half is sold, so the banked half is at least twice the stop it risked;
- *   TRAIL  after the take, the rest gives back max(R, 30 % of the peak gain) from its peak, never below break-even.
+ * The exit, in units of the coin's own risk R (V5.0.9833 §EVERY_LINE_MOVES_WITH_ITS_COIN, R289: no fixed % in it):
+ *   R      = the wider of 3 x the coin's median move between 10 s closes and the deepest dip it has climbed back from plus one
+ *            move ([risk9832]); never narrower than its own pre-buy minute chart's room ([seed9832]) or the room its named
+ *            neighbours survived (CaseBook9794). A coin that dips 25 % before it pushes gets that room; one that never dips a tight line;
+ *   STOP   gross <= -R until the coin has shown +R;
+ *   TRAIL  from +R: the higher of its own last swing low ([pivotLow9832]) and its peak less R, held while its own buyers arrive
+ *          and it holds its own higher low (RunnerHold9807);
+ *   TAKE   half when it gains 2R, also held while its own buyers arrive, so it sells when the push ends.
  * Past +100 % the lifecycle hold (8096's ladder: 2x / 5x / 10x) takes the position over.
  *
  * V5.0.9456 §THE_DOCTRINE_SELLS_THE_GREEN_SIDE — owner, 12 Dec 22:48: "we keep building off the bots results not building towards
@@ -45,12 +48,11 @@ import java.util.concurrent.atomic.AtomicLong
 object CoinExit9452 {
     private const val PREFIX_9452 = "COINEXIT_9452_"
     private const val SWING_K_9452 = 3.0
-    private const val R_MIN_PCT_9452 = 8.0
-    private const val R_MAX_PCT_9452 = 15.0
+    // V5.0.9833 (R289) — only for a coin with no chart of its own yet and no named neighbour; its first own closes replace it.
     const val R_DEFAULT_PCT_9452 = 12.0
     private const val TAKE_R_9452 = 2.0
     const val TAKE_FRAC_9452 = 0.5
-    private const val TRAIL_SHARE_9452 = 0.30
+    private const val SEED_CANDLES_9832 = 30
     private const val BAR_MS_9452 = 10_000L
     private const val MIN_CLOSES_9452 = 3
     private const val MAX_CLOSES_9452 = 360
@@ -58,7 +60,6 @@ object CoinExit9452 {
     // Named so the exit arbiter ranks the stops as hard-risk exits (no hold or ticket suppresses them) and the take as a
     // profit slice (RunnerExitContract8136.tierOf8136: HARD_STOP / STOP_FLOOR / TAKE_PROFIT).
     private const val KIND_STOP_9452 = "HARD_STOP"
-    private const val KIND_BREAKEVEN_9452 = "HARD_STOP_BREAKEVEN"
     private const val KIND_TRAIL_9452 = "STOP_FLOOR_TRAIL"
     private const val KIND_TAKE_9452 = "TAKE_PROFIT_2R"
 
@@ -123,10 +124,53 @@ object CoinExit9452 {
     fun keepStop9727(held: Double, own: Double, grossPct: Double, first: Boolean): Double =
         if (first || grossPct >= 0.0) own else minOf(held, own)
 
-    /** Pure: the coin's own risk R (%) from its median swing. */
-    fun risk9452(swing: Double?): Double =
-        if (swing == null || !swing.isFinite()) R_DEFAULT_PCT_9452
-        else (SWING_K_9452 * swing).coerceIn(R_MIN_PCT_9452, R_MAX_PCT_9452)
+    /** Pure (V5.0.9833): the deepest pullback (% of its high) the coin later climbed back over; 0 with none. */
+    fun recoveredDip9832(closes: List<Double>): Double {
+        var high = Double.NaN; var low = Double.NaN; var deepest = 0.0
+        for (g in closes) {
+            val m = 1.0 + g / 100.0
+            if (!g.isFinite() || !(m > 0.0)) continue
+            if (high.isNaN() || m > high) {
+                if (!low.isNaN() && low < high) deepest = maxOf(deepest, (1.0 - low / high) * 100.0)
+                high = m; low = Double.NaN
+            } else if (low.isNaN() || m < low) low = m
+        }
+        return deepest
+    }
+
+    /** Pure (V5.0.9833): the low (gross %) of the coin's last pullback of at least [minDepthPct] that a new high followed; NaN with none. */
+    fun pivotLow9832(closes: List<Double>, minDepthPct: Double): Double {
+        var high = Double.NaN; var low = Double.NaN; var pivot = Double.NaN
+        for (g in closes) {
+            val m = 1.0 + g / 100.0
+            if (!g.isFinite() || !(m > 0.0)) continue
+            if (high.isNaN() || m > high) {
+                if (!low.isNaN() && (1.0 - low / high) * 100.0 >= minDepthPct) pivot = (low - 1.0) * 100.0
+                high = m; low = Double.NaN
+            } else if (low.isNaN() || m < low) low = m
+        }
+        return pivot
+    }
+
+    /** Pure (V5.0.9833, R289): the coin's own R (%): the wider of 3 x its median 10 s move and its deepest recovered dip plus one move, never under [floor]. */
+    fun risk9832(closes: List<Double>, floor: Double): Double {
+        val f = if (floor.isFinite() && floor > 0.0) floor else 0.0
+        val swing = medianSwing9452(closes) ?: return if (f > 0.0) f else R_DEFAULT_PCT_9452
+        val r = maxOf(SWING_K_9452 * swing, recoveredDip9832(closes) + swing, f)
+        return if (r > 0.0) r else R_DEFAULT_PCT_9452
+    }
+
+    /** Pure (V5.0.9833): the room the coin's own pre-buy chart shows (its recovered dip plus one move), from minute closes; NaN under three. */
+    fun seed9832(prices: List<Double>, entryPrice: Double): Double {
+        if (!(entryPrice > 0.0)) return Double.NaN
+        val g = prices.filter { it.isFinite() && it > 0.0 }.map { (it / entryPrice - 1.0) * 100.0 }
+        val swing = medianSwing9452(g) ?: return Double.NaN
+        return recoveredDip9832(g) + swing
+    }
+
+    /** Pure (V5.0.9833): the trail line (gross %): the higher of the coin's own last swing low and its peak less R. */
+    private fun trailLine9832(peak: Double, r: Double, pivot: Double): Double =
+        maxOf(((1.0 + peak / 100.0) * (1.0 - r / 100.0) - 1.0) * 100.0, if (pivot.isFinite()) pivot else Double.NEGATIVE_INFINITY)
 
     // Preserve the line separately from the observed loss, even on fractional swings.
     private fun lossReason9751(r: Double, g: Double): String {
@@ -135,21 +179,16 @@ object CoinExit9452 {
     }
 
     /**
-     * Pure: the exit due at gross [g] with peak gross [peak], risk [r] and whether the half was [taken]:
-     * (reason, fraction of the current holding) or null.
+     * Pure (V5.0.9833, R289): the exit due at gross [g] with peak gross [peak], the coin's own risk [r], its last swing low [pivot]
+     * (NaN for none) and whether the half was [taken]: (reason, fraction of the current holding) or null. No fixed level.
      */
-    fun decide9452(g: Double, peak: Double, r: Double, taken: Boolean): Pair<String, Double>? {
+    fun decide9832(g: Double, peak: Double, r: Double, pivot: Double, taken: Boolean): Pair<String, Double>? {
         if (!g.isFinite() || !r.isFinite() || r <= 0.0) return null
         val pk = if (peak.isFinite()) maxOf(peak, g) else g
         val ri = r.toInt()
-        if (!taken) {
-            if (pk >= r) { if (g <= 0.0) return "${PREFIX_9452}${KIND_BREAKEVEN_9452}_R${ri}_${pk.toInt()}PK" to 1.0 }
-            else if (g <= -r) return lossReason9751(r, g) to 1.0
-            if (g >= TAKE_R_9452 * r) return "${PREFIX_9452}${KIND_TAKE_9452}_R${ri}_${g.toInt()}PCT" to TAKE_FRAC_9452
-            return null
-        }
-        val give = maxOf(r, TRAIL_SHARE_9452 * pk)
-        if (g <= maxOf(0.0, pk - give)) return "${PREFIX_9452}${KIND_TRAIL_9452}_R${ri}_${pk.toInt()}PK_${g.toInt()}PCT" to 1.0
+        if (pk < r) return if (g <= -r) lossReason9751(r, g) to 1.0 else null
+        if (g <= trailLine9832(pk, r, pivot)) return "${PREFIX_9452}${KIND_TRAIL_9452}_R${ri}_${pk.toInt()}PK_${g.toInt()}PCT" to 1.0
+        if (!taken && g >= TAKE_R_9452 * r) return "${PREFIX_9452}${KIND_TAKE_9452}_R${ri}_${g.toInt()}PCT" to TAKE_FRAC_9452
         return null
     }
 
@@ -176,19 +215,8 @@ object CoinExit9452 {
     // On a runner-doctrine lane the stop now starts at that 15 % (the coin's own swing widens it to 25 %), and on every lane
     // the stop distance and the +2R take follow the regret book (until V5.0.9726; ExitRegret7752: what the coin did after each of this exit's
     // own stops and takes, per lane): stops the hold beat get room, takes the price ran past sell later. Pure. ──
-    internal const val DOCTRINE_STOP_PCT_9462 = 15.0
-    internal const val DOCTRINE_STOP_MAX_PCT_9462 = 25.0
-    fun liveRisk9462(base: Double, doctrine: Boolean, stopMult: Double): Double {
-        val m = if (stopMult.isFinite()) stopMult.coerceIn(0.75, 1.75) else 1.0
-        return if (doctrine) (maxOf(base, DOCTRINE_STOP_PCT_9462) * m).coerceIn(DOCTRINE_STOP_PCT_9462 * 0.75, DOCTRINE_STOP_MAX_PCT_9462)
-        else (base * m).coerceIn(R_MIN_PCT_9452, R_MAX_PCT_9452 * 1.5)
-    }
-    /** Pure (V5.0.9794, R257): the stop widened to the room the nearest named coins of this setup survived; never narrowed, never past [DOCTRINE_STOP_MAX_PCT_9462]. */
-    fun room9794(own: Double, roomPct: Double): Double =
-        if (roomPct.isFinite() && roomPct > own) minOf(roomPct, DOCTRINE_STOP_MAX_PCT_9462) else own
-    /** Pure: is the +2R half due at gross [g] with risk [r] once the regret book's target multiplier [takeMult] is applied? */
-    fun takeDue9462(g: Double, r: Double, takeMult: Double): Boolean =
-        g >= TAKE_R_9452 * r * (if (takeMult.isFinite()) takeMult.coerceIn(0.9, 3.0) else 1.0)
+    /** Pure (V5.0.9794, R257; uncapped V5.0.9833, R289): the stop widened to the room the nearest named coins of this setup survived; never narrowed. */
+    fun room9794(own: Double, roomPct: Double): Double = if (roomPct.isFinite() && roomPct > own) roomPct else own
     private val exitsWithFlow9726 = AtomicLong(0)
     private val exitsBlind9726 = AtomicLong(0)
 
@@ -420,6 +448,12 @@ object CoinExit9452 {
         // V5.0.9726 — owner: "no average fucking testing". This stop follows this coin's own swing; what a lane's other coins did after
         // their stops (ExitRegret7752, still recorded) moves nothing here.
         val stopMult9462 = 1.0
+        // V5.0.9833 (R289) — the floor under R is the coin's own pre-buy minute chart or its named neighbours' room, never a fixed %.
+        val floor9832 = if (taken) Double.NaN else maxOf(
+            (try { seed9832(synchronized(ts.history) { ts.history.filter { it.ts < pos.entryTime }.takeLast(SEED_CANDLES_9832).map { it.priceUsd } }, pos.entryPrice) }
+                catch (_: Throwable) { Double.NaN }).let { if (it.isFinite()) it else 0.0 },
+            (try { com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime) } catch (_: Throwable) { Double.NaN }).let { if (it.isFinite()) it else 0.0 })
+        var pivot9832 = Double.NaN
         synchronized(st) {
             if (at < st.seenAt || (at == st.seenAt && g != st.lastGross)) return true
             if (st.seenAt > 0L && at > st.seenAt) {   // V5.0.9587 — one more gap of this coin's own marks
@@ -442,13 +476,13 @@ object CoinExit9452 {
             // Re-sort the closes only when a risk input changes.
             if (completedBar || st.lastStopMult != stopMult9462 || st.lastRides != rides9462) {
                 if (!taken) {
-                    val own = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462
-                        .let { r -> if (rides9462) room9794(r, com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime)) else r }   // V5.0.9794 (R257): doctrine lanes, sized at the 15 % stop
+                    val own = risk9832(st.closes.toList(), floor9832)   // V5.0.9833 (R289): every lane, no fixed floor or cap
                     st.r = keepStop9727(st.r, own, g, st.lastStopMult.isNaN())
                 }
                 st.lastStopMult = stopMult9462
                 st.lastRides = rides9462
             }
+            if (!rides9462 && st.peak >= st.r) st.closes.toList().let { c -> pivot9832 = pivotLow9832(c, SWING_K_9452 * (medianSwing9452(c) ?: 0.0)) }
         }
         val doctrine9456 = rides9462
         if (doctrine9456) doctrineMarks9456.incrementAndGet()
@@ -456,11 +490,12 @@ object CoinExit9452 {
         val promoted9636 = try { com.lifecyclebot.engine.truth.ExitPromotion9636.promoted9636() } catch (_: Throwable) { null }
         val why = (if (promoted9636 != null) com.lifecyclebot.engine.truth.ExitPromotion9636.decide9636(promoted9636, g, st.peak,
                 nowMs - pos.entryTime, PREFIX_9452 + KIND_STOP_9452, PREFIX_9452 + KIND_TRAIL_9452)
-            else if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true
+            else if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true
         if (promoted9636 != null) try { com.lifecyclebot.engine.truth.ExitPromotion9636.noteLiveExit9636() } catch (_: Throwable) {}
         val (reason, frac) = why
         // V5.0.9807 (R270) — the trail waits while the coin's own buyers arrive and it holds its own higher low
-        if (reason.removePrefix(PREFIX_9452).startsWith(KIND_TRAIL_9452) &&
+        // V5.0.9833 (R289) — the half too, so it sells when the coin's push ends
+        if (reason.removePrefix(PREFIX_9452).let { it.startsWith(KIND_TRAIL_9452) || it.startsWith(KIND_TAKE_9452) } &&
             com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, pos.positionId, g, nowMs)) return true
         synchronized(st) {
             if (st.seenAt != at || pos !== ts.position || k != key(ts)) return true
@@ -473,7 +508,7 @@ object CoinExit9452 {
             try { PipelineHealthCollector.labelInc("COINEXIT_SELL_DISPATCH_FAILED_9452") } catch (_: Throwable) {}
             return true
         }
-        val kind = listOf(KIND_BREAKEVEN_9452, KIND_TRAIL_9452, KIND_TAKE_9452, KIND_STOP_9452)
+        val kind = listOf(KIND_TRAIL_9452, KIND_TAKE_9452, KIND_STOP_9452)
             .first { reason.removePrefix(PREFIX_9452).startsWith(it) }
         exits.getOrPut(kind) { AtomicLong(0) }.incrementAndGet()
         val flow9726 = try { com.lifecyclebot.engine.market.BuyerFlow8666.read(ts.mint, nowMs) } catch (_: Throwable) { null }
@@ -490,6 +525,6 @@ object CoinExit9452 {
     fun statusLine9452(): String =
         "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} ownVenueMarks9727=${venueMarks9727.get()} " +
             "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} greenPassed9829=${greenPassed9829.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
-            "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% basis=THIS_COIN_ONLY} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
+            "stop9832{basis=THIS_COIN_SWING_DIPS_PIVOT} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
             LiveProfitLock9499.report() + " " + com.lifecyclebot.engine.truth.RunnerHold9807.line9807()
 }

@@ -3305,7 +3305,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "const val R_MAX_PCT_9452 = 15.0"
+          "contains": "fun risk9832(closes: List<Double>, floor: Double): Double {"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
@@ -3362,6 +3362,12 @@
           "change": "While the coin is green, paper's profit-side exits pass this exit on live (R288); the loss side is unchanged.",
           "approval": "Owner 29 Dec 2026 02:29 (Brisbane): \"the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant\".",
           "datamap": "## 5.0.9831. A green live coin sells with paper's profit exits (R288)"
+        },
+        {
+          "version": "5.0.9833",
+          "change": "R's 8-15 % clamp, the break-even after +R and the trail's 30 % share are replaced by the coin's own swing, recovered dips and swing low (R289).",
+          "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
+          "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
         }
       ]
     },
@@ -3452,7 +3458,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "else if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true"
+          "contains": "else if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
@@ -3505,6 +3511,12 @@
           "change": "Every lane's rungs are offered beside the owned exit (was runner-doctrine lanes only); a green coin's rungs pass CoinExit9452 (R288).",
           "approval": "Owner 29 Dec 2026 02:29 (Brisbane): \"the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant\".",
           "datamap": "## 5.0.9831. A green live coin sells with paper's profit exits (R288)"
+        },
+        {
+          "version": "5.0.9833",
+          "change": "Other lanes decide on decide9832 (R289).",
+          "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
+          "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
         }
       ]
     },
@@ -3716,7 +3728,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "val own = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462"
+          "contains": "val own = risk9832(st.closes.toList(), floor9832)   // V5.0.9833 (R289): every lane, no fixed floor or cap"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GateOutcome8418.kt",
@@ -3774,6 +3786,12 @@
           "change": "The coin's own exit levels are kept from the wider of its saved and present read (keepStop9727). The V3 score bar carries no raise from a lane's past closes.",
           "datamap": "## 5.0.9727. A coin meets its own lane and its own score (R206, R194, R109)",
           "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        },
+        {
+          "version": "5.0.9833",
+          "change": "The doctrine lane's fixed 15 % start and 25 % cap (liveRisk9462) are removed: R is the coin's own on every lane (R289).",
+          "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
+          "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
         }
       ]
     },
@@ -8968,7 +8986,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "room9794(r, com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime))"
+          "contains": "(try { com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime) } catch (_: Throwable) { Double.NaN })"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
@@ -8981,6 +8999,12 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9794. The engine learns from named coins: wait, size and room come from the nearest earlier coins of the same setup (R257)",
           "approval": "Owner 28 Dec 2026 (phone time): \"it is meant to be a self improving engine which means wins should increase in volume and size over time and losses should shrink in size and volume. but still maintaining trade volume, wallet growth and self sustaining trading\"; \"Build 9794\"."
+        },
+        {
+          "version": "5.0.9833",
+          "change": "The named neighbours' room is the floor under R on every lane, no longer capped at 25 % (R289).",
+          "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
+          "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
         }
       ]
     },
@@ -9867,6 +9891,35 @@
           "change": "Added; amends R100 (green live coins) and R103 (rungs on every lane).",
           "approval": "Owner 29 Dec 2026 02:29 (Brisbane): \"the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant\".",
           "datamap": "## 5.0.9831. A green live coin sells with paper's profit exits (R288)"
+        }
+      ]
+    },
+    {
+      "id": "R289_EVERY_LINE_MOVES_WITH_ITS_COIN_9833",
+      "rule": "CoinExit9452 sets every level from the coin itself: R is the wider of 3 x its median 10 s move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room or its named neighbours' room (CaseBook9794); no 8 % floor, 15 % cap, 15 % doctrine start or 25 % cap. Stop at -R until the coin has shown +R; from then the trail line is the higher of its own last swing low (a pullback at least 3 x its own move that a new high followed) and its peak less R; half at +2R. The trail and the half wait while its own buyers arrive and it holds its own higher low (RunnerHold9807).",
+      "owner": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
+      "evidence": "The 26 coins the 15 % stop sold below +25 % that then ran past +100 % (true path file 29 Dec 02:11: CzjTDATm +1,108 %, F82FiXMA +445 %, G7zPcjd8 +438 %) and the 40 of 136 trail-sold coins that made new highs after the sale (F3jihPaC +5.7 % then +1,138 %): one fixed stop and one fixed trail share for every coin. The saved charts are 5-60 minute buckets, too coarse to replay these coins second by second; the pure functions are tested on the dip shapes the owner named.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "fun recoveredDip9832(closes: List<Double>): Double {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "fun pivotLow9832(closes: List<Double>, minDepthPct: Double): Double {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "fun decide9832(g: Double, peak: Double, r: Double, pivot: Double, taken: Boolean): Pair<String, Double>? {"
+        }
+      ],
+      "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)",
+      "history": [
+        {
+          "version": "5.0.9833",
+          "change": "Added; amends R100, R103, R109, R257.",
+          "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
+          "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
         }
       ]
     }

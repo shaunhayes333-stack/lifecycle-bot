@@ -121,7 +121,7 @@ object HunterShadow9375 {
 
     /**
      * Pure (V5.0.9452): the net % of the live per-coin exit (CoinExit9452) on [bars] bought at bar [i0]'s close. The coin's
-     * gross at each 10 s close is the mark; R, the stop, the 2R half and the trail are CoinExit9452.decide9452's, each
+     * gross at each 10 s close is the mark; R, the stop, the 2R half and the trail are CoinExit9452.decide9832's (V5.0.9833), each
      * slice sold at the next bar's close at live costs. Unsold slices are marked at the last bar.
      */
     internal fun perCoinNet9452(bars: List<DoubleArray>, i0: Int): Double {
@@ -134,9 +134,10 @@ object HunterShadow9375 {
         for (j in i0 + 1 until bars.size) {
             val g = (bars[j][4] / entry - 1.0) * 100.0
             val taken = !takePx.isNaN()
-            if (!taken) r = com.lifecyclebot.engine.CoinExit9452.risk9452(com.lifecyclebot.engine.CoinExit9452.medianSwing9452(closes))
+            if (!taken) r = com.lifecyclebot.engine.CoinExit9452.risk9832(closes, Double.NaN)   // V5.0.9833 (R289)
             peak = maxOf(peak, g)
-            val why = com.lifecyclebot.engine.CoinExit9452.decide9452(g, peak, r, taken)
+            val sw = com.lifecyclebot.engine.CoinExit9452.medianSwing9452(closes) ?: 0.0
+            val why = com.lifecyclebot.engine.CoinExit9452.decide9832(g, peak, r, com.lifecyclebot.engine.CoinExit9452.pivotLow9832(closes, 3.0 * sw), taken)
             closes += g
             if (why == null) continue
             if (why.second < 1.0) { takePx = next(j); continue }

@@ -1,11 +1,16 @@
 {
-  "version": "5.0.9832",
-  "baseline": "1fe59c16b832d167dd94018f2a17c6291b37c7f8",
+  "version": "5.0.9833",
+  "baseline": "92fe7aa65a1f81fcee8e66509bf70291d12011f1",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A sniper-heavy launch waiting for its snipers' exit (R281) needs its own trade tape; the chain-read router did not know the defer's name, so no history read was asked. Mapping it to HISTORY gives the wait its data. The stale Aate9810 pin made every build since 9819 red.",
-  "authority": "Owner 29 Dec 2026 02:44: \"fix everything you find along the way\"; Dec 28: \"ensure we dont carry forward errors add the fix to the next build\".",
+  "hypothesis": "One fixed stop and trail share sold coins whose own dips were deeper than the line and then ran (26 stopped runners, 40 trail sales followed by new highs). Lines set from each coin's own swing, recovered dips and swing lows keep a deep-dipping coin and tighten on a coin that never dips.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "CoinExit9452: R, stop, trail and half from the coin's own data.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "One more history read per waiting sniper-heavy launch, inside ChainConfirm8950's existing per-coin gap"
+    "A coin with a deep recovered dip before or after the buy gets a deep stop; the catastrophe net (-30 % after 60 s) still sells it.",
+    "A coin that never dips gets a tight line and may be sold on its first real pullback."
   ],
   "metrics": {
     "discovery": {
@@ -52,7 +57,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainConfirm8950.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -63,23 +69,27 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9831PaperKeepsItsExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9831LiveSellsWithPapersProfitExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9462HeapOwnersAndFluidExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9751HeldStopTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9832SniperWaitAsksTapeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465LiveReturnBasisTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainConfirm8950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9832SniperWaitAsksTapeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "5c5b94a1f66cd81e87c9a722c8500027f369ec5c8fc423a61672efcb4415ec6f",
+    "tested_change": "606c07ac93399a6b5e76c6a25b46bc2fca5c21cae80f3d70e6cacceac224e23b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "inputsOf8950 maps LAUNCH_SNIPERS_WAIT_EXIT_9820 and SNIPER_EXIT_9820 to HISTORY; LAUNCH_FACTS_WAIT_9275 still maps to LAUNCH_FACTS (Aate9832SniperWaitAsksTapeTest). 9819-9821 CI: NEW FAILURE Aate9810LiveRunsPaperDoorsTest theCoinsOwnReadsStillRefuse; the pinned line now matches ChartDirection9607."
+  "controlled_comparison": [
+    "Shapes tested: a 25 % recovered dip gives R over 25 %; a coin with 0.5 % moves gets R under 8 %; its swing low binds before its peak less R.",
+    "No phone run of 5.0.9833 exists; the saved charts are too coarse to replay the 26 stopped runners."
+  ]
 }

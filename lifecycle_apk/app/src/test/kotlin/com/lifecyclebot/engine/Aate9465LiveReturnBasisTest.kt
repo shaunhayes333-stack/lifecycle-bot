@@ -135,7 +135,7 @@ class Aate9465LiveReturnBasisTest {
 
     @Test fun rawStopPolicyAndOrdinarySameBasisControlsAreUnchanged() {
         assertNotNull(CoinExit9452.decideLoss9456(-15.0, 15.0)); assertNull(CoinExit9452.decideLoss9456(-14.9, 15.0))
-        assertNull(CoinExit9452.decide9452(1.0, 12.0, 12.0, false))
+        assertNull(CoinExit9452.decide9832(1.0, 12.0, 12.0, Double.NaN, false))
         assertTrue(RunnerDoctrine8584.trailBreached8630("MOONSHOT", 20.0, 64.0))
         assertFalse(RunnerDoctrine8584.trailBreached8630("MOONSHOT", 50.0, 64.0))
     }

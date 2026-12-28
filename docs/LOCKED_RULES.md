@@ -1324,3 +1324,9 @@ Before (5.0.9820): CoinExit9452 owned paper positions as well as live ones and h
 Owner 29 Dec 2026 02:29 (Brisbane): "the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant".
 
 Before: on a live coin CoinExit9452 held every ordinary exit, paper's profit exits included, and without the verified net return the 500 ms monitor's peak lock and the sweep's peak lock compared NaN (29 Dec 01:16 report: live floor offers=0, NO_VERIFIED_RETURN). After: while the coin is green, the profit-side exits paper sells with (peak lock, peak capture, take-profit and spike slices, green floor) sell a live coin too, every lane's rungs and scalp exit are offered, and without the verified return they read paper's mark and peak. The loss side stays CoinExit9452's. Downside: exits race on a green live coin as on paper. Test: Aate9831LiveSellsWithPapersProfitExitsTest.
+
+## R289. Every line of the per-coin exit moves with its coin (5.0.9833, amends R100, R103, R109, R257)
+
+Owner 29 Dec 2026 02:23 (Brisbane): "they need to move fluidly with each coin"; 02:23: "ensure tbe already built trading tools are actually put to use".
+
+Before: R = 3 x the coin's median 10 s move clamped to 8-15 % (doctrine lanes: from 15 % up to 25 %), 12 % until three closes; break-even after +R; half at +2R; trail max(R, 30 % of the peak gain). After: R is the wider of 3 x its own move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room or its named neighbours' room, with no fixed floor or cap; from +R the line is the higher of its own last swing low and its peak less R; half at +2R; trail and half wait while its own buyers arrive (R270). Downside: a coin with deep past dips gets a deep stop (the catastrophe net still sells at -30 % after 60 s). Test: Aate9452CoinExitTest.
