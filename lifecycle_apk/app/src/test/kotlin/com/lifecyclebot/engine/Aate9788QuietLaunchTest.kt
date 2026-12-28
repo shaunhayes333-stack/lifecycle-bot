@@ -32,7 +32,8 @@ class Aate9788QuietLaunchTest {
     @Test fun wired() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
         assertTrue(s.contains("if (firstTenMinutes9788(ts, nowMs) || tapeTraded9771(ts.mint, nowMs)) return false"))
-        assertTrue(s.contains("if (firstTenMinutes9788(ts, nowMs) || tapeTraded9771(ts.mint, nowMs)) return null"))
+        // V5.0.9805 (R243 amended) — the same two facts, read through the pure rule the replay runs
+        assertTrue(s.contains("if (!quietHolds9805(traded9771[ts.mint], nowMs, firstTenMinutes9788(ts, nowMs), tapeTraded9771(ts.mint, nowMs))) return null"))
         assertFalse(s.contains("if (launchHour9744(ts, nowMs) || tapeTraded9771"))
     }
 }

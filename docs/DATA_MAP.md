@@ -12549,3 +12549,9 @@ Paper's admission runs CandidateAdmission8136.decide8136 with no learned door bi
 Owner, 28 December 2026 23:56: "they should just train on the out of trading loop cycle ... trust it the same and flip to rust".
 
 Replaced code: Cortex7885.convictionMult (quarter-Kelly up to 2.5x from a lane's STRONG record and the evidence stake, both pooled) now returns 1.0. CaseBook9794.decide no longer joins closes on the decision thread: upkeep (refresh, packing each setup's closed cases into rows) runs on its own thread at most once a minute, and the nearest named coins come from native/aate_core cases.rs (caseNearest, ABI 9811). The Kotlin nearest9794 stays the reference, compared every 16th answer. The case book's size, room and wait rules are unchanged. No phone run of 5.0.9811 exists.
+
+## 5.0.9812. Cortex's exit hold, forecast sell and the lane stop learners decide nothing from pooled records (R273)
+
+Owner, 28 December 2026 23:56: "they should just train on the out of trading loop cycle ... trust it the same and flip to rust".
+
+Replaced code: CortexExit7897.holdVeto (held an exit on a lane's pooled HOLD_STRONG record) now holds only while RunnerHold9807 says the coin's own buyers arrive above its higher low; CortexExit7897.sellReason (sold on a lane's pooled SELL_STRONG record) files the read and sells nothing; its proven() and tailCutting8153() are removed. StopAuthority7887.stopFor8418 and laneStopMag8029 no longer read StopLearner8040 or LaneExitTuner, and the key profile's pooled winner-dip stop is replaced by the coin's named-coin room (CaseBook9794.roomFor), which only widens. No phone run of 5.0.9812 exists.

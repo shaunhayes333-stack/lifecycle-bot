@@ -58,6 +58,6 @@ class Aate8040LearnsItsStopsTest {
         // V5.0.8042 — only hour-old paths teach a stop, and a runner lane's floor bounds the choice.
         assertTrue(frl.contains("System.currentTimeMillis() - o.atMs) { s ->"))
         assertEquals(60L * 60_000L, StopLearner8040.MATURE_PATH_MS_8042)
-        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt").readText().contains("StopLearner8040.learnedStop8040"))
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt").readText().contains("(StopLearner8040) and the lane tuner's multiplier (LaneExitTuner) set no coin's stop"))   // superseded by V5.0.9812 (R273)
     }
 }

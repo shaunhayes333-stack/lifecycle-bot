@@ -464,12 +464,6 @@ object CortexExit7897 {
         }
     }
 
-    /** V5.0.8153 — this lane's exits (this account mode) measurably cut moves that kept going. */
-    private fun tailCutting8153(lane: String): Boolean {
-        val mode = try { if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) "PAPER" else "LIVE" } catch (_: Throwable) { "LIVE" }
-        return truthReady8521() && truthState8521.book("$mode|$lane")?.tailCutProven8153() == true
-    }
-
     /**
      * V5.0.9028 §A_FORECAST_DOES_NOT_SELL_A_RUNNER_IT_HAS_NEVER_BEEN_CHECKED_ON — the owner's trade export, 26 Nov on 5.0.9023:
      * the only two MOONSHOT buys of six hours were sold by this read 140 s and 72 s after entry, at -2.9 % and -2.4 %
@@ -519,16 +513,6 @@ object CortexExit7897 {
             try { KeylessMarks8359.noteLabelDue8418(mint, dueMs + GRADE_GRACE_MS, nowMs) } catch (_: Throwable) {}
     }
 
-    private fun proven(lane: String, bucket: Bucket): Boolean {
-        synchronized(this) {
-            val b = books[lane] ?: return false
-            val s = b.byBucket[bucket.ordinal]
-            val p = b.positions[bucket.ordinal].size
-            if (calibration.suspends8322(lane, 0.5)) { inc("SUSPENDED_INCONSISTENT_$lane"); return false }  // V5.0.8322 — grade floor
-            return if (bucket == Bucket.HOLD_STRONG) holdProven(s, p) else sellProven(s, p)
-        }
-    }
-
     private fun freshRead(ts: TokenState, nowMs: Long): Read? {
         val key = sampleKey9314(ts) ?: return null
         return latest[key]?.takeIf { nowMs - it.atMs in 0L..READ_TTL_MS && currentSample9314(ts, key) }
@@ -561,23 +545,26 @@ object CortexExit7897 {
                 ).takeIf { it.isFinite() } ?: 0.0
             } catch (_: Throwable) { 0.0 }
             if ((px / entry - 1.0) * 100.0 <= costPct7925) return false
-            val r = freshRead(ts, nowMs) ?: return false
-            if (r.bucket != Bucket.HOLD_STRONG) return false
+            // V5.0.9812 (R273) — a hold is the coin's own buyers arriving above its own higher low (RunnerHold9807), never the
+            // pooled HOLD_STRONG bucket of a lane's record: owner, 28 Dec 2026, "trust it the same".
+            val held9812 = com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, ts.position.positionId, (px / entry - 1.0) * 100.0, nowMs)
+            if (!held9812) return false
+            val r = freshRead(ts, nowMs)
+            val laneHeld = r?.lane ?: "OWN"
             val key = posKey(ts)
             // V5.0.7955 — the position's learned exit profile: a pop-and-fade setup is never held
             // past its own exits; a runner setup may be held up to its learned max hold (15..120 min).
             val plan7955 = try { com.lifecyclebot.engine.ExitProfile7955.planFor7955(ts, nowMs) } catch (_: Throwable) { null }
             if (plan7955?.popFade == true) { inc("PROFILE_POPFADE_NOT_HELD_7955"); return false }
-            if (!proven(r.lane, Bucket.HOLD_STRONG)) { inc("SHADOW_HOLD"); return false }
             val since = holdVetoSince.getOrPut(key) { nowMs }
             val cap7955 = plan7955?.takeIf { it.runner }?.maxHoldMs?.coerceIn(15L * 60_000L, 2L * MAX_HOLD_VETO_MS) ?: MAX_HOLD_VETO_MS
             if (nowMs - since > cap7955) { inc("HOLD_CAP_REACHED"); return false }
-            inc("HELD_${r.lane}")
+            inc("HELD_$laneHeld")
             try {
-                PipelineHealthCollector.labelInc("CORTEX_EXIT_7897_HELD_${r.lane}")
+                PipelineHealthCollector.labelInc("CORTEX_EXIT_7897_HELD_$laneHeld")
                 if (com.lifecyclebot.engine.ForensicEmitRateLimiter6356.shouldEmit("CORTEX_EXIT_HOLD_7897", key)) {
                     ForensicLogger.lifecycle("CORTEX_EXIT_7897_HELD",
-                        "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=${r.lane} reason=${reason.take(60)} fwd=${"%.2f".format(r.fused.edgePct)} top=${r.fused.top.joinToString(",")}")
+                        "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=$laneHeld reason=${reason.take(60)} ownBuyers9812=true")
                 }
             } catch (_: Throwable) {}
             true
@@ -589,15 +576,10 @@ object CortexExit7897 {
      * says the next stretch loses. Null = no opinion / not proven.
      */
     fun sellReason(ts: TokenState, nowMs: Long = System.currentTimeMillis()): String? {
-        return try {
-            val r = freshRead(ts, nowMs) ?: return null
-            if (r.bucket != Bucket.SELL_STRONG) return null
-            if (!proven(r.lane, Bucket.SELL_STRONG)) { inc("SHADOW_SELL"); return null }
-            if (tailCutting8153(r.lane)) { inc("SUSPENDED_TAIL_CUT_8153_${r.lane}"); return null }  // V5.0.8153
-            if (regretUnmeasured9028(r.lane)) { inc("SHADOW_SELL_REGRET_UNMEASURED_9028_${r.lane}"); return null }   // V5.0.9028
-            inc("SOLD_${r.lane}")
-            "CORTEX_EXIT_7897_${r.lane}_FWD${r.fused.edgePct.toInt()}PCT"
-        } catch (_: Throwable) { null }
+        // V5.0.9812 (R273) — a lane's pooled SELL_STRONG record sells no coin: the coin's own exits (CoinExit9452, the floors, the
+        // stops) sell it. The read is still filed for the record.
+        try { freshRead(ts, nowMs)?.takeIf { it.bucket == Bucket.SELL_STRONG }?.let { inc("SHADOW_SELL_9812_${it.lane}") } } catch (_: Throwable) {}
+        return null
     }
 
     // ── persistence ──

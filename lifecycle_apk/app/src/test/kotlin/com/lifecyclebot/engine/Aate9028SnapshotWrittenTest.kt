@@ -89,7 +89,7 @@ class Aate9028SnapshotWrittenTest {
         for (lane in listOf("BLUECHIP", "QUALITY", "TREASURY", "CORE"))
             assertFalse("not a runner lane: unchanged", CortexExit7897.regretUnmeasured9028(lane, 0))
         val ex = src("engine/cortex/CortexExit7897.kt")
-        val tail = ex.indexOf("if (tailCutting8153(r.lane))"); val reg = ex.indexOf("if (regretUnmeasured9028(r.lane))"); val sold = ex.indexOf("inc(\"SOLD_\${r.lane}\")")
-        assertTrue(tail in 0 until reg && reg < sold)
+        // superseded by V5.0.9812 (R273) — a lane's pooled SELL_STRONG record sells no coin
+        assertTrue(ex.contains("?.let { inc(\"SHADOW_SELL_9812_\${it.lane}\") } } catch (_: Throwable) {}\n        return null"))
     }
 }

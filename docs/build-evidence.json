@@ -1,17 +1,15 @@
 {
-  "version": "5.0.9811",
-  "baseline": "a2524596a40f305093c0c5dd8ce79797fd6b4349",
+  "version": "5.0.9812",
+  "baseline": "603d322e2175663b84d86480b84df8444917aaec",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Cortex's conviction stake sized live buys up to 2.5x on pooled records while its own report called it thin. Size only by named coins; run their nearest search in Rust, with upkeep off the decision thread (R272).",
+  "hypothesis": "Cortex's exit read held and sold on pooled lane records and the stop learners set stops from pooled records. Hold on the coin's own buyers, sell on its own exits, stop at the lane base widened by named coins (R273). Also repairs 9805's four stale test pins (R243, R265).",
   "authority": {
-    "entry": "No entry change.",
-    "sizing": "Cortex convictionMult is 1.0; CaseBook9794's size/room/wait rules unchanged, its nearest search native.",
-    "exit": "No change.",
+    "entry": "No change.",
+    "exit": "CortexExit7897 hold = RunnerHold9807; forecast sells nothing; StopAuthority7887 = lane base + CaseBook9794 room.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "No stake sized above the request.",
-    "Native and Kotlin nearest could differ; checked every 16th answer, a difference reverts to Kotlin."
+    "Stops formerly widened by pooled learners revert to lane base."
   ],
   "metrics": {
     "discovery": {
@@ -58,12 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so",
-    "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so",
-    "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -219,26 +213,23 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9806StageAndGroupTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9812CortexExitsPerCoinTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeHunter9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9811CaseBookNativeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9812CortexExitsPerCoinTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9812CortexExitsPerCoinTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d221af956fd71eaa885e8feed22d9ca443e12d8ef75b01bfd5b8105d6c31ee27",
+    "tested_change": "4624deba45d8f7d74f495a078745835863083c3b41a388a264a5ce230fdf82d3",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Rust selection vs stable-sort reference: 3,000 random queries, 0 mismatches.",
-    "No phone run of 5.0.9811 exists."
+    "CI 5.0.9805: Aate9751, 9769, 9771, 9788 failed on pins of the code 9805 replaced; pins updated.",
+    "No phone run of 5.0.9812 exists."
   ]
 }

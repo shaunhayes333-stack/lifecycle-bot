@@ -178,7 +178,8 @@ class Aate8153LearningTest {
         assertTrue(bus.indexOf("CortexExit7897.onClosePartials8153(env)") in 0 until bus.indexOf("TailBag8034.onClose8034(env)"))
         val ex = src("engine/cortex/CortexExit7897.kt")
         assertTrue(ex.contains("RecoveryFallbackLedger8141.confirmedFallbackSol8141(env.positionId)"))
-        assertTrue(ex.contains("if (tailCutting8153(r.lane)) { inc(\"SUSPENDED_TAIL_CUT_8153_\${r.lane}\"); return null }"))
+        // superseded by V5.0.9812 (R273) — the forecast sell this guard suspended no longer sells
+        assertTrue(!ex.contains("CORTEX_EXIT_7897_\${r.lane}_FWD"))
     }
 
     // ── 4. the displayed verdict stats read the tradeable book; authority stays denied without evidence ──

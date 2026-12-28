@@ -34,7 +34,8 @@ class Aate9771QuietCoinTest {
         assertEquals(cd.QUIET_REASON_9771, cd.quietOf9771(TokenState(mint = quiet, symbol = "Q"), now + 1_000L))
         assertNull(cd.quietOf9771(TokenState(mint = busy, symbol = "B"), now + 1_000L))
         assertNull("not read: as before", cd.quietOf9771(TokenState(mint = "Unread9771aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", symbol = "U"), now))
-        assertNull("an old read decides nothing", cd.quietOf9771(TokenState(mint = quiet, symbol = "Q"), now + 60_000L))
+        // V5.0.9805 (R243 amended) — the refusal holds until the coin's own trades change (E9TE8T signed 81 s after it lapsed)
+        assertEquals("an older read still holds", cd.QUIET_REASON_9771, cd.quietOf9771(TokenState(mint = quiet, symbol = "Q"), now + 60_000L))
         assertTrue(ChartTurn9727.answerable(cd.QUIET_REASON_9771))
     }
 

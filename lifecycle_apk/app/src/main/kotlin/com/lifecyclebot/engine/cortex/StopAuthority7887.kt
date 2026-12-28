@@ -72,27 +72,28 @@ object StopAuthority7887 {
             catch (_: Throwable) { "" }.ifBlank { pos.tradingMode.trim().uppercase() }
         val plan = try { com.lifecyclebot.engine.truth.TradePlan7739.planFor(ts.mint, pos.entryTime) } catch (_: Throwable) { null }
         val runner = try { com.lifecyclebot.engine.RunnerExitProfile7277.isRunnerLane(lane) } catch (_: Throwable) { false }
-        // V5.0.8040 — the stop this lane's own graded paths chose replaces the constant (and its multiplier).
-        val learned8040 = try { StopLearner8040.learnedStop8040(lane) } catch (_: Throwable) { null }
-        val base = learned8040 ?: LANE_BASE[lane] ?: try {
+        // V5.0.9812 (R273) — owner, 28 Dec 2026: "trust it the same and flip to rust". The lane's pooled path stop
+        // (StopLearner8040) and the lane tuner's multiplier (LaneExitTuner) set no coin's stop: the lane's own base does, and
+        // the coin's nearest named coins widen it (CaseBook9794.roomFor, below).
+        val base = LANE_BASE[lane] ?: try {
             kotlin.math.abs(com.lifecyclebot.engine.HoldingLogicLayer.getHoldParams(lane).stopLossPct)
         } catch (_: Throwable) { 15.0 }
-        val mult = if (learned8040 != null) 1.0 else try { com.lifecyclebot.engine.learning.LaneExitTuner.getSlMult(lane) } catch (_: Throwable) { 1.0 }
-        sources.computeIfAbsent(if (plan != null) "PLAN" else if (learned8040 != null) "LEARNED_8040" else if (LANE_BASE.containsKey(lane)) "LANE" else "STYLE") { AtomicLong(0) }.incrementAndGet()
+        val mult = 1.0
+        sources.computeIfAbsent(if (plan != null) "PLAN" else if (LANE_BASE.containsKey(lane)) "LANE" else "STYLE") { AtomicLong(0) }.incrementAndGet()
         val composed0 = compose(plan?.stopPnlPct, base, mult, runner)
         // V5.0.8169 — no plan: the lane base (learned or constant) never sits inside the lane's Field Manual
         // invalidation (5.0.8168: BLUECHIP / QUALITY learned 5% against a 10% doctrine).
         val composed = if (plan == null) com.lifecyclebot.engine.ExitDoctrine8169.doctrineFloored8169(lane, composed0) else composed0
-        // V5.0.7962 — the key's own winners decide how much room they need (ExitProfile7955).
-        val learned = try {
-            com.lifecyclebot.engine.ExitProfile7955.learnedStopMag7962(com.lifecyclebot.engine.ExitProfile7955.keyProfileFor7962(ts), composed)
-        } catch (_: Throwable) { null }
-        if (learned != null) sources.computeIfAbsent("WINNER_DIP_7962") { AtomicLong(0) }.incrementAndGet()
+        // V5.0.9812 (R273) — the coin's nearest named coins decide how much room it needs (CaseBook9794): was the key profile's
+        // pooled winner dips (ExitProfile7955.learnedStopMag7962).
+        val learned = try { com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime).takeIf { it.isFinite() && it > composed } }
+            catch (_: Throwable) { null }
+        if (learned != null) sources.computeIfAbsent("NAMED_COINS_9812") { AtomicLong(0) }.incrementAndGet()
         // V5.0.8418 — the winner-dip stop (bounded 4..25) replaced the floored stop AFTER the floors ran, so it silently
         // took a runner lane under its 15% invariant and a no-plan lane inside its Field Manual invalidation.
         val chosen = if (learned != null) winnerDipFloored8418(learned, lane, plan == null, runner) else composed
-        val base8418 = if (plan != null) "PLAN" else if (learned8040 != null) "LEARNED_8040" else if (LANE_BASE.containsKey(lane)) "LANE" else "STYLE"
-        val src8418 = (if (learned != null) "WINNER_DIP" else base8418) + (if (chosen > (learned ?: composed0) + 1e-9) "+FLOOR" else "")
+        val base8418 = if (plan != null) "PLAN" else if (LANE_BASE.containsKey(lane)) "LANE" else "STYLE"
+        val src8418 = (if (learned != null) "NAMED_COINS_9812" else base8418) + (if (chosen > (learned ?: composed0) + 1e-9) "+FLOOR" else "")
         // V5.0.8169 — and never inside the position's round trip + 2x its measured 1-minute range (ordinary noise).
         val out = try { com.lifecyclebot.engine.ExitDoctrine8169.noiseCostFloored8169(ts, lane, chosen) } catch (_: Throwable) { chosen }
         // V5.0.8949 — a position the launch rule's armed fire was admitted into holds on the rule's own graded stop (<= 25 %)
@@ -122,9 +123,9 @@ object StopAuthority7887 {
         if (!LANE_BASE.containsKey(l) && !runner && l != "MOONSHOT") return Double.NaN
         // V5.0.8065 — a lifecycle lane is graded on the lifecycle hold's floor, not a scalp stop.
         if (longHold8077 ?: com.lifecyclebot.engine.LifecycleHold8065.lifecycleLane8065(l)) return com.lifecyclebot.engine.LifecycleHold8065.FLOOR_PCT
-        val learned8040 = try { StopLearner8040.learnedStop8040(l) } catch (_: Throwable) { null }
-        val base = learned8040 ?: LANE_BASE[l] ?: try { kotlin.math.abs(com.lifecyclebot.engine.HoldingLogicLayer.getHoldParams(l).stopLossPct) } catch (_: Throwable) { 15.0 }
-        val mult = if (learned8040 != null) 1.0 else try { com.lifecyclebot.engine.learning.LaneExitTuner.getSlMult(l) } catch (_: Throwable) { 1.0 }
+        // V5.0.9812 (R273) — the lane's own base, no pooled path stop or tuner multiplier
+        val base = LANE_BASE[l] ?: try { kotlin.math.abs(com.lifecyclebot.engine.HoldingLogicLayer.getHoldParams(l).stopLossPct) } catch (_: Throwable) { 15.0 }
+        val mult = 1.0
         // V5.0.8169 — labels are graded on the same doctrine-floored stop live positions take.
         return com.lifecyclebot.engine.ExitDoctrine8169.doctrineFloored8169(l, compose(null, base, mult, runner || l == "MOONSHOT"))
     }

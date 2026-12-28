@@ -30,7 +30,7 @@ class Aate7962StopWidthTest {
 
     @Test fun wired() {
         val sa = File("src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt").readText()
-        assertTrue(sa.contains("ExitProfile7955.learnedStopMag7962("))
+        assertTrue("superseded by V5.0.9812 (R273): the named coins' room", sa.contains("CaseBook9794.roomFor(ts.mint, pos.entryTime)"))
         val lab = File("src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt").readText()
         assertTrue(lab.contains("dipBeforePeakPct = o.dipBeforePeak7962"))
         val rec = File("src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt").readText()

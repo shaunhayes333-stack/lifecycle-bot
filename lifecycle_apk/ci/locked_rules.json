@@ -9361,6 +9361,31 @@
           "approval": "Owner 28 Dec 2026 23:53: \"rebuild both in rust\"; 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit to learning, behaviour, drive profitable trading and logic and give an actual edge. same as the trading Oracle. pretty much useless currently. trust it the same and flip to rust\"."
         }
       ]
+    },
+    {
+      "id": "R273_CORTEX_EXITS_AND_STOPS_PER_COIN_9812",
+      "rule": "CortexExit7897.holdVeto holds an ordinary exit only while the coin's own buyers arrive above its own higher low (RunnerHold9807), never on a lane's pooled HOLD_STRONG record. CortexExit7897.sellReason sells nothing (its pooled SELL_STRONG read is filed only). StopAuthority7887 takes the lane's own base stop with no pooled path stop (StopLearner8040) or tuner multiplier (LaneExitTuner), widened only by the coin's nearest named coins' room (CaseBook9794.roomFor), not the key profile's pooled winner dips.",
+      "owner": "Owner 28 Dec 2026 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust\".",
+      "evidence": "Report 23:04: Cortex marked thin on every lane while its exit read held and sold positions and its learners set stops from pooled records.",
+      "datamap": "## 5.0.9812. Cortex's exit hold, forecast sell and the lane stop learners decide nothing from pooled records (R273)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt",
+          "contains": "val held9812 = com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, ts.position.positionId, (px / entry - 1.0) * 100.0, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt",
+          "contains": "CaseBook9794.roomFor(ts.mint, pos.entryTime).takeIf { it.isFinite() && it > composed }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9812",
+          "change": "Added.",
+          "datamap": "## 5.0.9812. Cortex's exit hold, forecast sell and the lane stop learners decide nothing from pooled records (R273)",
+          "approval": "Owner 28 Dec 2026 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust\"."
+        }
+      ]
     }
   ]
 }

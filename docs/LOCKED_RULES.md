@@ -1242,3 +1242,9 @@ Before: live's admission bound learned doors through recordDoor9256 (stage at th
 Owner, 28 December 2026 23:53: "rebuild both in rust"; 23:56: "they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust".
 
 Before: Cortex7885.convictionMult sized a live stake up to 2.5x from pooled lane and evidence records, and CaseBook9794 joined closes and scanned up to 3,000 cases in Kotlin inside each buy decision. After: convictionMult is 1.0; the case book's upkeep runs on its own thread and its nearest-coin search runs in native/aate_core (cases.rs), checked against the Kotlin reference every 16th answer. Downside: no stake is sized above the request until named coins earn it. Test: Aate9811CaseBookNativeTest.
+
+## R273. Cortex's exits and the stop learners decide nothing from pooled records (5.0.9812)
+
+Owner, 28 December 2026 23:56: "they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust".
+
+Before: CortexExit7897 held and sold positions on a lane's pooled forecast record, and stops came from the lane's pooled path stop, the lane tuner's multiplier and the key profile's pooled winner dips. After: the hold is the coin's own buyers (RunnerHold9807), the forecast sells nothing, and the stop is the lane's base widened only by the coin's nearest named coins (CaseBook9794). Downside: a stop the pooled learners had widened or tightened is back at the lane's base. Test: Aate9812CortexExitsPerCoinTest.
