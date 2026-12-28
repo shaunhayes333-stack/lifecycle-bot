@@ -7512,14 +7512,6 @@ class Executor(
             // now grossed up for sell costs and targets only capital not yet recovered by confirmed proceeds.
             val sellFraction = RunnerExitLive8136.recoveryTranche8136(ts, targetRecoverySol, expectedNetPositionValueSol)
             if (sellFraction <= 0.0) return false
-            val sellQty = pos.qtyToken * sellFraction
-            // V5.0.7029 — USD, not SOL; see proceedsSol7029. This value is
-            // stamped onto the position as capitalRecoveredSol and
-            // lockedProfitFloor below, so an unconverted figure did not merely
-            // misreport a number — it set a SOL-denominated profit FLOOR from
-            // a USD quantity, ~133x too high, which no later exit could clear.
-            val sellSol = proceedsSol7029(sellQty, actualPrice) ?: 0.0
-            
             onLog("🔒 CAPITAL RECOVERY REQUEST: ${ts.symbol} @ ${gainMultiple.fmt(2)}x (threshold: ${capitalRecoveryThreshold.fmt(2)}x) — attempting to sell ${(sellFraction*100).toInt()}% to recover initial", ts.mint)
             try { PipelineHealthCollector.labelInc("CAPITAL_RECOVERY_NOTIFY_DEFERRED_UNTIL_FINALITY_4585") } catch (_: Throwable) {}
             
@@ -7549,11 +7541,7 @@ class Executor(
             }
             if (pos.isPaperPosition) {
                 val opReason6510 = "capital_recovery_${gainMultiple.fmt(1)}x"
-                executeProfitLockSellPaperOrLive(ts, wallet, sellFraction, opReason6510, walletSol, pos, actualPrice, gainMultiple, gainPct)
-                if (ts.position.qtyToken < pos.qtyToken) {
-                    ts.position = ts.position.copy(capitalRecovered = true, capitalRecoveredSol = sellSol,
-                        isHouseMoney = true, lockedProfitFloor = sellSol)
-                }
+                executeProfitLockSellPaperOrLive(ts, wallet, sellFraction, opReason6510, walletSol, pos, actualPrice, gainMultiple, gainPct, paperCredit = PaperCredit.RECOVERY)
             } else {
                 // V5.9.751b — wallet is guaranteed non-null here by the
                 // CAPITAL_RECOVERY_DEFERRED guard above; assert for smart cast.
@@ -7566,10 +7554,6 @@ class Executor(
             val remainingFraction = (100.0 - pos.partialSoldPct).coerceAtLeast(0.0) / 100.0
             val sellFraction = RunnerExitLive8136.budget8136(ts, 0.50.coerceAtMost(remainingFraction), "PROFIT_LOCK_5X_8136")
             if (sellFraction <= 0.0) return false
-            val sellQty = pos.qtyToken * sellFraction
-            // V5.0.7029 — USD, not SOL; see proceedsSol7029.
-            val sellSol = proceedsSol7029(sellQty, actualPrice) ?: 0.0
-            
             onLog("🔐 PROFIT LOCK REQUEST: ${ts.symbol} @ ${gainMultiple.fmt(2)}x (threshold: ${profitLockThreshold.fmt(2)}x) — attempting to lock 50% of remaining profits", ts.mint)
             try { PipelineHealthCollector.labelInc("PROFIT_LOCK_NOTIFY_DEFERRED_UNTIL_FINALITY_4585") } catch (_: Throwable) {}
             
@@ -7595,11 +7579,7 @@ class Executor(
             }
             if (pos.isPaperPosition) {
                 val opReason6510 = "profit_lock_${gainMultiple.fmt(1)}x"
-                executeProfitLockSellPaperOrLive(ts, wallet, sellFraction, opReason6510, walletSol, pos, actualPrice, gainMultiple, gainPct)
-                if (ts.position.qtyToken < pos.qtyToken) {
-                    ts.position = ts.position.copy(profitLocked = true, profitLockedSol = sellSol,
-                        lockedProfitFloor = pos.lockedProfitFloor + sellSol)
-                }
+                executeProfitLockSellPaperOrLive(ts, wallet, sellFraction, opReason6510, walletSol, pos, actualPrice, gainMultiple, gainPct, paperCredit = PaperCredit.LOCK)
             } else {
                 // V5.9.751b — wallet guaranteed non-null by PROFIT_LOCK_DEFERRED guard.
                 executeProfitLockSell(ts, wallet!!, sellFraction, "profit_lock_${gainMultiple.fmt(1)}x", walletSol)
@@ -7671,6 +7651,8 @@ class Executor(
         return true
     }
 
+    private enum class PaperCredit { NONE, RECOVERY, LOCK }
+
     private fun executeProfitLockSellPaperOrLive(
         ts: TokenState,
         wallet: SolanaWallet?,
@@ -7681,6 +7663,7 @@ class Executor(
         actualPrice: Double,
         gainMultiple: Double,
         gainPct: Double,
+        paperCredit: PaperCredit = PaperCredit.NONE,
     ) {
         if (!pos.isPaperPosition) {
             if (wallet == null) return
@@ -7733,7 +7716,14 @@ class Executor(
             // V5.0.7062 §5 — composition, not addition. See 7062.
             partialSoldPct = com.lifecyclebot.engine.truth.PartialLadderSemantics7062
                 .compose7062(pos.partialSoldPct, sellFraction),
-            lockedProfitFloor = pos.lockedProfitFloor + sellSol.coerceAtLeast(0.0),
+            // Set the paper flags only in the post-state of this applied operation.
+            capitalRecovered = pos.capitalRecovered || paperCredit == PaperCredit.RECOVERY,
+            capitalRecoveredSol = if (paperCredit == PaperCredit.RECOVERY) partial6510.grossProceeds else pos.capitalRecoveredSol,
+            isHouseMoney = pos.isHouseMoney || paperCredit == PaperCredit.RECOVERY,
+            profitLocked = pos.profitLocked || paperCredit == PaperCredit.LOCK,
+            profitLockedSol = if (paperCredit == PaperCredit.LOCK) partial6510.grossProceeds else pos.profitLockedSol,
+            lockedProfitFloor = if (paperCredit == PaperCredit.RECOVERY) partial6510.grossProceeds
+                else pos.lockedProfitFloor + partial6510.grossProceeds.coerceAtLeast(0.0),
         )
         val paperCostBasis = partial6510.soldCostBasis
         val paperFee = partial6510.fees

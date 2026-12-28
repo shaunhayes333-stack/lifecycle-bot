@@ -222,7 +222,7 @@ object Costs8369 {
     }
 
     internal fun routeFee8391(route: String, mint: String, side: String, now: Long = System.currentTimeMillis()): Double {
-        if (route !in setOf("JUPITER", "JUPITER_ULTRA")) return CostTrim8151.routeFeePctPerSide8151(route)
+        if (route != "JUPITER" && route != "JUPITER_ULTRA") return CostTrim8151.routeFeePctPerSide8151(route)
         // No quote is not proof of a zero fee. Swap V2 charges 50bps for new tokens.
         // superseded by V5.0.8418 — the 0.5 % Ultra figure was charged whenever this mint had no fresh quote, also for the
         // Metis /swap legs that carry 5.0.8416's landings (BUY|JUPITER 22 vs BUY|JUPITER_ULTRA 1, SELL 23 vs 1) and pay no

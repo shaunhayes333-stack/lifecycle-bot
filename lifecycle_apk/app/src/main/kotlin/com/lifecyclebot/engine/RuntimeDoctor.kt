@@ -70,7 +70,7 @@ object RuntimeDoctor {
         publishSentienceEventReflections(faults)
         val ctx = StateDebuggerAI.Context(
             snapshot = snap,
-            forensicEvents = PipelineHealthCollector.snapshot().recentEvents.takeLast(200).map { "${it.tag}:${it.symbol}:${it.message}" },
+            forensicEvents = PipelineHealthCollector.recentDoctorEvents().map { "${it.tag}:${it.symbol}:${it.message}" },
             tradeRows = try { TradeHistoryStore.getRecentTradeFingerprints(50) } catch (_: Throwable) { emptyList() },
             // V5.0.3730 — current faults only. Recent history is useful for logs, but
             // StateDebuggerAI treats invariantFaults as active root-cause evidence. Runtime

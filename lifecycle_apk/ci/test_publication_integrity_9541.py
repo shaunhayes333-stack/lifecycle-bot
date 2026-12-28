@@ -28,9 +28,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # 9751 reapply the unsigned Jupiter post-proof guard, paper fill clock and local sell fallback budget to 9750.
 # Refreshed V5.0.9773: a stop CoinExit9452 owns passes the launch window at both sell doors (R245; +392 bytes, +3 lines).
 # 9780 replaces only the 6337 sale-side BUY correction with a signed opening fill check.
-EXPECTED_BYTES = 2_269_468
-EXPECTED_LINES = 34_260
-EXPECTED_SHA256 = '394f50dae8ed2e992beed3f52606769c123684070ff7933d35761079861818f5'
+# 9781 moves paper recovery and lock credit into the applied partial post-state.
+EXPECTED_BYTES = 2_269_109
+EXPECTED_LINES = 34_250
+EXPECTED_SHA256 = '62eded7c7e091662952a619120c6fcacac8e8b9355d89d08561a211663bef860'
 
 
 def main() -> None:

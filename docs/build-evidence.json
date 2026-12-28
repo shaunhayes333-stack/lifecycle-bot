@@ -1,74 +1,69 @@
 {
-  "version": "5.0.9780",
-  "baseline": "fb772af5b95d968c4cb77dbe2caed358d416cc09",
+  "version": "5.0.9781",
+  "baseline": "ff570798f96b4800763c580cc86b2afecc4e1087",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "28 Dec 2026 Brisbane. Launch and trade feeds can interleave between publishing a seen key and its wait, leaving a traded mint behind. Publish under the existing monitor. Move bulk trim outside and recheck for an intervening trade. Also prevent overshoot in both logging component tables by serializing first publication only. Retain the first witnessed clock and both eligibility budgets. A fast protective refusal loses its attempt on return. Bind an exact attempt using the existing scoped carrier and reuse it in both reports without writing another event. Closing a slice cannot establish original entry units. Require signed opening proof for corrections.",
+  "hypothesis": "28 Dec Brisbane. The 9780 focus timeout began before binding completed. Reduce synchronous AppCompat creation for static dashboard labels, report duplication in the doctor and per-route allocation in fee lookup. Predict less contention during reopen. Separately, a quantity drop from another operation can falsely credit a paper partial. Only write credit in the applied operation post-state.",
   "authority": {
-    "entry": "Scheduling only. A mint already traded can reach the existing original-clock evaluation when two feeds race. Do not change buyer, liquidity, LP, creator, risk or price gates.",
-    "exit": "Observe the existing attempt after return. Preserve exit dispatch and settlement byte for byte. In journal repair only, forbid replacing an opening quantity with a slice. Require matching live BUY identity and immutable opening lot and pass its original signature and position into the existing correction. No change to hold, quote, claim, lease, amount, worker, retry, order or receipt authority.",
-    "accounting": "Block sale quantity rewrites of the entry. No new economic event and no settlement inferred from dispatch. Keep missing and conflicting identity separate.",
-    "attribution": "Preserve the selected trigger in both reports, retain refusal and completion clocks separately, and isolate ban counts in clock test resets."
+    "entry": "No change to admission, clocks, cost values or routes. Preserve exact case checks and all safety decisions.",
+    "exit": "No change to live exit, protective sale lease, stake or partial sizing. In paper only, recovery and lock flags move into the applied nonterminal partial update. Preserve recovery replacement and lock addition.",
+    "accounting": "Do not attribute another operation to a refused paper request. Use gross proceeds from the applied paper operation. Never modify an empty terminal state.",
+    "attribution": "Doctor reads a weakly consistent tail of the same size without generating a full report or increasing the report revision. Keep real reports intact."
   },
   "regression_risks": [
-    "Legacy fast exits missing a signed immutable entry cannot fix a heuristic BUY by themselves. Retain verified buy continuation, keep such rows quarantined, and check quantity retention on every partial.",
-    "A heavy wait trim may delay launches. Test concurrent first keys under logger pressure without dropping protected components. Check contention and queue bounds, preserve silent stream and duplicate semantics, and require named original inputs before release.",
-    "An attempt could reflect another lot or complete later. Require mode, full mint, entry, ID and reason. Do not wait, infer a receipt, or add a per-mint registry.",
-    "Measure diagnostic allocation and report size on device. Keep the existing retention bound. Check release integrity and all source contracts on Android."
+    "Platform typography or emoji rendering may vary. Only use unbound static labels with explicit size and colour. Test restart and navigation on device.",
+    "Concurrent diagnostic readers may observe adjacent events differently. Require identical tail in quiescence and keep marker order. Compare failing cold reopen under load.",
+    "Paper post-state becomes visible before notifications. Confirm every applied example, refused request, terminal reset and previous partial. Stale input identity still needs its own proof."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Publish original wait before a trade can remove it. Preserve the first time and every admission veto.",
+      "mechanism": "Compare the same witnessed mint episodes across dashboard reopen under pressure.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
-      "missing": "No paired candidate device. Missing original feed interleaving, fresh quote sequence, complete calls, independent balances, transfer reconciliation and open risk. Block release until protected paths verified."
+      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "Require exact position outcomes and chronological holdout. No authority or financial threshold change.",
+      "mechanism": "Require exact position outcomes and chronological holdout. No live authority or financial threshold change.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
-      "missing": "No paired candidate device. Missing original feed interleaving, fresh quote sequence, complete calls, independent balances, transfer reconciliation and open risk. Block release until protected paths verified."
+      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Check original heard episode on both callback orders, strict deadlines and single fallback.",
+      "mechanism": "Preserve original clocks and missing durations on both sides of the restart.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
-      "missing": "No paired candidate device. Missing original feed interleaving, fresh quote sequence, complete calls, independent balances, transfer reconciliation and open risk. Block release until protected paths verified."
+      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Preserve all ticket, call, send, retry and receipt checks. Verify qualified offers under launch contention.",
+      "mechanism": "Check unchanged fee classification and ticket, call, send, retry and confirmation clocks.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
-      "missing": "No paired candidate device. Missing original feed interleaving, fresh quote sequence, complete calls, independent balances, transfer reconciliation and open risk. Block release until protected paths verified."
+      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Check pressure cleanup, monitor waits and report memory under overlapping feeds and repeated protective requests.",
+      "mechanism": "Compare dashboard creation through first frame and focus wait, blocking GC, allocations and restart reports.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
-      "missing": "No paired candidate device. Missing original feed interleaving, fresh quote sequence, complete calls, independent balances, transfer reconciliation and open risk. Block release until protected paths verified."
+      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "Measure refusal, worker and selected trigger on the same lot. Do not reclassify protective holds as sales.",
+      "mechanism": "Separate paper recovery and lock effects from live automated receipts. Check no credit on refused attempts or terminal resets.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
-      "missing": "No paired candidate device. Missing original feed interleaving, fresh quote sequence, complete calls, independent balances, transfer reconciliation and open risk. Block release until protected paths verified."
+      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Require exact position outcomes and chronological holdout. No authority or financial threshold change.",
+      "mechanism": "Require exact position outcomes and chronological holdout. No live authority or financial threshold change.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
-      "missing": "No paired candidate device. Missing original feed interleaving, fresh quote sequence, complete calls, independent balances, transfer reconciliation and open risk. Block release until protected paths verified."
+      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EntryQuantityRepair.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Costs8369.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExitAudit9497.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FullExitRefusal9510.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FillLotLedger6386.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/MayhemMark9726.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RuntimeDoctor.kt",
+    "lifecycle_apk/app/src/main/res/layout/activity_main.xml"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -186,31 +181,28 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/EntryQuantityRepairTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/LoggerComponentBoundTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProtectiveObservationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/LaunchPublicationTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/LaunchPublicationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DashboardPressureTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PaperLockReceiptTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProtectiveObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EntryQuantityRepair.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/EntryQuantityRepairTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/LoggerComponentBoundTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/EntryQuantityRepairTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExitAudit9497.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProtectiveObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FullExitRefusal9510.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProtectiveObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FillLotLedger6386.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/EntryQuantityRepairTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/LaunchPublicationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/MayhemMark9726.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/LaunchPublicationTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Costs8369.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DashboardPressureTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PaperLockReceiptTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DashboardPressureTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RuntimeDoctor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DashboardPressureTest.kt",
+      "lifecycle_apk/app/src/main/res/layout/activity_main.xml": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DashboardPressureTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "634e1593c779b6e74a61549bef052842c6bc3b7e5ca379a1ee1b5d98e67a3f98",
+    "tested_change": "4bdc8c1e5fe8981ded825bf29739bb95c018fd91dcb5433bc7b5d95ad7975630",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Paper partial after an earlier 88 percent sale overwrote original BUY quantity. Require zero backfills on paper, partial and reentry cases. Preserve the greater than ten scale check and live repair from an exact signed opening, including after FIFO consumption. Missing entry proof stays unresolved. No change to quarantine or receipt gates.",
-    "With 16 synchronized writers competing for one slot the logger exceeded both bounds by 15. Require exact caps of 256 and 512 and no change to INFO admission for registered or exempt keys, crash priority or queue reservations.",
-    "On the same empty bin forced interleaving, parent retains one stale wait and misses the trade. Trial clears it before the next eligible sweep. Parent also carries a ban count across a test reset. Two of four failed versus four of four passed. Replay three 12,000 pair stress runs separately. Preserve the 20,000 key bound and original six-second fallback.",
-    "Forty-nine paper handoff returns had no attempt or door on that line. Conditional replay checks 34 supplied launch-window doors and 15 unknowns. Keep all failures as failures. Exactly sixteen rows remain in the existing bounded report. Four targeted checks cover early refusal, identity, nested failure cleanup and active wiring. No live fill or per-attempt refusal can be inferred from these controls."
+    "Same layout bytes after restoring 199 static widget tags. The 9780 emulator focus wait was 5001 ms. Require no ANR and both restart reports on the exact candidate.",
+    "Doctor previously copied all events plus full snapshot counters. Bound tail to 200 in the same order. Verify route selection including nonmatching lookalikes.",
+    "Six controlled paper refusals with concurrent reductions produced six false credits before and zero after. Both matched successes are unchanged. These forced interleavings are separate from observed device outcomes."
   ]
 }

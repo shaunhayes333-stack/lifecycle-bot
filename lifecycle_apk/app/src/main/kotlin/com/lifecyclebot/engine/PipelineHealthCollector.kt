@@ -424,6 +424,8 @@ object PipelineHealthCollector {
     )
 
     private val ring = java.util.concurrent.ConcurrentLinkedDeque<Event>()
+    internal fun recentDoctorEvents(): List<Event> = doctorTail(ring)
+
     private val ringSize = java.util.concurrent.atomic.AtomicInteger(0)
 
     /** Pluggable hook so other singletons can add events without depending on this class first. */
@@ -5208,4 +5210,14 @@ object PipelineHealthCollector {
         try { sb.append("  Candidate marks (§8094):      ").append(com.lifecyclebot.engine.truth.CandidateMarkFresh8094.statusLine()).append("\n") } catch (_: Throwable) {}
         try { sb.append("  Live sizing (§8094):          ").append(com.lifecyclebot.engine.truth.LiveSizeTarget8094.statusLine()).append("\n") } catch (_: Throwable) {}
     }
+}
+
+// The doctor only reads the newest 200 events. Keep the ring's weakly consistent
+// iteration, then restore chronological order without copying a health report.
+internal fun <T> doctorTail(events: java.util.concurrent.ConcurrentLinkedDeque<T>): List<T> {
+    val tail = ArrayList<T>(200)
+    val it = events.descendingIterator()
+    while (tail.size < 200 && it.hasNext()) tail.add(it.next())
+    tail.reverse()
+    return tail
 }

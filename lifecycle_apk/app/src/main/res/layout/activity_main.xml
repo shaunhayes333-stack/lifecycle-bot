@@ -47,7 +47,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="AATE"
@@ -277,7 +277,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="AATE COMMAND"
@@ -286,7 +286,7 @@
                             android:textStyle="bold"
                             android:letterSpacing="0.14"
                             android:fontFamily="monospace"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Solana autonomous trading engine"
@@ -333,7 +333,7 @@
                             android:textStyle="bold"
                             android:fontFamily="monospace"
                             android:gravity="end"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="SOL"
@@ -679,7 +679,7 @@
                         android:textColor="@color/aate_text"
                         android:textSize="18sp"
                         android:textStyle="bold"/>
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="PORTFOLIO TRADES"
@@ -708,7 +708,7 @@
                         android:textColor="@color/aate_green"
                         android:textSize="18sp"
                         android:textStyle="bold"/>
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="PORTFOLIO WR"
@@ -737,7 +737,7 @@
                         android:textColor="@color/aate_purple"
                         android:textSize="18sp"
                         android:textStyle="bold"/>
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="OPEN"
@@ -769,7 +769,7 @@
                         android:autoSizeMinTextSize="10sp"
                         android:autoSizeMaxTextSize="18sp"
                         android:autoSizeStepGranularity="1sp"/>
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="SIGNAL"
@@ -783,7 +783,7 @@
                  MISSION CONTROL
                  3×5 premium navigation deck: primary surfaces, system tools, operator diagnostics.
                  ═══════════════════════════════ -->
-            <TextView
+            <android.widget.TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="@dimen/screen_padding"
@@ -843,7 +843,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Wallet icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Wallet" android:textColor="@color/aate_text_secondary" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                     </LinearLayout>
@@ -867,7 +867,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Journal icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Journal" android:textColor="@color/aate_text_secondary" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                     </LinearLayout>
@@ -891,7 +891,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Lab icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Lab" android:textColor="@color/aate_purple_bright" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                         <TextView android:id="@+id/tvLabTileStats"
@@ -922,7 +922,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Markets icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Markets" android:textColor="@color/aate_amber" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                     </LinearLayout>
@@ -945,7 +945,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Pipeline icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Pipeline" android:textColor="@color/aate_green" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                         <TextView android:id="@+id/tvPipelineTileStats"
@@ -984,7 +984,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Settings icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Settings" android:textColor="@color/aate_text_secondary" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                     </LinearLayout>
@@ -1008,7 +1008,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Logs icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Logs" android:textColor="@color/aate_text_secondary" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                     </LinearLayout>
@@ -1032,7 +1032,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Persona icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Persona" android:textColor="#F9A8D4" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                     </LinearLayout>
@@ -1056,7 +1056,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="CryptoAlts icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Crypto" android:textColor="@color/aate_purple_bright" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                         <TextView android:id="@+id/tvCryptoAltsStats"
@@ -1083,7 +1083,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Behavior icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Tuning" android:textColor="@color/aate_green" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                     </LinearLayout>
@@ -1116,7 +1116,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Universe icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Universe" android:textColor="@color/aate_amber" android:textSize="8sp"
                             android:layout_marginTop="2dp"/>
                         <TextView android:id="@+id/tvUniverseTileStats"
@@ -1145,7 +1145,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Phase icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Phase" android:textColor="@color/aate_amber" android:textSize="10sp"
                             android:layout_marginTop="2dp"/>
                         <TextView android:id="@+id/tvPhaseTileStats"
@@ -1174,7 +1174,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Learning icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Learning" android:textColor="@color/aate_green" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                         <TextView android:id="@+id/tvLearningTileStats"
@@ -1203,7 +1203,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Forensics icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Forensics" android:textColor="@color/aate_purple_bright" android:textSize="9sp"
                             android:layout_marginTop="2dp"/>
                         <TextView android:id="@+id/tvForensicsTileStats"
@@ -1231,7 +1231,7 @@
                             android:minHeight="42dp"
                             android:padding="8dp"
                             android:contentDescription="Tuning icon"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Tuning" android:textColor="@color/aate_amber" android:textSize="8sp"
                             android:layout_marginTop="2dp"/>
                         <TextView android:id="@+id/tvTuningTileStats"
@@ -1485,7 +1485,7 @@
                             android:textColor="@color/aate_text"
                             android:textSize="20sp"
                             android:textStyle="bold"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="WIN RATE"
@@ -1517,7 +1517,7 @@
                             android:textColor="@color/aate_text"
                             android:textSize="20sp"
                             android:textStyle="bold"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Trades"
@@ -1548,7 +1548,7 @@
                             android:textColor="@color/aate_amber"
                             android:textSize="14sp"
                             android:textStyle="bold"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Phase"
@@ -1569,7 +1569,7 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Readiness progress"
@@ -1652,7 +1652,7 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
                     
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="30-DAY PROOF RUN"
@@ -1713,7 +1713,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Balance"
@@ -1735,7 +1735,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Return"
@@ -1756,7 +1756,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Max DD"
@@ -1785,7 +1785,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Trades"
@@ -1806,7 +1806,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="W / L / S"
@@ -1828,7 +1828,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="WIN RATE"
@@ -1858,7 +1858,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Learning"
@@ -1879,7 +1879,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Accuracy"
@@ -1900,7 +1900,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Integrity"
@@ -1952,7 +1952,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="SNIP" android:textSize="11sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Sniper" android:textColor="@color/aate_purple" android:textSize="7sp" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginTop="1dp"/>
                     <TextView android:id="@+id/tvV3Stats"
@@ -1979,7 +1979,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="CASH" android:textSize="11sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Treasury" android:textColor="@color/aate_green" android:textSize="7sp" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginTop="1dp"/>
                     <TextView android:id="@+id/tvTreasuryStats"
@@ -2006,7 +2006,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="BLUE" android:textSize="11sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Blue" android:textColor="@color/aate_blue" android:textSize="7sp" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginTop="1dp"/>
                     <TextView android:id="@+id/tvBlueChipStats"
@@ -2033,7 +2033,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="RISK" android:textSize="11sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Risk" android:textColor="@color/aate_amber" android:textSize="7sp" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginTop="1dp"/>
                     <TextView android:id="@+id/tvShitCoinStats"
@@ -2060,7 +2060,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="FAST" android:textSize="11sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Express" android:textColor="@color/aate_amber" android:textSize="7sp" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginTop="1dp"/>
                     <TextView android:id="@+id/tvExpressStats"
@@ -2087,7 +2087,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="MANIP" android:textSize="10sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Manip" android:textColor="@color/aate_red" android:textSize="7sp" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginTop="1dp"/>
                     <TextView android:id="@+id/tvManipStats"
@@ -2114,7 +2114,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="MOON" android:textSize="11sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Moon" android:textColor="@color/aate_purple_bright" android:textSize="8sp"
                         android:layout_marginTop="1dp"/>
                     <TextView android:id="@+id/tvMoonshotStats"
@@ -2144,7 +2144,7 @@
         android:layout_marginBottom="12dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="ANALYTICS" android:textSize="18sp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Markets" android:textColor="#FF6B6B" android:textSize="8sp"
                         android:layout_marginTop="1dp"/>
                     <TextView android:id="@+id/tvPerpsStats"
@@ -2171,7 +2171,7 @@
         android:layout_marginBottom="12dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="MARKETS" android:textSize="18sp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Stocks" android:textColor="@color/aate_blue" android:textSize="8sp"
                         android:layout_marginTop="1dp"/>
                     <TextView android:id="@+id/tvStocksStats"
@@ -2211,7 +2211,7 @@
         android:layout_marginBottom="12dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="AI" android:textSize="18sp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="HIVE MIND" android:textColor="@color/aate_purple" android:textSize="9sp"
                         android:fontFamily="monospace" android:letterSpacing="0.06"
                         android:layout_marginTop="2dp"/>
@@ -2239,7 +2239,7 @@
         android:layout_marginBottom="12dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="SHADOW" android:textSize="18sp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="SHADOW" android:textColor="#6366F1" android:textSize="9sp"
                         android:fontFamily="monospace" android:letterSpacing="0.06"
                         android:layout_marginTop="2dp"/>
@@ -2267,7 +2267,7 @@
         android:layout_marginBottom="12dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="ANALYTICS" android:textSize="18sp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="REGIMES" android:textColor="@color/aate_green" android:textSize="9sp"
                         android:fontFamily="monospace" android:letterSpacing="0.06"
                         android:layout_marginTop="2dp"/>
@@ -2295,7 +2295,7 @@
         android:layout_marginBottom="12dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="AGENT" android:textSize="18sp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="LAYERS" android:textColor="@color/aate_amber" android:textSize="9sp"
                         android:fontFamily="monospace" android:letterSpacing="0.06"
                         android:layout_marginTop="2dp"/>
@@ -2333,7 +2333,7 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
                     
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="SOL PERPS &amp; LEVERAGE"
@@ -2386,7 +2386,7 @@
                         android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="CRYPTO" android:textSize="18sp" android:textColor="@color/aate_green"/>
                         <TextView android:id="@+id/tvPerpsSolPrice"
                             android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -2413,7 +2413,7 @@
                         android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="AAPL" android:textSize="10sp" android:textColor="@color/aate_text_secondary"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -2438,7 +2438,7 @@
                         android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="TSLA" android:textSize="10sp" android:textColor="@color/aate_red"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -2463,7 +2463,7 @@
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="NVDA" android:textSize="10sp" android:textColor="@color/aate_green"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -2498,7 +2498,7 @@
                             android:textSize="18sp"
                             android:textStyle="bold"
                             android:fontFamily="monospace"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Balance"
@@ -2528,7 +2528,7 @@
                             android:textSize="18sp"
                             android:textStyle="bold"
                             android:fontFamily="monospace"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Day P&amp;L"
@@ -2558,7 +2558,7 @@
                             android:textSize="18sp"
                             android:textStyle="bold"
                             android:fontFamily="monospace"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="WIN RATE"
@@ -2589,7 +2589,7 @@
                             android:textSize="18sp"
                             android:textStyle="bold"
                             android:fontFamily="monospace"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Trades"
@@ -2615,7 +2615,7 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Live Readiness"
@@ -2688,7 +2688,7 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="AI Layer Confidence"
@@ -2877,7 +2877,7 @@
                             android:textSize="9sp"
                             android:fontFamily="monospace"/>
                         
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="•"
@@ -2912,7 +2912,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical">
-                            <TextView
+                            <android.widget.TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="HEATMAP"
@@ -2950,7 +2950,7 @@
                                 android:orientation="vertical"
                                 android:gravity="center"
                                 android:layout_marginEnd="2dp">
-                                <TextView
+                                <android.widget.TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="CRYPTO"
@@ -2985,7 +2985,7 @@
                                 android:orientation="vertical"
                                 android:gravity="center"
                                 android:layout_marginEnd="2dp">
-                                <TextView
+                                <android.widget.TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="NV"
@@ -3021,7 +3021,7 @@
                                 android:orientation="vertical"
                                 android:gravity="center"
                                 android:layout_marginEnd="2dp">
-                                <TextView
+                                <android.widget.TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="TS"
@@ -3056,7 +3056,7 @@
                                 android:layout_weight="1"
                                 android:orientation="vertical"
                                 android:gravity="center">
-                                <TextView
+                                <android.widget.TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="AA"
@@ -3116,7 +3116,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:gravity="center_vertical">
-                            <TextView
+                            <android.widget.TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="LEARNING INSIGHTS"
@@ -3161,7 +3161,7 @@
                                     android:textSize="14sp"
                                     android:textStyle="bold"
                                     android:fontFamily="monospace"/>
-                                <TextView
+                                <android.widget.TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Patterns"
@@ -3184,7 +3184,7 @@
                                     android:textSize="14sp"
                                     android:textStyle="bold"
                                     android:fontFamily="monospace"/>
-                                <TextView
+                                <android.widget.TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Replays"
@@ -3207,7 +3207,7 @@
                                     android:textSize="14sp"
                                     android:textStyle="bold"
                                     android:fontFamily="monospace"/>
-                                <TextView
+                                <android.widget.TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Optimized"
@@ -3263,7 +3263,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="TOKENIZED STOCKS"
@@ -3312,7 +3312,7 @@
                         android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="AAPL" android:textSize="9sp" android:textColor="@color/aate_text_secondary"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3340,7 +3340,7 @@
                         android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="TSLA" android:textSize="9sp" android:textColor="@color/aate_red"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3368,7 +3368,7 @@
                         android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="NVDA" android:textSize="9sp" android:textColor="@color/aate_green"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3396,7 +3396,7 @@
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="GOOG" android:textSize="9sp" android:textColor="@color/aate_blue"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3432,7 +3432,7 @@
                         android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="AMZN" android:textSize="9sp" android:textColor="#FF9900"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3457,7 +3457,7 @@
                         android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="META" android:textSize="9sp" android:textColor="#0081FB"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3482,7 +3482,7 @@
                         android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="MSFT" android:textSize="9sp" android:textColor="#00A4EF"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3507,7 +3507,7 @@
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="COIN" android:textSize="9sp" android:textColor="#0052FF"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3542,7 +3542,7 @@
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:fontFamily="monospace"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="CRYPTO BALANCE"
@@ -3567,7 +3567,7 @@
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:fontFamily="monospace"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Day P&amp;L"
@@ -3591,7 +3591,7 @@
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:fontFamily="monospace"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="WIN RATE"
@@ -3616,7 +3616,7 @@
                             android:textSize="14sp"
                             android:textStyle="bold"
                             android:fontFamily="monospace"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Trades"
@@ -3670,7 +3670,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical">
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="CRYPTO ALTS"
@@ -3708,7 +3708,7 @@
                         android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="&#8383;" android:textSize="18sp" android:textColor="#F7931A"/>
                         <TextView android:id="@+id/tvAltsBtcPrice"
                             android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -3727,7 +3727,7 @@
                         android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="ETH" android:textSize="10sp" android:textColor="#627EEA"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3748,7 +3748,7 @@
                         android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="BNB" android:textSize="10sp" android:textColor="#F3BA2F"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3770,7 +3770,7 @@
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="XRP" android:textSize="10sp" android:textColor="#23292F"
                             android:textStyle="bold"
         android:letterSpacing="0.12" />
@@ -3798,7 +3798,7 @@
                         android:layout_marginEnd="4dp"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="BALANCE" android:textColor="@color/aate_text_muted" android:textSize="8sp"
                             android:fontFamily="monospace"
         android:letterSpacing="0.12" />
@@ -3814,7 +3814,7 @@
                         android:layout_marginEnd="4dp"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="TOTAL P&amp;L" android:textColor="@color/aate_text_muted" android:textSize="8sp"
                             android:fontFamily="monospace"/>
                         <TextView android:id="@+id/tvCryptoAltsPnl"
@@ -3829,7 +3829,7 @@
                         android:layout_marginEnd="4dp"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="WIN RATE" android:textColor="@color/aate_text_muted" android:textSize="8sp"
                             android:fontFamily="monospace"
         android:letterSpacing="0.12" />
@@ -3845,7 +3845,7 @@
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="TRADES" android:textColor="@color/aate_text_muted" android:textSize="8sp"
                             android:fontFamily="monospace"
         android:letterSpacing="0.12" />
@@ -4018,7 +4018,7 @@
 
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="PRICE" android:textColor="@color/aate_text_muted"
                             android:textSize="@dimen/kpi_label_size" android:fontFamily="monospace"
                             android:letterSpacing="0.08"/>
@@ -4031,7 +4031,7 @@
 
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="MCAP" android:textColor="@color/aate_text_muted"
                             android:textSize="@dimen/kpi_label_size" android:fontFamily="monospace"
                             android:letterSpacing="0.08"/>
@@ -4044,7 +4044,7 @@
 
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="POSITION" android:textColor="@color/aate_text_muted"
                             android:textSize="@dimen/kpi_label_size" android:fontFamily="monospace"
                             android:letterSpacing="0.08"/>
@@ -4059,7 +4059,7 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical"
                     android:layout_marginBottom="5dp">
-                    <TextView android:layout_width="@dimen/bar_label_min_width" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="@dimen/bar_label_min_width" android:layout_height="wrap_content"
                         android:text="ENTRY" android:textColor="@color/aate_text_muted"
                         android:textSize="@dimen/kpi_label_size" android:fontFamily="monospace"/>
                     <ProgressBar android:id="@+id/pbEntry"
@@ -4078,7 +4078,7 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical"
                     android:layout_marginBottom="5dp">
-                    <TextView android:layout_width="@dimen/bar_label_min_width" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="@dimen/bar_label_min_width" android:layout_height="wrap_content"
                         android:text="EXIT" android:textColor="@color/aate_text_muted"
                         android:textSize="@dimen/kpi_label_size" android:fontFamily="monospace"/>
                     <ProgressBar android:id="@+id/pbExit"
@@ -4097,7 +4097,7 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical"
                     android:layout_marginBottom="5dp">
-                    <TextView android:layout_width="@dimen/bar_label_min_width" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="@dimen/bar_label_min_width" android:layout_height="wrap_content"
                         android:text="VOL" android:textColor="@color/aate_text_muted"
                         android:textSize="@dimen/kpi_label_size" android:fontFamily="monospace"/>
                     <ProgressBar android:id="@+id/pbVol"
@@ -4115,7 +4115,7 @@
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical">
-                    <TextView android:layout_width="@dimen/bar_label_min_width" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="@dimen/bar_label_min_width" android:layout_height="wrap_content"
                         android:text="BUY %" android:textColor="@color/aate_text_muted"
                         android:textSize="@dimen/kpi_label_size" android:fontFamily="monospace"/>
                     <ProgressBar android:id="@+id/pbPress"
@@ -4245,7 +4245,7 @@
                         android:layout_weight="1"
                         android:orientation="vertical"
                         android:gravity="center">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="MCAP"
@@ -4270,7 +4270,7 @@
                         android:layout_weight="1"
                         android:orientation="vertical"
                         android:gravity="center">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="LIQ"
@@ -4295,7 +4295,7 @@
                         android:layout_weight="1"
                         android:orientation="vertical"
                         android:gravity="center">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="5m VOL"
@@ -4320,7 +4320,7 @@
                         android:layout_weight="1"
                         android:orientation="vertical"
                         android:gravity="center">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="HOLD"
@@ -4345,7 +4345,7 @@
                         android:layout_weight="1"
                         android:orientation="vertical"
                         android:gravity="center">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="BUY%"
@@ -4375,7 +4375,7 @@
 
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="TOKEN SAFETY" android:textColor="@color/aate_text_muted"
                             android:textSize="9sp" android:fontFamily="monospace"
                             android:layout_marginBottom="2dp"
@@ -4399,7 +4399,7 @@
                     android:layout_marginBottom="8dp">
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="BONDING CURVE" android:textColor="@color/aate_text_muted"
                             android:textSize="9sp" android:fontFamily="monospace"
                             android:layout_marginBottom="4dp"
@@ -4425,7 +4425,7 @@
                 <!-- V5.6.29d: WHALE (moved under chart) -->
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="WHALE" android:textColor="@color/aate_text_muted"
                         android:textSize="9sp" android:fontFamily="monospace"
                         android:minWidth="@dimen/bar_label_min_width"
@@ -4466,7 +4466,7 @@
                     android:gravity="center_vertical"
                     android:layout_marginBottom="10dp">
 
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -4762,7 +4762,7 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical"
                     android:layout_marginBottom="10dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Open Positions" android:textColor="@color/aate_text"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -4811,7 +4811,7 @@
                         android:text="CASH" android:textSize="11sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginEnd="8dp"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Treasury Scalps" android:textColor="@color/aate_amber"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -4853,7 +4853,7 @@
                     android:gravity="center_vertical"
                     android:layout_marginBottom="12dp">
 
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -4888,7 +4888,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="LOCKED"
@@ -4912,7 +4912,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="NEXT UNLOCK"
@@ -4956,7 +4956,7 @@
                         android:text="BLUE" android:textSize="11sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginEnd="8dp"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Blue Chip Trades" android:textColor="@color/aate_blue"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -4997,7 +4997,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="STAR" android:textSize="18sp"
                         android:layout_marginEnd="8dp"/>
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Quality Trades" android:textColor="@color/aate_amber"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -5040,7 +5040,7 @@
                         android:text="RISK" android:textSize="11sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginEnd="8dp"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="ShitCoin Degen" android:textColor="@color/aate_amber"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -5113,7 +5113,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="TARGET" android:textSize="14sp"
                         android:layout_marginEnd="6dp"/>
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="PROJECT SNIPER" android:textColor="@color/aate_red"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -5174,7 +5174,7 @@
                         android:text="FAST" android:textSize="11sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginEnd="8dp"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="ShitCoin Express" android:textColor="@color/aate_amber"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -5232,7 +5232,7 @@
                         android:text="MANIP" android:textSize="10sp" android:textStyle="bold" android:fontFamily="monospace" android:singleLine="true" android:maxLines="1" android:ellipsize="end"
                         android:layout_marginEnd="8dp"
         android:letterSpacing="0.12" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="THE MANIPULATED" android:textColor="@color/aate_red"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -5303,7 +5303,7 @@
                     
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Treasury" android:textColor="@color/aate_green"
                             android:textSize="12sp" android:textStyle="bold"/>
                         <TextView android:id="@+id/tvTreasuryMiniPnl"
@@ -5333,7 +5333,7 @@
                     
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="Moonshot" android:textColor="@color/aate_purple_bright"
                             android:textSize="12sp" android:textStyle="bold"/>
                         <TextView android:id="@+id/tvMoonshotMiniPnl"
@@ -5370,7 +5370,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="MOON" android:textSize="18sp"
                         android:layout_marginEnd="8dp"/>
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Moonshot" android:textColor="@color/aate_purple_bright"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -5441,7 +5441,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="RADAR" android:textSize="18sp"
                         android:layout_marginEnd="8dp"/>
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="NETWORK SIGNALS" android:textColor="#00D4FF"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -5505,7 +5505,7 @@
                     android:layout_marginBottom="8dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="AGENT" android:textSize="14sp" android:layout_marginEnd="6dp"/>
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="NEURAL SYSTEM" android:textColor="@color/aate_green"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"
@@ -5527,7 +5527,7 @@
                         android:layout_marginEnd="4dp"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="TRADING MODE" android:textColor="@color/aate_purple"
                             android:textSize="8sp" android:fontFamily="monospace" android:letterSpacing="0.1"/>
                         <TextView android:id="@+id/tvAiTradingMode"
@@ -5545,7 +5545,7 @@
                         android:layout_marginStart="4dp"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="MARKET REGIME" android:textColor="@color/aate_green"
                             android:textSize="8sp" android:fontFamily="monospace" android:letterSpacing="0.1"/>
                         <TextView android:id="@+id/tvAiRegime"
@@ -5568,7 +5568,7 @@
                         android:layout_marginEnd="4dp"
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="TREASURY" android:textColor="@color/aate_amber"
                             android:textSize="8sp" android:fontFamily="monospace" android:letterSpacing="0.1"/>
                         <TextView android:id="@+id/tvAiTreasury"
@@ -5586,7 +5586,7 @@
                         android:layout_marginStart="4dp"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="HIGH-RISK" android:textColor="@color/aate_amber"
                             android:textSize="8sp" android:fontFamily="monospace" android:letterSpacing="0.1"/>
                         <TextView android:id="@+id/tvAiShitCoin"
@@ -5609,7 +5609,7 @@
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="LEARNING" android:textColor="@color/aate_blue"
                             android:textSize="8sp" android:fontFamily="monospace" android:letterSpacing="0.1"/>
                         <TextView android:id="@+id/tvAiLearning"
@@ -5627,7 +5627,7 @@
         android:layout_marginStart="@dimen/screen_padding"
         android:layout_marginEnd="@dimen/screen_padding"
         android:layout_marginBottom="12dp">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="ACTIVE AI LAYERS" android:textColor="@color/aate_amber"
                         android:textSize="8sp" android:fontFamily="monospace" android:letterSpacing="0.1"
                         android:layout_marginBottom="4dp"/>
@@ -5656,7 +5656,7 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="horizontal" android:gravity="center_vertical"
                     android:layout_marginBottom="10dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Recent Trades" android:textColor="@color/aate_text"
                         android:textSize="@dimen/section_title_size" android:textStyle="bold"/>
@@ -5726,7 +5726,7 @@
                     android:gravity="center_vertical"
                     android:layout_marginBottom="12dp">
 
-                    <TextView
+                    <android.widget.TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -5761,7 +5761,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="LOCKED"
@@ -5785,7 +5785,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="NEXT UNLOCK"
@@ -5946,14 +5946,14 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Settings"
                             android:textColor="@color/aate_text"
                             android:textSize="@dimen/section_title_size"
                             android:textStyle="bold"/>
-                        <TextView
+                        <android.widget.TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Trading, API keys, notifications"
@@ -5992,13 +5992,13 @@
                 android:padding="@dimen/card_padding"
                 android:visibility="gone">
 
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="Settings" android:textColor="@color/aate_text"
                     android:textSize="@dimen/section_title_size" android:textStyle="bold"
                     android:layout_marginBottom="14dp"/>
 
                 <!-- Active token -->
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="ACTIVE TOKEN" android:textColor="@color/aate_text_muted"
                     android:textSize="10sp" android:fontFamily="monospace"
                     android:letterSpacing="0.08" android:layout_marginBottom="4dp"/>
@@ -6019,7 +6019,7 @@
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical"
                         android:layout_marginEnd="6dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="MODE" android:textColor="@color/aate_text_muted"
                             android:textSize="10sp" android:fontFamily="monospace"
                             android:layout_marginBottom="4dp"
@@ -6032,7 +6032,7 @@
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical"
                         android:layout_marginStart="6dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="AUTO TRADE" android:textColor="@color/aate_text_muted"
                             android:textSize="10sp" android:fontFamily="monospace"
                             android:layout_marginBottom="4dp"
@@ -6050,7 +6050,7 @@
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical"
                         android:layout_marginEnd="6dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="STOP LOSS %" android:textColor="@color/aate_text_muted"
                             android:textSize="10sp" android:fontFamily="monospace"
                             android:layout_marginBottom="4dp"
@@ -6066,7 +6066,7 @@
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical"
                         android:layout_marginStart="6dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="EXIT SCORE" android:textColor="@color/aate_text_muted"
                             android:textSize="10sp" android:fontFamily="monospace"
                             android:layout_marginBottom="4dp"
@@ -6102,7 +6102,7 @@
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                             android:layout_weight="1" android:orientation="vertical"
                             android:layout_marginEnd="6dp">
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                                 android:text="SMALL BUY (SOL)" android:textColor="@color/aate_text_muted"
                                 android:textSize="10sp" android:fontFamily="monospace"
                                 android:layout_marginBottom="4dp"
@@ -6117,7 +6117,7 @@
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                             android:layout_weight="1" android:orientation="vertical"
                             android:layout_marginStart="6dp">
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                                 android:text="LARGE BUY (SOL)" android:textColor="@color/aate_text_muted"
                                 android:textSize="10sp" android:fontFamily="monospace"
                                 android:layout_marginBottom="4dp"
@@ -6136,7 +6136,7 @@
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                             android:layout_weight="1" android:orientation="vertical"
                             android:layout_marginEnd="6dp">
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                                 android:text="SLIPPAGE BPS" android:textColor="@color/aate_text_muted"
                                 android:textSize="10sp" android:fontFamily="monospace"
                                 android:layout_marginBottom="4dp"
@@ -6151,7 +6151,7 @@
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                             android:layout_weight="1" android:orientation="vertical"
                             android:layout_marginStart="6dp">
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                                 android:text="POLL SECONDS" android:textColor="@color/aate_text_muted"
                                 android:textSize="10sp" android:fontFamily="monospace"
                                 android:layout_marginBottom="4dp"
@@ -6165,7 +6165,7 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="RPC URL" android:textColor="@color/aate_text_muted"
                         android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"
@@ -6179,7 +6179,7 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:inputType="textUri" android:layout_marginBottom="10dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="TREASURY WALLET ADDRESS" android:textColor="@color/aate_text_muted"
                         android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"
@@ -6198,7 +6198,7 @@
                         android:text="TELEGRAM BOT — t.me/BotFather"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="1. Message @BotFather → /newbot → Copy token"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6211,7 +6211,7 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="6dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="2. Message your new bot, then get Chat ID:"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6223,19 +6223,19 @@
                         android:inputType="number"
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="4dp"/>
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:text="TIP Get chat ID: api.telegram.org/bot&lt;TOKEN&gt;/getUpdates"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="10dp"/>
 
                     <!-- API Keys section -->
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="KEYS FREE API KEYS" android:textColor="@color/aate_purple"
                         android:textSize="11sp" android:fontFamily="monospace"
                         android:letterSpacing="0.12" android:layout_marginBottom="4dp"
                         android:layout_marginTop="6dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="All keys are FREE. Click labels for signup links."
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="8dp"/>
@@ -6245,7 +6245,7 @@
                         android:text="SIGNAL HELIUS KEY — helius.dev/signup"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Real-time Solana data. Sign up → Dashboard → API Keys → Copy"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6263,7 +6263,7 @@
                         android:text="ANALYTICS BIRDEYE KEY — birdeye.so"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Price charts &amp; candles. Sign up → Profile → API → Generate Key"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6277,16 +6277,16 @@
                         android:layout_marginBottom="10dp"/>
 
                     <!-- V5.0.7962 — chart / market-data keys live on this card too (the bottom sheet was not where operators looked). -->
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="CHART DATA KEYS (free tiers) — feed the chart library + live candles"
                         android:textColor="@color/aate_purple" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginTop="4dp" android:layout_marginBottom="6dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="PUMPPORTAL KEY — pumpportal.fun"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Fund the key wallet with 0.02 SOL: per-trade stream for held memes"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6299,11 +6299,11 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="10dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="pump.fun developer API key (top-50 trader list)"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Free at developers.pump.fun: the smart-wallet list is its PnL leaderboard"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6316,11 +6316,11 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="10dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Helius credits per day (your plan's monthly credits ÷ 30)"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Blank = 400000. A bigger plan widens the market-wide pump.fun trade feed"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6333,11 +6333,11 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="10dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="SOLANATRACKER KEY — solanatracker.io/data-api"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Meme 1m candles + trending. Free plan → Dashboard → API key"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6350,11 +6350,11 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="10dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="MORALIS KEY — admin.moralis.com"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="pump.fun + Solana pair OHLCV. Free plan → Settings → API Keys"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6367,11 +6367,11 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="10dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="CMC KEY — coinmarketcap.com/api"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Listings + DEX pairs (all chains). Free Basic plan"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6384,11 +6384,11 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="10dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="CODEX KEY — codex.io"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Multi-chain token bars (BSC/ETH/Base memes). Free tier"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6401,11 +6401,11 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="10dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="BITQUERY KEY — bitquery.io"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="On-chain DEX trades, any chain. Free tier → Access token"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6418,11 +6418,11 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="10dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="CRYPTOCOMPARE KEY — cryptocompare.com"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="Minute / hour history for listed coins. Free key"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6445,7 +6445,7 @@
                         android:text="GROQ KEY — console.groq.com"
                         android:textColor="@color/aate_green" android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="2dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="AI sentiment analysis. Sign up → API Keys → Create → Copy"
                         android:textColor="@color/aate_text_muted" android:textSize="9sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6486,7 +6486,7 @@
                         android:paddingStart="@dimen/input_padding_h"
                         android:layout_marginBottom="10dp"/>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="WATCHLIST (comma separated)" android:textColor="@color/aate_text_muted"
                         android:textSize="10sp" android:fontFamily="monospace"
                         android:layout_marginBottom="4dp"/>
@@ -6500,7 +6500,7 @@
                         android:minLines="2" android:layout_marginBottom="14dp"/>
 
                     <!-- Notifications & Sounds Toggle Section -->
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:text="ALERTS ALERTS &amp; SOUNDS" android:textColor="@color/aate_purple"
                         android:textSize="11sp" android:fontFamily="monospace"
                         android:letterSpacing="0.12" android:layout_marginBottom="10dp"/>
@@ -6518,13 +6518,13 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:orientation="vertical">
-                            <TextView
+                            <android.widget.TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Push Notifications"
                                 android:textColor="@color/aate_text"
                                 android:textSize="13sp"/>
-                            <TextView
+                            <android.widget.TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Trade alerts, signals, position updates"
@@ -6554,13 +6554,13 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:orientation="vertical">
-                            <TextView
+                            <android.widget.TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Sound Effects"
                                 android:textColor="@color/aate_text"
                                 android:textSize="13sp"/>
-                            <TextView
+                            <android.widget.TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Audio feedback for buy/sell executions"
@@ -6589,13 +6589,13 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:orientation="vertical">
-                            <TextView
+                            <android.widget.TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Dark Mode"
                                 android:textColor="@color/aate_text"
                                 android:textSize="14sp"/>
-                            <TextView
+                            <android.widget.TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Switch to light theme"
@@ -6652,7 +6652,7 @@
                         android:backgroundTint="@color/aate_surface_3"/>
                 </LinearLayout>
                 
-                <TextView
+                <android.widget.TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="↑ Backup/restore learned AI data for reinstalls"
@@ -6702,7 +6702,7 @@
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
                     android:layout_marginBottom="12dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="TOP-UP STRATEGY"
                         android:textColor="@color/aate_text"
@@ -6716,7 +6716,7 @@
                         android:trackTint="@color/aate_text_muted"/>
                 </LinearLayout>
 
-                <TextView android:layout_width="match_parent"
+                <android.widget.TextView android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Automatically adds to winning positions. Each add is smaller than the last. Never averages down."
                     android:textColor="@color/aate_text_muted"
@@ -6724,7 +6724,7 @@
                     android:layout_marginBottom="14dp"/>
 
                 <!-- Min gain for first top-up -->
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="FIRST TOP-UP AT GAIN %" android:textColor="@color/aate_text_muted"
                     android:textSize="10sp" android:fontFamily="monospace"
                     android:letterSpacing="0.08" android:layout_marginBottom="4dp"/>
@@ -6739,7 +6739,7 @@
                     android:layout_marginBottom="10dp"/>
 
                 <!-- Step between top-ups -->
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="GAIN STEP BETWEEN ADDS %" android:textColor="@color/aate_text_muted"
                     android:textSize="10sp" android:fontFamily="monospace"
                     android:letterSpacing="0.08" android:layout_marginBottom="4dp"/>
@@ -6754,7 +6754,7 @@
                     android:layout_marginBottom="10dp"/>
 
                 <!-- Max top-ups -->
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="MAX TOP-UPS PER POSITION" android:textColor="@color/aate_text_muted"
                     android:textSize="10sp" android:fontFamily="monospace"
                     android:letterSpacing="0.08" android:layout_marginBottom="4dp"/>
@@ -6769,7 +6769,7 @@
                     android:layout_marginBottom="10dp"/>
 
                 <!-- Max total position size -->
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="MAX TOTAL POSITION SIZE (SOL)" android:textColor="@color/aate_text_muted"
                     android:textSize="10sp" android:fontFamily="monospace"
                     android:letterSpacing="0.08" android:layout_marginBottom="4dp"/>
@@ -6783,7 +6783,7 @@
                     android:paddingEnd="@dimen/input_padding_h"
                     android:layout_marginBottom="4dp"/>
 
-                <TextView android:layout_width="match_parent"
+                <android.widget.TextView android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="e.g. 0.1 SOL entry → tops up at +25% (+0.05), +55% (+0.025), +85% (+0.0125). Total max 0.50 SOL."
                     android:textColor="@color/aate_text_muted"
@@ -6823,7 +6823,7 @@
                 <LinearLayout android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:orientation="horizontal"
                     android:gravity="center_vertical" android:layout_marginBottom="8dp">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    <android.widget.TextView android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:text="FULL SOLANA SCANNER"
                         android:textColor="@color/aate_text" android:textSize="@dimen/section_title_size"
                         android:textStyle="bold"/>
@@ -6832,7 +6832,7 @@
                         android:checked="true" android:thumbTint="@color/aate_purple" android:trackTint="@color/aate_text_muted"/>
                 </LinearLayout>
 
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                <android.widget.TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:text="Automatically discovers tokens across Raydium, Orca, Meteora and pump.fun graduates. No manual watchlist needed."
                     android:textColor="@color/aate_text_muted" android:textSize="11sp" android:layout_marginBottom="12dp"/>
 
@@ -6882,7 +6882,7 @@
                     android:orientation="horizontal" android:layout_marginBottom="10dp">
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="8dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="MIN MC (USD)" android:textColor="@color/aate_text_muted"
                             android:textSize="10sp" android:fontFamily="monospace"
                             android:letterSpacing="0.08" android:layout_marginBottom="4dp"/>
@@ -6897,7 +6897,7 @@
                     </LinearLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                         android:layout_weight="1" android:orientation="vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="MAX MC (0=unlimited)" android:textColor="@color/aate_text_muted"
                             android:textSize="10sp" android:fontFamily="monospace"
                             android:letterSpacing="0.08" android:layout_marginBottom="4dp"/>
@@ -6913,7 +6913,7 @@
                 </LinearLayout>
 
                 <!-- Narrative keywords -->
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                <android.widget.TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:text="NARRATIVE KEYWORDS (comma-separated)" android:textColor="@color/aate_text_muted"
                     android:textSize="10sp" android:fontFamily="monospace"
                     android:letterSpacing="0.08" android:layout_marginBottom="4dp"/>
@@ -6926,7 +6926,7 @@
                     android:paddingStart="@dimen/input_padding_h"
                     android:paddingEnd="@dimen/input_padding_h"
                     android:layout_marginBottom="4dp"/>
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                <android.widget.TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:text="Bot searches for tokens matching these themes every scan cycle."
                     android:textColor="@color/aate_text_muted" android:textSize="10sp" android:fontFamily="monospace"/>
 
