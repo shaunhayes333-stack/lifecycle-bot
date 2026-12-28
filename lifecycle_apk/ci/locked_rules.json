@@ -10087,7 +10087,7 @@
       ]
     },
     {
-      "id": "R296_SELL_FEE_FROM_THE_COINS_OWN_ACCOUNTS_9839",
+      "id": "R297_SELL_FEE_FROM_THE_COINS_OWN_ACCOUNTS_9839",
       "rule": "An urgent sale (every sell but an ordinary profit slice) pays the higher of the network's high priority level (pump.fun, PumpSwap and Jupiter program ids, PriorityFee8009) and its own coin's high level, read by getPriorityFeeEstimate on the coin's bonding-curve PDA, pool and mint. The coin's reading is kept warm in the background every 15 s for live open positions only and is never read on the send path. It never lowers a fee; the cap stays.",
       "owner": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
       "evidence": "Solana prices block space per writable account (local fee markets); the bot's one reading averaged over three program ids, so a sale on a coin being dumped was priced under the crowd trading that coin's own curve or pool (research/open_source_and_execution.md, top 10: priority fees sized from each coin's own pool accounts).",
@@ -10105,13 +10105,19 @@
           "contains": "PriorityFee8009.sellJupiterMicro9837("
         }
       ],
-      "datamap": "## 5.0.9839. An urgent sale pays for its own coin's crowd (R296)",
+      "datamap": "## 5.0.9839. An urgent sale pays for its own coin's crowd (R297)",
       "history": [
         {
           "version": "5.0.9839",
           "change": "Added.",
           "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
-          "datamap": "## 5.0.9839. An urgent sale pays for its own coin's crowd (R296)"
+          "datamap": "## 5.0.9839. An urgent sale pays for its own coin's crowd (R297)"
+        },
+        {
+          "version": "5.0.9840",
+          "change": "Renumbered from R296 (the buy worker's Jupiter real-pools rule took R296 in the same build number).",
+          "approval": "Owner 29 Dec 2026 02:44 (Brisbane): \"fix everything you find along the way\"; goal list item 9 (sell speed).",
+          "datamap": "## 5.0.9840. Rule numbers made unique after two builds shared 5.0.9839"
         }
       ]
     }

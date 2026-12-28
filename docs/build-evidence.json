@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9839",
-  "baseline": "9f17a88172e96449a49079d9407b726ed0629431",
+  "version": "5.0.9840",
+  "baseline": "27076689b1caa6076d04d24cc94145095f74e973",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A sale priced under its own coin's crowd waits behind it in the very minute the coin is dumped; paying the coin's own high level lands it sooner.",
+  "hypothesis": "Unique rule numbers keep both workers' locked rules checkable.",
   "authority": {
     "entry": "No change.",
-    "exit": "Urgent sales pay at least their coin's own accounts' high priority level.",
-    "accounting": "Fees can be higher on hot coins, never lower."
+    "exit": "No change.",
+    "accounting": "No change."
   },
   "regression_risks": [
-    "Higher fees on a hot coin's urgent sale (capped as before).",
-    "One Helius credit per live position every 15 s."
+    "None: comments and rule ids only."
   ],
   "metrics": {
     "discovery": {
@@ -76,19 +75,18 @@
   "non_regression": {
     "coverage": {
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PriorityFee8009.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9839CoinSellFeeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "cb9432e76191f594bb2228f45363f3d4342b32aab25ae0e78950f8e545f19ff5",
+    "tested_change": "1af37e84413c64cab78cfe378b223e3760e206b984817b32d64dd8e661ddf681",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "The fee is never lower than before; it rises only where the coin's own accounts read higher.",
-    "No phone run of 5.0.9839 exists."
+    "No behaviour change."
   ]
 }

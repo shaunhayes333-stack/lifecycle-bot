@@ -968,7 +968,7 @@ class JupiterApi(
                 // HeliusSenderEnvelope7250 appends the tip locally before signing.
                 // V5.0.8009 — the network's current High estimate when it is above the caller's price.
                 put("computeUnitPriceMicroLamports", if (ordinary8151) PriorityFee8009.ordinaryJupiterMicroLamports8151(solSideLamports8151(quote))
-                    else if (quote.outputMint.ifBlank { quote.raw.optString("outputMint", "") } == SOL_MINT)   // V5.0.9839 (R296) — an urgent sale
+                    else if (quote.outputMint.ifBlank { quote.raw.optString("outputMint", "") } == SOL_MINT)   // V5.0.9839 (R297) — an urgent sale
                         PriorityFee8009.sellJupiterMicro9837(quote.inputMint.ifBlank { quote.raw.optString("inputMint", "") }, senderComputeUnitPriceMicroLamports.coerceAtLeast(1L))
                     else PriorityFee8009.jupiterMicroLamports(senderComputeUnitPriceMicroLamports.coerceAtLeast(1L)))
             } else {

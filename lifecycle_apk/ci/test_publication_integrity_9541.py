@@ -31,10 +31,11 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # 9781 moves paper recovery and lock credit into the applied partial post-state.
 # 9784 adds only the two verified PAPER observations (+571 bytes, +10 lines).
 # Refreshed V5.0.9821: the doctrine hold reads no pooled keep (R280; -30 bytes, -1 line).
-# Refreshed V5.0.9839: an urgent pump sale pays at least its own coin's accounts' fee level (R296; +346 bytes, +3 lines).
+# Refreshed V5.0.9839: an urgent pump sale pays at least its own coin's accounts' fee level (R297; +346 bytes, +3 lines).
+# Refreshed V5.0.9840: one comment's rule number (R296 -> R297; +0 bytes).
 EXPECTED_BYTES = 2_269_996
 EXPECTED_LINES = 34_262
-EXPECTED_SHA256 = 'c9ad55bc24006e5e904daa3ce9215cf8a50847fb1db14a23d978730bdf5740e7'
+EXPECTED_SHA256 = 'cc4e60811fca631a60b28fbb7b50d89e11434e55e95cd8f4905d7164b8cea2ff'
 
 
 def main() -> None:

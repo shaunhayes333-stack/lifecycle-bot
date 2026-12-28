@@ -12746,8 +12746,16 @@ No named coin's trades are saved in the project files (the reports carry checkpo
 - engine/RouteVenues9767.kt: venue labels come from the same candidates, so a venue retry can match a real pool.
 - Test: Aate9836DynamicSwapPoolsTest.
 
-## 5.0.9839. An urgent sale pays for its own coin's crowd (R296)
+## 5.0.9839. An urgent sale pays for its own coin's crowd (R297)
 
 Owner 29 Dec 2026 02:44 (Brisbane): "fix everything you find along the way"; goal list item 9 (sell speed).
 
 Changed code: PriorityFee8009 (sellMicro9837, sellPumpSol9837, sellJupiterMicro9837, primeCoin9837, readFor9837); Executor's pump sale (local build and PumpPortal) passes the urgent fee; JupiterApi.buildSwapTxV6Detailed prices a sell to SOL with it; SpikeCapture7943 keeps each live position's reading warm. ci/test_publication_integrity_9541.py pin refreshed (+346 bytes, +3 lines). No phone run exists.
+
+## 5.0.9840. Rule numbers made unique after two builds shared 5.0.9839
+
+Owner 29 Dec 2026 03:07 (Brisbane): "all builds must merge together".
+
+Two workers pushed 5.0.9839 a minute apart, both naming their rule R296 (the buy worker's Jupiter real-pools rule and the exits worker's urgent sell fee). The sell fee rule is renumbered R297 in ci/locked_rules.json, docs/LOCKED_RULES.md, docs/DATA_MAP.md and its code comments (PriorityFee8009, JupiterApi, Executor, SpikeCapture7943); the buy worker's R296 is untouched. No behaviour changes. Executor pin refreshed (+0 bytes).
+
+Checked for the live profit floor while here: the 28 Dec 16:20 live report shows the verified net return present on 356 of 368 lock reads (lockRead9398 verified=356 unproved9465=12), so the live witness and the live peak do move; only the floor's 5-second fast read (rapidProfit9499) missed, on all 645 polls. 5.0.9834 names which of its checks fails.
