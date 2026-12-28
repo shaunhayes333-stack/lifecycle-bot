@@ -8703,6 +8703,12 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9787. No average decides: the flat-coin cut and the winner's time extension read the coin's own trades (R251)",
           "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"change what ever locked rules no longer make sense. back tested changes\"."
+        },
+        {
+          "version": "5.0.9790",
+          "change": "Amended with R254: the learning progress reads no count or rate, so its 106 readers left the count (143 -> 37); the check now fails if the progress functions read anything again.",
+          "datamap": "## 5.0.9790. No closed-trade count, pooled win rate or outcome streak moves a threshold (R254)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"Do that next\"."
         }
       ]
     },
@@ -8753,6 +8759,35 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9789. The label clock no longer unpacks and repacks the whole saved book every 30 seconds (R253); the live profit tests read the bank on the climb (R250)",
           "approval": "Owner 28 Dec 2026 (phone time): \"those CPU heavy processes need to be flipped to rust asap\"; \"ok go\"."
+        }
+      ]
+    },
+    {
+      "id": "R254_NO_COUNT_MOVES_A_THRESHOLD_9790",
+      "rule": "FluidLearningAI's learning progress (meme, Markets, Alts) is a fixed 0.0: no closed-trade count, pooled win rate or running sum of past outcomes moves a bootstrap-to-mature threshold, the adjusted confidence, the bootstrap assist or the bootstrap gate. Only the owner's own Behavior-screen dial moves a threshold.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"Do that next\".",
+      "evidence": "His 28 Dec 16:20 report: LIVE_ADAPTIVE n=103 live=105 closes, win rate 29.7 %: progress about 0.0105, every threshold within about 1 % of bootstrap. The outcome-streak shift (up to 15 % of each range) is not in the reports. The count is not shown to be the cause of the afternoon losses; the rule removes the drift. Downside: nothing tightens as the record grows.",
+      "datamap": "## 5.0.9790. No closed-trade count, pooled win rate or outcome streak moves a threshold (R254)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/FluidLearningAI.kt",
+          "contains": "fun getLearningProgress(): Double = NO_AVERAGE_PROGRESS_9790"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/FluidLearningAI.kt",
+          "contains": "fun lerp(bootstrap: Double, mature: Double): Double = bootstrap + (mature - bootstrap) * dialProgress9790(aggressionModifier)"
+        },
+        {
+          "file": "ci/no_average_decides_9787.py",
+          "contains": "fun getLearningProgress(): Double = NO_AVERAGE_PROGRESS_9790"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9790",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9790. No closed-trade count, pooled win rate or outcome streak moves a threshold (R254)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"it cant go backwards the longer it runs\"; \"Do that next\"."
         }
       ]
     }

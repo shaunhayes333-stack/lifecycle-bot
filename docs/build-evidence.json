@@ -1,63 +1,65 @@
 {
-  "version": "5.0.9789",
-  "baseline": "162c3692b586ff74a7e5ee3e8a589eb55dfd1f9c",
+  "version": "5.0.9790",
+  "baseline": "c7d0eee3ce5045d6239d5eefab028bc58773f086",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The label clock's terminal cleanup no longer reads or writes the saved book when the newest save already leaves those terminals out (R253). CPU only; no trading decision changes. No profit is claimed.",
+  "hypothesis": "No closed-trade count, pooled win rate or outcome streak moves a threshold (R254). On the 16:20 report live thresholds sat within about 1 % of bootstrap, so live entries move little; the drift with run length is removed. No profit is claimed.",
   "authority": {
-    "entry": "No change from 5.0.9788.",
-    "exit": "No change from 5.0.9788.",
+    "entry": "R254: every FluidLearningAI threshold sits on its bootstrap value, moved only by the owner's dial; the bootstrap assist reads only the coin's own inputs.",
+    "exit": "Thresholds read through FluidLearningAI lerps (exit floors, trail widths) sit on their bootstrap values.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A terminal acknowledged after a save keeps its receipt row until the next save (180 s normally).",
-    "If a save holds rows it should not, the stale-book path still filters them once the save is 360 s old."
+    "Thresholds move to bootstrap by about 1 % of their range on live (progress 0.0105 to 0).",
+    "The outcome-streak shift is gone; its live value was not reported.",
+    "Paper thresholds may move more: the paper book's count is not in the reports.",
+    "The app's learning bar shows 0 %."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9788.",
+      "mechanism": "Thresholds at bootstrap values; see R254.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "Unchanged from 5.0.9788.",
+      "mechanism": "Thresholds at bootstrap values; see R254.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9788.",
+      "mechanism": "Thresholds at bootstrap values; see R254.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9788.",
+      "mechanism": "Thresholds at bootstrap values; see R254.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9788.",
+      "mechanism": "Thresholds at bootstrap values; see R254.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "Unchanged from 5.0.9788.",
+      "mechanism": "Thresholds at bootstrap values; see R254.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9788.",
+      "mechanism": "Thresholds at bootstrap values; see R254.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/FluidLearningAI.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -189,21 +191,22 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9788QuietLaunchTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9789BookCleanupTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9790NoCountMovesAThresholdTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9789BookCleanupTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/FluidLearningAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9790NoCountMovesAThresholdTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "5f169a019a758fc9e6e1a73d03a67f7255c6fd96dacccde7d364a898cf2cbba2",
+    "tested_change": "5632d47ab260d2bddbb464ce854f18960643cb9a531d96801ea3014ec7d3689a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "28 Dec 16:20 CPU sample (5.0.9784): drainTerminals8395 3,449 ms of tickOnce8442 6,442 ms in one book rewrite.",
-    "No phone run of 5.0.9789 exists. No profit is claimed."
+    "28 Dec 16:20 report: live=105 closes, progress about 0.0105.",
+    "No phone run of 5.0.9790 exists. No profit is claimed."
   ]
 }

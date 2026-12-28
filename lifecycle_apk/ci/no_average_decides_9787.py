@@ -13,7 +13,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(os.path.dirname(HERE), "app", "src", "main", "kotlin", "com", "lifecyclebot")
 BASE = os.path.join(HERE, "no_average_baseline_9787.json")
 PATTERNS = {
-    "learning_progress": r"FluidLearningAI\.(lerp\w*|getLearningProgress|get\w*Floor|get\w*Multiplier|getAdjustedConfidence|shouldBlockBootstrapTrade|shouldForceBootstrapEntry|getBootstrap\w*)\(",
     "fluid_floor": r"FluidLearningAI\.fluid\w*\(",
     "past_closes": r"(HoldDurationTracker\.bucketMean|ExitReasonTracker\.reasonMean)\(",
     "lane_streak": r"ScratchStreakRegistry\.(isInTrap|streakFor)\(",
@@ -38,7 +37,27 @@ def count():
     return out
 
 
+# V5.0.9790 (R254) — the learning progress itself reads no trade count and no win rate, so its readers left the count above.
+# This holds the source to that: each progress function stays the fixed no-average value.
+FLUID = os.path.join(SRC, "v3", "scoring", "FluidLearningAI.kt")
+PROGRESS_SOURCES = (
+    "fun getLearningProgress(): Double = NO_AVERAGE_PROGRESS_9790",
+    "fun getMarketsLearningProgress(): Double = NO_AVERAGE_PROGRESS_9790",
+    "fun getAltsLearningProgress(): Double = NO_AVERAGE_PROGRESS_9790",
+    "internal const val NO_AVERAGE_PROGRESS_9790 = 0.0",
+    "fun lerp(bootstrap: Double, mature: Double): Double = bootstrap + (mature - bootstrap) * dialProgress9790(aggressionModifier)",
+)
+
+
+def progress_errors():
+    text = open(FLUID, encoding="utf-8", errors="ignore").read()
+    return [f"FluidLearningAI.kt no longer holds: {line}" for line in PROGRESS_SOURCES if line not in text]
+
+
 def main():
+    bad = progress_errors()
+    if bad:
+        print("NO_AVERAGE_DECIDES_9787 FAIL (R254): the learning progress reads a count or rate again:\n  " + "\n  ".join(bad)); return 1
     now = count()
     if "--write" in sys.argv:
         json.dump(dict(sorted(now.items())), open(BASE, "w"), indent=1); open(BASE, "a").write("\n")

@@ -43,7 +43,9 @@ class Aate8770StackedLearnersTest {
 
     @Test fun a_worse_record_never_loosens_the_fluid_gates() {
         val f = File("src/main/kotlin/com/lifecyclebot/v3/scoring/FluidLearningAI.kt").readText()
-        assertTrue(f.contains("blendedWinRate < 30  -> cappedBaseProgress.coerceAtLeast(adaptiveFloor)"))
+        // V5.0.9790 (R254): no record moves the fluid gates at all, better or worse.
+        assertTrue(f.contains("fun getLearningProgress(): Double = NO_AVERAGE_PROGRESS_9790"))
+        assertFalse(f.contains("blendedWinRate"))
         assertFalse(f.contains("blendedWinRate < 25 -> cappedBaseProgress * 0.80"))
     }
 }

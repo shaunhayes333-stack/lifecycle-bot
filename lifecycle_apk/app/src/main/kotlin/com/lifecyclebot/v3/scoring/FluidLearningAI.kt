@@ -6,7 +6,6 @@ import com.lifecyclebot.engine.TradeHistoryStore
 import com.lifecyclebot.engine.RuntimeModeAuthority
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * FluidLearningAI - Layer 23: Centralized Fluidity Control
@@ -115,20 +114,10 @@ object FluidLearningAI {
     // simultaneously → old formula counted each session close twice.
     // Fix: lock lifetime anchor at session start; only add session delta on top.
     @Volatile private var sessionLifetimeBaseline: Int = 0
-    private class ProgressReadA08(
-        val book: RuntimeModeAuthority.Mode? = null,
-        val epoch: Long = -1L,
-        val atMs: Long = 0L,
-        val value: Double = 0.0,
-    )
-    private val progressReadA08 = AtomicReference(ProgressReadA08())
-    private fun invalidateProgressA08() { progressReadA08.set(ProgressReadA08()) }
     
     // MARKETS MODE counters (used by TokenizedStockTrader, CommoditiesTrader, etc.)
     private val marketsSessionTrades = AtomicInteger(0)
     private val marketsSessionWins = AtomicInteger(0)
-    private val marketsLastProgressUpdate = AtomicLong(0)
-    private var marketsCachedProgress = 0.0
 
     // V5.8.0: Persistent storage for Markets trade/win counts (survives app restart)
     @Volatile private var marketsPrefs: android.content.SharedPreferences? = null
@@ -178,8 +167,6 @@ object FluidLearningAI {
     // bootstrap band. FDG mirrors these via FDG_BOOTSTRAP_END/etc.
     private const val BOOTSTRAP_PHASE_END = 5000  // doctrine bootstrap ends here
     private const val MATURE_PHASE_END = 8000   // mature ramp after bootstrap
-    private const val EXPERT_PHASE_END = 10000  // expert tier, well beyond bootstrap
-    private const val MAX_LEARNING_PROGRESS = 1.0  // V5.9: Full expert at 5000+ trades
     
     // V5.9.179 — bootstrap floor dropped from 75 → 5. The old value was
     // unreachable for fresh meme/V3 launches whose scores run 14-40. Combined
@@ -203,7 +190,6 @@ object FluidLearningAI {
             sessionBiggestWinPct = 0.0
             sessionWorstLossPct = 0.0
         }
-        invalidateProgressA08()
         
         // Reset behavior modifier
         behaviorModifier = 0.0
@@ -350,22 +336,8 @@ object FluidLearningAI {
         buyPressurePct: Double,
         isPaper: Boolean
     ): Boolean {
-        // V5.9.322: Bootstrap assist ends at BOOTSTRAP_PHASE_END (1000 trades) — hard raw count.
-        // Previously used getLearningProgress() >= 0.70, but with 11% WR the adaptive
-        // regression pulls progress down to ~0.56 at 3000+ trades, keeping bootstrap assist
-        // alive and letting score=5 / buyPressure=5% garbage through all quality gates.
-        // Raw trade count is immune to the adaptive regression feedback loop.
-        val rawTotalTrades = getTotalTradeCount()
-        // V5.9.606 — paper learning was starving at ~3000 trades: free-range
-        // had re-opened, but this bootstrap assist still hard-stopped at 1000,
-        // so Treasury/bridge had no force-entry path despite WR < target.
-        // Keep paper assist alive while FreeRangeMode says the bot still needs
-        // exposure. Live remains on the original stricter 1000-trade cutoff.
-        val freeRangeLearning = try { com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() && com.lifecyclebot.engine.FreeRangeMode.isWideOpen() } catch (_: Throwable) { false }
-        if (!isPaper && rawTotalTrades >= BOOTSTRAP_PHASE_END) return false
-        if (isPaper && !freeRangeLearning && rawTotalTrades >= BOOTSTRAP_PHASE_END) return false
-        if (!freeRangeLearning && getLearningProgress() >= 0.60) return false           // secondary progress check
-        
+        // V5.0.9790 (R254) — the assist no longer ends at a closed-trade count (5,000) or a progress level: it reads this coin's own
+        // score, liquidity, age and buy pressure below. The live book was at 105 closes on 28 Dec, inside the assist, as it stays.
         // V5.2: Quick age check - only wait 1 minute
         if (tokenAgeMinutes < MIN_TOKEN_AGE_BOOTSTRAP) {
             ErrorLogger.debug(TAG, "⏳ Bootstrap skip: age=${tokenAgeMinutes}m < ${MIN_TOKEN_AGE_BOOTSTRAP}m min")
@@ -394,38 +366,18 @@ object FluidLearningAI {
     }
     
     /**
-     * Get synthetic confidence boost for bootstrap mode.
-     * This simulates early confidence until real learning kicks in.
-     * 
-     * Formula: bootstrapBoost = min(20%, tradeCount * 0.5%)
-     * 
-     * At 0 trades: +0%
-     * At 10 trades: +5%
-     * At 20 trades: +10%
-     * At 40+ trades: +20% (capped)
+     * V5.0.9790 (R254) — the bootstrap confidence boost was half a point per closed trade up to 25; the live book passed its 50th
+     * close before the owner's 28 Dec reports, so it was 25 there. It is that 25 now, whatever the count.
      */
-    fun getBootstrapConfidenceBoost(): Double {
-        val tradeCount = getTotalTradeCount()
-        val boost = (tradeCount * 0.5).coerceAtMost(25.0)
-        return boost
-    }
-    
+    internal const val BOOTSTRAP_CONFIDENCE_BOOST_9790 = 25.0
+    internal fun getBootstrapConfidenceBoost(): Double = BOOTSTRAP_CONFIDENCE_BOOST_9790
+
     /**
      * Get adjusted confidence including bootstrap boost.
-     * Use this instead of raw confidence during bootstrap.
+     * V5.0.9790 (R254): the behaviour modifier (a running sum of past outcomes) no longer scales it.
      */
     fun getAdjustedConfidence(rawConfidence: Double, isPaper: Boolean): Double {
-        val progress = getLearningProgress()
-        
-        // Apply bootstrap boost only during early learning
-        val boost = if (progress < 0.3) {
-            getBootstrapConfidenceBoost()
-        } else {
-            0.0
-        }
-        
-        // Apply behavior modifier
-        val behaviorAdjustment = rawConfidence * behaviorModifier * 0.1
+        val boost = if (getLearningProgress() < 0.3) getBootstrapConfidenceBoost() else 0.0
 
         // V5.9.11: Symbolic edge bonus — strong symbolic edge lifts confidence
         // up to +8%; weak edge subtracts up to -5%.
@@ -435,7 +387,7 @@ object FluidLearningAI {
             ((edge - 0.5) * 16.0) - ((risk - 0.5).coerceAtLeast(0.0) * 10.0)
         } catch (_: Exception) { 0.0 }
 
-        return (rawConfidence + boost + behaviorAdjustment + symAdjust).coerceIn(0.0, 100.0)
+        return (rawConfidence + boost + symAdjust).coerceIn(0.0, 100.0)
     }
     
     /**
@@ -490,45 +442,9 @@ object FluidLearningAI {
     fun shouldBlockBootstrapTrade(score: Int): Boolean {
         // V5.9.408 — free-range learning mode: never block a candidate
         // during the first 3000 trades (and up to 5000 if not yet healthy).
-        if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() && com.lifecyclebot.engine.FreeRangeMode.isWideOpen()) return false
-
-        val totalTrades = getTotalTradeCount()
-
-        // V5.9.65: Bypass entirely if the 30-Day Proof Run already has
-        // meaningful trade history. The FluidLearningAI counter is
-        // per-session and drifts vs the proof run (user reported 40/50
-        // bootstrap while RunTracker30D showed 1550 trades). If we have
-        // ANY real multi-trade history we're past cold-start.
-        try {
-            // 8093: LIVE may only graduate from LIVE canonical closes.
-            // The historical 30D MEME bucket contains PAPER and must never
-            // unlock live-admission maturity.
-            val memeTrades = if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) {
-                (com.lifecyclebot.engine.RunTracker30D.getLaneStats("MEME")["trades"] as? Int) ?: 0
-            } else {
-                (com.lifecyclebot.engine.RunTracker30D.getLiveLaneStats("MEME")["trades"] as? Int) ?: 0
-            }
-            if (memeTrades >= EARLY_BOOTSTRAP_TRADES) return false
-        } catch (_: Throwable) {}
-
-        // After first 50 trades, no blocking
-        // The fallback legacy count also contains historical (often PAPER)
-        // desk outcomes. It cannot graduate LIVE bootstrap.
-        if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() &&
-            totalTrades >= EARLY_BOOTSTRAP_TRADES) return false
-
-        // V5.9.179 — effectiveFloor dropped 25 → 5 so fresh launches with
-        // V3 scores in the 14-24 band aren't silently shadowed during
-        // bootstrap. Paper must LEARN from these — user explicitly wants
-        // every D+ candidate to get a shot during the first 50 trades.
-        val effectiveFloor = 5
-        val shouldBlock = score > 0 && score < effectiveFloor
-
-        if (shouldBlock) {
-            ErrorLogger.debug(TAG, "🚫 BOOTSTRAP GATE: Trade #${totalTrades + 1}/$EARLY_BOOTSTRAP_TRADES blocked (score $score < $effectiveFloor)")
-        }
-
-        return shouldBlock
+        // V5.0.9790 (R254) — this gate blocked a score under 5 only before the 50th closed trade; the books were past it on the
+        // owner's 28 Dec reports. A trade count no longer opens or closes it, so it stays as it stood there: open.
+        return false
     }
     
     /**
@@ -614,6 +530,7 @@ object FluidLearningAI {
         )
     }
     
+    /** V5.0.9790 (R254): kept for the Behavior screen; no threshold or confidence reads it any more. */
     fun applyBehaviorModifier(modifier: Double) {
         behaviorModifier = modifier.coerceIn(-1.0, 1.0)
         ErrorLogger.info(TAG, "🧠 Behavior modifier: ${if (modifier >= 0) "+" else ""}${(modifier * 100).toInt()}%")
@@ -636,142 +553,16 @@ object FluidLearningAI {
     fun getAggressionModifier(): Double = aggressionModifier
     
     /**
-     * Get current learning progress (0.0 = brand new, 1.0 = fully mature).
-     * Cached for 10 seconds to avoid expensive recalculations.
+     * V5.0.9790 §NO_THRESHOLD_MOVES_WITH_THE_TRADE_COUNT (R254) — owner, 28 Dec 2026: "0 averages should have influence. aggregate
+     * data and scoring is banned"; "it cant go backwards the longer it runs"; "Do that next". The learning progress was the closed
+     * trade count over 10,000 (live: the 30-day live meme closes), capped and nudged by the pooled win rate, and it moved every
+     * bootstrap-to-mature threshold that [lerp] and the direct readers take from it. It is now [NO_AVERAGE_PROGRESS_9790]: nothing
+     * here moves with how many trades closed or how they went. On the owner's 28 Dec 16:20 report the live book held 105 closes
+     * (progress about 0.01), so every threshold sat within about 1 % of its bootstrap value; each now sits on it.
      */
-    fun getLearningProgress(): Double {
-        val now = System.currentTimeMillis()
-        val mode = RuntimeModeAuthority.current()
-        val isPaper = mode.authority == RuntimeModeAuthority.Mode.PAPER
-        val cache = progressReadA08.get()
-        if (cache.book == mode.authority && cache.epoch == mode.bookEpoch9553 &&
-            now - cache.atMs in 0L until 10_000L && cache.value > 0.0) return cache.value
-        
-        // Get historical + session trades
-        // V5.9.115: Use lifetime stats so journal clears don't wipe progress.
-        val lifetime = try {
-            com.lifecyclebot.engine.truth.DeskPerformanceAuthority6648.snapshot(
-                com.lifecyclebot.engine.truth.DeskPerformanceAuthority6648.Book.MEME,
-                if (isPaper) "paper" else "live",
-            )
-        } catch (_: Exception) { null }
+    internal const val NO_AVERAGE_PROGRESS_9790 = 0.0
+    fun getLearningProgress(): Double = NO_AVERAGE_PROGRESS_9790
 
-        val liveProof8093 = if (!isPaper)
-            com.lifecyclebot.engine.RunTracker30D.getLiveLaneStats("MEME") else emptyMap()
-        val historicalTrades = if (isPaper) lifetime?.trades ?: 0
-            else (liveProof8093["trades"] as? Int) ?: 0
-        val historicalWinRate = if (isPaper) lifetime?.winRate ?: 0.0
-            else (liveProof8093["winRate"] as? Double) ?: 0.0
-        
-        // V5.9.1117 — Journal is source of truth. Do NOT add sessionTrades on
-        // top of lifetimeSells; the journal counter already bumps on close.
-        // Screenshot 3084 showed 111 journal trades but 31% progress. Correct
-        // doctrine progress is closedTrades / 5000, not mixed session counters.
-        val totalTrades = historicalTrades
-        val sessionWinRate = if (sessionTrades.get() > 0) {
-            sessionWins.get().toDouble() / sessionTrades.get() * 100
-        } else historicalWinRate
-        
-        // Blend historical and session win rates
-        val blendedWinRate = if (!isPaper) {
-            // Never blend PAPER-mode session updates into a LIVE progress estimate.
-            historicalWinRate
-        } else if (historicalTrades > 0 && sessionTrades.get() > 0) {
-            (historicalWinRate * historicalTrades + sessionWinRate * sessionTrades.get()) / 
-            (historicalTrades + sessionTrades.get())
-        } else if (historicalTrades > 0) {
-            historicalWinRate
-        } else {
-            sessionWinRate
-        }
-        
-        // V5.9: 4-Phase learning curve scaling to 5000 trades
-        val baseProgress = when {
-            totalTrades <= BOOTSTRAP_PHASE_END ->
-                // Phase 1 Bootstrap (0-1000 trades): 0.0 → 0.50
-                (totalTrades.toDouble() / BOOTSTRAP_PHASE_END) * 0.50
-            totalTrades <= MATURE_PHASE_END ->
-                // Phase 2 Mature (1000-3000 trades): 0.50 → 0.80
-                0.50 + ((totalTrades - BOOTSTRAP_PHASE_END).toDouble() / (MATURE_PHASE_END - BOOTSTRAP_PHASE_END)) * 0.30
-            totalTrades <= EXPERT_PHASE_END ->
-                // Phase 3 Expert (3000-5000 trades): 0.80 → 1.0
-                0.80 + ((totalTrades - MATURE_PHASE_END).toDouble() / (EXPERT_PHASE_END - MATURE_PHASE_END)) * 0.20
-            else ->
-                // Phase 4 Master (5000+ trades): Full 1.0 — maximum selectivity
-                MAX_LEARNING_PROGRESS
-        }
-
-        // V5.9.370 — EARNED-WR PROGRESS CEILING.
-        //
-        // BUG (user, after 5000-trade run + restart): "wouldn't trade on the
-        //   memetrader at all". After totalTrades >= 5000 baseProgress = 1.0
-        //   (Master phase, max selectivity), pushing all dynamic floors
-        //   (V3 techFloor=60, blendedFloor=55, FDG paper floor 45→max etc.)
-        //   to their maximum — almost no incoming token clears the bar.
-        //
-        // ROOT CAUSE: the Master phase implicitly assumes mastery was earned
-        //   with a profitable WR. A 5000-trade bot at 35% WR is *not* a
-        //   master — it's an over-fitted unprofitable bot. Locking it at
-        //   1.0 selectivity stops trading entirely.
-        //
-        // FIX: cap baseProgress against an "earned" ceiling derived from
-        //   blended WR. Bot only graduates to higher selectivity once it
-        //   has actually demonstrated higher WR.
-        val earnedCeiling = when {
-            blendedWinRate >= 60 -> MAX_LEARNING_PROGRESS  // ≥60% WR → full Master
-            blendedWinRate >= 50 -> 0.85                    // 50-60% → high Expert
-            blendedWinRate >= 40 -> 0.75                    // 40-50% → mid Mature
-            blendedWinRate >= 30 -> 0.65                    // 30-40% → low Mature
-            else                 -> 0.50                    // <30%   → Bootstrap ceiling
-        }
-        val cappedBaseProgress = baseProgress.coerceAtMost(earnedCeiling)
-
-        val progress = when {
-            totalTrades > MATURE_PHASE_END -> {
-                // V5.9.322: CLOSED FEEDBACK LOOP — low WR no longer loosens gates at mature/expert.
-                //
-                // OLD LOGIC: <40% WR → progress -= 0.25 (loosens everything). This created a
-                // runaway loop at 3000+ trades: bad WR → loose gates → more bad trades → worse WR.
-                // At 3088 trades / 11% WR: progress regressed to 0.56, re-enabling bootstrap assist.
-                //
-                // NEW LOGIC: WR < 30% → TIGHTEN gates (bad entries are the problem, not lack of data).
-                //            WR 30-50% → hold position (don't loosen, don't tighten aggressively).
-                //            WR 50%+   → hold position (on target).
-                // Floor raised to 0.65 at mature, 0.70 at expert so bootstrap assist NEVER re-enables.
-                // V5.9.370 — uses cappedBaseProgress (earned-WR ceiling applied) so 5000-trade
-                // bots at <50% WR aren't locked at full Master selectivity.
-                val adaptiveFloor = if (totalTrades > EXPERT_PHASE_END) 0.70 else 0.65
-                when {
-                    blendedWinRate >= 50 -> cappedBaseProgress                                              // On target — hold selectivity
-                    // V5.0.8770 — code audit (learning 9): the <30 % earned ceiling (0.50) sat under the adaptive floor these two
-                    // branches skipped, so a 15 % WR bot read 0.55 and a 35 % one 0.65-0.70: a worse record loosened every gate
-                    // and re-enabled the bootstrap assist the 9.322 floor exists to keep off. Every branch now holds the floor.
-                    blendedWinRate < 20  -> (cappedBaseProgress + 0.05).coerceAtLeast(adaptiveFloor).coerceAtMost(MAX_LEARNING_PROGRESS)
-                    blendedWinRate < 30  -> cappedBaseProgress.coerceAtLeast(adaptiveFloor)
-                    blendedWinRate < 40  -> (cappedBaseProgress - 0.05).coerceAtLeast(adaptiveFloor)        // Below average → tiny loosen (was -0.25)
-                    blendedWinRate < 50  -> (cappedBaseProgress - 0.05).coerceAtLeast(adaptiveFloor + 0.05) // Slightly below → minor loosen
-                    else -> cappedBaseProgress
-                }
-            }
-            else -> {
-                // Phase 1-2: Win rate speeds/slows learning progression
-                when {
-                    blendedWinRate > 85 -> (cappedBaseProgress * 1.15).coerceAtMost(MAX_LEARNING_PROGRESS) // V5.9.184: >85% WR = elite, accelerate, capped
-                    // superseded by V5.0.8770 — code audit (learning 9): a losing record no longer loosens the gates; was: progress x 0.80 under 25 % WR.
-                    else -> cappedBaseProgress
-                }
-            }
-        }.coerceAtMost(MAX_LEARNING_PROGRESS)  // V5.9: Hard cap at 1.0 (full expert)
-
-        // A switched book or newly written outcome must not be repopulated by a late calculation.
-        val current = RuntimeModeAuthority.current()
-        if (current.authority == mode.authority && current.bookEpoch9553 == mode.bookEpoch9553) {
-            progressReadA08.compareAndSet(cache, ProgressReadA08(mode.authority, mode.bookEpoch9553, now, progress))
-        }
-        
-        return progress
-    }
-    
     /**
      * Record a trade for learning progress.
      * V4.0: Now uses tiered weights based on trade type.
@@ -802,7 +593,6 @@ object FluidLearningAI {
     fun recordTradeStart() {
         // V5.9.9: Do NOT increment sessionTrades here — only closed trades count
         // Trade opens are counted by TradeHistoryStore via recordTradeStart intent
-        invalidateProgressA08()  // Force progress recalculation
         ErrorLogger.debug(TAG, "📊 Trade started | total=${getTotalTradeCount()} | progress=${(getLearningProgress()*100).toInt()}%")
     }
     
@@ -814,8 +604,6 @@ object FluidLearningAI {
         // V5.9.8: Count every position open as a full learning trade
         // The readiness bar must move visibly as the trader is actively trading
         // V5.9.9: Do NOT increment marketsSessionTrades here — only closed trades count
-        marketsCachedProgress = 0.0  // Force recalculation
-        marketsLastProgressUpdate.set(0)
         saveMarketsPrefs()
         ErrorLogger.debug(TAG, "📊 Markets trade started | total=${getMarketsTradeCount()} | progress=${(getMarketsLearningProgress()*100).toInt()}%")
     }
@@ -885,7 +673,6 @@ object FluidLearningAI {
                 if (clamped < sessionWorstLossPct)  sessionWorstLossPct  = clamped
             }
         }
-        invalidateProgressA08()
     }
     
     /**
@@ -926,7 +713,6 @@ object FluidLearningAI {
                 if (clamped < sessionWorstLossPct)  sessionWorstLossPct  = clamped
             }
         }
-        invalidateProgressA08()
     }
 
     // V5.9.841 — session expectancy diagnostics accessor.
@@ -990,7 +776,6 @@ object FluidLearningAI {
                 shadowTradeAccumulator -= 1.0
             }
             
-            invalidateProgressA08()  // Force recalculation
         }
         
         ErrorLogger.debug(TAG, "🧠 SHADOW trade recorded (${SHADOW_LEARNING_WEIGHT}x weight) | " +
@@ -1052,50 +837,14 @@ object FluidLearningAI {
      * Completely separate from Meme mode progress.
      * Uses same phase curve (0-5000 trades) but separate counters.
      */
-    fun getMarketsLearningProgress(): Double {
-        val now = System.currentTimeMillis()
-        if (now - marketsLastProgressUpdate.get() < 10_000 && marketsCachedProgress > 0) {
-            return marketsCachedProgress
-        }
-        
-        val totalTrades = marketsSessionTrades.get()
-        val winRate = if (totalTrades > 0) {
-            marketsSessionWins.get().toDouble() / totalTrades * 100
-        } else 50.0
-        
-        // Same 4-phase learning curve as Meme, but separate counter
-        val baseProgress = when {
-            totalTrades <= BOOTSTRAP_PHASE_END ->
-                (totalTrades.toDouble() / BOOTSTRAP_PHASE_END) * 0.50
-            totalTrades <= MATURE_PHASE_END ->
-                0.50 + ((totalTrades - BOOTSTRAP_PHASE_END).toDouble() / (MATURE_PHASE_END - BOOTSTRAP_PHASE_END)) * 0.30
-            totalTrades <= EXPERT_PHASE_END ->
-                0.80 + ((totalTrades - MATURE_PHASE_END).toDouble() / (EXPERT_PHASE_END - MATURE_PHASE_END)) * 0.20
-            else ->
-                MAX_LEARNING_PROGRESS
-        }
-        
-        // Adjust based on win rate
-        val progress = when {
-            winRate > 60 -> (baseProgress * 1.1).coerceAtMost(MAX_LEARNING_PROGRESS)
-            winRate < 40 -> baseProgress * 0.85
-            else -> baseProgress
-        }.coerceAtMost(MAX_LEARNING_PROGRESS)
-        
-        marketsCachedProgress = progress
-        marketsLastProgressUpdate.set(now)
-        
-        return progress
-    }
-    
+    /** V5.0.9790 (R254) — was the Markets session trade count and session win rate; no count or rate moves it now. */
+    fun getMarketsLearningProgress(): Double = NO_AVERAGE_PROGRESS_9790
+
     /**
      * V5.7.6b: Lerp using MARKETS-specific progress.
      * Ensures Markets thresholds don't affect Meme mode and vice versa.
      */
-    fun lerpMarkets(bootstrap: Double, mature: Double): Double {
-        val progress = getMarketsLearningProgress()
-        return bootstrap + (mature - bootstrap) * progress
-    }
+    internal fun lerpMarkets(bootstrap: Double, mature: Double): Double = bootstrap + (mature - bootstrap) * getMarketsLearningProgress()
     
     // ═══════════════════════════════════════════════════════════════════════════
     // INTERPOLATION HELPERS
@@ -1103,64 +852,24 @@ object FluidLearningAI {
     
     /**
      * Linear interpolation between bootstrap (loose) and mature (strict) values.
-     * Now includes behavior modifier:
-     *   - Negative behavior → pushes toward MATURE (stricter)
-     *   - Positive behavior → pushes toward BOOTSTRAP (looser)
+     * V5.0.9790 (R254): at [NO_AVERAGE_PROGRESS_9790], moved only by the owner's dial ([dialProgress9790]).
      */
-    fun lerp(bootstrap: Double, mature: Double): Double {
-        var progress = getLearningProgress()
-        
-        // Apply behavior modifier
-        // Negative behavior (loss streaks) → increase progress (tighter thresholds)
-        // Positive behavior (win streaks, 10x) → decrease progress (looser thresholds)
-        if (behaviorModifier != 0.0) {
-            val behaviorEffect = -behaviorModifier * 0.15  // Max 15% adjustment
-            progress = (progress + behaviorEffect).coerceIn(0.0, 1.0)
-        }
+    fun lerp(bootstrap: Double, mature: Double): Double = bootstrap + (mature - bootstrap) * dialProgress9790(aggressionModifier)
 
-        // V5.9.1350 — WIRE THE MANUAL INSTINCT DIAL into the live thresholds.
-        // Before this fix aggressionModifier (set by the Behavior screen dial via
-        // setAggressionModifier) was written, persisted, and NEVER read — the dial
-        // was dead UI: getAggressionModifier() had zero consumers and the
-        // "FLUID LEARNING IMPACT" panel always showed +0.00 because the value
-        // never reached lerp(). Now it shifts progress the SAME way behaviorModifier
-        // does: positive (aggressive) → LOWER progress → looser floors → more trades;
-        // negative (defensive) → HIGHER progress → tighter floors → fewer, higher-
-        // quality trades. Range is already clamped to [-0.5, 0.5]; ×0.30 gives the
-        // dial up to a 15% pull on the bootstrap↔mature curve — meaningful but never
-        // enough to override learning entirely. Soft-shape only: no veto, no gate.
-        if (aggressionModifier != 0.0) {
-            val aggrEffect = -aggressionModifier * 0.30
-            progress = (progress + aggrEffect).coerceIn(0.0, 1.0)
-        }
+    /**
+     * V5.0.9790 (R254) — the only thing that moves a threshold off its bootstrap value is the owner's own Behavior-screen dial
+     * ([setAggressionModifier], V5.9.1350): aggressive loosens, defensive tightens, up to 15 % of the range. The behaviour
+     * modifier (BehaviorAI.fluidDriftFromOutcome: a running sum of past wins and losses) no longer moves it.
+     */
+    internal fun dialProgress9790(aggression: Double): Double =
+        (NO_AVERAGE_PROGRESS_9790 - aggression.coerceIn(-0.5, 0.5) * 0.30).coerceIn(0.0, 1.0)
 
-        return bootstrap + (mature - bootstrap) * progress
-    }
-    
-    /**
-     * Raw lerp without behavior modifier (for display/comparison).
-     */
-    fun lerpRaw(bootstrap: Double, mature: Double): Double {
-        val progress = getLearningProgress()
-        return bootstrap + (mature - bootstrap) * progress
-    }
-    
-    /**
-     * Inverse lerp - returns HIGHER value in bootstrap (for bonuses/scores).
-     * Also includes behavior modifier.
-     */
-    fun lerpInverse(bootstrap: Double, mature: Double): Double {
-        var progress = getLearningProgress()
-        
-        // Apply behavior modifier (inverse effect)
-        if (behaviorModifier != 0.0) {
-            val behaviorEffect = -behaviorModifier * 0.15
-            progress = (progress + behaviorEffect).coerceIn(0.0, 1.0)
-        }
-        
-        return mature + (bootstrap - mature) * (1.0 - progress)
-    }
-    
+    /** Raw lerp without the dial (for display/comparison). */
+    internal fun lerpRaw(bootstrap: Double, mature: Double): Double = bootstrap + (mature - bootstrap) * getLearningProgress()
+
+    /** Inverse lerp - returns HIGHER value in bootstrap (for bonuses/scores). V5.0.9790 (R254): no outcome streak moves it. */
+    internal fun lerpInverse(bootstrap: Double, mature: Double): Double = mature + (bootstrap - mature) * (1.0 - getLearningProgress())
+
     // ═══════════════════════════════════════════════════════════════════════════
     // LIQUIDITY THRESHOLDS (Used by FDG, Scanners, Eligibility)
     // ═══════════════════════════════════════════════════════════════════════════
@@ -2627,7 +2336,6 @@ object FluidLearningAI {
         // Apply boost to Markets counters
         marketsSessionTrades.addAndGet(boostTrades)
         marketsSessionWins.addAndGet(boostWins)
-        marketsCachedProgress = 0.0  // Force recalculation
         
         memeToMarketsBoostApplied = true
         
@@ -2763,8 +2471,6 @@ object FluidLearningAI {
 
     private val altsSessionTrades = AtomicInteger(0)
     private val altsSessionWins   = AtomicInteger(0)
-    private val altsLastProgressUpdate = AtomicLong(0)
-    private var altsCachedProgress = 0.0
     private var altsLiveAccumulator = 0.0
     private var altsPaperAccumulator = 0.0
     private val altsAccumulatorLock = Any()
@@ -2794,8 +2500,6 @@ object FluidLearningAI {
     }
 
     fun recordAltsTradeStart() {
-        altsCachedProgress = 0.0
-        altsLastProgressUpdate.set(0)
         saveAltsPrefs()
         ErrorLogger.debug(TAG, "🪙 Alts trade started | total=${getAltsTradeCount()} | progress=${(getAltsLearningProgress()*100).toInt()}%")
     }
@@ -2826,38 +2530,10 @@ object FluidLearningAI {
 
     fun getAltsTradeCount(): Int = altsSessionTrades.get()
 
-    fun getAltsLearningProgress(): Double {
-        val now = System.currentTimeMillis()
-        if (now - altsLastProgressUpdate.get() < 10_000 && altsCachedProgress > 0) {
-            return altsCachedProgress
-        }
-        val totalTrades = altsSessionTrades.get()
-        val winRate = if (totalTrades > 0) {
-            altsSessionWins.get().toDouble() / totalTrades * 100
-        } else 50.0
-        val baseProgress = when {
-            totalTrades <= BOOTSTRAP_PHASE_END ->
-                (totalTrades.toDouble() / BOOTSTRAP_PHASE_END) * 0.50
-            totalTrades <= MATURE_PHASE_END ->
-                0.50 + ((totalTrades - BOOTSTRAP_PHASE_END).toDouble() / (MATURE_PHASE_END - BOOTSTRAP_PHASE_END)) * 0.30
-            totalTrades <= EXPERT_PHASE_END ->
-                0.80 + ((totalTrades - MATURE_PHASE_END).toDouble() / (EXPERT_PHASE_END - MATURE_PHASE_END)) * 0.20
-            else -> MAX_LEARNING_PROGRESS
-        }
-        val progress = when {
-            winRate > 60 -> (baseProgress * 1.1).coerceAtMost(MAX_LEARNING_PROGRESS)
-            winRate < 40 -> baseProgress * 0.85
-            else -> baseProgress
-        }.coerceAtMost(MAX_LEARNING_PROGRESS)
-        altsCachedProgress = progress
-        altsLastProgressUpdate.set(now)
-        return progress
-    }
+    /** V5.0.9790 (R254) — was the Alts session trade count and session win rate; no count or rate moves it now. */
+    fun getAltsLearningProgress(): Double = NO_AVERAGE_PROGRESS_9790
 
-    fun lerpAlts(bootstrap: Double, mature: Double): Double {
-        val progress = getAltsLearningProgress()
-        return bootstrap + (mature - bootstrap) * progress
-    }
+    internal fun lerpAlts(bootstrap: Double, mature: Double): Double = bootstrap + (mature - bootstrap) * getAltsLearningProgress()
 
     // Alts threshold getters — reuse the same bootstrap/mature constants as
     // Markets but drive from the Alts learning curve so the two engines are

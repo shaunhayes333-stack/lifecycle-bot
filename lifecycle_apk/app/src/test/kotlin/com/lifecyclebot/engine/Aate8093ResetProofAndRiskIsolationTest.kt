@@ -40,7 +40,8 @@ class Aate8093ResetProofAndRiskIsolationTest {
         assertTrue(fluid.contains("if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) \"paper\" else \"live\""))
         assertFalse(fluid.contains("Book.MEME,\\n            )"))
 
-        assertTrue(fluid.contains("totalTrades >= EARLY_BOOTSTRAP_TRADES) return false"))
+        // V5.0.9790 (R254): no closed-trade count opens or closes the bootstrap gate.
+        assertFalse(fluid.contains("totalTrades >= EARLY_BOOTSTRAP_TRADES) return false"))
     }
 
     @Test fun cleanProofResetKeepsLiveChainRiskHistory() {

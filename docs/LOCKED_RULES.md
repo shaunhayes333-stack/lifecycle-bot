@@ -1122,3 +1122,9 @@ Before (R243): a pump.fun coin in its first hour was never read for how often it
 Owner, 28 December 2026 (phone time): "those CPU heavy processes need to be flipped to rust asap"; "ok go".
 
 Before: every 30 s the label clock unpacked the whole gzip book of open observations three times and packed it again to remove acknowledged terminals (3.4 s of 6.4 s in the label clock in his 16:20 CPU sample). After: terminals the newest full save already leaves out are cleaned by removing their receipt rows only; the book is filtered as before only when the newest save is older than 360 s. Downside: a terminal acknowledged after a save keeps its receipt row until the next save, at most 180 s on a normal run.
+
+## R254. No closed-trade count, pooled win rate or outcome streak moves a threshold (5.0.9790)
+
+Owner, 28 December 2026 (phone time): "0 averages should have influence. aggregate data and scoring is banned"; "it cant go backwards the longer it runs"; "Do that next".
+
+Before: the learning progress rose with the closed-trade count and was capped and nudged by the pooled win rate, and every bootstrap-to-mature threshold (106 reads in 46 files) moved with it and with a running sum of past wins and losses. After: the progress is a fixed 0.0; only the owner's own Behavior-screen dial moves a threshold. On his 28 Dec 16:20 report (105 live closes, progress about 0.0105) every threshold sat within about 1 % of its bootstrap value, so live entries change by at most that much plus the removed outcome-streak shift. Downside: nothing tightens as the record grows; any tightening has to come from the coin's own evidence.

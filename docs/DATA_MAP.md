@@ -12371,3 +12371,17 @@ Also: 5.0.9786's CI failed four Aate9499LiveProfitTest cases that still expected
 5.0.9786's device test ended twice on Android 11's JIT compiler queue filling the global reference table (AATE-Entry-6647 at 95 s after the restart, then DefaultDispatch); 5.0.9785 and the three builds before it did not. No JNI call was added. Read again on 5.0.9787 and 5.0.9788.
 
 No phone run of 5.0.9789 exists. No profit is claimed.
+
+## 5.0.9790. No closed-trade count, pooled win rate or outcome streak moves a threshold (R254)
+
+Owner, 28 December 2026 (phone time): "0 averages should have influence. aggregate data and scoring is banned"; "it cant go backwards the longer it runs. that makes no fucking sense at all. its a self improving trading engine"; "Do that next".
+
+What moved: FluidLearningAI.getLearningProgress() was the closed-trade count over 10,000 (live: the 30-day live meme closes; paper: the lifetime paper book), capped and nudged by the pooled win rate. lerp() took every bootstrap-to-mature threshold from it, plus the behaviour modifier, a running sum of past wins and losses (BehaviorAI.fluidDriftFromOutcome, up to 15 % of each range, moving with every outcome during a session). 106 reads in 46 files took the progress or a lerp. The bootstrap confidence boost was half a point per closed trade up to 25; the bootstrap assist and the score-5 gate opened and closed at trade counts (5,000 and 50). The Markets and Alts progress were their session counts and session win rates.
+
+Rows, his 28 Dec 16:20 report: LIVE_ADAPTIVE n=103, live=105 closes, win rate 29.7 %. The live progress was about 0.0105 (105 / 10,000), so every lerp sat within about 1 % of its bootstrap value. The behaviour modifier's value is not in the reports, so its share of the morning-to-afternoon change cannot be read from them; what it did is that each losing close moved every threshold a little toward the mature side. On these numbers the trade count itself moved each threshold by well under 1 % of its range between the morning and afternoon runs; it is not shown to be what turned the afternoon trades into losses. It would have reached 10 % at 1,000 live closes and 50 % at 5,000.
+
+Change: the progress is a fixed 0.0 (NO_AVERAGE_PROGRESS_9790) for meme, Markets and Alts. lerp() moves off the bootstrap value only by the owner's own Behavior-screen dial (aggression, unchanged). The behaviour modifier no longer moves any threshold or the adjusted confidence. The bootstrap confidence boost is its value on the live book, 25. The bootstrap assist reads only the coin's own score, liquidity, age and buy pressure. The score-5 bootstrap gate stays open, as it stood past the 50th close. Live branches that compared the progress with 0.3, 0.4, 0.5, 0.6 or 0.7 were all on the bootstrap side at 0.0105 and stay there. The app's learning bar now shows 0 %.
+
+Replaced code: FluidLearningAI.getLearningProgress, getMarketsLearningProgress, getAltsLearningProgress (count and win-rate bodies and their caches removed), lerp, lerpRaw, lerpInverse, getBootstrapConfidenceBoost, getAdjustedConfidence, shouldForceBootstrapEntry (count and progress checks), shouldBlockBootstrapTrade (count checks). ci/no_average_decides_9787.py no longer counts reads of the progress (now a fixed value); it fails if the progress functions read anything again. Pooled reads left: 37 in 28 file-kinds (was 143).
+
+No phone run of 5.0.9790 exists. No profit is claimed.
