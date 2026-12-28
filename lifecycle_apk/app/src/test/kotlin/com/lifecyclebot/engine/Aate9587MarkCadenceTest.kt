@@ -48,7 +48,7 @@ class Aate9587MarkCadenceTest {
         assertTrue(ce.contains("lastMarkMs != null && nowMs - lastMarkMs in 0L..maxOf(windowMs, RUNNING_MS_9456)"))
         assertTrue(ce.contains("st.windowMs9587 = com.lifecyclebot.engine.truth.MarkCadence9587.windowMs9587(st.gaps9587, st.gapN9587, st.gapScratch9587)"))
         assertTrue("the 15 s floor stays", ce.contains("internal const val RUNNING_MS_9456 = 15_000L"))
-        assertTrue("integrity and catastrophe exits still pass first", ce.contains("if (passes9452(reason) || !ownsRunning9456(ts)) return null"))
+        assertTrue("integrity and catastrophe exits still pass first", ce.contains("if (passes9452(reason)) return null") && ce.contains("if (!ownsRunning9456(ts) && !pausedHolds9786(ts, reason)) return null"))
         assertTrue(ce.contains("ownCadenceKept9587="))
     }
 }

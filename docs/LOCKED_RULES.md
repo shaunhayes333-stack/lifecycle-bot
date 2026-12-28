@@ -1086,3 +1086,19 @@ Owner: "you can't guess here it has to be exact"; 28 December 2026 (phone time):
 A catastrophe-sized mark, -50 % or worse, is contradicted when the coin's own executed trades within 15 s of its buy and a trade in the last 10 s show a move at least 40 points higher. The latch stays and is asked again. No fresh trade, no trade near the buy, or trades that fell too: the sale goes as before.
 
 Downside: a real crash still printing trades above the mark waits until a mark agrees.
+
+## R249. A price pause hands a coin to no clock (5.0.9786, amends R100)
+
+Owner, 28 December 2026 (phone time): "I need to start seeing win with a return of over 100%-1000%!!! this is a mandate"; approval: "Build 9785" (built as 5.0.9786).
+
+Before: CoinExit9452 held other exits only while its own mark loop had run in the last 15 s; when a coin's prices paused, any ordinary exit could sell it. After: while it owns the coin, a time exit (TIME_EXIT, TIMEOUT, FLAT_EXIT: sold on the clock, an AI suggestion or past trades' average) stays held, running or not. Stops, floors, rug checks, the crash stop and every other exit release as before.
+
+Coin: 2egvfkeD, sold at 378 s on FALLBACK_SHITCOIN_TIME_EXIT during a 39 s gap in its marks, -7.6 % net; +244.9 % within the hour after the sale. Downside: in a long price outage a losing coin is no longer cut by a sub-trader's clock; its stops still pass.
+
+## R250. The runner bank sells its quarter on the climb (5.0.9786, amends R131)
+
+Owner, 28 December 2026 (phone time): "I need to start seeing win with a return of over 100%-1000%!!! this is a mandate"; approval: "Build 9785" (built as 5.0.9786).
+
+Before (R131, owner 14 December): "Arm at +25% net and bank 25% only when the sliding floor breaks"; with no taught level the quarter was never banked while the coin climbed. After: the quarter is banked on a verified sliding break, or on the climb at the taught level, or at +25 % net when none is taught.
+
+Coin: XPAY, +25 % net from about 5,900 s to +41.2 % at 14,902 s, then -95.3 % on the next mark; sold -94.4 % with nothing banked. Downside: a coin that crosses +25 % net and keeps running carries three quarters of its size from there.

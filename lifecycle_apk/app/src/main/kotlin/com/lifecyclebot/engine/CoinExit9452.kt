@@ -215,6 +215,30 @@ object CoinExit9452 {
         return try { LifecycleHold8065.passes8065(reason) } catch (_: Throwable) { true }
     }
 
+    /**
+     * V5.0.9786 §A_PRICE_PAUSE_HANDS_THE_COIN_TO_NO_CLOCK (R249, amends R100's "owns a position only while its own mark loop
+     * runs") — owner, 28 Dec: "Build 9785" (approved as 5.0.9786). 2egvfkeD (SHITCOIN, 5.0.9781 journal, 28 Dec 08:49 phone
+     * time): peak +17.0 % at 308 s; its prices stopped arriving from 363 s to 402 s, this exit's mark loop stopped running, and
+     * at 378 s the DexScreener-down fallback (BotService.runFallbackSafetyExit) sold it on FALLBACK_SHITCOIN_TIME_EXIT at -7.6 %
+     * net, deciding on a mark 27 s old. At that age a ShitCoin TIME_EXIT has only two sources: the AI exit suggestion
+     * (SentienceHooks.shouldExit) or the hold-bucket gate, which sells on the average of past closes at the same hold time
+     * (OutcomeGates.earlyExitByHoldBucket). The coin then ran +245 % in the hour after the sale. Moonshot's TIMEOUT and
+     * FLAT_EXIT are the same kind of exit. A pause now keeps the coin here for these exits; stops, floors, rug checks, the
+     * crash stop and every other ordinary exit release exactly as before.
+     */
+    private val TIME_EXITS_9786 = listOf("TIME_EXIT", "TIMEOUT", "FLAT_EXIT")
+    private val pausedHeld9786 = AtomicLong(0)
+
+    /** Pure: an exit sold on the clock, an AI suggestion or past trades' average, not on the coin's own price. */
+    fun timeExit9786(reason: String): Boolean { val r = reason.uppercase(); return TIME_EXITS_9786.any { r.contains(it) } }
+
+    private fun pausedHolds9786(ts: TokenState, reason: String): Boolean {
+        if (!timeExit9786(reason) || !owns9452(ts)) return false
+        pausedHeld9786.incrementAndGet()
+        try { PipelineHealthCollector.labelInc("COINEXIT_PAUSE_HELD_TIME_EXIT_9786") } catch (_: Throwable) {}
+        return true
+    }
+
     // ── ownership ──
 
     private fun key(ts: TokenState) = ts.position.let { "${ts.mint}|${it.positionId}|${it.entryTime}|${it.entryPrice.toBits()}" }
@@ -279,7 +303,10 @@ object CoinExit9452 {
 
     /** Executor.requestSellCore7948 / doSell: non-null when [reason] is held because this exit owns the position. */
     fun defer9452(ts: TokenState, reason: String): String? {
-        if (passes9452(reason) || !ownsRunning9456(ts)) return null
+        if (passes9452(reason)) return null
+        // V5.0.9786 (R249, amends R100) — a pause in the coin's prices hands it to no clock: a sub-trader's time exit is held
+        // while this exit owns the coin, running or not (pausedHolds9786).
+        if (!ownsRunning9456(ts) && !pausedHolds9786(ts, reason)) return null
         // Retain lifecycle, executable quote, exact-lot and CloseLease checks in Executor.
         if (hasOwnedProtectiveStop(ts, reason)) return null
         if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return null   // V5.0.9456 — the doctrine sells the green side

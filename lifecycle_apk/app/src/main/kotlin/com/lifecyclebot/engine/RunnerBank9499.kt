@@ -61,7 +61,8 @@ internal object RunnerBank9499 {
         if (trigger == null) {
             // V5.0.9648 — taught by the operator's graded sales (ExitRegret7752.operatorTakeFor9648): the quarter is banked
             // while the coin is up at the level those sales took, not only after it has fallen back to the bank floor.
-            val take = com.lifecyclebot.engine.truth.ExitRegret7752.operatorTakeFor9648(lane) ?: return
+            // V5.0.9786 (R250) — with no taught level the quarter is banked on the climb at ARM (climbTake9786).
+            val take = climbTake9786(lane)
             if (p.pnlPct < take || p.pnlPct <= wholeFloor || ts.position !== lot) return
             val last = taught9648[key]
             if (last != null && p.markAtMs - last < CoinExit9452.SELL_RETRY_MS_9452) return
@@ -115,8 +116,19 @@ internal object RunnerBank9499 {
     internal fun taughtStillDue9648(offeredAt: Long?, trigger: Long, now: Long, pnlPct: Double, take: Double?): Boolean =
         offeredAt == trigger && now - trigger in 0L..TAUGHT_MAX_AGE_MS_9648 && take != null && pnlPct >= take
     private fun taughtDue9648(ts: TokenState, p: Truth.ProfitReturn9465, trigger: Long, now: Long): Boolean =
-        taughtStillDue9648(taught9648[p.comparisonKey], trigger, now, p.pnlPct,
-            com.lifecyclebot.engine.truth.ExitRegret7752.operatorTakeFor9648(RunnerDoctrine8584.entryLane8630(ts)))
+        taughtStillDue9648(taught9648[p.comparisonKey], trigger, now, p.pnlPct, climbTake9786(RunnerDoctrine8584.entryLane8630(ts)))
+
+    /**
+     * V5.0.9786 §THE_BANK_SELLS_ON_THE_CLIMB (R250) — owner, 28 Dec: "Build 9785" (approved as 5.0.9786). XPAY (EXPRESS, 5.0.9781
+     * journal): net +25 % from about 5,900 s, +41.2 % at 14,902 s, then -95.3 % on the next mark 19 s later and sold at -94.4 %.
+     * The bank sold only on a pullback to its floor, and with no taught level (operatorTakeFor9648 unproven) it never sold on the
+     * climb; XPAY never pulled back. The quarter is now banked at the taught level when one is proven, else at [ARM].
+     */
+    internal fun climbTake9786(lane: String?): Double = climbTakeOf9786(
+        try { com.lifecyclebot.engine.truth.ExitRegret7752.operatorTakeFor9648(lane) } catch (_: Throwable) { null })
+
+    /** Pure: the net level (%) at which the quarter is banked on the climb. */
+    internal fun climbTakeOf9786(taught: Double?): Double = taught?.takeIf { it.isFinite() && it > 0.0 } ?: ARM
 
     internal fun quarter(total: BigInteger, raw: Long): Boolean =
         raw > 0 && total.shiftRight(2) == BigInteger.valueOf(raw)

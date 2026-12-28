@@ -3284,7 +3284,7 @@
     },
     {
       "id": "R100_ONE_PER_COIN_EXIT_OWNS_LIVE_MEME_9452",
-      "rule": "AMENDED 5.0.9456 (owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"): on a runner-doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane) CoinExit9452 is the loss side only (stop -R, R starting at 15 % (the coin's own swings widen it to 25 %) from this coin alone; the lane's exit regret, followed from 5.0.9462 to 5.0.9725, moves nothing since 5.0.9726, no break-even, no 2R half, no trail of its own) and the 9060 doctrine ladder (TIERS_7967 rungs) and trails (RunnerDoctrine8584.ownExit8630) sell the green side; it holds other exits only while its own mark loop ran for the position in the last 15 s. Other lanes unchanged: One per-coin exit (CoinExit9452) owns every open live meme position the lifecycle hold does not: R from the coin's own 10 s swings (3x median move, 8-15 %), stop -R, break-even after +R, half at +2R, the rest trails max(R, 30 % of the peak gain). Every other ordinary exit is held at the sell doors; integrity, money-safety, manual, reconciler and rotation exits pass. It is graded beside R10 in the shadow book (PC9452).",
+      "rule": "AMENDED 5.0.9456 (owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"): on a runner-doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane) CoinExit9452 is the loss side only (stop -R, R starting at 15 % (the coin's own swings widen it to 25 %) from this coin alone; the lane's exit regret, followed from 5.0.9462 to 5.0.9725, moves nothing since 5.0.9726, no break-even, no 2R half, no trail of its own) and the 9060 doctrine ladder (TIERS_7967 rungs) and trails (RunnerDoctrine8584.ownExit8630) sell the green side; it holds other exits only while its own mark loop ran for the position in the last 15 s, except a time exit (TIME_EXIT, TIMEOUT, FLAT_EXIT), which it holds while it owns the coin whether or not its mark loop runs (R249, 5.0.9786). Other lanes unchanged: One per-coin exit (CoinExit9452) owns every open live meme position the lifecycle hold does not: R from the coin's own 10 s swings (3x median move, 8-15 %), stop -R, break-even after +R, half at +2R, the rest trails max(R, 30 % of the peak gain). Every other ordinary exit is held at the sell doors; integrity, money-safety, manual, reconciler and rotation exits pass. It is graded beside R10 in the shadow book (PC9452).",
       "owner": "Owner 12 Dec: \"it needs wins to be double the size of loses\"; \"just replace it .\"; \"we interpret data incorrectly and grade coins in aggregate data which is wrong\"",
       "evidence": "37 live positions 11-12 Dec closed by ~25 layers, none by R10; payoff 0.58. 31 hold paths: actual -189.1 (0.89), R10 10 s -111.7 (1.36), CoinExit9452 10 s -123.1 (1.22) / at line -70.8 (1.59); vs R10 -0.37 +-0.74 per position (not separated).",
       "datamap": "## 5.0.9452. One per-coin exit owns every live meme position; R10 is replaced live (9452)",
@@ -3338,6 +3338,12 @@
           "change": "Amended: the stop, the +2R take and the plan target follow this coin alone. The lane's pooled exit regret is recorded and moves nothing.",
           "datamap": "## 5.0.9726. A held coin is heard to its exit, and its stop is its own (R205, R100)",
           "approval": "Owner, 24 December 2026: \"holds are meant to ne fluid and metrics and signal aware\"; \"no average fucking testing\"."
+        },
+        {
+          "version": "5.0.9786",
+          "change": "Amended (R249): a pause in the coin's prices no longer releases it to a time exit; 2egvfkeD was sold on FALLBACK_SHITCOIN_TIME_EXIT at 378 s during a 39 s gap in its marks.",
+          "datamap": "## 5.0.9786. A price pause hands a coin to no clock, and the runner bank sells on the climb (R249, R250)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"I need to start seeing win with a return of over 100%-1000%!!! this is a mandate\"; approval: \"Build 9785\" (built as 5.0.9786)."
         }
       ]
     },
@@ -4462,7 +4468,7 @@
     },
     {
       "id": "R131_RUNNER_FIRST_QUARTER_9499",
-      "rule": "Arm the first runner quarter at 25% net. Only a verified sliding break can request the slice. Never escalate this request to a full sale. A lane recheck has no FDG authority.",
+      "rule": "Arm the first runner quarter at 25% net. AMENDED 5.0.9786 (R250): the quarter is requested on a verified sliding break, or on the climb at the level taught by graded operator sales, or at 25% net when no level is taught. Never escalate this request to a full sale. A lane recheck has no FDG authority.",
       "owner": "Owner 14 December Brisbane, \"Arm at +25% net and bank 25% only when the sliding floor breaks\".",
       "evidence": "Aate9499LiveProfitTest and Aate9499OfferWakeTest. The 9498 capture and 04:05 manual sales require a separate phone comparison.",
       "datamap": "## 5.0.9499. First runner slice on a sliding break and unanswered native offers",
@@ -4498,6 +4504,12 @@
           "change": "Protect a first runner slice without sacrificing the remainder or bypassing evaluation.",
           "datamap": "## 5.0.9499. First runner slice on a sliding break and unanswered native offers",
           "approval": "Owner 14 December Brisbane, \"Arm at +25% net and bank 25% only when the sliding floor breaks\"."
+        },
+        {
+          "version": "5.0.9786",
+          "change": "Amended (R250): before, \"Arm the first runner quarter at 25% net. Only a verified sliding break can request the slice. Never escalate this request to a full sale. A lane recheck has no FDG authority.\" With no taught level the quarter was never banked on the climb; XPAY rose to +41.2 % with no pullback and read -95.3 % on the next mark.",
+          "datamap": "## 5.0.9786. A price pause hands a coin to no clock, and the runner bank sells on the climb (R249, R250)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"I need to start seeing win with a return of over 100%-1000%!!! this is a mandate\"; approval: \"Build 9785\" (built as 5.0.9786)."
         }
       ]
     },
@@ -8606,6 +8618,56 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9774. The publication pin follows 5.0.9773's Executor; a crash mark the coin's own trades deny (R248)",
           "approval": "Owner: \"you can't guess here it has to be exact\"; 28 December 2026 (phone time): \"smaller losses bigger wins is the obvious target\"."
+        }
+      ]
+    },
+    {
+      "id": "R249_PRICE_PAUSE_HOLDS_TIME_EXITS_9786",
+      "rule": "While CoinExit9452 owns a live coin, a time exit (TIME_EXIT, TIMEOUT, FLAT_EXIT: sold on the clock, an AI suggestion or past trades' average) is held whether or not its mark loop is running. Stops, floors, rug checks, the crash stop and every other exit release exactly as before.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"I need to start seeing win with a return of over 100%-1000%!!! this is a mandate\"; approval: \"Build 9785\" (built as 5.0.9786).",
+      "evidence": "2egvfkeD (2egvfkeDNvEShcRkRCyWitcm7eR5pRxJaarHyyXRperc, SHITCOIN, 5.0.9781): no mark from 363 s to 402 s; sold at 378 s on FALLBACK_SHITCOIN_TIME_EXIT on a 27 s old mark, -7.6 % net; +244.9 % within 60 min after the sale. Downside: in a long price outage a losing coin is no longer cut by a sub-trader's clock; its stops still pass.",
+      "datamap": "## 5.0.9786. A price pause hands a coin to no clock, and the runner bank sells on the climb (R249, R250)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (!ownsRunning9456(ts) && !pausedHolds9786(ts, reason)) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "private val TIME_EXITS_9786 = listOf(\"TIME_EXIT\", \"TIMEOUT\", \"FLAT_EXIT\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9786",
+          "change": "New rule on the owner's approval.",
+          "datamap": "## 5.0.9786. A price pause hands a coin to no clock, and the runner bank sells on the climb (R249, R250)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"I need to start seeing win with a return of over 100%-1000%!!! this is a mandate\"; approval: \"Build 9785\" (built as 5.0.9786)."
+        }
+      ]
+    },
+    {
+      "id": "R250_RUNNER_BANK_ON_THE_CLIMB_9786",
+      "rule": "With no level taught by graded operator sales, the runner bank's quarter is banked on the climb at 25 % net (RunnerBank9499.ARM), not only on a pullback to its floor.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"I need to start seeing win with a return of over 100%-1000%!!! this is a mandate\"; approval: \"Build 9785\" (built as 5.0.9786).",
+      "evidence": "XPAY (VQFTeBoTNUMEjWy5Nahep5WHjMY6XFGUNZXuDgFpump, EXPRESS, 5.0.9781): +25 % net from about 5,900 s, +41.2 % at 14,902 s, -95.3 % on the next mark at 14,921 s, sold -94.4 %; nothing banked. Downside: a coin that crosses +25 % net and keeps running carries three quarters of its size from there.",
+      "datamap": "## 5.0.9786. A price pause hands a coin to no clock, and the runner bank sells on the climb (R249, R250)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
+          "contains": "val take = climbTake9786(lane)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
+          "contains": "internal fun climbTakeOf9786(taught: Double?): Double = taught?.takeIf { it.isFinite() && it > 0.0 } ?: ARM"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9786",
+          "change": "New rule on the owner's approval.",
+          "datamap": "## 5.0.9786. A price pause hands a coin to no clock, and the runner bank sells on the climb (R249, R250)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"I need to start seeing win with a return of over 100%-1000%!!! this is a mandate\"; approval: \"Build 9785\" (built as 5.0.9786)."
         }
       ]
     }

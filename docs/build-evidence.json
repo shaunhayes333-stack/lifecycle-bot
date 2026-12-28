@@ -1,68 +1,64 @@
 {
-  "version": "5.0.9785",
-  "baseline": "79eb1f0b930976e47c5b577973fc8158b3760869",
+  "version": "5.0.9786",
+  "baseline": "262f619d457a62197fadfcb972723881824c3299",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "28 Dec Brisbane. An exceptional cooling cache read strands recovery for unrelated mints. Release the claim even when an error propagates and rotate pending misses under their original deadline. Reduce transient collection churn in expiry and role election. Report provider slot waits without assuming live competition.",
+  "hypothesis": "2egvfkeD was sold on a sub-trader time exit while its prices paused, then ran +245 % after the sale; XPAY climbed to +41.2 % with nothing banked and read -95.3 % on the next mark. A pause now holds time exits on a coin CoinExit9452 owns (R249), and the runner bank sells its quarter on the climb at +25 % net when no level is taught (R250). No profit is claimed.",
   "authority": {
-    "entry": "Preserve every eligibility check, its order, all role weights, thresholds, stable ranking and dissent. Keep CORE as ensemble only.",
-    "exit": "No change to stop, floor, call, dispatch, ownership or receipt.",
-    "accounting": "No cash or learning authority added. Keep the original recovery time window, attempt budget, and terminal exclusions.",
-    "attribution": "Rank per sheet with no shared buffer. Count distinct qualifying lanes. Separate queue depth and cumulative process counters at observation time. A busy slot has no proven consumer."
+    "entry": "No change from 5.0.9785.",
+    "exit": "R249: TIME_EXIT, TIMEOUT and FLAT_EXIT are held on a coin CoinExit9452 owns, running or not. R250: the runner bank's quarter is requested on the climb at the taught level, else +25 % net.",
+    "accounting": "No change."
   },
   "regression_risks": [
-    "An old reader must not discard queued work, hide errors, duplicate a terminal mint or reset expiry. Check original deadlines, empty results and 150 mixed deadlines.",
-    "Ties or repeated lanes could change election. Compare encounter order, every role score, eligibility sequence, CORE and fallback. Preserve safety vetoes and first sight.",
-    "JVM allocation measurements exclude Android contention and GC. Require matched owner traces before attributing any speed or discovery change."
+    "In a long price outage a losing coin is no longer cut by a sub-trader's clock; its stops, floors and the crash stop still pass.",
+    "A coin that crosses +25 % net sells a quarter there and carries three quarters from there."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Recover the next mint after a failed cache read without additional wire slots or fresh deadlines. Track expiry and queue depth.",
+      "mechanism": "Unchanged from 5.0.9785.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "Check ranked alternatives through qualified offers, FDG decisions and confirmed buys. No eligibility change.",
+      "mechanism": "Unchanged from 5.0.9785.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Keep original sight through queue rotation and election. Compare strict under ten and five seconds including retries and unknowns.",
+      "mechanism": "Unchanged from 5.0.9785.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Compare original decision through call, send and confirmation by exact attempt. Include late and missing receipts.",
+      "mechanism": "Unchanged from 5.0.9785.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Measure JVM allocations by role count. Check device CPU, GC, slot waits and queue age separately.",
+      "mechanism": "Unchanged from 5.0.9785.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "Compare exact quote, peak, floor, trigger, dispatch and receipts per lot. Separate manual and automated proceeds.",
+      "mechanism": "The runner bank sells its quarter on the climb (XPAY); a price pause no longer hands a coin to a time exit (2egvfkeD).",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Reconcile fees, cash, open lots, transfers and drawdown independent of election or queue counts.",
+      "mechanism": "Unchanged from 5.0.9785.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RoleElection9361.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DowntimeRecovery8430.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -189,25 +185,24 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchClockIntegrationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9726PumpEcosystemTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9786PauseAndClimbTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RoleElection9361.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DowntimeRecovery8430.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527DowntimeRecoveryTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9786PauseAndClimbTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9786PauseAndClimbTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "6cf948e01e9c5f711ff9e4c0d41024f36857ac245535a13f59326d1948b21bfd",
+    "tested_change": "d3c33031dea0efa30aa00529d0303db97eb5a835331b02d24eb728f3b9ed203b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "9784 fails one of 51 recovery and discovery checks with the added regression. After the exceptional reader the next mint was null. Candidate starts MintB and passes 51/51. Error propagates. Preserve the failed mint through its original deadline.",
-    "Three JVM role tests including 1957 ordered subsets. Paired 20000 generated elections on both caller slices with synthetic gate inputs. Equal ranks and 893 CORE results on both. Three runs of 20000 calls at 0/1/3/6/11 roles measure thread allocation in bytes per call from 304/360/792/1080/1896 to 80/104/168/560/1288. No phone speed inference.",
-    "Check the 9640 protected lots and vetoes separately from synthetic rankings. Full historical per-candidate election inputs are missing. Observe both slot samples without attributing live competition. No new outcomes or account claims."
+    "2egvfkeD 2egvfkeDNvEShcRkRCyWitcm7eR5pRxJaarHyyXRperc (SHITCOIN, 5.0.9781 journal): FALLBACK_SHITCOIN_TIME_EXIT at 378 s during a 39 s mark gap, -7.6 % net; the test holds that reason and passes stops, floors and rugs.",
+    "XPAY VQFTeBoTNUMEjWy5Nahep5WHjMY6XFGUNZXuDgFpump (EXPRESS): +25 % net from about 5,900 s, nothing banked, -94.4 %; the climb take is +25 % net with nothing taught.",
+    "No phone run of 5.0.9786 exists. No profit is claimed."
   ]
 }
