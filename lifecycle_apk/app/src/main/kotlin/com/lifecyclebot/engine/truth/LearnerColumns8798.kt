@@ -239,17 +239,57 @@ object SolTrend8798 {
     @Synchronized fun note(priceUsd: Double, nowMs: Long) {
         if (!(priceUsd > 0.0) || !priceUsd.isFinite()) return
         val m = nowMs / 60_000L
+        ensureLoaded9829(m)
         val i = (m % SLOTS).toInt()
         if (minute[i] == m) return
         minute[i] = m; px[i] = priceUsd
+        if (m - savedMinute9829 >= SAVE_EVERY_MIN_9829) save9829(m)
     }
 
     /** The % change of SOL over the last [minutes] (NaN until a sample that old exists, within 5 minutes of it). */
     @Synchronized fun changePct(minutes: Int, nowMs: Long): Double {
         val m = nowMs / 60_000L
+        ensureLoaded9829(m)
         val now = latest(m, 0) ?: return Double.NaN
         val then = latest(m - minutes, 5) ?: return Double.NaN
         return (now / then - 1.0) * 100.0
+    }
+
+    // ── V5.0.9829 §THE_SOL_TREND_OUTLIVES_A_RESTART — 29 Dec 01:16 report: solChg1h and solChg24h 0 % of 14,443 decisions. The
+    //    trend needs a sample an hour (a day) old, the ring lived only in memory, and the app had run 30 minutes since its last
+    //    start (Android stops it several times a day). The minute samples are saved every [SAVE_EVERY_MIN_9829] minutes and
+    //    read back once at the first use, the ones older than the ring's 25 hours left out. ──
+    private const val SAVE_EVERY_MIN_9829 = 5L
+    private const val FILE_9829 = "sol_trend_9829.tsv"
+    private var loaded9829 = false
+    private var savedMinute9829 = Long.MIN_VALUE / 2
+
+    private fun file9829(): java.io.File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.let { java.io.File(it.filesDir, FILE_9829) } } catch (_: Throwable) { null }
+
+    /** Pure: the minute samples of a saved file still inside the ring at minute [nowMinute] (minute to SOL price). */
+    internal fun parse9829(text: String, nowMinute: Long): List<Pair<Long, Double>> = text.lineSequence().mapNotNull { line ->
+        val t = line.indexOf('\t'); if (t <= 0) return@mapNotNull null
+        val m = line.substring(0, t).toLongOrNull() ?: return@mapNotNull null
+        val p = line.substring(t + 1).toDoubleOrNull() ?: return@mapNotNull null
+        if (p > 0.0 && p.isFinite() && nowMinute - m in 0L until SLOTS.toLong()) m to p else null
+    }.toList()
+
+    private fun ensureLoaded9829(nowMinute: Long) {
+        if (loaded9829) return
+        loaded9829 = true
+        val f = file9829() ?: return
+        val text = try { if (f.exists()) f.readText() else return } catch (_: Throwable) { return }
+        for ((m, p) in parse9829(text, nowMinute)) { val i = (m % SLOTS).toInt(); if (minute[i] < m) { minute[i] = m; px[i] = p } }
+        savedMinute9829 = nowMinute
+    }
+
+    private fun save9829(nowMinute: Long) {
+        savedMinute9829 = nowMinute
+        val f = file9829() ?: return
+        val sb = StringBuilder(SLOTS * 20)
+        for (i in 0 until SLOTS) if (minute[i] >= 0L && nowMinute - minute[i] in 0L until SLOTS.toLong() && px[i] > 0.0)
+            sb.append(minute[i]).append('\t').append(px[i]).append('\n')
+        try { val tmp = java.io.File(f.parentFile, "$FILE_9829.tmp"); tmp.writeText(sb.toString()); if (!tmp.renameTo(f)) { f.writeText(sb.toString()); tmp.delete() } } catch (_: Throwable) {}
     }
 
     private fun latest(m: Long, slack: Int): Double? {

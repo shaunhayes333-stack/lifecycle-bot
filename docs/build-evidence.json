@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9828",
-  "baseline": "5e994e765b6634b0026286090494bb2a63061138",
+  "version": "5.0.9829",
+  "baseline": "031813dc85235a7ed53628ad1715d5f9d720b813",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Every DexScreener trend, ad, profile-update and Dex Paid read was a bulk call on the 180-a-minute bucket the pair lookups drain (29 Dec 01:16: bulk refused 1,783 of 1,873 with no provider 429; eight learner columns at 0 %). Giving each list endpoint its own budget under the limit DexScreener states for it lets those reads through without touching the pair lookups' budget.",
+  "hypothesis": "The creator facts every playbook setup and learner reads came only from a Helius DAS read that was never made (devTokens, devRugRate 0 % of 14,443 decisions; CREATOR_HISTORY=0/0/0), and the SOL trend lived only in memory across restarts (solChg1h, solChg24h 0 %). The bot's own decoded launches already hold each creator's record; reading it, and keeping the SOL samples across a start, gives those readers the facts.",
   "authority": "Owner 28 Dec 2026: \"ensure tbe already built trading tools are actually put to use\".",
   "regression_risks": [
-    "Up to 50 more DexScreener calls a minute per list endpoint when callers ask for them",
-    "A bulk list caller now waits up to 1.5 s on its endpoint's bucket instead of being refused at once"
+    "CLEAN_DEV_LAUNCH and DEV_HOLDS_CROWD_BUYS can now fire on creators the phone has seen little of",
+    "A creator the bot saw dump twice is read as a known rugger, which removes the coin from setups that exclude ruggers"
   ],
   "metrics": {
     "discovery": {
@@ -34,10 +34,10 @@
       "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
     },
     "speed": {
-      "mechanism": "DexRateInterceptor8287 routes each list endpoint to its own token bucket; socket handshakes are not charged.",
-      "measure": "dexHost8287 refused counts, dexExtras9016 calls/failed and the learner coverage of dexPaid, metaHeat, dexAd and profileUpdAgeMin, same device and mode, before and after.",
-      "acceptance": "dexExtras9016 failed falls toward 0, its sockets open, and those learner columns rise from 0 %; near and held refusals do not rise.",
-      "missing": "No phone run of 5.0.9828 exists. No measured operational or financial gain."
+      "mechanism": "Two map reads per frame for the creator record; one small file write every five minutes for the SOL samples.",
+      "measure": "Learner coverage of devTokens, devRugRate, solChg1h and solChg24h, same device and mode, before and after.",
+      "acceptance": "devTokens rises toward creatorKnown's coverage; solChg1h is read within minutes of a restart.",
+      "missing": "No phone run of 5.0.9829 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
@@ -53,7 +53,10 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexHostBudget8287.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVoters7885.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerColumns8798.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,18 +67,21 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9828DexListBudgetTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8287DataDeliveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8359KeylessDataTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8535StrategyAuthorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8317FreshCoinDataTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9829CreatorAndSolTrendTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8798LearnerColumnsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9047FlowObservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310LaunchFactsRecoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465FeatureClockTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/DexHostBudget8287.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9828DexListBudgetTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVoters7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9829CreatorAndSolTrendTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9829CreatorAndSolTrendTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9829CreatorAndSolTrendTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerColumns8798.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9829CreatorAndSolTrendTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b0e0483c89c321f6573ac4ee5d1c8412d9970c65e67b35abda7d2c591762108e",
+    "tested_change": "a7d0bbb16ee0bc249ad3cfd5cfd10f967fd5cda9466673b1206745c9769c27aa",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

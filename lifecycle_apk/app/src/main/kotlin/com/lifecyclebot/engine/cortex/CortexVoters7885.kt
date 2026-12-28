@@ -284,6 +284,8 @@ object CortexVoters7885 {
         Voter("DEV_TOKENS_CREATED", "UNUSED_DATA", e(1.0, 3.0, 10.0, 30.0), setOf("creator")) { ts, _, _ ->
             com.lifecyclebot.engine.OperatorRegistry.getDevWallet(ts.mint)
                 ?.let { com.lifecyclebot.network.HeliusCreatorHistory.peek7895(it) }?.takeIf { it.tokensCreated > 0 }?.tokensCreated?.toDouble()
+                // V5.0.9829 — else the creator's launches the bot itself saw, counting this one
+                ?: com.lifecyclebot.engine.truth.LaunchFacts8840.creatorRecord9829(ts.mint)?.let { (it.first + 1).toDouble() }
         },
         Voter("DEV_AVG_RUGCHECK", "UNUSED_DATA", e(30.0, 50.0, 70.0, 85.0), setOf("creator")) { ts, _, _ ->
             com.lifecyclebot.engine.OperatorRegistry.getDevWallet(ts.mint)

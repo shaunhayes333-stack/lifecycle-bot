@@ -966,6 +966,9 @@ object LanePlaybook7907 {
         val creator = try {
             com.lifecyclebot.engine.OperatorRegistry.getDevWallet(ts.mint)?.let { com.lifecyclebot.network.HeliusCreatorHistory.peek7895(it) }
         } catch (_: Throwable) { null }
+        val seenCreator9829 = try {
+            com.lifecyclebot.engine.truth.LaunchFacts8840.creatorRecord9829(ts.mint)?.let { com.lifecyclebot.engine.truth.LaunchFacts8840.creatorFacts9829(it) }
+        } catch (_: Throwable) { null }
         val narrative = try { com.lifecyclebot.v4.meta.NarrativeFlowAI.getNarrativeForSymbol(ts.symbol) } catch (_: Throwable) { null }
         // V5.0.7925 — a default is not a reading. Buy pressure sits at its 50/50
         // default until a tape or DexScreener writes it; price changes sit at 0 and
@@ -1077,9 +1080,10 @@ object LanePlaybook7907 {
             boost = social?.boostTotal ?: Double.NaN,
             socials = social?.links() ?: Double.NaN,
             cto = social?.communityTakeover == true,
-            devTokens = creator?.takeIf { it.tokensCreated > 0 }?.tokensCreated?.toDouble() ?: Double.NaN,
-            devRugRate = creator?.takeIf { it.tokensCreated > 0 }?.rugRate ?: Double.NaN,
-            devKnownRugger = creator?.isKnownRugger == true,
+            // V5.0.9829 — the creator's record from the bot's own decoded launches when Helius has none (DAS read 0 of 14,443)
+            devTokens = creator?.takeIf { it.tokensCreated > 0 }?.tokensCreated?.toDouble() ?: seenCreator9829?.first ?: Double.NaN,
+            devRugRate = creator?.takeIf { it.tokensCreated > 0 }?.rugRate ?: seenCreator9829?.second ?: Double.NaN,
+            devKnownRugger = creator?.isKnownRugger == true || seenCreator9829?.third == true,
             holders = holderFact8798?.value ?: ts.history.lastOrNull()?.holderCount?.takeIf { it > 0 }?.toDouble() ?: Double.NaN,
             insider = try { com.lifecyclebot.v3.scoring.InsiderTrackerAI.accumulationScore7925(ts.mint).takeIf { it > 0 }?.toDouble() } catch (_: Throwable) { null } ?: Double.NaN,
             narrativeHeat = narrative?.narrativeHeat ?: Double.NaN,

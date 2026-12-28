@@ -573,6 +573,22 @@ object LaunchFacts8840 {
         return synchronized(l.fold) { l.fold.held9445(key) }
     }
 
+    /**
+     * V5.0.9829 — [mint]'s creator record as of its birth: (launches, runners, dumps) this phone saw that creator retire before
+     * this coin ([DevHistory8840]), or null while the coin's creator is unknown. A first-time creator reads (0, 0, 0).
+     */
+    fun creatorRecord9829(mint: String): Triple<Int, Int, Int>? {
+        ensureCreatesLoaded9436()
+        creators[mint]?.let { if (it.creator.isNotBlank()) return it.prior }
+        live[mint]?.let { l -> if (l.fold.creator.isNotBlank()) return l.prior }
+        return null
+    }
+
+    /** Pure (V5.0.9829): the creator facts the playbook reads, from a record as of birth: tokens created counting this one, the
+     *  share of prior launches the creator dumped (NaN with none), and whether it dumped two or more. */
+    internal fun creatorFacts9829(record: Triple<Int, Int, Int>): Triple<Double, Double, Boolean> =
+        Triple((record.first + 1).toDouble(), if (record.first > 0) record.third.toDouble() / record.first else Double.NaN, record.third >= 2)
+
     /** V5.0.9826 — [mint]'s first block from its own decoded trades (Fold8840.firstBlock9826), or null when the tape did not see it whole. */
     internal const val FIRST_BLOCK_SETTLE_MS_9826 = 5_000L
     fun firstBlock9826(mint: String, nowMs: Long = System.currentTimeMillis()): BundleDetector.FirstBlock9826? {
