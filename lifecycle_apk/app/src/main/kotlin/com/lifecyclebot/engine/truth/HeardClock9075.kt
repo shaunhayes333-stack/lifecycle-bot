@@ -151,14 +151,17 @@ object HeardClock9075 {
 
     // MultiChainMemeLane7962 and CrossAssetCortex7931 store pair birth (or
     // reconstructed age) here for age bands. It is not our observation time.
-    internal fun assetAgeOnly9783(source: String): Boolean =
+    // CryptoLaneDesk7391 keeps its feed as source and writes ageHours into the
+    // watchlist field. Match the typed price lineage used by observeCryptoDesk.
+    internal fun assetAgeOnly9783(source: String, priceSource: String = ""): Boolean =
+        com.lifecyclebot.engine.NativeDecisionEnrollment8372.isCryptoDesk(priceSource) ||
         source == "MULTICHAIN" || source.startsWith("XC_") || source.startsWith("XASSET_")
 
     internal fun decidedWithAssetAge9075(mint: String, atMs: Long, pairMs: Long) =
         recordDecision9075(mint, atMs, pairMs, true)
 
-    internal fun firstSeen9783(source: String, watchlistMs: Long, heardMs: Long): Long =
-        if (assetAgeOnly9783(source)) heardMs else watchlistMs
+    internal fun firstSeen9783(source: String, watchlistMs: Long, heardMs: Long, priceSource: String = ""): Long =
+        if (assetAgeOnly9783(source, priceSource)) heardMs else watchlistMs
 
     private fun recordDecision9075(mint: String, atMs: Long, watchlistMs: Long, assetAgeOnly: Boolean) {
         val m = mint.trim()

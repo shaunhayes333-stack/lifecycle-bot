@@ -1731,7 +1731,7 @@ object ForwardReturnLabeler7731 {
         try { FloorWatch8856.onDecision8856(ts.mint, admitted, reason, nowMs) } catch (_: Throwable) {}   // V5.0.8856 — cross -> first verdict
         try { RunnerHunter9230.onDecision9230(ts.mint, admitted, reason, nowMs, lane9326 = l) } catch (_: Throwable) {}   // first labeler verdict, not FDG or fill
         try {
-            if (HeardClock9075.assetAgeOnly9783(ts.source))
+            if (HeardClock9075.assetAgeOnly9783(ts.source, ts.lastPriceSource))
                 HeardClock9075.decidedWithAssetAge9075(ts.mint, nowMs, ts.addedToWatchlistAt)
             else HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt)
         } catch (_: Throwable) {}   // V5.0.9075 — heard -> first lane decision

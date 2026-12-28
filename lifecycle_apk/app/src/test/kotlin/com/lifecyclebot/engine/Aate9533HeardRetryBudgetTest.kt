@@ -304,10 +304,27 @@ class Aate9533HeardRetryBudgetTest {
         }
         val truth = File("src/main/kotlin/com/lifecyclebot/engine/truth")
         val label = File(truth, "ForwardReturnLabeler7731.kt").readText()
-        assertTrue("if (HeardClock9075.assetAgeOnly9783(ts.source))" in label)
+        assertTrue("if (HeardClock9075.assetAgeOnly9783(ts.source, ts.lastPriceSource))" in label)
         assertTrue("HeardClock9075.decidedWithAssetAge9075(ts.mint, nowMs, ts.addedToWatchlistAt)" in label)
         assertTrue("else HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt)" in label)
         assertTrue("firstSeenMs = HeardClock9075.firstSeen9783(" in File(truth, "AdmissionRunnerTrace8144.kt").readText())
+    }
+
+    @Test fun deskPriceLineageSeparatesFeedNameFromActualArrival() {
+        val tag = NativeDecisionEnrollment8372.CRYPTO_DESK_PRICE_SOURCE
+        val feed = "DEX_PROFILE"
+        assertTrue(clock.assetAgeOnly9783(feed, tag))
+        assertFalse(clock.assetAgeOnly9783(feed, tag + "_COPY"))
+        assertEquals(0L, clock.firstSeen9783(feed, t0, 0L, tag))
+        assertEquals(t0, clock.firstSeen9783(feed, t0, 0L, "DEXSCREENER_POLL"))
+        assertEquals(t0 + 11, clock.firstSeen9783(feed, t0, t0 + 11, tag))
+        val root = File("src/main/kotlin/com/lifecyclebot")
+        val producer = File(root, "perps/CryptoLaneDesk7391.kt").readText()
+        assertTrue("ts.source = source" in producer)
+        assertTrue("ts.lastPriceSource = com.lifecyclebot.engine.NativeDecisionEnrollment8372.CRYPTO_DESK_PRICE_SOURCE" in producer)
+        assertTrue("ts.addedToWatchlistAt = System.currentTimeMillis() - (ageHours" in producer)
+        assertTrue("first9479?.get(0) ?: 0L, ts?.lastPriceSource.orEmpty())" in
+            File(root, "engine/truth/AdmissionRunnerTrace8144.kt").readText())
     }
 
     @Test fun ageOnlyReportingPreservesTheParentSweepBoundary() {

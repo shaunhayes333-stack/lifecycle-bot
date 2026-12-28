@@ -88,6 +88,22 @@ object FullExitRefusal9510 {
                 },
             )
 
+        // Paper settlement has a separate capture in the terminal bridge.
+        // Retain only its exact operation for this worker observation. Never
+        // publish a callback or turn a missing caller slice into an applied sale.
+        @Volatile private var paperTerminalOperation: String? = null
+
+        internal fun observePaperTerminal(
+            applied: Boolean, claimed: Boolean, published: Boolean, outcome: String,
+            slice: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527?,
+        ) {
+            if (!applied || !claimed || !published || outcome != "GRANTED") return
+            if (!paper || slice == null || !slice.terminal || !ownsSlice(mint, positionId, entryMs, true, slice)) return
+            if (slice.operationId == "SELL:$positionId:paper_full_${positionId}_$entryMs") {
+                paperTerminalOperation = slice.operationId
+            }
+        }
+
         internal fun workerCompleted9644(
             authority: String,
             receipt: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527?,
@@ -97,7 +113,10 @@ object FullExitRefusal9510 {
             val exact = receipt?.takeIf { ownsSlice(mint, positionId, entryMs, paper, it) }
             // A canonical mutation captured before a failed accounting fanout is not a settled worker.
             val settled = authority == (if (paper) "PAPER_CONFIRMED" else "CONFIRMED")
-            val incoming = WorkerResult9644(authority, nowMs, exact?.operationId.orEmpty(), settled && exact?.terminal == true)
+            // An explicit, mismatched or partial worker receipt must never be overwritten.
+            val bridge = if (settled && paper && receipt == null) paperTerminalOperation else null
+            val incoming = WorkerResult9644(authority, nowMs, exact?.operationId ?: bridge.orEmpty(),
+                settled && (exact?.terminal == true || bridge != null))
             // A request may return FAILED_RETRYABLE before the exact finality callback lands. Retain that first result,
             // but permit one monotonic upgrade to the exact terminal receipt. Never replace an already-proven terminal.
             var result = incoming

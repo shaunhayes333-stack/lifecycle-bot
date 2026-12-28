@@ -327,4 +327,88 @@ class Aate9510FullExitRefusalTest {
         assertTrue(venue.contains("if (!fires && FullExitRefusal9510.current() != null) FullExitRefusal9510.note"))
         assertTrue(venue.contains("return !fires"))
     }
+
+    @Test fun paperBridgeEvidenceNeedsExactWorkerSettlementAndCannotPublish() {
+        val id = "PAPER:mint:200:1"
+        val ts = token(id,10L,true)
+        val attempt = FullExitRefusal9510.begin(ts, ts.position, reason, 100L)
+        val before = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position(
+            positionId = ts.position.positionId, mode = "paper", mint = ts.mint, symbol = "PQC", lane = "EXPRESS",
+            runId = "9644", openedAtMs = ts.position.entryTime, entryCostSol = 1.0,
+            remainingQtyRaw = BigInteger.TEN, originalQtyRaw = BigInteger.TEN, soldCostBasisSol = 0.0,
+            realizedPnlSol = 0.0, realizedProceedsSol = 0.0, feesSol = 0.0, tokenDecimals = 0,
+            lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.OPEN,
+            lastMutationMs = 100L, quarantineReason = "",
+        )
+        val after = before.copy(
+            remainingQtyRaw = BigInteger.ZERO, soldCostBasisSol = 1.0, realizedPnlSol = -0.3,
+            realizedProceedsSol = 0.7, lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED,
+            lastMutationMs = 130L,
+        )
+        val exact = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.fromApplied8527(
+            applied = true, before = before, after = after, operationId = "SELL:$id:paper_full_${id}_10",
+            confirmedConsumedRaw = BigInteger.TEN, confirmedRemainingRaw = BigInteger.ZERO,
+        )
+        assertNotNull(exact)
+        var delivered = 0
+        val carrier = attempt.captureWithDelivery(
+            com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Delivery8527 { delivered++; true })
+        for (skip in 0..5) {
+            val missing = FullExitRefusal9510.begin(ts, ts.position, reason, 100L)
+            val slice = when (skip) {
+                4 -> null
+                5 -> com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.fromApplied8527(
+                    true, before, after, "SELL:$id:paper_full_${id}_11", BigInteger.TEN, BigInteger.ZERO)
+                else -> exact
+            }
+            if (skip == 5) assertNotNull(slice)
+            missing.observePaperTerminal(skip != 0, skip != 1, skip != 2,
+                if (skip == 3) "FAILED" else "GRANTED", slice)
+            missing.workerCompleted9644("PAPER_CONFIRMED", null, 125L)
+            val row = missing.receipt("WAIT", 126L)
+            assertEquals("COMPLETED_NO_EXACT_RECEIPT", row.workerState9644)
+            assertTrue(row.canonicalOperationId9644.isEmpty())
+        }
+        attempt.observePaperTerminal(true, true, true, "GRANTED", exact)
+        assertEquals("NOT_STARTED", attempt.receipt("WAIT", 111L).workerState9644)
+        attempt.workerCompleted9644("FAILED_RETRYABLE", null, 120L)
+        val pending = attempt.receipt("WAIT", 125L)
+        assertEquals("COMPLETED_NO_EXACT_RECEIPT", pending.workerState9644)
+        assertTrue(pending.canonicalOperationId9644.isEmpty())
+        attempt.workerCompleted9644("PAPER_CONFIRMED", null, 140L)
+        attempt.workerCompleted9644("PAPER_CONFIRMED", null, 155L)
+        val proof = attempt.receipt("PAPER_CONFIRMED", 160L)
+        assertEquals("APPLIED_EXACT_RECEIPT", proof.workerState9644)
+        assertEquals(exact!!.operationId, proof.canonicalOperationId9644)
+        assertEquals(140L, proof.workerCompletedMs9644)
+        assertEquals("FAILED_RETRYABLE", proof.firstWorkerAuthority9644)
+        assertNull(carrier.receipt)
+        assertFalse(proof.confirmsFull("PAPER_CONFIRMED", carrier.receipt))
+        assertFalse(carrier.publishSettled8527())
+        assertEquals(0, delivered)
+        for (other in listOf(token(id,11L,true), token(id,10L,false), token(id+"2",10L,true))) {
+            val foreign = FullExitRefusal9510.begin(other, other.position, reason, 110L)
+            foreign.observePaperTerminal(true, true, true, "GRANTED", exact)
+            foreign.workerCompleted9644(if (other.position.isPaperPosition) "PAPER_CONFIRMED" else "CONFIRMED", null, 140L)
+            assertEquals("COMPLETED_NO_EXACT_RECEIPT", foreign.receipt("WAIT", 141L).workerState9644)
+        }
+        val restart = FullExitRefusal9510.begin(ts, ts.position, reason, 200L)
+        restart.workerCompleted9644("PAPER_CONFIRMED", null, 230L)
+        assertEquals("COMPLETED_NO_EXACT_RECEIPT", restart.receipt("WAIT", 240L).workerState9644)
+    }
+
+    @Test fun paperDelayKeepsItsOriginalDoorAndNeverClaimsAnOperation() {
+        val ts = token("PAPER:mint:200:1", 10L, true)
+        val attempt = FullExitRefusal9510.begin(ts, ts.position, reason, 100L)
+        FullExitRefusal9510.within(attempt) {
+            FullExitRefusal9510.note(ts, "PAPER_SETTLE_IN_EXIT_DELAYED", "ageMs=77006 minHoldMs=90000", 101L)
+            FullExitRefusal9510.note(ts, "SUPERVISOR_WAIT_TIMEOUT_CONTINUES", nowMs=102L)
+        }
+        attempt.workerCompleted9644("FAILED_RETRYABLE", null, 104L)
+        val r = attempt.receipt("FAILED_RETRYABLE", 105L)
+        assertEquals("PAPER_SETTLE_IN_EXIT_DELAYED", r.door)
+        assertEquals(101L, r.refusedMs)
+        assertEquals("FAILED_RETRYABLE", r.authorityResult)
+        assertTrue(r.canonicalOperationId9644.isEmpty())
+    }
 }

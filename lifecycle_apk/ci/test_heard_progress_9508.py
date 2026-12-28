@@ -18,6 +18,7 @@ import tempfile
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PRODUCTION = [
+    "NativeDecisionEnrollment8372.kt",
     "truth/HeardClock9075.kt", "truth/FastLaneClaims9321.kt", "truth/FastLaneRetry9054.kt",
     "DecisionCycleQueue9302.kt", "DecisionWait9478.kt", "truth/RunnerWindow9479.kt",
 ]

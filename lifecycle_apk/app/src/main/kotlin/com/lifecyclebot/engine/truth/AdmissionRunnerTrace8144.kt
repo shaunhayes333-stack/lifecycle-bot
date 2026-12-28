@@ -621,7 +621,7 @@ object AdmissionRunnerTrace8144 {
         }
         val t = Trace8144(
             mint = mint, symbol = symbol, lane = lane, peakPct = peakPct, detectedAtMs = nowMs,
-            firstSeenMs = HeardClock9075.firstSeen9783(ts?.source.orEmpty(), ts?.addedToWatchlistAt ?: 0L, first9479?.get(0) ?: 0L),
+            firstSeenMs = HeardClock9075.firstSeen9783(ts?.source.orEmpty(), ts?.addedToWatchlistAt ?: 0L, first9479?.get(0) ?: 0L, ts?.lastPriceSource.orEmpty()),
             source = ts?.source.orEmpty(),
             birthKind = e?.birthKind.orEmpty().ifBlank { AdmissionBirth8144.Kind8144.UNKNOWN.name }, birthSource = e?.birthSource.orEmpty(),
             birthAgeMs = e?.birthAgeMs ?: 0L, liquidityUsd = e?.liquidityUsd ?: 0.0, nativeAtMs = e?.nativeAtMs ?: 0L,

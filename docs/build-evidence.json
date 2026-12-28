@@ -1,18 +1,18 @@
 {
-  "version": "5.0.9783",
-  "baseline": "b1e7c10941800249f59ad95fe4ed252aeb493290",
+  "version": "5.0.9784",
+  "baseline": "df3beee6f72512dba6deeef987f6cb61c385f238",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "28 Dec Brisbane. Age data from multichain and cross asset token constructors can be mistaken for an arrival. Keep first CREATE and PRINT evidence, count decisions without an observed arrival separately and prevent pair birth from fabricating a delay or a pass. Preserve scheduler cadence. Repair the stale 9726 launch check exposed by both 9782 XML suites and exercise the real first trade and ban callbacks before packaging.",
+  "hypothesis": "28 Dec Brisbane. A PAPER terminal bridge uses its own canonical capture. The full exit worker can report no exact receipt after a committed sale. Retain the verified operation for the same worker and name the precise settle-in refusal for the same lot. Separately the crypto desk copies asset age into the watchlist clock while retaining the vendor feed name. Use the existing desk provenance in both clock readers.",
   "authority": {
-    "entry": "No change to admission, launch bans, first trade hold, age bands, tape, research labels or risk. Preserve effective sweep timing for every source.",
-    "exit": "No change to held marks, floor, stop, sale, proof or routing.",
-    "accounting": "No change to stake, cost, limits, receipts or cash.",
-    "attribution": "Only discovery telemetry and runner diagnostics. Time from a witnessed source or genuine watchlist arrival. Otherwise preserve missing timing without claiming a fast execution. No revised input is used to grade assets."
+    "entry": "Original guard, first sight, age policy, schedule and eligibility are retained. No source becomes an approval.",
+    "exit": "Observe the existing PAPER delay and exact settled worker. No change to return values, callback delivery, leases, trigger, timing or broadcast.",
+    "accounting": "Use a granted, applied, terminal-claimed, bus-published operation only. No new sale, retry, projection, fee, journal, balance or credit.",
+    "attribution": "Keep attempt, mode, lot, entry clock and operation identical. Only a successful PAPER completion can witness this separate operation. Keep actual CREATE and PRINT. Unknown age-only starts receive no pass."
   },
   "regression_risks": [
-    "A source can be misidentified or overwritten. Check each producer and the ordinary watchlist separately. Revert if genuine first sightings disappear or callbacks move.",
-    "Extra bounded per-mint unknown rows and a separate ring change reporting coverage. Quantiles are not comparable across missing source populations. Check on-device pressure, waits, new and repeated lots.",
-    "A textual check alone can miss removed holds or bans. Exercise both callbacks in the JVM gate and preserve the Android source and ban assertions."
+    "Reject different mint, lot, entry, operation, partial, non-grant, missing publication and restart without proof. No new callback from the worker observer. An acknowledged terminal does not prove consumer delivery.",
+    "A carried desk source may hide a valid watchlist. Test exact desk identity, lookalikes, existing source cases, window edges and genuine first arrivals. Require matched device proof and retain unknowns.",
+    "Extra diagnostic allocations and terminal events may cost time under load. Compare memory and backlog on matched captures and repeat the file integrity test against the complete reconstructed Executor."
   ],
   "metrics": {
     "discovery": {
@@ -46,7 +46,7 @@
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "Keep net quotes and every lot action identical. Exclude manual closes from automatic credit.",
+      "mechanism": "Preserve net quotes, raise, breach and action per lot. Compare corresponding worker evidence, duplicate returns, top-level results and every manual or unresolved outcome separately.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
@@ -59,6 +59,8 @@
     }
   },
   "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FullExitRefusal9510.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt"
@@ -186,24 +188,27 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProbationObservationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchClockIntegrationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9726PumpEcosystemTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9726PumpEcosystemTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt"
   ],
   "non_regression": {
     "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FullExitRefusal9510.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "de74df4e23c16397a44d8d1fbcd519e8295fcfdbb4bf44cabf364615de423806",
+    "tested_change": "d6ed8b5302773fbedccb6399de55931313cc03a7573150a3626b4d8c6ec71152",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Both 9782 XML sets fail in the same 9726 single-line hold check. Assert guard ordering, observation and unconditional continue. Test a fresh stream, pending launch, ban, delayed first trade, duplicate launch, one listener and original verdict timestamp with real launch and ban owners.",
-    "On the parent a reconstructed pair age of 3087300 ms yielded a false WATCHLIST delay. Expect one unknown and no execution timestamp. Test eight dates including 1, 9999 and 10000 ms, hour boundary, absent and future dates. Check duplicates and untimed fills once each. Preserve the exact parent sweep boundary for other open mints.",
-    "Witnessed CREATE and PRINT at exactly ten seconds remain late, genuine WATCHLIST at 9999 ms passes. Test independent source handling for runner traces. Compare against 9781 accepted and parent production for protected controls. All device, receipt and outcome claims stay open."
+    "Parent 9783 smoke has five PAPER delays and one later confirmed worker without exact proof. Four separate observed paper identities in the private extracted-worker fixture, 0/4 exact observations on parent and 4/4 on candidate. Synthetic settlement and worker controls only. Each of 25 invalid cases per identity remains negative. Caller slice and callback cannot be inferred.",
+    "Preserve all 40 paired guard verdicts. Exact refusal door on ten same-attempt delay cases instead of zero. Five age reconstructions plus controls. No change to hold threshold or late result.",
+    "Desk assignments with nine reconstructed ages and one synthetic short duration. Parent nine late and one apparent pass. Candidate ten unknown and zero passes. Exact price and feed tags for those device decisions are missing. Retain genuine arrivals. Compare 9640 named positions, holder and LP vetoes, conditional floor actions and all fixed controls before publication. No account or latency improvement claimed."
   ]
 }

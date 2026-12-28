@@ -23290,6 +23290,11 @@ class Executor(
         val minHoldMs = fluidMinMs.coerceIn(30_000L, 90_000L)
         if (ageMs >= minHoldMs) return false
 
+        // Record the original paper lot even if projection changes before diagnostics run.
+        try {
+            FullExitRefusal9510.note(ts, "PAPER_SETTLE_IN_EXIT_DELAYED",
+                "ageMs=$ageMs minHoldMs=$minHoldMs lane=$lane", lot = pos)
+        } catch (_: Throwable) {}
         try {
             ForensicLogger.lifecycle(
                 "PAPER_SETTLE_IN_EXIT_DELAYED",
@@ -27637,6 +27642,11 @@ class Executor(
             )
             canonicalPaperSellCommitted6474 = close6474.applied
             paperBridgeWhy8872 = close6474.reason
+            try {
+                FullExitRefusal9510.current()?.observePaperTerminal(
+                    close6474.applied, close6474.terminalClaimed, close6474.busPublished,
+                    close6474.reason, close6474.canonicalSlice8527)
+            } catch (_: Throwable) {}
             if (canonicalPaperSellCommitted6474 && pnl > 0) {
                 treasuryShare = try {
                     if (pos.isTreasuryPosition || pos.tradingMode == "TREASURY") {

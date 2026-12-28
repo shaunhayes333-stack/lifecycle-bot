@@ -29,9 +29,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed V5.0.9773: a stop CoinExit9452 owns passes the launch window at both sell doors (R245; +392 bytes, +3 lines).
 # 9780 replaces only the 6337 sale-side BUY correction with a signed opening fill check.
 # 9781 moves paper recovery and lock credit into the applied partial post-state.
-EXPECTED_BYTES = 2_269_109
-EXPECTED_LINES = 34_250
-EXPECTED_SHA256 = '62eded7c7e091662952a619120c6fcacac8e8b9355d89d08561a211663bef860'
+# 9784 adds only the two verified PAPER observations (+571 bytes, +10 lines).
+EXPECTED_BYTES = 2_269_680
+EXPECTED_LINES = 34_260
+EXPECTED_SHA256 = '5d9dfee316c0889ce6c0cb46267cbaa9c7bd3c8e60fdbb9ee299636876b12363'
 
 
 def main() -> None:
