@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9823",
-  "baseline": "8e43afb896a4966714c8e73f7436a9ac4d944b42",
+  "version": "5.0.9824",
+  "baseline": "dcc5d4e1ad82a17b2cbc7b2d6589173cbe3d562f",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A sniper-heavy pump.fun launch runs after its snipers sell out (research §7: NORA x25, RIGZ, Pumpdit). Refusing it outright on a pooled grade misses those runs; waiting for the coin's own exit bucket and a buyers-won bucket with the price held buys them.",
-  "authority": "Owner 29 Dec 2026 01:21: \"buys are in the wrong wave\"; research §7 relayed by the coordinator 01:56.",
+  "hypothesis": "RunnerChartStore9521 re-read up to 40,000 rows of the 48 h trade tape every 3 s with a grouped, printf-formatting query (3.9 % of running stacks, 4.6 % of CPU on 29 Dec). Handing it each row the tape's writer inserts removes that work and leaves what is folded, kept and printed unchanged.",
+  "authority": "Owner 28 Dec 2026: \"surely we can redesign how the bot is handling data then too. same c9ncept. advanced code faster data handling cleaner interpretation then faster processing overall\".",
   "regression_risks": [
-    "A sniper-heavy coin that never shows a clean exit bucket keeps waiting through its launch hour",
-    "Admitted coins still face R276 at the call"
+    "A row handed while 65,536 already wait is dropped from the running counts (counted); a coin can then be folded later than before",
+    "After a start, the catch-up walk still reads the rows already in the tape once"
   ],
   "metrics": {
     "discovery": {
@@ -34,10 +34,10 @@
       "missing": "Missing matched device observations, fresh per-lot marks, durable receipts and independent account evidence. No measured operational or financial gain."
     },
     "speed": {
-      "mechanism": "Store each coin's last-minute prints as primitive rows and read them in Rust in place: no Print object per swap, no list copy per read, no Kotlin reference run beside the Rust.",
-      "measure": "Bytes allocated and time per note and per read on the same 400,000-print stream (64 coins, 200 wallets), old store against new, same JVM.",
-      "acceptance": "Every read identical to the old store's (Aate9822BuyerFlowStoreTest); fewer bytes and no slower per note and per read.",
-      "missing": "JVM measurement only: per note 738 to 218 bytes, 3.4 to 1.3 us; per read 350 to 131 bytes, 0.70 to 0.65 us. No phone run of 5.0.9822 exists. No measured operational or financial gain."
+      "mechanism": "The tape's writer hands each inserted trade row to the runner chart recorder; the recorder's SQL walk reads only the rows already in the tape at start.",
+      "measure": "The recorder's share of running stacks and its thread's CPU in the report's hot frames, same device, same mode, before and after.",
+      "acceptance": "Same charts kept and printed; the recorder's share falls from 3.9 % and its thread from 4.6 %.",
+      "missing": "No phone run of 5.0.9824 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No change to this authority. Compare identical lot inputs and original clocks with and without concurrent screen startup.",
@@ -53,7 +53,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,19 +65,16 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/Aate9822BuyerFlowStoreTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/market/LegacyBuyerFlow9822.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8675BuyerFlowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508BuyerFlowAllocationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9057OrderedBarrierTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9820SnipersWaitTheirExitTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824TapeHandsRowsOverTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9521RunnerChartTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9820SnipersWaitTheirExitTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824TapeHandsRowsOverTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9824TapeHandsRowsOverTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4c2efb6075c331d75df3facae02325c8f3b26a881e4ab82c64af793044bd8d01",
+    "tested_change": "8bfd20bd770537044ffc5811346927c2e23ceb96ec12fcee36d7505e285c9dcc",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

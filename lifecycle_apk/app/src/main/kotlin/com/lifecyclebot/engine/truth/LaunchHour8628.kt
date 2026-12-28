@@ -15,6 +15,8 @@ object LaunchHour8628 {
     private const val RETENTION = 48 * HOUR
     private const val NAME = "launch_hour_8628.db"
     private class Write(val sql: String, val args: Array<out Any>)
+    /** V5.0.9824 — the one trade insert, compiled once on the writer's connection; a row it inserts is handed to RunnerChartStore9521. */
+    private const val TRADE_SQL_9824 = "INSERT OR IGNORE INTO trade(m,t,s,side,p,v,r,src,w,venue,history_only) VALUES(?,?,?,?,?,?,?,?,?,?,?)"
     private val queue = ArrayBlockingQueue<Write>(8192)
     private val dropped = AtomicLong()
     private val rejectedUnitMismatch8642 = AtomicLong()
@@ -83,7 +85,7 @@ object LaunchHour8628 {
         if (!historyOnly && recvMs - at in 0L..30_000L) try { HeardClock9075.heard9075(mint, recvMs, "PRINT") } catch (_: Throwable) {}
         // V5.0.8741 — the SOL size of every print too: a replay of exits needs the flow, not just the price
         // V5.0.8756 — the trader's wallet too (SmartMoney8756 grades every wallet's early buys on these same paths)
-        record("INSERT OR IGNORE INTO trade(m,t,s,side,p,v,r,src,w,venue,history_only) VALUES(?,?,?,?,?,?,?,?,?,?,?)", mint, at, sig, if (buy) 1 else 0, px, sol,
+        record(TRADE_SQL_9824, mint, at, sig, if (buy) 1 else 0, px, sol,
             recvMs, src.take(24), wallet.trim().take(44), venue.take(64), if (historyOnly) 1 else 0)
     }
 
@@ -139,6 +141,9 @@ object LaunchHour8628 {
         var db: SQLiteDatabase? = null
         var lastTrim = 0L
         var gapTable9492 = false
+        var live9824 = false
+        var tradeInsert9824: android.database.sqlite.SQLiteStatement? = null
+        val handed9824 = ArrayList<Write>(128)
         val batch = ArrayList<Write>(128)
         while (true) {
             batch.clear()
@@ -184,10 +189,27 @@ object LaunchHour8628 {
                     store.execSQL(LabelRecovery9492.CREATE)
                     gapTable9492 = true
                 } catch (_: Exception) { /* a failed auxiliary migration cannot block the primary tape */ }
+                if (!live9824) {
+                    // V5.0.9824 — the rows already in the tape are the chart recorder's catch-up walk; every row inserted from here is handed over
+                    store.rawQuery("SELECT coalesce(max(rowid),0) FROM trade", null).use { if (it.moveToFirst()) RunnerChartStore9521.liveFrom9824(it.getLong(0)) }
+                    live9824 = true
+                }
+                val ins9824 = tradeInsert9824 ?: store.compileStatement(TRADE_SQL_9824).also { tradeInsert9824 = it }
+                handed9824.clear()
                 store.beginTransactionNonExclusive()
                 try {
                     for (w in batch) {
-                        if (w.sql != LabelRecovery9492.INSERT) store.execSQL(w.sql, w.args)
+                        if (w.sql == TRADE_SQL_9824) {
+                            ins9824.clearBindings()
+                            for ((k, a) in w.args.withIndex()) when (a) {
+                                is String -> ins9824.bindString(k + 1, a)
+                                is Double -> ins9824.bindDouble(k + 1, a)
+                                is Number -> ins9824.bindLong(k + 1, a.toLong())
+                                else -> ins9824.bindNull(k + 1)
+                            }
+                            if (ins9824.executeInsert() > 0L) handed9824.add(w)   // -1: the same trade was already taped (OR IGNORE)
+                        }
+                        else if (w.sql != LabelRecovery9492.INSERT) store.execSQL(w.sql, w.args)
                         else if (!gapTable9492) LabelRecovery9492.failed(1)
                         else try { store.execSQL(w.sql, w.args); gapRows9492++ }
                         catch (_: Exception) { LabelRecovery9492.failed(1) }
@@ -207,6 +229,7 @@ object LaunchHour8628 {
                     }
                     store.setTransactionSuccessful()
                 } finally { store.endTransaction() }
+                for (w in handed9824) try { RunnerChartStore9521.onRow9824(w.args[0] as String, (w.args[1] as Number).toLong(), (w.args[4] as Number).toDouble()) } catch (_: Throwable) {}
                 LabelRecovery9492.committed(gapRows9492)
                 if (trim) lastTrim = now
             } catch (_: Exception) {

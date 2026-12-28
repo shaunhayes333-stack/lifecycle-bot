@@ -15,7 +15,8 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * What it reads: only the 48 hour tape the bot already writes (LaunchHour8628, table trade), through a read-only
  * connection, on its own lowest-priority thread. No feed is added, no network call is made, nothing runs on the print or
- * decision path. New prints are read once, by row id, to keep a small running count per coin (RunnerChart9521.Watch);
+ * decision path. The tape's writer hands over each row it inserts (V5.0.9824); rows already in the tape at start are read
+ * once, by row id. Both keep a small running count per coin (RunnerChart9521.Watch);
  * a coin's chart is folded from its own stored prints when:
  *   - the bot's runner list names it (the coins of report section 9395)            -> BOT_RUNNER (HELD when the bot held it)
  *   - the bot bought it                                                             -> BOUGHT
@@ -71,6 +72,55 @@ object RunnerChartStore9521 {
     @Volatile private var lastTrimMs = 0L
     @Volatile private var lastError = ""
     private val passes = AtomicLong()
+    // ── V5.0.9824 §THE_TAPE_HANDS_EACH_ROW_OVER — the 29 Dec 01:16 report: RunnerChartStore9521.read and .scan were 3.9 % of the app's
+    //    running stacks and the chart thread 4.6 % of its CPU, on top of SQLite's own work: every 3 s the scan re-read up to 40,000 tape
+    //    rows grouped by coin, formatting two text columns per row (printf) to find each stretch's first and last price. The tape's
+    //    own writer (LaunchHour8628.drain) now hands each trade row it actually inserted to this recorder, in insert order, and the
+    //    scan reads only the rows that were already in the tape when this process began (one catch-up walk after a start). ──
+    @Volatile private var liveFrom9824 = -1L
+    private const val LIVE_CAP_9824 = 65_536
+    private val liveMint9824 = arrayOfNulls<String>(LIVE_CAP_9824)
+    private val liveT9824 = LongArray(LIVE_CAP_9824)
+    private val liveP9824 = DoubleArray(LIVE_CAP_9824)
+    private var liveHead9824 = 0
+    private var liveSize9824 = 0
+    private val liveLock9824 = Any()
+    private val liveRows9824 = AtomicLong()
+    private val liveDropped9824 = AtomicLong()
+
+    /** Test and report: the per-coin count (prints, run) the recorder holds for [mint]. */
+    internal fun counted9824(mint: String): Pair<Int, Double>? = watch[mint]?.let { synchronized(it) { it.n to it.run } }
+
+    /** LaunchHour8628.drain, before its first insert of this process: rows above [maxRowid] reach this recorder by [onRow9824]. */
+    internal fun liveFrom9824(maxRowid: Long) { if (liveFrom9824 < 0L) liveFrom9824 = maxRowid.coerceAtLeast(0L) }
+
+    /** LaunchHour8628.drain: one trade row it inserted (committed), in insert order. Never blocks the writer: past the cap it is counted. */
+    internal fun onRow9824(mint: String, t: Long, p: Double) {
+        if (mint.isBlank() || t <= 0L || !(p > 0.0) || !p.isFinite()) return
+        synchronized(liveLock9824) {
+            if (liveSize9824 == LIVE_CAP_9824) { liveDropped9824.incrementAndGet(); return }
+            val i = (liveHead9824 + liveSize9824) % LIVE_CAP_9824
+            liveMint9824[i] = mint; liveT9824[i] = t; liveP9824[i] = p
+            liveSize9824++
+        }
+    }
+
+    /** Folds the handed-over rows into the per-coin counts, oldest first; only after the catch-up walk is done, so the order holds. */
+    internal fun drainLive9824() {
+        while (true) {
+            var mint: String? = null; var t = 0L; var p = 0.0
+            synchronized(liveLock9824) {
+                if (liveSize9824 == 0) return
+                val i = liveHead9824
+                mint = liveMint9824[i]; t = liveT9824[i]; p = liveP9824[i]; liveMint9824[i] = null
+                liveHead9824 = (i + 1) % LIVE_CAP_9824; liveSize9824--
+            }
+            val m = mint ?: continue
+            val w = watch[m] ?: RunnerChart9521.Watch(t).also { watch[m] = it; noTape.remove(m) }
+            synchronized(w) { w.noteSpan(1, t, t, p, p, p, p) }
+            liveRows9824.incrementAndGet()
+        }
+    }
     private val held9602 = AtomicLong()
     private val folds = AtomicLong()
     private val unkept = AtomicLong()
@@ -200,20 +250,28 @@ object RunnerChartStore9521 {
         }
         if (maxRowid < rowid) rowid = 0L   // the table was emptied and its row ids began again
         if (rowid < minRowid - 1L) rowid = minRowid - 1L   // rows the tape has already trimmed
+        // V5.0.9824 — the walk covers only the rows that were in the tape when this process began; the writer hands over the rest
+        val live = liveFrom9824
+        val end = if (live >= 0L) minOf(maxRowid, live) else maxRowid
+        if (live >= 0L && rowid >= end) {
+            drainLive9824()
+            if (watch.size > WATCH_CAP) shrinkWatch(System.currentTimeMillis())
+            return false
+        }
         var more = false
         for (q in 0 until SCAN_QUERIES) {
-            if (rowid >= maxRowid) { more = false; break }
-            val upTo = minOf(rowid + SCAN_ROWS, maxRowid)
+            if (rowid >= end) { more = false; break }
+            val upTo = minOf(rowid + SCAN_ROWS, end)
             tape.rawQuery(SPAN_SQL, arrayOf(rowid.toString(), upTo.toString())).use { c ->
                 while (c.moveToNext()) {
                     val mint = c.getString(0) ?: continue
                     val tFirst = c.getLong(2)
                     val w = watch[mint] ?: RunnerChart9521.Watch(tFirst).also { watch[mint] = it; noTape.remove(mint) }
-                    w.noteSpan(c.getInt(1), tFirst, c.getLong(3), priceOf(c.getString(6)), priceOf(c.getString(7)), c.getDouble(4), c.getDouble(5))
+                    synchronized(w) { w.noteSpan(c.getInt(1), tFirst, c.getLong(3), priceOf(c.getString(6)), priceOf(c.getString(7)), c.getDouble(4), c.getDouble(5)) }
                 }
             }
             rowid = upTo
-            more = rowid < maxRowid
+            more = rowid < end || (live >= 0L && liveSize9824 > 0)
         }
         if (watch.size > WATCH_CAP) shrinkWatch(System.currentTimeMillis())
         return more
@@ -297,7 +355,7 @@ object RunnerChartStore9521 {
             arrayOf<Any>(mint, full.t0, now, if (full.final) 1 else 0, full.notes.why, full.runX, full.prints, line, text))
         index[mint] = Stored(full.t0, now, full.final, full.prints, full.notes.why)
         rows[mint] = Row(full.t0, now, full.notes.why, full.runX, full.notes.botPeakPct, text)
-        w?.let { it.foldN = it.n; it.foldAt = now; if (full.final) it.restart(full.t0 + DAY) }
+        w?.let { synchronized(it) { it.foldN = it.n; it.foldAt = now; if (full.final) it.restart(full.t0 + DAY) } }
     }
 
     /** Streams [mint]'s stored prints from [fromMs] (0 = its first) for 24 hours into the fold. Read-only. */
@@ -358,7 +416,7 @@ object RunnerChartStore9521 {
         store.execSQL("UPDATE chart SET final=1,j=?,row=? WHERE m=? AND t0=?", arrayOf<Any>(RunnerChart9521.json(closed), text, mint, prior.t0))
         index[mint] = Stored(prior.t0, prior.asOf, true, prior.prints, prior.why)
         rows[mint]?.let { rows[mint] = Row(it.t0, it.asOf, it.why, it.runX, it.botPeakPct, text) }
-        watch[mint]?.restart(prior.t0 + DAY)
+        watch[mint]?.let { w -> synchronized(w) { w.restart(prior.t0 + DAY) } }
     }
 
     private fun trim(store: SQLiteDatabase, now: Long) {
@@ -387,7 +445,7 @@ object RunnerChartStore9521 {
 
     private fun statusLine9521(now: Long): String =
         "runnerCharts9521{kept=$kept final=$keptFinal bytes=$keptBytes budgetBytes=$BUDGET_BYTES droppedForBudget=${dropped.get()} oldestT0Ms=$oldestT0 " +
-            "tapeRowsRead=$rowid/$maxRowid coinsCounted=${watch.size} namedWithNoTape=${noTape.size} folds=${folds.get()} foldedNotKept=${unkept.get()} passes=${passes.get()} heldForLiveFirst9602=${held9602.get()} " +
+            "tapeRowsRead=$rowid/$maxRowid liveFrom9824=$liveFrom9824 liveRows9824=${liveRows9824.get()} liveDropped9824=${liveDropped9824.get()} coinsCounted=${watch.size} namedWithNoTape=${noTape.size} folds=${folds.get()} foldedNotKept=${unkept.get()} passes=${passes.get()} heldForLiveFirst9602=${held9602.get()} " +
             "lastPassAgoMs=${if (lastPassMs > 0L) now - lastPassMs else -1} lastPassTookMs=$lastPassTookMs errors=${errors.get()}${if (lastError.isNotEmpty()) " lastError=$lastError" else ""}}"
 
     /**

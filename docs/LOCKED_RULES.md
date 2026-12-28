@@ -560,6 +560,8 @@ Every runner keeps its own chart, coin by coin. For each coin on the bot's runne
 
 Shipped in 5.0.9579; the classes keep the number 9521 they were designed under, which the saved format and the builds that read it already use. Evidence: Aate9521RunnerChartTest, Aate9521RunnerChartWiringTest; no phone capture yet. See the 9579 DATA_MAP entry.
 
+Changed in 5.0.9824. Owner, 28 December 2026: "surely we can redesign how the bot is handling data then too. same c9ncept. advanced code faster data handling cleaner interpretation then faster processing overall". Before: the recorder re-read the tape every 3 s with a grouped, text-formatting query, and the whole 48 h tape after each start. After: the tape's writer hands each trade row it inserts to the recorder, and the query reads only the rows already in the tape at start. The recorder still reads only the tape the bot writes and nothing on the print or decision path. Downside: none in what is kept; past 65,536 rows waiting, a row is counted as dropped from the running counts. Test: Aate9824TapeHandsRowsOverTest.
+
 ## R137. pump.fun data: every launch read free, the lighter stream only when proven
 
 Owner, 14 December Brisbane: “the pumped is insanely heavy on data. surely we can back door something and get tbe same data free and heaps less data heavy” and “its about fixing what we have and building on it at the same time. we have to lift everything”.
