@@ -169,6 +169,7 @@ jobs:
           git fetch --deepen=2 --quiet || true
           python3 ci/test_locked_rules_check.py
           python3 ci/locked_rules_check.py HEAD~1
+          python3 ci/no_average_decides_9787.py   # V5.0.9787 (R251): no pooled outcome read is added
 
       # V5.0.9704 — owner's repair directive, 23 Dec 2026 (R041, R042): the 45-repair register is whole, keeps its tests and
       # claims nothing without code, commits and evidence. `--release` is the final all-VERIFIED gate.

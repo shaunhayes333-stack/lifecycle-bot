@@ -586,13 +586,9 @@ object BlueChipTraderAI {
             return ExitSignal.TRAILING_STOP
         }
 
-        // V5.9.437 — LIVE HOLD-BUCKET GATE. Cut flat stale BlueChip bags
-        // whose hold-duration bucket has proven net-losing expectancy.
-        // V5.0.4160 — scratch-trap suppression now lives inside OutcomeGates
-        // itself (centralised across all lanes), so per-caller checks removed.
-        if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = "BLUECHIP", holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = isPaper)) {
-            ErrorLogger.info(TAG, "🔵🧠 HOLD-BUCKET EARLY EXIT: ${pos.symbol} | ${pnlPct.toInt()}% after ${holdMinutes}min — history bleeds")
+        // V5.0.9787 (R251) — OWN-TAPE GATE: a flat coin is cut when its own last 60 s show no buyer and money leaving (was: past closes' average at the same hold time).
+        if (com.lifecyclebot.engine.OutcomeGates.earlyExitOnOwnTape(mint, pnlPct)) {
+            ErrorLogger.info(TAG, "🔵🧠 OWN-TAPE EARLY EXIT: ${pos.symbol} | ${pnlPct.toInt()}% after ${holdMinutes}min — no buyer in its last 60 s, money leaving")
             return ExitSignal.TIME_EXIT
         }
 
@@ -615,9 +611,8 @@ object BlueChipTraderAI {
         }
 
         // 3. TIME EXIT - max hold exceeded and not significantly profitable
-        // V5.9.437 — extend window for winners when TIME_EXIT historically bleeds this lane.
-        val timeExitExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = "BLUECHIP", exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = isPaper)
+        // V5.0.9787 (R251) — extend while this coin's own buyers are still coming in (OutcomeGates, its last 60 s).
+        val timeExitExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(mint, pnlPct)
         val effectiveMaxHold = (MAX_HOLD_MINUTES * timeExitExt).toLong()
         if (holdMinutes >= effectiveMaxHold && pnlPct < 8.0) {
             ErrorLogger.info(TAG, "🔵 TIME: ${pos.symbol} | ${pnlPct.toInt()}% after ${holdMinutes}min")

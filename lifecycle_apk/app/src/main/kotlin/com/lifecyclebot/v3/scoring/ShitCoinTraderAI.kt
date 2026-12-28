@@ -1907,12 +1907,9 @@ object ShitCoinTraderAI {
             return ExitSignal.TRAILING_STOP
         }
 
-        // V5.9.437 — LIVE HOLD-BUCKET GATE. If this hold-duration bucket
-        // has proven net-losing expectancy (≥25 closes μ<-2%) and we're
-        // flat, cut now. Never fires in SL or TP zones.
-        if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = "SHITCOIN", holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = isPaper)) {
-            ErrorLogger.info(TAG, "💩🧠 HOLD-BUCKET EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — history says this bucket bleeds")
+        // V5.0.9787 (R251) — OWN-TAPE GATE: a flat coin is cut when its own last 60 s show no buyer and money leaving (was: past closes' average at the same hold time).
+        if (com.lifecyclebot.engine.OutcomeGates.earlyExitOnOwnTape(mint, pnlPct)) {
+            ErrorLogger.info(TAG, "💩🧠 OWN-TAPE EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — no buyer in its last 60 s, money leaving")
             return ExitSignal.TIME_EXIT
         }
 
@@ -1952,9 +1949,7 @@ object ShitCoinTraderAI {
         // net-losing for this lane AND we're currently in profit, extend
         // the 35min cap by 50% so winners get more runway. Never extends
         // the loss-side branches.
-        val timeExitMaxMult = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = "SHITCOIN", exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = isPaper,
-        )
+        val timeExitMaxMult = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(mint, pnlPct)
         // V5.0.4160 — Scratch-streak butterfly sweep. If SHITCOIN has logged
         // ≥4 consecutive scratches, double the 60-min flat-cap so trades get
         // a chance to actually find direction instead of being chopped at the

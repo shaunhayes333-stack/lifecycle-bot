@@ -1102,3 +1102,11 @@ Owner, 28 December 2026 (phone time): "I need to start seeing win with a return 
 Before (R131, owner 14 December): "Arm at +25% net and bank 25% only when the sliding floor breaks"; with no taught level the quarter was never banked while the coin climbed. After: the quarter is banked on a verified sliding break, or on the climb at the taught level, or at +25 % net when none is taught.
 
 Coin: XPAY, +25 % net from about 5,900 s to +41.2 % at 14,902 s, then -95.3 % on the next mark; sold -94.4 % with nothing banked. Downside: a coin that crosses +25 % net and keeps running carries three quarters of its size from there.
+
+## R251. No average decides (5.0.9787)
+
+Owner, 28 December 2026 (phone time): "0 averages should have influence. aggregate data and scoring is banned"; "it cant go backwards the longer it runs"; "change what ever locked rules no longer make sense. back tested changes".
+
+No buy, size, hold or exit decision may read a pooled outcome: an average, win rate, streak or score made from other trades. Each decides from the coin's own live evidence. CI counts every remaining pooled read in production code and fails a build that adds one; every rewrite lowers the count in the same build.
+
+Before: OutcomeGates cut a flat coin when the lane's past closes at the same hold time averaged under -4 %, and stretched a winner's time cap when the lane's past time exits had. After: the cut needs the coin's own last 60 s to show no buyer and money leaving; the stretch needs its own buyers coming in. Coin: 2egvfkeD, sold on a time exit at 378 s whose only sources were this cut or the AI exit guess; +134 % over its buy price afterwards. Still to rewrite at this build: 143 pooled reads in 74 file-kinds, listed in ci/no_average_baseline_9787.json.

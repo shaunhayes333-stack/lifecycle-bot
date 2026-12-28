@@ -1,100 +1,51 @@
 package com.lifecyclebot.engine
 
+import com.lifecyclebot.engine.market.BuyerFlow8666
+
 /**
- * V5.9.437 — OUTCOME GATES (Phase B)
+ * V5.0.9787 §NO_AVERAGE_DECIDES (R251) — owner, 28 Dec 2026: "0 averages should have influence. aggregate data and scoring is
+ * banned"; "it cant go backwards the longer it runs. that makes no fucking sense at all. its a self improving trading engine".
  *
- * Turns the *data* collected by HoldDurationTracker + ExitReasonTracker
- * (V5.9.436 Phase A) into *live decisions* inside every V3 checkExit().
+ * superseded by V5.0.9787 — V5.9.437 read the mean of this lane's past closes at the same hold time (HoldDurationTracker) and
+ * at the same exit reason (ExitReasonTracker): a flat coin was cut because other coins held as long had lost, and a winner's
+ * time cap was stretched because other coins' time exits had lost. That book fills as the bot trades, so the same coin was
+ * treated differently the longer the bot ran; MoonshotTraderAI's own note (5.0.7693, Janes) found the loop: "The bucket bleeds
+ * BECAUSE every position in it was cut at 3-4 min; reading that back as a reason to cut at 3-4 min is the loop." 2egvfkeD
+ * (SHITCOIN, 5.0.9781, 28 Dec) was sold on a TIME_EXIT whose only sources at 6 min were this gate and the AI suggestion.
  *
- * Two gentle, fail-open biases — both additive, never loss-crystallising:
- *
- *   1. earlyExitByHoldBucket(layer, holdMinutes, pnlPct, isPaper)
- *      If this lane's current hold-bucket has proven net-losing
- *      expectancy AND the position is currently flat (-3% < pnl < +3%),
- *      exit NOW. "History says this doesn't work — take what we have."
- *      Never fires outside the flat zone so SL / TP still handle winners
- *      and real losers.
- *
- *   2. timeExitExtensionMult(layer, exitReason, pnlPct, isPaper)
- *      If this lane+exit-reason has proven net-losing AND the position
- *      is currently in profit, *extend* the time-exit deadline by 50%
- *      so winners get more runway. Only extends positive-pnl trades —
- *      never postpones a losing bag.
- *
- * Both helpers query V5.9.436 trackers; if either has <25 samples in
- * the relevant bucket, the helper is a no-op (returns false / 1.0).
- *
- * Thread-safe, fail-open, pure function. Zero state of its own.
+ * Both answers now come from this coin's own trades in the last 60 s (BuyerFlow8666.read), and nothing else. The trackers
+ * still record; they decide nothing. No fresh trade read: no early cut and no extension, so the lane's own clock stands.
  */
 object OutcomeGates {
-
-    /**
-     * pnl% below which SL logic already handles the bag.
-     * V5.9.441 — tightened from -3 to -1 so the early-exit band is
-     * narrower. We only cut flat-to-slightly-up bags, never anything
-     * in meaningful negative territory (those belong to SL).
-     */
+    /** The flat band: below it a stop owns the coin, above it a take does (V5.9.441). */
     private const val FLAT_LO = -1.0
-
-    /**
-     * pnl% above which TP logic already handles the bag.
-     * V5.9.441 — tightened from 3 to 1.
-     */
     private const val FLAT_HI = 1.0
-
-    /**
-     * Bucket mean must be below this to classify as "provably losing".
-     * V5.9.441 — loosened from -2% to -4%. With 100-sample minimum the
-     * bar for "provably losing" is now genuinely statistical.
-     */
-    private const val LOSING_BUCKET_PNL = -4.0
-
-    /** Extend time-exit deadline by this factor when biased on a winner. */
+    /** Extend a winner's time cap by this factor while its own buyers are still in. */
     private const val WINNER_EXTENSION_MULT = 1.5
+    /** A coin's own demand: at least this many distinct buyers in its last 60 s. */
+    private const val DEMAND_BUYERS_9787 = 2
+    private const val DEMAND_BUY_SHARE_9787 = 50.0
 
-    /**
-     * Return true when the caller should cut the bag right now because:
-     *   - we're in the flat zone (SL/TP not firing on their own)
-     *   - AND this (layer, hold-bucket) has proven net-losing expectancy
-     *     with ≥25 closed samples.
-     *
-     * V5.0.4160 — SCRATCH-TRAP SUPPRESSION (centralised). If the caller's
-     * lane has crossed the consecutive-scratch threshold in
-     * ScratchStreakRegistry, return false unconditionally. The "history
-     * bleeds" signal that this gate consumes is precisely what gets
-     * polluted by a scratch loop (all flat closes look like "lane bleeds"),
-     * so suppressing the gate during the trap is what breaks the loop.
-     * Streak resets on any non-scratch close, so the gate auto-restores.
-     */
-    fun earlyExitByHoldBucket(
-        layer: String,
-        holdMinutes: Long,
-        pnlPct: Double,
-        isPaper: Boolean,
-    ): Boolean {
-        if (pnlPct <= FLAT_LO || pnlPct >= FLAT_HI) return false
-        if (ScratchStreakRegistry.isInTrap(layer, isPaper)) return false
-        if (!pnlPct.isFinite()) return false
-        val mean = HoldDurationTracker.bucketMean(layer, holdMinutes, ExitHistoryBook9551.label(isPaper)) ?: return false
-        return mean < LOSING_BUCKET_PNL
-    }
+    /** Pure: the coin's own last 60 s show no buyer and money leaving. */
+    internal fun deserted9787(v: BuyerFlow8666.View): Boolean = v.distinctBuyers60s == 0 && v.netSol60s < 0.0
 
-    /**
-     * Return a multiplier for a time-based exit's firing deadline.
-     *   - 1.0 (default)     : no change, fire at normal threshold
-     *   - 1.5 (extended)    : give winners more runway when this exit
-     *                         reason has proven bad on this lane.
-     *
-     * Only ever extends positive-pnl positions. Losers are untouched.
-     */
-    fun timeExitExtensionMult(
-        layer: String,
-        exitReason: String,
-        pnlPct: Double,
-        isPaper: Boolean,
-    ): Double {
-        if (!pnlPct.isFinite() || pnlPct <= 0.0) return 1.0
-        val mean = ExitReasonTracker.reasonMean(layer, exitReason, ExitHistoryBook9551.label(isPaper)) ?: return 1.0
-        return if (mean < LOSING_BUCKET_PNL) WINNER_EXTENSION_MULT else 1.0
-    }
+    /** Pure: the coin's own last 60 s show buyers still coming in, buying more than selling. */
+    internal fun demand9787(v: BuyerFlow8666.View): Boolean =
+        v.netSol60s > 0.0 && v.distinctBuyers60s >= DEMAND_BUYERS_9787 && v.buySharePct > DEMAND_BUY_SHARE_9787
+
+    /** Pure: the early cut for a flat position from its own view (null = no fresh trade read). */
+    internal fun earlyCut9787(pnlPct: Double, v: BuyerFlow8666.View?): Boolean =
+        pnlPct.isFinite() && pnlPct > FLAT_LO && pnlPct < FLAT_HI && v != null && deserted9787(v)
+
+    /** Pure: the time-cap multiplier for a position from its own view. */
+    internal fun extension9787(pnlPct: Double, v: BuyerFlow8666.View?): Double =
+        if (pnlPct.isFinite() && pnlPct > 0.0 && v != null && demand9787(v)) WINNER_EXTENSION_MULT else 1.0
+
+    /** Cut a flat position now when its own last 60 s show no buyer and money leaving. */
+    fun earlyExitOnOwnTape(mint: String, pnlPct: Double, nowMs: Long = System.currentTimeMillis()): Boolean =
+        earlyCut9787(pnlPct, try { BuyerFlow8666.read(mint, nowMs) } catch (_: Throwable) { null })
+
+    /** A winner's time cap, x1.5 while its own buyers are still coming in, else x1. */
+    fun timeExitExtensionMult(mint: String, pnlPct: Double, nowMs: Long = System.currentTimeMillis()): Double =
+        extension9787(pnlPct, try { BuyerFlow8666.read(mint, nowMs) } catch (_: Throwable) { null })
 }

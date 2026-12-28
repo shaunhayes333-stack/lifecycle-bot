@@ -1,64 +1,70 @@
 {
-  "version": "5.0.9786",
-  "baseline": "262f619d457a62197fadfcb972723881824c3299",
+  "version": "5.0.9787",
+  "baseline": "8b3298cd1accd79a4dd03bca8b9667d0ab4a9507",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "2egvfkeD was sold on a sub-trader time exit while its prices paused, then ran +245 % after the sale; XPAY climbed to +41.2 % with nothing banked and read -95.3 % on the next mark. A pause now holds time exits on a coin CoinExit9452 owns (R249), and the runner bank sells its quarter on the climb at +25 % net when no level is taught (R250). No profit is claimed.",
+  "hypothesis": "A flat coin was cut, and a winner's time cap stretched, by the average of other coins' past closes; the books fill as the bot runs. Both now read the coin's own last 60 s of trades. No average decides (R251), and CI refuses a new pooled read. No profit is claimed.",
   "authority": {
-    "entry": "No change from 5.0.9785.",
-    "exit": "R249: TIME_EXIT, TIMEOUT and FLAT_EXIT are held on a coin CoinExit9452 owns, running or not. R250: the runner bank's quarter is requested on the climb at the taught level, else +25 % net.",
+    "entry": "No change from 5.0.9786.",
+    "exit": "OutcomeGates: a flat coin (-1 % to +1 %) is cut only when its own last 60 s show no buyer and money leaving; a winner's time cap x1.5 only while it has 2+ buyers, net SOL in and buy share over 50 %. No read: no cut, no stretch.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "In a long price outage a losing coin is no longer cut by a sub-trader's clock; its stops, floors and the crash stop still pass.",
-    "A coin that crosses +25 % net sells a quarter there and carries three quarters from there."
+    "A flat coin whose lane had bled is no longer cut unless its own buyers are gone and money leaves.",
+    "A coin with no fresh trade read gets the lane's plain time cap."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Unchanged from 5.0.9785.",
+      "mechanism": "Unchanged from 5.0.9786.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "Unchanged from 5.0.9785.",
+      "mechanism": "Unchanged from 5.0.9786.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Unchanged from 5.0.9785.",
+      "mechanism": "Unchanged from 5.0.9786.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Unchanged from 5.0.9785.",
+      "mechanism": "Unchanged from 5.0.9786.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Unchanged from 5.0.9785.",
+      "mechanism": "Unchanged from 5.0.9786.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "The runner bank sells its quarter on the climb (XPAY); a price pause no longer hands a coin to a time exit (2egvfkeD).",
+      "mechanism": "The flat-coin cut and the winner's time extension follow the coin's own trades, not other coins' averages.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Unchanged from 5.0.9785.",
+      "mechanism": "Unchanged from 5.0.9786.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OutcomeGates.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/QualityTraderAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
+    "lifecycle_apk/ci/no_average_decides_9787.py"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -186,23 +192,28 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9726PumpEcosystemTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RoleElection9361Test.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9786PauseAndClimbTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9786PauseAndClimbTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9786PauseAndClimbTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9786PauseAndClimbTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OutcomeGates.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/QualityTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9787OwnTapeGatesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d3c33031dea0efa30aa00529d0303db97eb5a835331b02d24eb728f3b9ed203b",
+    "tested_change": "00a8609d6b3af07cfd706cdccca4909a3401985be7396689f382807f58dd9b63",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "2egvfkeD 2egvfkeDNvEShcRkRCyWitcm7eR5pRxJaarHyyXRperc (SHITCOIN, 5.0.9781 journal): FALLBACK_SHITCOIN_TIME_EXIT at 378 s during a 39 s mark gap, -7.6 % net; the test holds that reason and passes stops, floors and rugs.",
-    "XPAY VQFTeBoTNUMEjWy5Nahep5WHjMY6XFGUNZXuDgFpump (EXPRESS): +25 % net from about 5,900 s, nothing banked, -94.4 %; the climb take is +25 % net with nothing taught.",
-    "No phone run of 5.0.9786 exists. No profit is claimed."
+    "2egvfkeD 2egvfkeDNvEShcRkRCyWitcm7eR5pRxJaarHyyXRperc: FALLBACK_SHITCOIN_TIME_EXIT at 378 s (5.0.9781 journal); own buy x1.86, x4.35 at 2h42m (5.0.9784 report runner row). Its trades around the sale are in neither file, so the gate is checked by its rule, not replayed.",
+    "No phone run of 5.0.9787 exists. No profit is claimed."
   ]
 }

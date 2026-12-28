@@ -675,11 +675,9 @@ object QualityTraderAI {
             return ExitSignal.TRAILING_STOP
         }
 
-        // V5.9.437 — LIVE HOLD-BUCKET GATE. Cut flat stale Quality bags
-        // whose hold-duration bucket has proven net-losing expectancy.
-        if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = "QUALITY", holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = isPaper)) {
-            ErrorLogger.info(TAG, "⭐🧠 HOLD-BUCKET EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — history bleeds")
+        // V5.0.9787 (R251) — OWN-TAPE GATE: a flat coin is cut when its own last 60 s show no buyer and money leaving (was: past closes' average at the same hold time).
+        if (com.lifecyclebot.engine.OutcomeGates.earlyExitOnOwnTape(mint, pnlPct)) {
+            ErrorLogger.info(TAG, "⭐🧠 OWN-TAPE EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — no buyer in its last 60 s, money leaving")
             return ExitSignal.TIME_EXIT
         }
         
@@ -754,9 +752,8 @@ object QualityTraderAI {
             return ExitSignal.TIME_EXIT
         }
         // Max hold time - only exit if not profitable
-        // V5.9.437 — extend max-hold for winners when TIME_EXIT historically bleeds this lane.
-        val qualityTimeExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = "QUALITY", exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = isPaper)
+        // V5.0.9787 (R251) — extend while this coin's own buyers are still coming in (OutcomeGates, its last 60 s).
+        val qualityTimeExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(mint, pnlPct)
         val effectiveQualityMaxHold = (MAX_HOLD_MINUTES * qualityTimeExt).toLong()
         if (holdMinutes >= effectiveQualityMaxHold && pnlPct < 5) {
             ErrorLogger.info(TAG, "⏰ QUALITY TIME: ${pos.symbol} | ${pnlPct.toInt()}% after ${holdMinutes.toInt()}min")

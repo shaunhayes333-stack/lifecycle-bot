@@ -1341,16 +1341,14 @@ object CashGenerationAI {
             return ExitSignal.TRAILING_STOP
         }
 
-        // V5.9.437 — LIVE HOLD-BUCKET GATE (paper).
-        if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = pos.ownerLane, holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = pos.isPaper)) {
+        // V5.0.9787 (R251) — OWN-TAPE GATE: a flat coin is cut when its own last 60 s show no buyer and money leaving (was: past closes' average at the same hold time).
+        if (com.lifecyclebot.engine.OutcomeGates.earlyExitOnOwnTape(pos.mint, pnlPct)) {
             return ExitSignal.TIME_EXIT
         }
 
         // V5.9.204: was pnlPct < 0 — flat 0% positions held FOREVER. Now exit if below TP floor too.
-        // V5.9.437 — extend for winners when TIME_EXIT historically bleeds this lane.
-        val cgTimeExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = pos.ownerLane, exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = pos.isPaper)
+        // V5.0.9787 (R251) — extend while this coin's own buyers are still coming in (OutcomeGates, its last 60 s).
+        val cgTimeExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(pos.mint, pnlPct)
         if (holdMinutes >= (MAX_HOLD_MINUTES * cgTimeExt).toLong() && pnlPct < TAKE_PROFIT_PCT_PAPER) {
             return ExitSignal.TIME_EXIT
         }
@@ -1461,17 +1459,15 @@ object CashGenerationAI {
             return ExitSignal.TRAILING_STOP
         }
 
-        // V5.9.437 — LIVE HOLD-BUCKET GATE (live).
-        if (com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = pos.ownerLane, holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = pos.isPaper)) {
-            ErrorLogger.info(TAG, "💰🧠 HOLD-BUCKET EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — bucket bleeds")
+        // V5.0.9787 (R251) — OWN-TAPE GATE: a flat coin is cut when its own last 60 s show no buyer and money leaving (was: past closes' average at the same hold time).
+        if (com.lifecyclebot.engine.OutcomeGates.earlyExitOnOwnTape(pos.mint, pnlPct)) {
+            ErrorLogger.info(TAG, "💰🧠 OWN-TAPE EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — no buyer in its last 60 s, money leaving")
             return ExitSignal.TIME_EXIT
         }
 
         // V5.9.204: was pnlPct < 0 — flat 0% positions held FOREVER. Exit if below TP floor.
-        // V5.9.437 — extend for winners when TIME_EXIT historically bleeds this lane.
-        val cgTimeExtLive = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = pos.ownerLane, exitReason = "TIME_EXIT", pnlPct = pnlPct, isPaper = pos.isPaper)
+        // V5.0.9787 (R251) — extend while this coin's own buyers are still coming in (OutcomeGates, its last 60 s).
+        val cgTimeExtLive = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(pos.mint, pnlPct)
         if (holdMinutes >= (MAX_HOLD_MINUTES * cgTimeExtLive).toLong() && pnlPct < TAKE_PROFIT_PCT_LIVE) {
             ErrorLogger.info(TAG, "💰 TREASURY TIME EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min")
             return ExitSignal.TIME_EXIT

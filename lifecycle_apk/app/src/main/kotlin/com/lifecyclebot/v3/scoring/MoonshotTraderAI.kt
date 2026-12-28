@@ -1704,21 +1704,17 @@ object MoonshotTraderAI {
             return ExitSignal.TRAILING_STOP
         }
 
-        // V5.9.437 — LIVE HOLD-BUCKET GATE. Cut flat stale Moonshot bags
-        // whose hold-duration bucket has proven net-losing expectancy.
+        // V5.0.9787 (R251) — OWN-TAPE GATE: a flat coin is cut when its own last 60 s show no buyer and money leaving (was: past closes' average at the same hold time).
         // V5.0.4129 — Gold-pattern tokens exempt (let proven-winner signatures ride).
-        // V5.0.4160 — scratch-trap suppression now lives inside OutcomeGates
-        // itself (centralised across all lanes), so per-caller check removed.
         if (holdMinutes >= 180L &&
-            !goldenExitProtected && com.lifecyclebot.engine.OutcomeGates.earlyExitByHoldBucket(
-                layer = "MOONSHOT", holdMinutes = holdMinutes, pnlPct = pnlPct, isPaper = isPaper)) {
+            !goldenExitProtected && com.lifecyclebot.engine.OutcomeGates.earlyExitOnOwnTape(mint, pnlPct)) {
             // V5.0.7695 — a LIVE position that is still fresh (or ever showed
             // upside) is not flat-exited by a learned hold bucket. 5.0.7693:
             // Janes MOONSHOT closed FALLBACK_MOONSHOT_FLAT_EXIT at 226s / -3.9%.
             // The bucket bleeds BECAUSE every position in it was cut at 3-4 min;
             // reading that back as a reason to cut at 3-4 min is the loop.
             if (!liveFlatExitSuppressed7695(pos, holdMinutes, pnlPct, "HOLD_BUCKET")) {
-                ErrorLogger.info(TAG, "🧠⏱️ HOLD-BUCKET EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — bucket history bleeds")
+                ErrorLogger.info(TAG, "🧠⏱️ OWN-TAPE EARLY EXIT: ${pos.symbol} | ${pnlPct.fmt(1)}% after ${holdMinutes}min — no buyer in its last 60 s, money leaving")
                 return ExitSignal.FLAT_EXIT
             }
         }
@@ -1736,9 +1732,8 @@ object MoonshotTraderAI {
         // hard-safety, partial-profit, trailing and dead-position exits remain.
 
         // 6. TIMEOUT - only if not significantly profitable
-        // V5.9.437 — extend for winners when TIMEOUT historically bleeds this lane.
-        val timeoutExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(
-            layer = "MOONSHOT", exitReason = "TIMEOUT", pnlPct = pnlPct, isPaper = isPaper)
+        // V5.0.9787 (R251) — extend while this coin's own buyers are still coming in (OutcomeGates, its last 60 s).
+        val timeoutExt = com.lifecyclebot.engine.OutcomeGates.timeExitExtensionMult(mint, pnlPct)
         // V5.0.7795 — runner incubation floor. The same file documents that the
         // #1941-era 500%+ winners often spent 2-3h flat before expansion, so a
         // 45-minute ORBITAL timeout is logically incompatible with the strategy.

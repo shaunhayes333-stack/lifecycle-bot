@@ -8670,6 +8670,35 @@
           "approval": "Owner 28 Dec 2026 (phone time): \"I need to start seeing win with a return of over 100%-1000%!!! this is a mandate\"; approval: \"Build 9785\" (built as 5.0.9786)."
         }
       ]
+    },
+    {
+      "id": "R251_NO_AVERAGE_DECIDES_9787",
+      "rule": "No buy, size, hold or exit decision reads a pooled outcome (an average, win rate, streak or score made from other trades); each decides from the coin's own live evidence. CI counts the remaining pooled reads and fails a build that adds one. OutcomeGates' flat-coin cut and winner's time extension read the coin's own last 60 s of trades only.",
+      "owner": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"change what ever locked rules no longer make sense. back tested changes\".",
+      "evidence": "2egvfkeD (2egvfkeDNvEShcRkRCyWitcm7eR5pRxJaarHyyXRperc, SHITCOIN, 5.0.9781): sold at 378 s on FALLBACK_SHITCOIN_TIME_EXIT, whose only sources at 6 min were the past-closes cut or the AI exit guess; x1.86 at the buy, x4.35 at 2h42m. MoonshotTraderAI 5.0.7693 (Janes): the bucket bled because every position in it was cut at 3-4 min. Remaining pooled reads at this build: 143 in 74 file-kinds.",
+      "datamap": "## 5.0.9787. No average decides: the flat-coin cut and the winner's time extension read the coin's own trades (R251)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/OutcomeGates.kt",
+          "contains": "internal fun deserted9787(v: BuyerFlow8666.View): Boolean = v.distinctBuyers60s == 0 && v.netSol60s < 0.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/OutcomeGates.kt",
+          "contains": "earlyCut9787(pnlPct, try { BuyerFlow8666.read(mint, nowMs) } catch (_: Throwable) { null })"
+        },
+        {
+          "file": "../.github/workflows/build.yml",
+          "contains": "python3 ci/no_average_decides_9787.py"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9787",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9787. No average decides: the flat-coin cut and the winner's time extension read the coin's own trades (R251)",
+          "approval": "Owner 28 Dec 2026 (phone time): \"0 averages should have influence. aggregate data and scoring is banned\"; \"change what ever locked rules no longer make sense. back tested changes\"."
+        }
+      ]
     }
   ]
 }
