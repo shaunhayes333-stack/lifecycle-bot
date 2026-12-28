@@ -1730,7 +1730,11 @@ object ForwardReturnLabeler7731 {
         laneVerdicts9268.incrementAndGet()   // V5.0.9268 — every lane verdict, before any skip (StallSentinel9268's heartbeat)
         try { FloorWatch8856.onDecision8856(ts.mint, admitted, reason, nowMs) } catch (_: Throwable) {}   // V5.0.8856 — cross -> first verdict
         try { RunnerHunter9230.onDecision9230(ts.mint, admitted, reason, nowMs, lane9326 = l) } catch (_: Throwable) {}   // first labeler verdict, not FDG or fill
-        try { HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt) } catch (_: Throwable) {}   // V5.0.9075 — heard -> first lane decision
+        try {
+            if (HeardClock9075.assetAgeOnly9783(ts.source))
+                HeardClock9075.decidedWithAssetAge9075(ts.mint, nowMs, ts.addedToWatchlistAt)
+            else HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt)
+        } catch (_: Throwable) {}   // V5.0.9075 — heard -> first lane decision
         try { VaultFollow9076.follow9076(ts.mint, l, nowMs) } catch (_: Throwable) {}   // V5.0.9076 — the coin is read on chain to its last horizon
         // Capture the decision even when the forward labeler cannot establish an entry mark.
         try { LaunchHour8628.observeDecision(ts, l, admitted, nowMs) } catch (_: Exception) { PipelineHealthCollector.labelInc("LAUNCH_HOUR_DECISION_MISSING_8628") }

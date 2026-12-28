@@ -69,7 +69,12 @@ class Aate9726PumpEcosystemTest {
         LaunchTraded9726.launched(coin, tradedAtBirth = false, nowMs = 1L)
         LaunchTraded9726.traded("other", 1_000L)
         assertEquals("the clock asks the trade record", true, HeardClock9075.untradedLaunch9726?.invoke(coin, 1_000L))
-        assertTrue(src("engine/truth/HeardClock9075.kt").contains("if (untradedLaunch9726?.invoke(m, nowMs) == true) continue"))
+        val scheduler = src("engine/truth/HeardClock9075.kt").substringAfter("internal fun sweep9075(")
+        val guard = scheduler.indexOf("if (untradedLaunch9726?.invoke(m, nowMs) == true) {")
+        assertTrue("hold precedes both first and fallback selection", guard in 0 until scheduler.indexOf("if (!h.attempted9321)"))
+        val hold = scheduler.substring(guard).substringAfter('{').substringBefore('}')
+            .lineSequence().map { it.substringBefore("//").trim() }.filter { it.isNotEmpty() }.toList()
+        assertEquals("record the observation and skip this mint", listOf("h.sawUntraded = true", "continue"), hold)
         val before = HeardClock9075.decidedTotal9075()
         val m = "Mayhem9726ClockTestCoin1111111111111111pump"
         HeardClock9075.heard9075(m, System.currentTimeMillis(), "CREATE")

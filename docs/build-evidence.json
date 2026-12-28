@@ -1,67 +1,66 @@
 {
-  "version": "5.0.9782",
-  "baseline": "6e16afa0300f5beb5ab417c1cb6866d8d0a84cb8",
+  "version": "5.0.9783",
+  "baseline": "b1e7c10941800249f59ad95fe4ed252aeb493290",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "28 Dec Brisbane. During a mixed urgency burst the logger clears a still queued sibling timer. Bind each callback to its actual reservation. Bound slow clock reporting to the named sample while counting every open late mint. A restored slot must not erase a callback and a failed reason reader must let the original one fallback proceed. A probation row alone cannot attest an active listener.",
+  "hypothesis": "28 Dec Brisbane. Age data from multichain and cross asset token constructors can be mistaken for an arrival. Keep first CREATE and PRINT evidence, count decisions without an observed arrival separately and prevent pair birth from fabricating a delay or a pass. Preserve scheduler cadence. Repair the stale 9726 launch check exposed by both 9782 XML suites and exercise the real first trade and ban callbacks before packaging.",
   "authority": {
-    "entry": "Keep the same per-mint admission, quota, retry conditions, first clock, tape, wake and safety checks. Contain a diagnostic exception after a no-pass callback so the unchanged fallback is reachable.",
-    "exit": "No change to sale ownership, proof, dynamic stop, floors, routes, locks, size or execution.",
-    "accounting": "No change to cash, cost, receipt application, open risk, mode or limits.",
-    "attribution": "Count listener callbacks per original episode and show restored slots and witnessed sweeps separately. Capture probation mode and actual wait state only at intake return. Keep source priority and historical reason labels. A watch is not a dispatch or verdict."
+    "entry": "No change to admission, launch bans, first trade hold, age bands, tape, research labels or risk. Preserve effective sweep timing for every source.",
+    "exit": "No change to held marks, floor, stop, sale, proof or routing.",
+    "accounting": "No change to stake, cost, limits, receipts or cash.",
+    "attribution": "Only discovery telemetry and runner diagnostics. Time from a witnessed source or genuine watchlist arrival. Otherwise preserve missing timing without claiming a fast execution. No revised input is used to grade assets."
   },
   "regression_risks": [
-    "A timer sibling must stay runnable even when the queue just drained. Check both firing orders, crash priority, rejection, full batches and all original rows.",
-    "The bounded heap must preserve stable ties, rounded spans and every denominator. Per-episode counters cost additional fields, samples remain weakly consistent and a completion after retirement may be absent from the individual snapshot.",
-    "Never grant probation a new wake. A pending, capped, expired, spent, paper or missing listener cannot claim to be armed. Report only sampled readiness."
+    "A source can be misidentified or overwritten. Check each producer and the ordinary watchlist separately. Revert if genuine first sightings disappear or callbacks move.",
+    "Extra bounded per-mint unknown rows and a separate ring change reporting coverage. Quantiles are not comparable across missing source populations. Check on-device pressure, waits, new and repeated lots.",
+    "A textual check alone can miss removed holds or bans. Exercise both callbacks in the JVM gate and preserve the Android source and ban assertions."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Track each original mint through eligible sweep, wait, actual dispatch, slot restoration and terminal reason. Distinguish missed and unseen evidence.",
+      "mechanism": "Keep full identities and original sources separate from pair ages. Check all launch bans and holds.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "Require identical qualified offers and gate ownership. Logging has no offer or buy authority.",
+      "mechanism": "Compare offers, FDG, call and confirmed lots on the same source events. No admission rule changes.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Run the same original first-sight, delayed listener and bounded fallback clocks, including late and never resolved episodes.",
+      "mechanism": "Classify asset age without sight as unknown and preserve the first actual arrival through retries. Check five seconds and strict under ten.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Unchanged call, send, retry and confirmation ownership. Keep missing receipts in the denominator.",
+      "mechanism": "Prevent synthetic origin times reaching the fill trace. Preserve ticket to receipt timing and every untimed attempt.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Compare timer and urgent callback overlap, backlog allocation, report time, full queue, device pressure and GC.",
+      "mechanism": "Compare allocation and GC for bounded unknown rows, sweep cadence and backlog by original source.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "Hold protective controls invariant by lot. Separate manual, automated and incomplete receipts.",
+      "mechanism": "Keep net quotes and every lot action identical. Exclude manual closes from automatic credit.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Keep every after-cost lot and unresolved balance. No new cash or performance attribution.",
+      "mechanism": "Keep all receipts, costs, transfers and open risk separate from timing telemetry.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
       "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt"
   ],
   "tests": [
@@ -185,25 +184,26 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PaperLockReceiptTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8863StartupLoadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProbationObservationTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProbationObservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLaunchClockIntegrationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9726PumpEcosystemTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProbationObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8863StartupLoadTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProbationObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "69eaf936cec7ba268e8103403a42af0edd72c296d7d9d9ed5e791fa688ac5804",
+    "tested_change": "de74df4e23c16397a44d8d1fbcd519e8295fcfdbb4bf44cabf364615de423806",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Host JVM 100 alternating ordinary and error pairs with the timer held. Outstanding timers 100 to 1, reverse order urgent callbacks 2 to 1. All 1405 expected rows ordered on both sides with 1200 row spill and rejection recovery. Fake handler and database only.",
-    "At 12, 400, 5000 and 20000 open mints the same named rows, order, original clocks and denominators after removing added fields. Median allocated bytes per report at 400 fell from 108344 to 9136 and at 20000 from 13367920 to 8984 in a 101 call JVM fixture. No phone GC claim.",
-    "Original first slot release showed zero handoffs after one callback. Now one with one restoration. A throwing reason observer stranded the fallback on the parent, now two total calls at one and six seconds with no third. Parent paper intake could report watched without a listener. Require separate paper and active states, unchanged veto priority, pending ownership and six-wake ceiling."
+    "Both 9782 XML sets fail in the same 9726 single-line hold check. Assert guard ordering, observation and unconditional continue. Test a fresh stream, pending launch, ban, delayed first trade, duplicate launch, one listener and original verdict timestamp with real launch and ban owners.",
+    "On the parent a reconstructed pair age of 3087300 ms yielded a false WATCHLIST delay. Expect one unknown and no execution timestamp. Test eight dates including 1, 9999 and 10000 ms, hour boundary, absent and future dates. Check duplicates and untimed fills once each. Preserve the exact parent sweep boundary for other open mints.",
+    "Witnessed CREATE and PRINT at exactly ten seconds remain late, genuine WATCHLIST at 9999 ms passes. Test independent source handling for runner traces. Compare against 9781 accepted and parent production for protected controls. All device, receipt and outcome claims stay open."
   ]
 }

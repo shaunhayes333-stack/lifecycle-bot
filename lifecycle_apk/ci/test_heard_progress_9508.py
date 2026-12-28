@@ -23,7 +23,7 @@ PRODUCTION = [
 ]
 TESTS = [
     "Aate9508HeardProgressTest", "Aate9321HeardHandoffTest", "Aate9309HeardClockTest",
-    "Aate9478DecisionWaitTest", "Aate9479RunnerWindowTest", "Aate9533HeardRetryBudgetTest",
+    "Aate9478DecisionWaitTest", "Aate9479RunnerWindowTest", "Aate9533HeardRetryBudgetTest", "AateLaunchClockIntegrationTest",
 ]
 DEPENDENCIES = [
     "kotlin-stdlib-1.9.24.jar", "annotations-13.0.jar", "json-20250517.jar",
@@ -86,7 +86,12 @@ object CandidateMarkFresh8094 {
             raise RuntimeError(f"{name}: expected {'pass' if expect_ok else 'controlled failure'}")
         return result.stdout
 
-    compile_run("candidate", bodies, [test_dir / (name + ".kt") for name in TESTS], TESTS, True)
+    # Launch and ban owners need the post-9726 clock. Historical arms retain
+    # the original scheduler inputs and the same seven-second failure check.
+    launch = source_dir.parent / "network/MayhemMark9726.kt"
+    actual = {**bodies, launch.name: launch.read_text()}
+    manifest["source_sha256"][launch.name] = hashlib.sha256(launch.read_bytes()).hexdigest()
+    compile_run("candidate", actual, [test_dir / (name + ".kt") for name in TESTS], TESTS, True)
     if reference:
         def prior(name: str) -> str:
             path = "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/" + name

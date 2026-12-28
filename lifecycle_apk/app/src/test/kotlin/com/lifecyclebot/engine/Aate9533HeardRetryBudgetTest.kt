@@ -259,4 +259,65 @@ class Aate9533HeardRetryBudgetTest {
             assertTrue("span $ms", "waiting=$old " in clock.slowLines9773(listOf(row), 1, t0 + ms, true).single())
         }
     }
+
+    @Test fun poolBirthIsNotAnArrivalOrAnExecutionClock() {
+        for ((i, age) in listOf(1L, 9_999L, 10_000L, 3_087_300L, 3_600_000L, 3_600_001L, -1L, t0).withIndex()) {
+            val pair = "ethereum|0x" + i.toString().repeat(40)
+            clock.decidedWithAssetAge9075(pair, t0, t0 - age)
+            clock.decided9075(pair, t0 + 1, t0)
+            assertNull(clock.timing9087(pair))
+            assertNull(clock.timingForBuy9496(pair, t0 + 1, t0 + 2))
+            clock.filled9080(pair, t0 + 3)
+            clock.filled9080(pair, t0 + 4)
+            assertTrue(clock.perCoin9773(t0 + 5).any { "$pair src=ASSET_AGE_ONLY decidedAtMs=$t0 firstHeard=unknown" in it })
+        }
+        assertEquals(0L, clock.heardTotal9075())
+        assertEquals(8L, clock.decidedTotal9075())
+        val line = clock.line9075(t0 + 5)
+        assertTrue(line, "heardUnder10s9508{n=8 within10s=0% passed=0 failed=0" in line && "unknownClock=8" in line)
+        assertTrue(clock.fillLine9080().contains("untimed=8"))
+        assertTrue(clock.perCoin9773(t0 + 5, 0).none { "firstHeard=unknown" in it })
+    }
+
+    @Test fun originalSightAndRealWatchlistKeepTheirOwnDeadlines() {
+        for (source in listOf("CREATE", "PRINT")) {
+            val id = source.first().toString().repeat(40)
+            clock.heard9075(id, t0, source)
+            clock.decidedWithAssetAge9075(id, t0 + 10_000L, t0 - 20_000L)
+            assertArrayEquals(longArrayOf(t0, t0 + 10_000L), clock.timing9087(id))
+        }
+        clock.decided9075(mint, t0 + 9_999L, t0)
+        assertArrayEquals(longArrayOf(t0, t0 + 9_999L), clock.timing9087(mint))
+        val line = clock.line9075(t0 + 10_001L)
+        assertTrue(line, "passed=1 failed=2" in line)
+    }
+
+    @Test fun sourceAndRunnerReportUseTheSameProvenance() {
+        for (source in listOf("MULTICHAIN", "XC_ALT_SMALL", "XASSET_FX_FEED")) {
+            assertTrue(clock.assetAgeOnly9783(source))
+            assertEquals(0L, clock.firstSeen9783(source, t0, 0L))
+            assertEquals(t0 + 1, clock.firstSeen9783(source, t0, t0 + 1))
+        }
+        for (source in listOf("", "PUMP", "XC", "MULTICHAIN_COPY", "PRINT", "CREATE")) {
+            assertFalse(clock.assetAgeOnly9783(source))
+            assertEquals(t0, clock.firstSeen9783(source, t0, 0L))
+        }
+        val truth = File("src/main/kotlin/com/lifecyclebot/engine/truth")
+        val label = File(truth, "ForwardReturnLabeler7731.kt").readText()
+        assertTrue("if (HeardClock9075.assetAgeOnly9783(ts.source))" in label)
+        assertTrue("HeardClock9075.decidedWithAssetAge9075(ts.mint, nowMs, ts.addedToWatchlistAt)" in label)
+        assertTrue("else HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt)" in label)
+        assertTrue("firstSeenMs = HeardClock9075.firstSeen9783(" in File(truth, "AdmissionRunnerTrace8144.kt").readText())
+    }
+
+    @Test fun ageOnlyReportingPreservesTheParentSweepBoundary() {
+        for (age in listOf(1L, 3_600_000L, 3_600_001L, -1L, t0)) {
+            clock.resetForTest9075()
+            val calls = mutableListOf<String>()
+            clock.nudge9079 = { calls.add(it.mint); it.finish9321(true) }
+            clock.heard9075(mint, t0 - 2_000L, "PRINT")
+            clock.decidedWithAssetAge9075("other", t0, t0 - age)
+            assertEquals("age=$age", if (age in 0L..3_600_000L) listOf(mint) else emptyList<String>(), calls)
+        }
+    }
 }
