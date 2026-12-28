@@ -1230,3 +1230,9 @@ When the profit-lock floor or the per-coin trail is due on a LIVE position in pr
 Evidence (10:47 PM report, each coin's own trades): CBXQ4kVP sold at +22.1 % with 141 SOL bought against 117 sold in the hour after, then x4.78; 4wDAvK (+20.6 %) and 7zkB5M (+13.3 %) sold with buyers still ahead. Cx6gJ9 sold at x2.39 with sellers ahead, so nothing here holds it. The minute flow at each sale was not saved, so these exits replay only once their buy tapes (R266) exist. Downside: a held coin can turn faster than its last minute shows, and give back more than the floor would have kept.
 
 **R270, 5.0.9809 addition.** Owner, 28 December 2026 23:30: "the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere". The same hold applies to the shared green floor every hold reads (GreenFloor8363.breachedFor8363: RunnerGrab7967 and LifecycleHold8065, paper and live) and to the runner doctrine's ladder rungs and trails. Every bot-made live win of 27 and 28 December closed on that floor (best +20.8 %).
+
+## R271. Live binds no door whose subject is a group's record (5.0.9810)
+
+Owner, 28 December 2026 23:07: "l9cks and all the trading tools work in paper fine. what the fuck mate"; 23:30: "the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere".
+
+Before: live's admission bound learned doors through recordDoor9256 (stage at the high 8545, launch stage 8559, native opinion 8536), and LiveEdgeGate7877 refused on the lane playbook's and stage sheet's pooled priors (PLAYBOOK_SETUP_EXPECTED_NEGATIVE_7948 refused 12 on 28 Dec). Paper binds none. After: none of these refuses a live coin. The coin's own reads keep refusing: R265, R267, R243, holders, safety. Downside: live now takes the coins paper takes, with real fills and costs. Test: Aate9810LiveRunsPaperDoorsTest.

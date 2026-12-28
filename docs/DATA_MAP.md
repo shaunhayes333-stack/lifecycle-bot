@@ -12537,3 +12537,9 @@ Owner, 28 December 2026 23:30: "the paper meme trader used to hit wins into the 
 Every bot-made live win in the reports of 27 and 28 December closed on the green floor (14 closes, best +20.8 %); the hand sales kept the most (+42.4 %, +33.5 %). The repo's largest bot closes came from holds that sold nothing above the stop until 2x (WAITIE, 5.0.8096: banked +721 % from a +1,459 % peak). The green floor arms from a +20 % peak and keeps 65 % of the peak gain (R229, 5.0.9742), one ratchet that RunnerGrab7967, LifecycleHold8065 and LiveProfitLock9499 all read.
 
 Replaced code: GreenFloor8363.breachedFor8363 (every hold that reads the floor, paper and live) and CoinExit9452's doctrine rung and trail pass-through (defer9452, partialHeld9452) now ask RunnerHold9807 first. The floor's level, the stops and the loss side are unchanged. No phone run of 5.0.9809 exists.
+
+## 5.0.9810. Live binds no door whose subject is a group's record, as paper binds none (R271)
+
+Owner, 28 December 2026 23:07: "l9cks and all the trading tools work in paper fine. what the fuck mate".
+
+Paper's admission runs CandidateAdmission8136.decide8136 with no learned door binding; live ran the same function with recordDoor9256, and LiveEdgeGate7877 then refused on the lane playbook's and stage sheet's pooled records. Replaced code: recordDoor9256 never binds a group verdict; LiveEdgeGate7877's prior loop skips a group verdict; PerCoinTruth9256.groupVerdict9727 names the stage-at-high (8545), launch-stage (8559) and native-opinion (8536) doors as group verdicts. The coin's own reads (R265, R267, R243, holders, safety, the pre-trade gate) are unchanged. No phone run of 5.0.9810 exists.

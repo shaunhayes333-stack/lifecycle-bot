@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9809",
-  "baseline": "f224ebfaaaee3322aad494b857738d93f843c3c6",
+  "version": "5.0.9810",
+  "baseline": "fbc0ca7163b2d878b405f306c7ac37b6f89a2371",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Every bot-made live win of 27-28 Dec closed on the shared green floor (best +20.8 %). Extend R270's hold (buyers arriving, above the higher low) to the floor every hold reads (paper and live) and to the doctrine's ladder rungs and trails.",
+  "hypothesis": "Paper's admission binds no learned door; live bound group-record doors (8545, 8559, 8536, playbook 7907/7948, stage 7928) that refused coins paper won on. Stand them aside for live (R271).",
   "authority": {
-    "entry": "No entry change.",
-    "exit": "GreenFloor8363.breachedFor8363 and the doctrine rung/trail pass-through in CoinExit9452 wait while the coin's own buyers arrive and it holds its higher low; loss side and stops unchanged.",
+    "entry": "recordDoor9256 never binds a group verdict; LiveEdgeGate7877 skips group-verdict priors. The coin's own reads still refuse.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A held coin can turn faster than its last minute shows.",
-    "With no flow read, every exit sells as before."
+    "Live takes more coins, guarded by R265, R267, R243, holders and safety."
   ],
   "metrics": {
     "discovery": {
@@ -57,8 +56,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -216,18 +216,19 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "f36eea6773b26423076229bd44632b6bb790ada945d64386594950ca865df49e",
+    "tested_change": "ade92405cb260101714de8af921ad32d9468292583a13d1e34c8cad3da1cc1f7",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Reports of 27-28 Dec: 14 live green-floor closes, best +20.8 %; hand sales +42.4 %, +33.5 %.",
-    "No phone run of 5.0.9809 exists."
+    "Report 23:04: LIVE_UNPROVEN_EDGE_8536 refused 24, PLAYBOOK_SETUP_EXPECTED_NEGATIVE_7948 refused 12; paper won on HBmEsQ, TAPP.",
+    "No phone run of 5.0.9810 exists."
   ]
 }

@@ -104,7 +104,18 @@ object PerCoinTruth9256 {
      */
     internal fun groupVerdict9727(reason: String): Boolean = pooledRecordOnly9708 &&
         (reason.uppercase().contains(CandidateAdmission8136.LIVE_UNPROVEN_EDGE_8536) ||
+            GROUP_DOORS_9810.any { reason.uppercase().contains(it) } ||
             (namedDoor9727(reason) ?: door9256(reason))?.let { pooledRecordDoor9708(it) } == true)
+
+    /**
+     * V5.0.9810 (R271) — owner, 28 Dec 2026: "the paper meme trader used to hit wins into the thousands of per cent"; paper's
+     * admission binds no learned door (decide8136 { false }) and live's did. These live-only doors refuse a coin because its
+     * lane's or stage's pooled record is not proven: the stage at the high (8545), the launch stage (8559) and a native opinion
+     * with no proven group (8536). The coin's own reads (R265 at its high, R267 its stage, R243 hardly traded, its holders,
+     * safety) still refuse it.
+     */
+    internal val GROUP_DOORS_9810: List<String> = listOf(CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545,
+        CandidateAdmission8136.LIVE_LAUNCH_UNPROVEN_8559, CandidateAdmission8136.LIVE_NATIVE_OPINION_UNPROVEN_8536)
 
     /**
      * The record door [reason] opens with. A refusal carries the group it judged in its tail, and [NEVER_9256] read that name as

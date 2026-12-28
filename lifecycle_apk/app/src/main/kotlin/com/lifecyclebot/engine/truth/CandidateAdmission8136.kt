@@ -1466,7 +1466,8 @@ object CandidateAdmission8136 {
                 (nativeReady ?: nativeRecordWitness9302(c, atMs).also { nativeReady = it })
             val protected = verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane, atMs,
                 setup, mode)
-            val perCoin = protected && (certified || !ownNative)
+            // V5.0.9810 (R271) — a door whose subject is a group's record never binds a live coin here, as in paper
+            val perCoin = protected && (certified || !ownNative) && !PerCoinTruth9256.groupVerdict9727(d)
             // V5.0.9465 / R109 — preserve the existing per-coin/native policy, and ask the target book under the SAME
             // wrapped key that LiveEdgeGate7877 records. The short reason addresses a different GateOutcome book.
             // Endpoint band/cheat-sheet history remains research; it cannot silently gain final refusal authority here.

@@ -9303,6 +9303,35 @@
           "approval": "Owner 28 Dec 2026 23:30: \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"."
         }
       ]
+    },
+    {
+      "id": "R271_LIVE_BINDS_NO_GROUP_RECORD_DOOR_9810",
+      "rule": "A live coin is never refused because its lane's, stage's or setup's pooled record is not proven or measured losing: LIVE_INTO_HIGH_UNPROVEN_8545, LIVE_LAUNCH_UNPROVEN_8559, LIVE_NATIVE_OPINION_UNPROVEN_8536 at the admission, and the lane playbook's and stage sheet's priors (PLAYBOOK_*_7907/7948, STAGE_PROVEN_LOSING_7928) at LiveEdgeGate7877. Paper's admission binds no learned door. The coin's own reads keep refusing: its stage (R267), its high (R265), hardly traded (R243), holders, safety.",
+      "owner": "Owner 28 Dec 2026 23:07: \"l9cks and all the trading tools work in paper fine. what the fuck mate\"; 23:30: \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\".",
+      "evidence": "Report 23:04: laneAuthority8577 LIVE_UNPROVEN_EDGE_8536 refused 24, PLAYBOOK_SETUP_EXPECTED_NEGATIVE_7948 refused 12 while paper bought HBmEsQ (PROJECT_SNIPER) and TAPP. Paper admission: decide8136 { false }.",
+      "datamap": "## 5.0.9810. Live binds no door whose subject is a group's record, as paper binds none (R271)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "GROUP_DOORS_9810.any { reason.uppercase().contains(it) } ||"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "val perCoin = protected && (certified || !ownNative) && !PerCoinTruth9256.groupVerdict9727(d)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "if (PerCoinTruth9256.groupVerdict9727(prior)) continue"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9810",
+          "change": "Added.",
+          "datamap": "## 5.0.9810. Live binds no door whose subject is a group's record, as paper binds none (R271)",
+          "approval": "Owner 28 Dec 2026 23:07: \"l9cks and all the trading tools work in paper fine. what the fuck mate\"; 23:30: \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"."
+        }
+      ]
     }
   ]
 }

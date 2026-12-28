@@ -1632,7 +1632,7 @@ object LiveEdgeGate7877 {
         // V5.0.7930 — an unmeasured prior (no setup fired / off the stage sheet) yields to
         // measured evidence: a cell proven above the live margin, or a proven Cortex
         // STRONG read. A proven-losing setup/stage and rug-prone are never overruled.
-        val priors7930 = listOfNotNull(
+        val priors7930 = listOfNotNull(   // V5.0.9810 — a group's record among them stands aside below (R271)
             if (candidateSpecificAdmission8136) com.lifecyclebot.engine.cortex.LanePlaybook7907.liveRefusalForSetup(ts, l, boundSetup)
             else com.lifecyclebot.engine.cortex.LanePlaybook7907.liveRefusal(ts, l, nowMs),
             com.lifecyclebot.engine.TokenMetricStageRouter.liveStageRefusal7928(ts, l),
@@ -1646,6 +1646,8 @@ object LiveEdgeGate7877 {
             val cohort9325 = if (prior.startsWith("STAGE_PROVEN_LOSING_7928_")) prior.removePrefix("STAGE_PROVEN_LOSING_7928_") else null
             val binding9325 = bindingReason9325(ts, l, prior, nowMs, boundSetup, paper, cohort9325) ?: continue
             if (!paper && PerCoinTruth9256.certified9325(binding9325, ts.mint, l, nowMs, boundSetup, "LIVE")) return binding9325
+            // V5.0.9810 (R271) — the lane playbook's and the stage sheet's pooled records never refuse a live coin (R194)
+            if (PerCoinTruth9256.groupVerdict9727(prior)) continue
             if (stagePriorAlreadyResolved(admission, l, prior)) {
                 try { PipelineHealthCollector.labelInc("LIVE_STAGE_PRIOR_RESOLVED_BY_ADMISSION") } catch (_: Throwable) {}
                 continue
