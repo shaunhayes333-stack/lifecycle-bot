@@ -1220,3 +1220,11 @@ The live edge gate's 8536 verdict (no group this coin belongs to is proven, or e
 Owner, 28 December 2026 23:03, and his standing rule: "0 averages should have influence".
 
 The live confidence governor always applies BASELINE size and floor. The state the pooled record of recent closes would have chosen is printed beside it on the LIVE ENTRY AUTHORITY line. Per-coin sizing stays with the case book (R257).
+
+## R270. A running coin is held past its green exit while its own buyers arrive (5.0.9807)
+
+Owner, 28 December 2026 (phone time) 23:22: "wins are still way to fucking small". His bar: 25 % to 200 % a trade after costs.
+
+When the profit-lock floor or the per-coin trail is due on a LIVE position in profit, the sale waits while the coin's own last minute shows buyers arriving (more SOL bought than sold, 55 % or more of trades buys, 3 or more distinct buyers, a buy in the last 15 s) and the position is above its own last higher low. The first mark that shows either break sells. A position at or under entry is never held. Stops, safety and hand sales are unchanged.
+
+Evidence (10:47 PM report, each coin's own trades): CBXQ4kVP sold at +22.1 % with 141 SOL bought against 117 sold in the hour after, then x4.78; 4wDAvK (+20.6 %) and 7zkB5M (+13.3 %) sold with buyers still ahead. Cx6gJ9 sold at x2.39 with sellers ahead, so nothing here holds it. The minute flow at each sale was not saved, so these exits replay only once their buy tapes (R266) exist. Downside: a held coin can turn faster than its last minute shows, and give back more than the floor would have kept.

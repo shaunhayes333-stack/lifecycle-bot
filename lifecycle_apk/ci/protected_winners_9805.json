@@ -161,5 +161,47 @@
       "firstTenMinutes": false,
       "expected": true
     }
+  ],
+  "exits": [
+    {
+      "mint": "CBXQ4kVPitBUFARjv2MnaN3G8XwDsP3Jhpo3tbrfpump",
+      "exit": "PROFIT_LOCK_GREEN_FLOOR",
+      "peakPct": 26,
+      "bankedPct": 21,
+      "after": "x2.42 at the sale, x4.78 at 4 h; the hour after the sale 141.0 SOL bought against 117.1 sold",
+      "expectedHold": true,
+      "replayable": false,
+      "missing": "the coin's minute flow at the sale was not saved; BuyTape9805 saves it from 5.0.9805"
+    },
+    {
+      "mint": "4wDAvK",
+      "exit": "PROFIT_LOCK_GREEN_FLOOR",
+      "peakPct": 33,
+      "bankedPct": 20,
+      "after": "x1.37 at the sale, x1.68 at 2 min (31.8 SOL bought against 23.6 sold), x0.28 at 5 min",
+      "expectedHold": true,
+      "replayable": false,
+      "missing": "short mint only in the report; minute flow at the sale not saved"
+    },
+    {
+      "mint": "7zkB5M",
+      "exit": "PROFIT_LOCK_GREEN_FLOOR",
+      "peakPct": 22,
+      "bankedPct": 12,
+      "after": "x1.54 at the sale, x1.80 at 5 min (28.8 bought against 21.2 sold), x0.34 at 10 min",
+      "expectedHold": true,
+      "replayable": false,
+      "missing": "short mint only in the report; minute flow at the sale not saved"
+    },
+    {
+      "mint": "Cx6gJ9woNdk92upyJSwmPWn9qjMW9EoDd7HLbRyppump",
+      "exit": "PROFIT_LOCK_GREEN_FLOOR",
+      "peakPct": 60,
+      "bankedPct": 30,
+      "after": "x2.39 at the sale with sellers ahead (20.5 bought against 23.4 sold), x1.24 at 10 min",
+      "expectedHold": false,
+      "replayable": false,
+      "missing": "minute flow at the sale not saved"
+    }
   ]
 }

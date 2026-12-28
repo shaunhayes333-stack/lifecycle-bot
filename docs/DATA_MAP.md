@@ -12519,3 +12519,9 @@ Owner, 28 December 2026 (phone time): "the gates that let them thru are build to
 Regression: 5.0.8711 refused a live buy whose stage nobody read; 5.0.9590 (Claude, 16 Dec) made it a count. R194 (5.0.9708 / 9727) ruled no pooled record refuses a token, but the live edge gate's 8536 verdict still refused.
 
 Replaced code: LaneAuthority8577.memeEntryState8696's unread-stage count (now stageRefuses9806 and a refusal no advisory stands aside); LiveEdgeGate7877's doors8577 (the 8536 verdict filed, not binding); LiveEntrySafetyHold.applyGovernorState (always BASELINE). New: StageTrail9806 (stage at the buy, the hold, the sell, on the SELL row). CM8HcX49's protected replay gains its stage verdict (waits). No phone run of 5.0.9806 exists.
+
+## 5.0.9807. A running coin is held past its green exit while its own buyers arrive (R270)
+
+Owner, 28 December 2026: "wins are still way to fucking small". 10:47 PM report: CBXQ4kVP peak +26 % banked +21 %, 4AHTwz +34 % / +15 %, Cx6gJ9 +60 % / +30 %, 7zkB5M +22 % / +12 %, 4wDAvK +33 % / +20 %, all PROFIT_LOCK_GREEN_FLOOR; the hand sales (613w3AVZ, 8LfGm2V7) kept 70 % of their peaks.
+
+Replaced code: LiveProfitLock9499.offer's dispatch and CoinExit9452.onMark9452's trail dispatch now ask RunnerHold9807 first. New: RunnerHold9807 (the coin's own minute flow and its position's own higher low). No phone run of 5.0.9807 exists.

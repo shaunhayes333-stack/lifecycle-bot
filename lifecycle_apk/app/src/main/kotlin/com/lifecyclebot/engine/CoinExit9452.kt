@@ -408,6 +408,9 @@ object CoinExit9452 {
             else if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true
         if (promoted9636 != null) try { com.lifecyclebot.engine.truth.ExitPromotion9636.noteLiveExit9636() } catch (_: Throwable) {}
         val (reason, frac) = why
+        // V5.0.9807 (R270) — the trail waits while the coin's own buyers arrive and it holds its own higher low
+        if (reason.removePrefix(PREFIX_9452).startsWith(KIND_TRAIL_9452) &&
+            com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, pos.positionId, g, nowMs)) return true
         synchronized(st) {
             if (st.seenAt != at || pos !== ts.position || k != key(ts)) return true
             if (cooldown9489(st.lastSellMs, st.lastWasSlice, frac, nowMs)) return true
@@ -437,5 +440,5 @@ object CoinExit9452 {
         "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} ownVenueMarks9727=${venueMarks9727.get()} " +
             "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
             "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% basis=THIS_COIN_ONLY} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
-            LiveProfitLock9499.report()
+            LiveProfitLock9499.report() + " " + com.lifecyclebot.engine.truth.RunnerHold9807.line9807()
 }

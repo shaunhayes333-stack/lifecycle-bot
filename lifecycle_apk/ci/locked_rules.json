@@ -9256,6 +9256,35 @@
           "approval": "Owner 28 Dec 2026 (phone time) 23:03: \"the gates that let them thru are build totally wrong. probably on aggregate data\"; 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items\"."
         }
       ]
+    },
+    {
+      "id": "R270_HOLD_A_RUNNER_WHILE_ITS_BUYERS_ARRIVE_9807",
+      "rule": "When the profit-lock floor or the per-coin trail is due on a LIVE position in profit, the sale waits while the coin's own last minute shows buyers arriving (more SOL bought than sold, 55 %+ of trades buys, 3+ distinct buyers, a buy in the last 15 s) and the position is above its own last higher low. The first mark that shows either break sells. A position at or under entry is never held; stops, safety and hand sales are unchanged.",
+      "owner": "Owner 28 Dec 2026 (phone time) 23:22: \"wins are still way to fucking small\" (his bar: 25 % to 200 % a trade after costs).",
+      "evidence": "10:47 PM report: CBXQ4kVP sold at +22.1 % with 141 SOL bought against 117 sold in the hour after, then x4.78; 4wDAvK and 7zkB5M sold with buyers still ahead; Cx6gJ9 sold with sellers ahead (held by nothing here).",
+      "datamap": "## 5.0.9807. A running coin is held past its green exit while its own buyers arrive (R270)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "RunnerHold9807.holds(ts.mint, lot.positionId, p.pnlPct, now)) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "RunnerHold9807.holds(ts.mint, pos.positionId, g, nowMs)) return true"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt",
+          "contains": "grossPct.isFinite() && grossPct > 0.0 && arriving && grossPct > higherLow"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9807",
+          "change": "New rule on the owner's word.",
+          "datamap": "## 5.0.9807. A running coin is held past its green exit while its own buyers arrive (R270)",
+          "approval": "Owner 28 Dec 2026 (phone time) 23:22: \"wins are still way to fucking small\" (his bar: 25 % to 200 % a trade after costs)."
+        }
+      ]
     }
   ]
 }
