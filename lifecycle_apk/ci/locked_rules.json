@@ -3356,6 +3356,12 @@
           "change": "Amended (R279): CoinExit9452 owns PAPER meme positions as it owns live ones; paper's ordinary exit layers are held at the sell doors as live's are.",
           "approval": "Owner 28 Dec 2026 23:30 (Brisbane): \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"; 00:39: \"work thru the full list ... redesign as needed as you go\".",
           "datamap": "## 5.0.9820. A paper coin rides the same one exit as a live coin (R279, amends R100)"
+        },
+        {
+          "version": "5.0.9831",
+          "change": "While the coin is green, paper's profit-side exits pass this exit on live (R288); the loss side is unchanged.",
+          "approval": "Owner 29 Dec 2026 02:29 (Brisbane): \"the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant\".",
+          "datamap": "## 5.0.9831. A green live coin sells with paper's profit exits (R288)"
         }
       ]
     },
@@ -3454,7 +3460,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
-          "contains": "CoinExit9452.ladderRides9456(ts) && rungMarkAuthoritative8331(ts)) try { onMark(ts, px, sell) }"
+          "contains": "if (rungMarkAuthoritative8331(ts)) try { onMark(ts, px, sell) } catch (_: Throwable) {}"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
@@ -3493,6 +3499,12 @@
           "change": "The doctrine/per-coin split stands while no exit arm is promoted; a walk-forward-proven arm (R191) runs the owned position instead.",
           "datamap": "## The stake and the exit learn from their own results (9636)",
           "approval": "Owner chose 'Promote automatically, after proof', 19 Dec 2026"
+        },
+        {
+          "version": "5.0.9831",
+          "change": "Every lane's rungs are offered beside the owned exit (was runner-doctrine lanes only); a green coin's rungs pass CoinExit9452 (R288).",
+          "approval": "Owner 29 Dec 2026 02:29 (Brisbane): \"the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant\".",
+          "datamap": "## 5.0.9831. A green live coin sells with paper's profit exits (R288)"
         }
       ]
     },
@@ -9582,13 +9594,13 @@
     },
     {
       "id": "R279_PAPER_RIDES_THE_ONE_EXIT_9820",
-      "rule": "CoinExit9452 owns every open meme position the lifecycle hold does not, PAPER as well as LIVE: the same stop at -R from the coin's own swings, on a runner-doctrine lane the doctrine ladder and trail on the green side (held while the coin's own buyers arrive, R270), and every other ordinary exit (RAPID_TRAILING_STOP, RAPID_PEAK_LOCK_BREACH, PEAK_CAPTURE_TRAIL_6394, TICK_PROFIT_LOCK, RUNNER_GREEN_FLOOR_8363, CHART_STOP_7950, SETTLE_MFE_FLOOR and the rest) held at both sell doors while its mark loop runs. Integrity, catastrophe, money-safety, manual, reconciler, rotation and lifecycle-hold exits pass. The live profit floor (LiveProfitLock9499) and the latched scheduler stop stay live only (they need the live net-SOL return and the live latch).",
+      "rule": "Amended 5.0.9831 (reverses 9820): CoinExit9452 owns LIVE meme positions only (R100). A PAPER position is sold by its own exits again: the sliding profit lock (RAPID_PEAK_LOCK_BREACH_4301, FluidLearningAI.fluidProfitFloor), the peak capture trail, the give-back lock, the moonbag take-profit slices and the rest of the 500 ms monitor, none held by the per-coin exit.",
       "owner": "Owner 28 Dec 2026 23:30 (Brisbane): \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"; 00:39: \"work thru the full list ... redesign as needed as you go\".",
       "evidence": "29 Dec 00:41 report (5.0.9803, PAPER): paper closes named RAPID_TRAILING_STOP (15, incl. PT FWZwAj -5.9 % after +32 % over its buy), RUNNER_GREEN_FLOOR_8363 (J86dCf 47 % peak sold at -3 %), TICK_PROFIT_LOCK (Hmonn6 peak 7 now 5), PEAK_CAPTURE_TRAIL_6394 (AHAsan peak 10 now 3), CHART_STOP_7950_TOP_MOTIF (4), SETTLE_MFE_FLOOR_PEAK_40 (ZBaJmd): about a dozen layers, none of which can sell a LIVE coin CoinExit9452 owns. Per coin, the room after the buy on the four named coins was small: SPEED bought at x26.5 of its start, peak x29.5 (+11 %), then -78 % in the crash; Wick bought +298 % from start, peak +19 % over the buy, banked +35.6 %; PT peak +32 % over the buy; HBmEsQ lot 45 peak +112 % over the buy, doctrine line +48 %.",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "if (!pos.isOpen || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false"
+          "contains": "if (!pos.isOpen || pos.isPaperPosition || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false"
         }
       ],
       "datamap": "## 5.0.9820. A paper coin rides the same one exit as a live coin (R279, amends R100)",
@@ -9598,6 +9610,12 @@
           "change": "Added.",
           "approval": "Owner 28 Dec 2026 23:30 (Brisbane): \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"; 00:39: \"work thru the full list ... redesign as needed as you go\".",
           "datamap": "## 5.0.9820. A paper coin rides the same one exit as a live coin (R279, amends R100)"
+        },
+        {
+          "version": "5.0.9831",
+          "change": "Reversed: paper is no longer owned by CoinExit9452; paper's own exits sell it again.",
+          "approval": "Owner 29 Dec 2026 02:29 (Brisbane): \"the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant\".",
+          "datamap": "## 5.0.9831. A green live coin sells with paper's profit exits (R288)"
         }
       ]
     },
@@ -9806,6 +9824,39 @@
           "change": "Added.",
           "datamap": "## 5.0.9830 — every Helius Sender send asks to avoid sandwich-linked validators (R287)",
           "approval": "Owner 29 Dec 2026 02:33: goal list item 4 (anti-sandwich sends)."
+        }
+      ]
+    },
+    {
+      "id": "R288_LIVE_SELLS_WITH_PAPERS_PROFIT_EXITS_9831",
+      "rule": "While a LIVE meme coin is green on its own mark, every profit-side exit that sells paper (RunnerExitContract8136 tiers: continuation floor, capital recovery, profit lock, milestone, moonbag; e.g. RAPID_PEAK_LOCK_BREACH_4301, PEAK_CAPTURE_TRAIL_6394, the take-profit and spike-capture slices, the green floor) passes CoinExit9452 at both sell doors and the partial door, as on paper. Every lane's rungs and its scalp exit are offered beside the owned exit. Without the verified net return, the 500 ms monitor's peak lock, fluid floor and peak capture, and the universal sweep's peak lock, read the mark and peak paper reads (was NaN: never sold). The loss side stays CoinExit9452's: other stops, time exits and ordinary exits are still held.",
+      "owner": "Owner 29 Dec 2026 02:29 (Brisbane): \"the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant\".",
+      "evidence": "29 Dec 01:16 report: liveFloor9499 waitingPolls=1 offers=0 NO_VERIFIED_RETURN; 28 Dec 23:04 report: waitingPolls=43 offers=0, all NO_VERIFIED_RETURN. The 500 ms monitor's peak lock compared profitNow9465 = NaN on live whenever that return was missing, and CoinExit9452 held RAPID_PEAK_LOCK_BREACH_4301, PEAK_CAPTURE_*, RAPID_TP and the spike rungs on every owned live coin (R100).",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (greenPasses9829(ts, reason)) return null   // V5.0.9831 (R288)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (greenPasses9829(ts, reason)) return false   // V5.0.9831 (R288)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val profitNow9465 = profit9465?.pnlPct ?: pnlPct"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val sweepNow9465 = sweepProfit9465?.pnlPct ?: pnlPct"
+        }
+      ],
+      "datamap": "## 5.0.9831. A green live coin sells with paper's profit exits (R288)",
+      "history": [
+        {
+          "version": "5.0.9831",
+          "change": "Added; amends R100 (green live coins) and R103 (rungs on every lane).",
+          "approval": "Owner 29 Dec 2026 02:29 (Brisbane): \"the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant\".",
+          "datamap": "## 5.0.9831. A green live coin sells with paper's profit exits (R288)"
         }
       ]
     }

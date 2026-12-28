@@ -119,10 +119,10 @@ class Aate9465ProfitArbitrationTest {
         assertTrue(bot.contains("ExitRead9398.lockProfit9465(ts, pnlPctNow)"))
         assertTrue(bot.contains("val floorKey7392 = profit9465?.comparisonKey"))
         assertTrue(bot.contains("profitReturn9465 = profit9465"))
-        assertTrue(bot.contains("requireProfitReturn9465 = !ts.position.isPaperPosition"))
+        assertTrue(bot.contains("requireProfitReturn9465 = profit9465 != null"))   // V5.0.9831 (R288)
         assertTrue(bot.contains("val profitDue9465 = !rawLossDue9465"))
         assertTrue(bot.contains("if (rawLossDue9465 || profitDue9465)"))
-        assertTrue(bot.contains("val sweepNow9465 = if (ts.position.isPaperPosition) pnlPct else sweepProfit9465?.pnlPct ?: Double.NaN"))
+        assertTrue(bot.contains("val sweepNow9465 = sweepProfit9465?.pnlPct ?: pnlPct"))   // V5.0.9831 (R288)
         assertTrue(bot.contains("PositionPersistence.nativePeak9465(requireNotNull(entry9320.entryPriceUsd), recoveredHW)"))
     }
 

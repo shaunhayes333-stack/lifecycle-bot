@@ -1,12 +1,17 @@
 {
-  "version": "5.0.9830",
-  "baseline": "fe496a7e011758c85b56dec1b8ae649fc05523ee",
+  "version": "5.0.9831",
+  "baseline": "4a170b1875d2f5df75067acbd9860a179360b0ef",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A pump buy signed with 15 %+ slippage on a thin curve is the trade a sandwich takes; Helius's mev-protect=true routes sends around validators linked to sandwich attacks.",
-  "authority": "Owner 29 Dec 2026 02:33: goal list item 4 (anti-sandwich sends); Helius Sender doc read 29 Dec.",
+  "hypothesis": "Paper banks its winners with its own exits (the sliding profit lock and the rest); 9820 held them behind the per-coin exit. Taking paper back out of the per-coin exit lets them sell again. Paper banks its winners with the 500 ms monitor's profit exits; on live they were held by the per-coin exit or compared NaN. Letting them sell a green live coin as they sell paper makes live trade like paper.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "CoinExit9452 passes profit-side exits on a green live coin; BotService's peak locks read the mark without a verified return; SpikeCapture7943 offers every lane's rungs.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "Helius names tradeoffs it does not size; decision-to-landing is read per trade",
-    "Tier, minimum tip and keyed route unchanged"
+    "Paper exits race again (the first of the 500 ms monitor's exits to fire sells), as before 9820.",
+    "On a green live coin the first profit exit to fire sells, as on paper (a runner can be sold by a peak lock before CoinExit9452's own trail).",
+    "Without the verified net return the profit locks compare the gross mark, so a lock set near break-even can sell at a small net loss after costs."
   ],
   "metrics": {
     "discovery": {
@@ -53,7 +58,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSender.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,23 +71,27 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9829CreatorAndSolTrendTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8798LearnerColumnsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9047FlowObservationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310LaunchFactsRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465FeatureClockTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9477SenderMigrationTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9831PaperKeepsItsExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9831LiveSellsWithPapersProfitExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusSender.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9477SenderMigrationTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9831LiveSellsWithPapersProfitExitsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b3ceb9d60957489433d2b6dccb54f9c4944ecb4980f7cdb7d860434b937f8b40",
+    "tested_change": "b21d14297ffc0be3ccd40513a311f8f43204fe669461f8f559a3eca9a8d482f6",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "The keyed route carries swqos_only=true, mev-protect=true and the api-key (3 query parameters); the minimum tip stays 5,000 lamports (Aate9477SenderMigrationTest)."
+  "controlled_comparison": [
+    "No phone run of 5.0.9820 exists; paper returns to the exits of 5.0.9819 and earlier.",
+    "29 Dec 01:16 and 28 Dec 23:04 reports: the live sliding floor never offered (NO_VERIFIED_RETURN on every poll).",
+    "No phone run of 5.0.9831 exists."
+  ]
 }

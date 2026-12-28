@@ -67,7 +67,8 @@ class Aate9456TargetBehaviourTest {
         assertTrue(ce.contains("if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return runnerHolds9809(ts)"))
         val sc = src("engine/SpikeCapture7943.kt")
         val own = sc.indexOf("CoinExit9452.onMark9452(ts, px, nowMs, sell)")
-        assertTrue(sc.indexOf("CoinExit9452.ladderRides9456(ts) && rungMarkAuthoritative8331(ts)) try { onMark(ts, px, sell) }") in own until sc.indexOf("ScalpExit8351.offer8351(ts, px, nowMs, sell)"))
+        // superseded by V5.0.9831 (R288) — every lane's rungs are offered beside the owned exit, as on paper
+        assertTrue(sc.indexOf("if (rungMarkAuthoritative8331(ts)) try { onMark(ts, px, sell) } catch (_: Throwable) {}") > own)
         assertTrue(src("engine/LiquidityOwnership8522.kt").contains("return Result(Status.BLOCKED, \"PUMP_MAYHEM_REFUSED_9456\""))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9456."))
         assertTrue(File("../../docs/LOCKED_RULES.md").readText().contains("**Amended 9456:**"))

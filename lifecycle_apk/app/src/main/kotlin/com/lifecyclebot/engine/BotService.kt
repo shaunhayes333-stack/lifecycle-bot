@@ -12214,8 +12214,11 @@ class BotService : Service() {
                         peakAuthorityTick7809(ts, pnlPct)
                         // V5.0.9465 — profit comparisons share a typed window; the raw TP/rungs and stops keep pnlPct.
                         val profit9465 = if (ts.position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
-                        val profitNow9465 = if (ts.position.isPaperPosition) pnlPct else profit9465?.pnlPct ?: Double.NaN
-                        val peakPnlPct = if (ts.position.isPaperPosition) ts.position.peakGainPct else profit9465?.peakPct ?: Double.NaN
+                        // V5.0.9831 (R288) — owner, 29 Dec 02:29: "the sliding profit locks only run in paper". On live the verified net
+                        // return was missing on every poll (29 Dec 01:16 report: liveFloor9499 offers=0, NO_VERIFIED_RETURN), so the peak lock,
+                        // the fluid floor and the peak capture compared NaN and never sold. Without it, live reads the mark and peak paper reads.
+                        val profitNow9465 = profit9465?.pnlPct ?: pnlPct
+                        val peakPnlPct = profit9465?.peakPct ?: ts.position.peakGainPct
                         val volatility = ts.volatility ?: 50.0
 
                         // V5.0.6394 — PEAK CAPTURE AUTHORITY WIRE-UP.
@@ -12348,7 +12351,7 @@ class BotService : Service() {
                                     // comparisons require the typed window. Missing proof cannot suppress distribution.
                                     peakGainPct = ts.position.peakGainPct, currentGainPct = pnlPct,
                                     profitReturn9465 = profit9465,
-                                    requireProfitReturn9465 = !ts.position.isPaperPosition,
+                                    requireProfitReturn9465 = profit9465 != null,   // V5.0.9831 (R288) — paper's read without it
                                     peakBuyVolumeUsd = volPeak6919,
                                     currentBuyVolumeUsd = volNow6919,
                                     peakPriceUsd = peakPriceForPeak6919,
@@ -25753,8 +25756,8 @@ if (hotExitHandledSweep) {
                     // V5.0.9465 supersedes synthesizing an old USD high from an economic percentage. The raw
                     // hard floor stays on pnlPct; the positive sweep lock uses its fresh comparable return window.
                     val sweepProfit9465 = if (ts.position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
-                    val sweepNow9465 = if (ts.position.isPaperPosition) pnlPct else sweepProfit9465?.pnlPct ?: Double.NaN
-                    val peakPct = if (!ts.position.isPaperPosition) sweepProfit9465?.peakPct ?: Double.NaN
+                    val sweepNow9465 = sweepProfit9465?.pnlPct ?: pnlPct   // V5.0.9831 (R288) — paper's read when live has no verified return
+                    val peakPct = if (sweepProfit9465 != null) sweepProfit9465.peakPct
                         else if (com.lifecyclebot.engine.truth.PositionDisplayTruth8078.highStepOk8133(ts.mint, entryForExec, ts.position.highestPrice, exitPx4481, "UNIVERSAL_SWEEP")) kotlin.math.max(ts.position.peakGainPct, pnlPct) else ts.position.peakGainPct
                     val hardFloor = pnlPct <= -20.0
                     val fluidLockFloor = try {

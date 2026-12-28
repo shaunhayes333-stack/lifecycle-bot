@@ -12681,3 +12681,13 @@ Replaced code: LaunchFacts8840.creatorRecord9829 gives a coin's creator record a
 - Why: a pump buy is signed with 15 %+ slippage on a thin curve, the trade a sandwich takes.
 - Downside: Helius says the feature has tradeoffs and does not size them; decision-to-landing is read per trade as before, so a slower landing shows on the coin's own buy leg.
 - Checked, already live (no change): a curve buy is never built on a completed curve (PumpLocalTx9117.refusal9117 reads the curve account's `complete` flag at build, LOCAL_PUMP_CURVE_COMPLETE_9117); a known creator holding 10 %+ of a launch (5 %+ otherwise) is refused at PreTradeHardGate.singleHolderPct9019 from the launch's own decoded trades.
+
+## 5.0.9831. A green live coin sells with paper's profit exits (R288)
+
+Owner 29 Dec 2026 02:29 (Brisbane): "the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant".
+
+Replaced code: CoinExit9452.defer9452 and partialHeld9452 (green profit-side exits pass, greenPass9829); BotService rapid monitor profitNow9465 / peakPnlPct / requireProfitReturn9465 and the universal sweep's sweepNow9465 / peakPct (NaN without a verified return replaced by the mark and peak paper reads); SpikeCapture7943's owned branch (rungs on every lane, not only doctrine lanes, and ScalpExit8351 offered). Not changed: LiveProfitLock9499 still waits on the verified return (its sliding floor; paper's peak lock now covers live); HoldSupport8964's time-exit hold still releases a live coin without it (time exits on an owned coin are held by R249). No phone run exists.
+
+Also in this build (R279 amended): Owner 29 Dec 2026 02:29 (Brisbane): "the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant".
+
+Replaced code: CoinExit9452.owns9452 excludes paper positions again (9820's change taken out); SpikeCapture7943's comment updated. Aate9820PaperRidesOneExitTest is replaced by Aate9831PaperKeepsItsExitsTest. No phone run of 5.0.9820 or 5.0.9831 exists.

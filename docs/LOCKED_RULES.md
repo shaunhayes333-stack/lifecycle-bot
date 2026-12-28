@@ -1312,3 +1312,15 @@ When Helius holds no creator report, the playbook frame and the Cortex voter rea
 
 ## R287. Every Helius Sender send asks to avoid sandwich-linked validators (5.0.9830)
 The Sender endpoint carries `mev-protect=true` beside `swqos_only=true`. Owner's goal list item 4 (29 Dec 2026 02:33: "we shall call everything in motion currently our current goal list"), research 1.5 (Helius docs). Check: Aate9477SenderMigrationTest.
+
+## R279 amended (5.0.9831). Paper keeps its own exits again
+
+Owner 29 Dec 2026 02:29 (Brisbane): "the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant".
+
+Before (5.0.9820): CoinExit9452 owned paper positions as well as live ones and held every other ordinary exit at both sell doors, including paper's sliding profit lock. After: CoinExit9452 owns live positions only (R100); paper's sliding profit lock, peak capture trail, give-back lock, moonbag slices and the other 500 ms monitor exits sell paper as before 9820. Test: Aate9831PaperKeepsItsExitsTest.
+
+## R288. A green live coin sells with paper's profit exits (5.0.9831, amends R100 and R103)
+
+Owner 29 Dec 2026 02:29 (Brisbane): "the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant".
+
+Before: on a live coin CoinExit9452 held every ordinary exit, paper's profit exits included, and without the verified net return the 500 ms monitor's peak lock and the sweep's peak lock compared NaN (29 Dec 01:16 report: live floor offers=0, NO_VERIFIED_RETURN). After: while the coin is green, the profit-side exits paper sells with (peak lock, peak capture, take-profit and spike slices, green floor) sell a live coin too, every lane's rungs and scalp exit are offered, and without the verified return they read paper's mark and peak. The loss side stays CoinExit9452's. Downside: exits race on a green live coin as on paper. Test: Aate9831LiveSellsWithPapersProfitExitsTest.

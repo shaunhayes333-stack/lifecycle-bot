@@ -137,7 +137,7 @@ object SpikeCapture7943 {
             try { chartExit7950(ts, px, nowMs, tick8144.tier1Only8144) } catch (_: Throwable) {}
             return px
         }
-        // V5.0.9452 — every other position, paper and live (V5.0.9820, R279), is owned by the per-coin exit (CoinExit9452): its stop / 2R take / trail
+        // V5.0.9452 — every other live position (paper keeps its own exits again: V5.0.9831, R279 amended) is owned by the per-coin exit (CoinExit9452): its stop / 2R take / trail
         // only; the chart reader's tier-1 exits (dev sold, rug) are still offered beside it.
         if (try { CoinExit9452.onMark9452(ts, px, nowMs, sell) } catch (_: Throwable) { false }) {
             // Raw stops and tier-one exits keep priority. Price the remaining
@@ -145,8 +145,11 @@ object SpikeCapture7943 {
             if (ts.position === lot9499) try { LiveProfitLock9499.offer(ts, profit9499, nowMs, sell) }
                 catch (_: Exception) { LiveProfitLock9499.failed() }
             // V5.0.9456 — on a runner-doctrine lane the per-coin exit is the loss side only; the doctrine ladder's rungs are offered
-            if (px != null && CoinExit9452.observed9489(px, ts.lastPrice, ts.lastPriceUpdate, ts.position.entryTime, nowMs) &&
-                CoinExit9452.ladderRides9456(ts) && rungMarkAuthoritative8331(ts)) try { onMark(ts, px, sell) } catch (_: Throwable) {}
+            // V5.0.9831 (R288) — every lane's rungs and its scalp exit are offered as on paper; a green coin's slices pass the exit.
+            if (px != null && CoinExit9452.observed9489(px, ts.lastPrice, ts.lastPriceUpdate, ts.position.entryTime, nowMs)) {
+                try { com.lifecyclebot.engine.truth.ScalpExit8351.offer8351(ts, px, nowMs, sell) } catch (_: Throwable) {}
+                if (rungMarkAuthoritative8331(ts)) try { onMark(ts, px, sell) } catch (_: Throwable) {}
+            }
             try { chartExit7950(ts, px, nowMs, tick8144.tier1Only8144) } catch (_: Throwable) {}
             return px
         }

@@ -253,11 +253,41 @@ object CoinExit9452 {
         return com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, pos.positionId, (px / pos.entryPrice - 1.0) * 100.0, System.currentTimeMillis())
     }
 
+    /**
+     * V5.0.9831 §LIVE_SELLS_WITH_PAPERS_PROFIT_EXITS (R288, amends R100) — owner, 29 Dec 2026 02:29: "the sliding profit locks only
+     * run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are
+     * already built and function but sit dormant". Paper banks its winners with the 500 ms monitor's profit exits (the sliding
+     * peak lock RAPID_PEAK_LOCK_BREACH_4301, the peak capture trail and giveback cut, the take-profit and moonbag slices, the spike
+     * rungs, the green floor); on a live coin this exit held every one of them. Now, while the coin is green on its own mark, a
+     * profit-side exit (RunnerExitContract8136 tiers: continuation floor, capital recovery, profit lock, milestone, moonbag)
+     * sells a live coin exactly as it sells a paper one. The loss side stays this exit's: other stops, time exits and ordinary
+     * exits are still held.
+     */
+    private val greenPassed9829 = AtomicLong(0)
+    private val GREEN_TIERS_9829 = setOf(RunnerExitContract8136.Tier8136.RUNNER_CONTINUATION, RunnerExitContract8136.Tier8136.CAPITAL_RECOVERY,
+        RunnerExitContract8136.Tier8136.PROFIT_LOCK, RunnerExitContract8136.Tier8136.RUNNER_MILESTONE, RunnerExitContract8136.Tier8136.MOONBAG)
+
+    /** Pure (V5.0.9831): a profit-side exit at gross [grossPct] passes this exit as it does on paper. */
+    fun greenPass9829(reason: String, grossPct: Double): Boolean {
+        if (!grossPct.isFinite() || grossPct <= 0.0) return false
+        val tier = try { RunnerExitContract8136.tierOf8136(reason) } catch (_: Throwable) { return false }
+        return tier in GREEN_TIERS_9829
+    }
+
+    private fun greenPasses9829(ts: TokenState, reason: String): Boolean {
+        val e = ts.position.entryPrice
+        val px = ts.lastPrice
+        if (!(e > 0.0) || !(px > 0.0) || !greenPass9829(reason, (px / e - 1.0) * 100.0)) return false
+        greenPassed9829.incrementAndGet()
+        try { PipelineHealthCollector.labelInc("COINEXIT_GREEN_PASSED_9829") } catch (_: Throwable) {}
+        return true
+    }
+
     // ── ownership ──
 
     private fun key(ts: TokenState) = ts.position.let { "${ts.mint}|${it.positionId}|${it.entryTime}|${it.entryPrice.toBits()}" }
 
-    /** Does this exit own [ts]'s open position, paper or live, AND run its exit (V5.0.9456: a mark here in the last 15 s)? */
+    /** Does this exit own [ts]'s open live position AND run its exit (V5.0.9456: a mark here in the last 15 s)? */
     private fun ownsRunning9456(ts: TokenState): Boolean {
         if (!owns9452(ts)) return false
         val st9587 = states[key(ts)]
@@ -272,18 +302,16 @@ object CoinExit9452 {
     }
 
     /**
-     * Does this exit own [ts]'s open meme position, paper or live?
-     * V5.0.9820 §PAPER_RIDES_THE_ONE_EXIT (R279, amends R100) — owner, 28 Dec 2026: "the paper meme trader used to hit wins into the
-     * thousands of per cent so what evers killing huge trades is everywhere". Since 9452 one exit owns a LIVE coin and holds every
-     * other ordinary exit at the sell doors; a PAPER coin had none of that, so the first of the old layers to fire sold it. 29 Dec
-     * 00:41 report (5.0.9803): paper closes named RAPID_TRAILING_STOP (PT -5.9 % after +32 % over its buy), RUNNER_GREEN_FLOOR_8363
-     * (47 % peak sold at -3 %), TICK_PROFIT_LOCK, PEAK_CAPTURE_TRAIL_6394 (peak +10 % sold at +3 %), CHART_STOP_7950_TOP_MOTIF and
-     * SETTLE_MFE_FLOOR. A paper coin is now owned the same way: its stop at -R, the doctrine ladder and trail on a runner lane (held
-     * while its own buyers arrive, R270), every other ordinary exit held; safety, catastrophe and the lifecycle hold pass as live.
+     * Does this exit own [ts]'s open LIVE meme position?
+     * V5.0.9831 §PAPER_KEEPS_ITS_OWN_EXITS (R279 amended, reverses 9820) — owner, 29 Dec 2026 02:29: "the sliding profit locks only
+     * run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are
+     * already built and function but sit dormant". 9820 made this exit own paper too, which held paper's sliding profit lock
+     * (RAPID_PEAK_LOCK_BREACH_4301 on FluidLearningAI.fluidProfitFloor), the peak capture trail, the give-back lock, the moonbag
+     * take-profit slices and the other exits paper banked its winners with. A paper position is again sold by those exits.
      */
     private fun owns9452(ts: TokenState): Boolean {
         val pos = ts.position
-        if (!pos.isOpen || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false
+        if (!pos.isOpen || pos.isPaperPosition || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false
         if (try { com.lifecyclebot.engine.guard.BaseQuoteMintGuard.isBlockedMint(ts.mint) } catch (_: Throwable) { false }) return false
         return !(try { LifecycleHold8065.holding8065(ts) } catch (_: Throwable) { false })
     }
@@ -332,6 +360,7 @@ object CoinExit9452 {
         if (!ownsRunning9456(ts) && !pausedHolds9786(ts, reason)) return null
         // Retain lifecycle, executable quote, exact-lot and CloseLease checks in Executor.
         if (hasOwnedProtectiveStop(ts, reason)) return null
+        if (greenPasses9829(ts, reason)) return null   // V5.0.9831 (R288) — paper's profit exits sell a green live coin too
         if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636())   // V5.0.9456 — the doctrine sells the green side
             return if (runnerHolds9809(ts)) "COINEXIT_RUNNER_HOLD_9809" else null   // V5.0.9809 (R270) — unless its buyers still arrive
         held.incrementAndGet()
@@ -342,6 +371,7 @@ object CoinExit9452 {
     /** Executor.requestPartialSell: an ordinary slice (spike tier, ladder, lock) is not sold from a position this exit owns. */
     fun partialHeld9452(ts: TokenState, reason: String): Boolean {
         if (passes9452(reason) || !ownsRunning9456(ts)) return false
+        if (greenPasses9829(ts, reason)) return false   // V5.0.9831 (R288)
         if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return runnerHolds9809(ts)   // V5.0.9456 rungs sell; 9809 (R270) not while buyers arrive
         partialsHeld.incrementAndGet()
         return true
@@ -459,7 +489,7 @@ object CoinExit9452 {
     /** The pipeline report's line. */
     fun statusLine9452(): String =
         "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} ownVenueMarks9727=${venueMarks9727.get()} " +
-            "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
+            "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} greenPassed9829=${greenPassed9829.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
             "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% basis=THIS_COIN_ONLY} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
             LiveProfitLock9499.report() + " " + com.lifecyclebot.engine.truth.RunnerHold9807.line9807()
 }
