@@ -76,6 +76,8 @@ object ChainConfirm8950 {
             when {
                 m.isEmpty() || m == "FALLING_HOUR" || m == "UNNAMED" -> {}
                 m == "LAUNCH_FACTS_UNSEEN" || m == "LAUNCH_FACTS_WAIT_9275" -> out += Input8950.LAUNCH_FACTS
+                // V5.0.9832 — a sniper-heavy launch waiting for its snipers' exit (R281) is waiting on its own trade tape
+                m == "LAUNCH_SNIPERS_WAIT_EXIT_9820" || m == "SNIPER_EXIT_9820" -> out += Input8950.HISTORY
                 m in PRICE_8950 || m.startsWith("PRICE_") || m.startsWith("EXECUTABLE_PRICE_") ||
                     m.startsWith("DEPTH_") || m.startsWith("LIQ") -> out += Input8950.PRICE_DEPTH
                 m in HISTORY_8950 || m.startsWith("ENTRY_WAIT_FLOW") || m.startsWith("ENTRY_WAIT_STAGE") -> out += Input8950.HISTORY

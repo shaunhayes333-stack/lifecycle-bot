@@ -12691,3 +12691,7 @@ Replaced code: CoinExit9452.defer9452 and partialHeld9452 (green profit-side exi
 Also in this build (R279 amended): Owner 29 Dec 2026 02:29 (Brisbane): "the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant".
 
 Replaced code: CoinExit9452.owns9452 excludes paper positions again (9820's change taken out); SpikeCapture7943's comment updated. Aate9820PaperRidesOneExitTest is replaced by Aate9831PaperKeepsItsExitsTest. No phone run of 5.0.9820 or 5.0.9831 exists.
+
+## 5.0.9832 — the sniper-exit wait asks for the coin's trade tape; CI's stale at-the-high pin repaired
+- 5.0.9823 (R281) made a sniper-heavy launch wait (DEFER_DATA, LAUNCH_SNIPERS_WAIT_EXIT_9820) for its own snipers' exit bucket, read from its trade tape. ChainConfirm8950.inputsOf8950, which turns a defer's name into the chain reads that answer it, did not know the name, so a waiting coin asked for nothing and its wait rested on whatever tape the streams happened to deliver. It now asks for the coin's history (Input8950.HISTORY), as every other tape wait does.
+- CI: every build from 5.0.9819 failed Aate9810LiveRunsPaperDoorsTest, which still pinned 9805's at-the-high line; 9816 (R276) added `reason != SELLERS_REASON_9735` to it. The test pins the line as shipped.

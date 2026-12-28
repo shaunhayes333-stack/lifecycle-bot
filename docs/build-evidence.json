@@ -1,17 +1,11 @@
 {
-  "version": "5.0.9831",
-  "baseline": "4a170b1875d2f5df75067acbd9860a179360b0ef",
+  "version": "5.0.9832",
+  "baseline": "1fe59c16b832d167dd94018f2a17c6291b37c7f8",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Paper banks its winners with its own exits (the sliding profit lock and the rest); 9820 held them behind the per-coin exit. Taking paper back out of the per-coin exit lets them sell again. Paper banks its winners with the 500 ms monitor's profit exits; on live they were held by the per-coin exit or compared NaN. Letting them sell a green live coin as they sell paper makes live trade like paper.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "CoinExit9452 passes profit-side exits on a green live coin; BotService's peak locks read the mark without a verified return; SpikeCapture7943 offers every lane's rungs.",
-    "accounting": "No change."
-  },
+  "hypothesis": "A sniper-heavy launch waiting for its snipers' exit (R281) needs its own trade tape; the chain-read router did not know the defer's name, so no history read was asked. Mapping it to HISTORY gives the wait its data. The stale Aate9810 pin made every build since 9819 red.",
+  "authority": "Owner 29 Dec 2026 02:44: \"fix everything you find along the way\"; Dec 28: \"ensure we dont carry forward errors add the fix to the next build\".",
   "regression_risks": [
-    "Paper exits race again (the first of the 500 ms monitor's exits to fire sells), as before 9820.",
-    "On a green live coin the first profit exit to fire sells, as on paper (a runner can be sold by a peak lock before CoinExit9452's own trail).",
-    "Without the verified net return the profit locks compare the gross mark, so a lock set near break-even can sell at a small net loss after costs."
+    "One more history read per waiting sniper-heavy launch, inside ChainConfirm8950's existing per-coin gap"
   ],
   "metrics": {
     "discovery": {
@@ -58,9 +52,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainConfirm8950.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -74,24 +66,20 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9831PaperKeepsItsExitsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9831LiveSellsWithPapersProfitExitsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9832SniperWaitAsksTapeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9810LiveRunsPaperDoorsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9831LiveSellsWithPapersProfitExitsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9456TargetBehaviourTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainConfirm8950.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9832SniperWaitAsksTapeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b21d14297ffc0be3ccd40513a311f8f43204fe669461f8f559a3eca9a8d482f6",
+    "tested_change": "5c5b94a1f66cd81e87c9a722c8500027f369ec5c8fc423a61672efcb4415ec6f",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "No phone run of 5.0.9820 exists; paper returns to the exits of 5.0.9819 and earlier.",
-    "29 Dec 01:16 and 28 Dec 23:04 reports: the live sliding floor never offered (NO_VERIFIED_RETURN on every poll).",
-    "No phone run of 5.0.9831 exists."
-  ]
+  "controlled_comparison": "inputsOf8950 maps LAUNCH_SNIPERS_WAIT_EXIT_9820 and SNIPER_EXIT_9820 to HISTORY; LAUNCH_FACTS_WAIT_9275 still maps to LAUNCH_FACTS (Aate9832SniperWaitAsksTapeTest). 9819-9821 CI: NEW FAILURE Aate9810LiveRunsPaperDoorsTest theCoinsOwnReadsStillRefuse; the pinned line now matches ChartDirection9607."
 }
