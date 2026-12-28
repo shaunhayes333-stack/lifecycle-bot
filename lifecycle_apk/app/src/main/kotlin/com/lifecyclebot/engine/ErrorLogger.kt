@@ -220,8 +220,8 @@ object ErrorLogger {
         val accepted = try {
             when {
                 handler == null -> false
-                urgent -> handler.post { flush8818(database) }
-                else -> handler.postDelayed({ flush8818(database) }, FLUSH_WAIT_MS_8863)
+                urgent -> handler.post { flush8818(database, posted) }
+                else -> handler.postDelayed({ flush8818(database, posted) }, FLUSH_WAIT_MS_8863)
             }
         } catch (_: RuntimeException) { false }
         if (accepted) return
@@ -287,9 +287,10 @@ object ErrorLogger {
     private const val FLUSH_NOW_ROWS_8863 = 128
     private val urgentPosted8863 = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    private fun flush8818(database: SQLiteDatabase) {
-        flushPosted8818.set(false)
-        urgentPosted8863.set(false)
+    private fun flush8818(database: SQLiteDatabase, posted: java.util.concurrent.atomic.AtomicBoolean) {
+        // An urgent drain does not cancel the delayed callback (or vice versa).
+        // Release only the reservation owned by the callback that actually started.
+        posted.set(false)
         val batch = ArrayList<Pending8818>(minOf(BATCH_MAX_8818, 64))
         while (batch.size < BATCH_MAX_8818) batch.add(queue8818.poll() ?: break)
         if (batch.isEmpty()) return

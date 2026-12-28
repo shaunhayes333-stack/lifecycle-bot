@@ -1,69 +1,68 @@
 {
-  "version": "5.0.9781",
-  "baseline": "ff570798f96b4800763c580cc86b2afecc4e1087",
+  "version": "5.0.9782",
+  "baseline": "6e16afa0300f5beb5ab417c1cb6866d8d0a84cb8",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "28 Dec Brisbane. The 9780 focus timeout began before binding completed. Reduce synchronous AppCompat creation for static dashboard labels, report duplication in the doctor and per-route allocation in fee lookup. Predict less contention during reopen. Separately, a quantity drop from another operation can falsely credit a paper partial. Only write credit in the applied operation post-state.",
+  "hypothesis": "28 Dec Brisbane. During a mixed urgency burst the logger clears a still queued sibling timer. Bind each callback to its actual reservation. Bound slow clock reporting to the named sample while counting every open late mint. A restored slot must not erase a callback and a failed reason reader must let the original one fallback proceed. A probation row alone cannot attest an active listener.",
   "authority": {
-    "entry": "No change to admission, clocks, cost values or routes. Preserve exact case checks and all safety decisions.",
-    "exit": "No change to live exit, protective sale lease, stake or partial sizing. In paper only, recovery and lock flags move into the applied nonterminal partial update. Preserve recovery replacement and lock addition.",
-    "accounting": "Do not attribute another operation to a refused paper request. Use gross proceeds from the applied paper operation. Never modify an empty terminal state.",
-    "attribution": "Doctor reads a weakly consistent tail of the same size without generating a full report or increasing the report revision. Keep real reports intact."
+    "entry": "Keep the same per-mint admission, quota, retry conditions, first clock, tape, wake and safety checks. Contain a diagnostic exception after a no-pass callback so the unchanged fallback is reachable.",
+    "exit": "No change to sale ownership, proof, dynamic stop, floors, routes, locks, size or execution.",
+    "accounting": "No change to cash, cost, receipt application, open risk, mode or limits.",
+    "attribution": "Count listener callbacks per original episode and show restored slots and witnessed sweeps separately. Capture probation mode and actual wait state only at intake return. Keep source priority and historical reason labels. A watch is not a dispatch or verdict."
   },
   "regression_risks": [
-    "Platform typography or emoji rendering may vary. Only use unbound static labels with explicit size and colour. Test restart and navigation on device.",
-    "Concurrent diagnostic readers may observe adjacent events differently. Require identical tail in quiescence and keep marker order. Compare failing cold reopen under load.",
-    "Paper post-state becomes visible before notifications. Confirm every applied example, refused request, terminal reset and previous partial. Stale input identity still needs its own proof."
+    "A timer sibling must stay runnable even when the queue just drained. Check both firing orders, crash priority, rejection, full batches and all original rows.",
+    "The bounded heap must preserve stable ties, rounded spans and every denominator. Per-episode counters cost additional fields, samples remain weakly consistent and a completion after retirement may be absent from the individual snapshot.",
+    "Never grant probation a new wake. A pending, capped, expired, spent, paper or missing listener cannot claim to be armed. Report only sampled readiness."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Compare the same witnessed mint episodes across dashboard reopen under pressure.",
+      "mechanism": "Track each original mint through eligible sweep, wait, actual dispatch, slot restoration and terminal reason. Distinguish missed and unseen evidence.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
-      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buys": {
-      "mechanism": "Require exact position outcomes and chronological holdout. No live authority or financial threshold change.",
+      "mechanism": "Require identical qualified offers and gate ownership. Logging has no offer or buy authority.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
-      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "decision_delay": {
-      "mechanism": "Preserve original clocks and missing durations on both sides of the restart.",
+      "mechanism": "Run the same original first-sight, delayed listener and bounded fallback clocks, including late and never resolved episodes.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
-      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "buy_delay": {
-      "mechanism": "Check unchanged fee classification and ticket, call, send, retry and confirmation clocks.",
+      "mechanism": "Unchanged call, send, retry and confirmation ownership. Keep missing receipts in the denominator.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
-      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "speed": {
-      "mechanism": "Compare dashboard creation through first frame and focus wait, blocking GC, allocations and restart reports.",
+      "mechanism": "Compare timer and urgent callback overlap, backlog allocation, report time, full queue, device pressure and GC.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
-      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "profit_capture": {
-      "mechanism": "Separate paper recovery and lock effects from live automated receipts. Check no credit on refused attempts or terminal resets.",
+      "mechanism": "Hold protective controls invariant by lot. Separate manual, automated and incomplete receipts.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
-      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     },
     "net_equity": {
-      "mechanism": "Require exact position outcomes and chronological holdout. No live authority or financial threshold change.",
+      "mechanism": "Keep every after-cost lot and unresolved balance. No new cash or performance attribution.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
-      "missing": "Missing paired device reopen, full receipt history across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Costs8369.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RuntimeDoctor.kt",
-    "lifecycle_apk/app/src/main/res/layout/activity_main.xml"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -183,26 +182,28 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProtectiveObservationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/LaunchPublicationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DashboardPressureTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PaperLockReceiptTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PaperLockReceiptTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8863StartupLoadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProbationObservationTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Costs8369.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DashboardPressureTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PaperLockReceiptTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DashboardPressureTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RuntimeDoctor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DashboardPressureTest.kt",
-      "lifecycle_apk/app/src/main/res/layout/activity_main.xml": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DashboardPressureTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProbationObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8863StartupLoadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProbationObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4bdc8c1e5fe8981ded825bf29739bb95c018fd91dcb5433bc7b5d95ad7975630",
+    "tested_change": "69eaf936cec7ba268e8103403a42af0edd72c296d7d9d9ed5e791fa688ac5804",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Same layout bytes after restoring 199 static widget tags. The 9780 emulator focus wait was 5001 ms. Require no ANR and both restart reports on the exact candidate.",
-    "Doctor previously copied all events plus full snapshot counters. Bound tail to 200 in the same order. Verify route selection including nonmatching lookalikes.",
-    "Six controlled paper refusals with concurrent reductions produced six false credits before and zero after. Both matched successes are unchanged. These forced interleavings are separate from observed device outcomes."
+    "Host JVM 100 alternating ordinary and error pairs with the timer held. Outstanding timers 100 to 1, reverse order urgent callbacks 2 to 1. All 1405 expected rows ordered on both sides with 1200 row spill and rejection recovery. Fake handler and database only.",
+    "At 12, 400, 5000 and 20000 open mints the same named rows, order, original clocks and denominators after removing added fields. Median allocated bytes per report at 400 fell from 108344 to 9136 and at 20000 from 13367920 to 8984 in a 101 call JVM fixture. No phone GC claim.",
+    "Original first slot release showed zero handoffs after one callback. Now one with one restoration. A throwing reason observer stranded the fallback on the parent, now two total calls at one and six seconds with no third. Parent paper intake could report watched without a listener. Require separate paper and active states, unchanged veto priority, pending ownership and six-wake ceiling."
   ]
 }

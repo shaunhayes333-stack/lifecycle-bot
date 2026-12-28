@@ -195,4 +195,68 @@ class Aate9533HeardRetryBudgetTest {
         assertFalse(method.contains("decided9075("))
         assertTrue(method.contains("heardNudge9321?.claim?.releaseNoSlot9644()"))
     }
+
+    @Test fun releasedSlotsRemainVisibleWithoutSpendingEitherAttemptOrRestartingTime() {
+        var count = 0
+        clock.nudge9079 = { c ->
+            if (++count == 1 || count == 3) { c.releaseNoSlot9644(); c.releaseNoSlot9644() }
+            else { c.why9727 = "NO_PRICE"; c.finish9321(false) }
+        }
+        clock.heard9075(mint, t0, "PRINT")
+        fun row() = clock.perCoin9773(t0 + 9_000).single { mint in it }
+        clock.sweep9075(t0 + 1_000, true)
+        assertTrue(row(), row().contains("handoffs=1 endedWithoutPass=0 lastEnd=- releasedNoSlot=1"))
+        for (ms in listOf(2_000, 6_000, 7_000, 8_000)) clock.sweep9075(t0 + ms, true)
+        assertEquals(4, count)
+        assertEquals(1_000L, clock.strictBudgetRemaining9642(mint, t0 + 9_000))
+        clock.decided9075(mint, t0 + 9_000, 0L)
+        assertTrue(row(), row().contains("handoffs=4 endedWithoutPass=2 lastEnd=NO_PRICE releasedNoSlot=2"))
+    }
+
+    @Test fun failedReasonReaderCannotStrandAClaim() {
+        var calls = 0
+        clock.nudge9079 = { c ->
+            calls++
+            c.whyOf9727 = { error("failed observer") }
+            c.finish9321(false)
+        }
+        clock.heard9075(mint, t0, "PRINT")
+        for (ms in listOf(1_000, 6_000, 7_000)) clock.sweep9075(t0 + ms, true)
+        assertEquals(2, calls)
+        assertTrue(clock.perCoin9773(t0 + 8_000).any { "endedWithoutPass=2 lastEnd=REASON_UNAVAILABLE" in it })
+    }
+
+    @Test fun longWaitSampleKeepsFullDenominatorAndStableTiesWithoutTruncatingTheClock() {
+        val ids = (1..640).map { it.toString().padStart(40,'q') }
+        ids.forEachIndexed { i, id -> clock.heard9075(id, t0 + i % 37, "PRINT") }
+        val now = t0 + 10_000
+        val all = clock.perCoin9773(now, ids.size).filter { " waiting=" in it }
+        assertEquals(ids.size, all.size)
+        assertEquals(ids.filterIndexed { i, _ -> i % 37 == 0 }.toSet(), all.take(18).map { it.trim().substringBefore(" ") }.toSet())
+        for (n in listOf(0, 1, 12, 17, 41, 640, Int.MAX_VALUE)) {
+            val report = clock.perCoin9773(now, n)
+            assertTrue(report.any { "640 open past 5 s" in it })
+            assertEquals(all.take(n), report.filter { " waiting=" in it })
+        }
+    }
+
+    @Test fun firstTradeWaitAndEligibleSweepsAreDifferentFromDispatch() {
+        val old = clock.untradedLaunch9726
+        try {
+            clock.untradedLaunch9726 = { _, now -> now < t0 + 3_000 }
+            clock.nudge9079 = { it.finish9321(true) }
+            clock.heard9075(mint, t0, "CREATE")
+            for (i in 1..4) clock.sweep9075(t0 + i * 1000, true)
+            val row = clock.perCoin9773(t0 + 5_001).single { mint in it }
+            assertTrue(row, "handoffs=1 " in row && "sawUntradedSweep=true sawEligibleSweep=true" in row)
+        } finally { clock.untradedLaunch9726 = old }
+    }
+
+    @Test fun reportedSpansKeepHalfSecondAndDecimalTiesAcrossTheFullWindow() {
+        for (ms in listOf(5001L, 5049L, 5050L, 5051L, 5499L, 5500L, 9950L, 9999L, 10000L, 599950L, 600000L, 600051L)) {
+            val row = HeardClock9075.Slow9773(mint, "PRINT", t0, ms, 0, "-", 0)
+            val old = "%.1fs".format(java.util.Locale.US, ms / 1000.0)
+            assertTrue("span $ms", "waiting=$old " in clock.slowLines9773(listOf(row), 1, t0 + ms, true).single())
+        }
+    }
 }

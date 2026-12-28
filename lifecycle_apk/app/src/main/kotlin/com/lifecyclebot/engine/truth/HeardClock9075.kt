@@ -48,6 +48,13 @@ object HeardClock9075 {
         /** V5.0.9773 — what this coin's last hand-off without a full pass ended on, and how many did. */
         @Volatile var lastEnd9773: String? = null
         @Volatile var ends9773 = 0
+        // Per original heard episode. Scheduler budgets roll back on a missed slot.
+        // Callbacks and restored slots are serial for an owned claim. Sweeps can overlap,
+        // so record idempotent witnesses, never infer a count or a verdict from them.
+        @Volatile var callbacks = 0
+        @Volatile var restoredSlots = 0
+        @Volatile var sawUntraded = false
+        @Volatile var sawEligible = false
     }
     private class Ring { val ms = LongArray(KEEP_9075); var n = 0L }
 
@@ -171,36 +178,72 @@ object HeardClock9075 {
     //    decided, is kept with its source, its span and what its hand-offs ended on, and the longest-waiting open coins are
     //    listed the same way. Measurement only: nothing here changes a decision. ──
     internal data class Slow9773(val mint: String, val src: String, val heardAtMs: Long, val spanMs: Long, val tries: Int,
-                                 val lastEnd: String, val ends: Int)
+                                 val lastEnd: String, val ends: Int, val restored: Int = 0,
+                                 val untraded: Boolean = false, val eligible: Boolean = false)
     private const val SLOW_KEEP_9773 = 200
     private val slow9773 = ArrayDeque<Slow9773>()
 
+    private fun snapshot9773(mint: String, h: Heard, spanMs: Long) =
+        Slow9773(mint, h.src, h.atMs, spanMs, h.callbacks, h.lastEnd9773 ?: "-", h.ends9773,
+            h.restoredSlots, h.sawUntraded, h.sawEligible)
+
     private fun noteSlow9773(mint: String, h: Heard, spanMs: Long) {
-        val row = Slow9773(mint, h.src, h.atMs, spanMs, (if (h.attempted9321) 1 else 0) + (if (h.fallbackAttempted9640) 1 else 0),
-            h.lastEnd9773 ?: "-", h.ends9773)
+        val row = snapshot9773(mint, h, spanMs)
         synchronized(slow9773) { slow9773.addLast(row); while (slow9773.size > SLOW_KEEP_9773) slow9773.removeFirst() }
     }
 
     /** Pure: [rows]'s slowest [n] (never first), one line each. */
     internal fun slowLines9773(rows: List<Slow9773>, n: Int, nowMs: Long, waiting: Boolean): List<String> =
         rows.sortedByDescending { it.spanMs }.take(n).map { r ->
-            val span = if (r.spanMs == NEVER_9075) "never" else "%.1fs".format(java.util.Locale.US, r.spanMs / 1000.0)
+            val span = when (r.spanMs) {
+                NEVER_9075 -> "never"
+                in 0L..EXPIRE_MS_9075 -> {
+                    // Milliseconds rounded half up to one decimal second, without a Formatter per row.
+                    val tenths = (r.spanMs + 50L) / 100L
+                    "${tenths / 10}.${tenths % 10}s"
+                }
+                else -> "%.1fs".format(java.util.Locale.US, r.spanMs / 1000.0)
+            }
             "${r.mint} src=${r.src} ${if (waiting) "waiting" else "decidedAfter"}=$span heardAgo=${((nowMs - r.heardAtMs) / 1000L).coerceAtLeast(0L)}s " +
-                "handoffs=${r.tries} endedWithoutPass=${r.ends} lastEnd=${r.lastEnd}"
+                "handoffs=${r.tries} endedWithoutPass=${r.ends} lastEnd=${r.lastEnd} " +
+                "releasedNoSlot=${r.restored} sawUntradedSweep=${r.untraded} sawEligibleSweep=${r.eligible}"
         }
 
-    /** TradePath9074, under the acceptance line: the slowest decided coins and the longest-waiting open ones, by name. */
+    // Keep only the requested oldest identities, reusing slots on replacement.
+    // The newest (last encountered on ties) is evicted first, preserving stable sort.
+    private class Sample(var mint: String, var heard: Heard, var order: Int) : Comparable<Sample> {
+        override fun compareTo(other: Sample): Int {
+            val byTime = other.heard.atMs.compareTo(heard.atMs)
+            return if (byTime == 0) other.order.compareTo(order) else byTime
+        }
+    }
+
+    /** TradePath9074: independent snapshot, all open ages counted even for a zero-size sample. */
     fun perCoin9773(nowMs: Long = System.currentTimeMillis(), n: Int = 12): List<String> {
         val done = synchronized(slow9773) { slow9773.toList() }
-        val open9773 = ArrayList<Slow9773>()
-        for ((m, h) in open.entries) {
-            if (resolved.containsKey(m)) continue
-            val age = nowMs - h.atMs
-            if (age > TARGET_MS_9075) open9773 += Slow9773(m, h.src, h.atMs, age,
-                (if (h.attempted9321) 1 else 0) + (if (h.fallbackAttempted9640) 1 else 0), h.lastEnd9773 ?: "-", h.ends9773)
+        val oldest = java.util.PriorityQueue<Sample>()
+        var count = 0
+        open.forEach { m, h ->
+            if (!resolved.containsKey(m) && nowMs - h.atMs > TARGET_MS_9075) {
+                count++
+                if (oldest.size < n) oldest.add(Sample(m, h, count))
+                else if (n > 0 && h.atMs < oldest.element().heard.atMs) {
+                    val slot = oldest.remove()
+                    slot.mint = m
+                    slot.heard = h
+                    slot.order = count
+                    oldest.add(slot)
+                }
+            }
         }
+        val sample = ArrayList<Slow9773>(oldest.size)
+        while (oldest.isNotEmpty()) {
+            val slot = oldest.remove()
+            sample.add(snapshot9773(slot.mint, slot.heard, nowMs - slot.heard.atMs))
+        }
+        sample.reverse()
         return listOf("slowest decided (§9773, of the last $SLOW_KEEP_9773 over 5 s or never):") + slowLines9773(done, n, nowMs, false).map { "  $it" } +
-            "longest waiting now (§9773, ${open9773.size} open past 5 s):" + slowLines9773(open9773, n, nowMs, true).map { "  $it" }
+            "longest waiting now (§9773, $count open past 5 s):" + slowLines9773(sample, n, nowMs, true).map { "  $it" }
     }
 
     private val bannedN9726 = AtomicLong(0L)
@@ -267,7 +310,9 @@ object HeardClock9075 {
             if (!finished.compareAndSet(false, true)) return
             if (completedPass) fullPassNudges9533.incrementAndGet() else {
                 noFullPassNudges9533.incrementAndGet()
-                val why = why9727 ?: if (resolved.containsKey(mint)) "ALREADY_DECIDED" else whyOf9727?.invoke() ?: "UNNAMED"
+                val why = why9727 ?: if (resolved.containsKey(mint)) "ALREADY_DECIDED" else try {
+                    whyOf9727?.invoke() ?: "UNNAMED"
+                } catch (_: Exception) { "REASON_UNAVAILABLE" }
                 if (ends9727.size < 64 || ends9727.containsKey(why)) ends9727.computeIfAbsent(why) { AtomicLong(0L) }.incrementAndGet()
                 heard.lastEnd9773 = why; heard.ends9773++   // V5.0.9773 — per coin
             }
@@ -284,7 +329,10 @@ object HeardClock9075 {
             var restored = false
             open.computeIfPresent(mint) { _, current ->
                 if (current === heard && !resolved.containsKey(mint) && current.nudge9321.compareAndSet(this, null)) {
-                    if (dispatched) current.missedSlotAt9645 = current.attemptedAt9499
+                    if (dispatched) {
+                        current.restoredSlots++
+                        current.missedSlotAt9645 = current.attemptedAt9499
+                    }
                     if (retryOwned9644) {
                         current.fallbackAttempted9640 = false
                         current.attemptedAt9499 = priorAttemptedAt9644
@@ -365,8 +413,12 @@ object HeardClock9075 {
                 continue
             }
             if (listener == null || !nudgeDue9079(age) || h.nudge9321.get() != null) continue
-            if (untradedLaunch9726?.invoke(m, nowMs) == true) continue   // V5.0.9726 — its turn comes with its first trade
+            if (untradedLaunch9726?.invoke(m, nowMs) == true) {
+                h.sawUntraded = true
+                continue   // V5.0.9726 — its turn comes with its first trade
+            }
             if (!h.attempted9321) {
+                h.sawEligible = true
                 if (age <= TARGET_MS_9075 && firstBefore9645(h, timely?.value)) timely = entry
                 if (firstBefore9645(h, oldest?.value)) {
                     nextOldest = oldest
@@ -381,6 +433,7 @@ object HeardClock9075 {
                 // through InputLanded9411 instead of polling the whole pipeline.
                 if (h.fallbackAttempted9640 || age < FALLBACK_FROM_HEARD_MS_9640 ||
                     nowMs - h.attemptedAt9499 < MIN_AFTER_FIRST_MS_9640) continue
+                h.sawEligible = true
                 if (age <= TARGET_MS_9075 && retryBefore9509(h, retryTimely?.value)) retryTimely = entry
                 if (retryBefore9509(h, retryOldest?.value)) {
                     retryNextOldest = retryOldest
@@ -419,6 +472,7 @@ object HeardClock9075 {
                 claim.releaseNoSlot9644(dispatched = false)
                 return
             }
+            entry.value.callbacks++
             nudges9079.incrementAndGet()
             if (retry) retryNudges9533.incrementAndGet() else firstNudges9533.incrementAndGet()
             try { listener(claim) } catch (_: Throwable) { claim.finish9321(false) }

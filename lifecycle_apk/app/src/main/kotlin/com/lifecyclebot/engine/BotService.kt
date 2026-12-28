@@ -26452,6 +26452,9 @@ if (hotExitHandledSweep) {
                 fate9346 = com.lifecyclebot.engine.truth.PromoteFate9346.fateOf9346(
                     try { if (ScannerHardRejectStore.isRejected(mint)) ScannerHardRejectStore.reason(mint) else null } catch (_: Throwable) { null },
                     px9346, liq9346, cap9346, com.lifecyclebot.network.MayhemMark9726.banned(mint), GlobalTradeRegistry.isInProbation(mint))
+                if (fate9346 == "PROBATION_WATCHED_9764") {
+                    fate9346 = com.lifecyclebot.engine.truth.ChartTurn9727.observedFate(mint, fate9346, System.currentTimeMillis())
+                }
                 return // do not consume the evaluation key for an unadmitted mint
             }
             fate9346 = "CLAIM_LAPSED_AFTER_INTAKE"

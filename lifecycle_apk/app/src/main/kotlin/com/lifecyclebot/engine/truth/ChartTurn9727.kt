@@ -167,6 +167,28 @@ object ChartTurn9727 {
     }
     private val probationWatched9764 = AtomicLong(0L)
 
+    /** Membership alone does not establish a trade listener. Snapshot the existing
+     * wait only, without reading the tape, arming a wait, or claiming a wake. The
+     * watched label says nothing about demand, qualification or dispatch success. */
+    internal fun observedFate(mint: String, reason: String, nowMs: Long,
+                              live: Boolean = com.lifecyclebot.engine.RuntimeModeAuthority.isLive()): String {
+        if (reason != "PROBATION_WATCHED_9764") return reason
+        if (!live) return "PROBATION_PAPER"
+        val w = waits[mint] ?: return "PROBATION_NO_WAIT"
+        return synchronized(w) {
+            when {
+                waits[mint] !== w -> "PROBATION_WAIT_CHANGED"
+                w.pending != null -> "PROBATION_PENDING"
+                w.wakes >= MAX_WAKES -> "PROBATION_CAPPED"
+                !w.armed -> "PROBATION_UNARMED"
+                nowMs < w.atMs -> "PROBATION_CLOCK_UNKNOWN"
+                nowMs - w.atMs > (if (w.nativePressure) InputLanded9411.MEMORY_MS_9411 else window(w)) -> "PROBATION_EXPIRED"
+                dispatchGreen == null -> "PROBATION_NO_DISPATCHER"
+                else -> reason
+            }
+        }
+    }
+
     /** An admitted coin waits for nothing. */
     fun admitted(mint: String) { waits.remove(mint) }
 
