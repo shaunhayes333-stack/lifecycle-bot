@@ -12961,3 +12961,8 @@ GitHub runs read: 5.0.9844 and 9845 (unit suite: the wiring, majors and fee pins
 
 - Test-only revision atop 9869. The pure JVM Cortex harness now compiles the real AccountingCorrection9865 classifier alongside FirstSight8026, with typed DTO-only adapters for the canonical envelope and trade fields. No production trading or safety logic changed.
 - Two additional host controls verify three accounting correction cases release the closed probe without changing its realised record/loss, and normal protective/profit-lock exit reasons do not classify as corrections. Final Cortex production and test compilation plus all 428 pure-model JUnit cases pass locally; earlier CI stages on 9869 passed before the missing adapter dependency. Full Android CI remains pending.
+
+## 5.0.9871 — remove redundant causal-owner branch wrapper
+
+- The 9870 GitHub Cortex source checks completed; repository patch-rot scan then rejected an immutable true wrapper around ledger-owner diagnostics. Remove only the redundant branch and constant in AateDecisionEnvelope6512; retain the nonblank actual owner guard, lane-disagreement diagnostics and owner-economics-only semantics. The challenger still requires exact decision features; no synthetic training or live policy promotion.
+- Exact modified Kotlin file compiled against the integrated 9868 production delta and actual baseline app classes. Ten existing causal ownership/learning/challenger tests passed; repository patch-rot scan passed across 2380 production Kotlin files. No change to economic or live trading behavior. Full Android build/device evidence remains pending.

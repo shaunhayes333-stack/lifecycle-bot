@@ -304,20 +304,17 @@ object AateDecisionFabric6512 {
                     val laneAgree6752 = ledgerLane6747.equals(env.lane, true)
                     // Owner provenance is valid for lane accounting, never a
                     // substitute for the six inputs that actually made the prediction.
-                    val bound6747 = true
-                    if (bound6747) {
-                        PipelineHealthCollector.labelInc("CAUSAL_OWNER_ATTRIBUTION_LEDGER_FALLBACK_6747")
-                        PipelineHealthCollector.labelInc("CAUSAL_OWNER_ATTRIBUTION_LEDGER_FALLBACK_6747|${ledgerLane6747.uppercase()}")
-                        if (!laneAgree6752) {
-                            PipelineHealthCollector.labelInc("CAUSAL_OWNER_LEDGER_TRUTH_OVERRIDE_ENV_LANE_6752")
-                        }
-                        ForensicLogger.lifecycle(
-                            if (laneAgree6752) "CAUSAL_OWNER_ATTRIBUTION_LEDGER_FALLBACK_6747"
-                                else "CAUSAL_OWNER_LEDGER_TRUTH_OVERRIDE_ENV_LANE_6752",
-                            "positionId=${env.positionId.take(18)} envLane=${env.lane} ledgerLane=$ledgerLane6747 " +
-                                "laneAgree=$laneAgree6752 action=owner_economics_only_no_policy_features",
-                        )
+                    PipelineHealthCollector.labelInc("CAUSAL_OWNER_ATTRIBUTION_LEDGER_FALLBACK_6747")
+                    PipelineHealthCollector.labelInc("CAUSAL_OWNER_ATTRIBUTION_LEDGER_FALLBACK_6747|${ledgerLane6747.uppercase()}")
+                    if (!laneAgree6752) {
+                        PipelineHealthCollector.labelInc("CAUSAL_OWNER_LEDGER_TRUTH_OVERRIDE_ENV_LANE_6752")
                     }
+                    ForensicLogger.lifecycle(
+                        if (laneAgree6752) "CAUSAL_OWNER_ATTRIBUTION_LEDGER_FALLBACK_6747"
+                            else "CAUSAL_OWNER_LEDGER_TRUTH_OVERRIDE_ENV_LANE_6752",
+                        "positionId=${env.positionId.take(18)} envLane=${env.lane} ledgerLane=$ledgerLane6747 " +
+                            "laneAgree=$laneAgree6752 action=owner_economics_only_no_policy_features",
+                    )
                 }
             } catch (_: Throwable) {}
         }

@@ -1,72 +1,68 @@
 {
-  "version": "5.0.9870",
-  "baseline": "62914b02cc5d7b4e9eb7d7be1db41638ed62d63f",
+  "version": "5.0.9871",
+  "baseline": "170c9e39d81d81b06d1a22cf7e96e07bf427206e",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The pure Cortex host harness omitted the actual AccountingCorrection9865 source and its DTO fields after FirstSight learning exclusion repair. Include actual classifier, exact field types and controls for the correction-excluded closure behavior.",
+  "hypothesis": "GitHub patch-rot scan identified a redundant always-true branch in the causal owner diagnostics. Inline identical statements without changing the enclosing owner truth guard or any training/economic behavior.",
   "authority": "Shaun 29 Dec 06:51 20-item cumulative engineering directive, 06:54 Astra Rust, 07:02 asks for actual self-improvement and 07:03 directs logic upgrade. Earlier explicit main push and fix CI failures. No live policy promotion from synthetic proof, no financial order or increased exposure.",
   "regression_risks": [
-    "No production code changes; no weakening of previous authority, safety or unrelated tests.",
-    "DTO adapters provide only data fields, not trading or accounting behavior."
+    "Only remove immutable true wrapper and constant; preserve exact same logging under same owner guard.",
+    "No synthetic feature training, owner lookup change, live authority promotion or execution changes."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
-      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
-      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
+      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
+      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
+      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "buys": {
-      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
-      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
-      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
+      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
+      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
+      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "decision_delay": {
-      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
-      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
-      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
+      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
+      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
+      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "buy_delay": {
-      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
-      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
-      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
+      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
+      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
+      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "speed": {
-      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
-      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
-      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
+      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
+      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
+      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "profit_capture": {
-      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
-      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
-      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
+      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
+      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
+      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     },
     "net_equity": {
-      "mechanism": "No production change from 9869; restore exact Cortex accounting-correction source and envelope compilation.",
-      "measure": "106 production files plus exact host tests compile; all 428 final Cortex pure-model JUnit cases pass.",
-      "acceptance": "Retain learning exclusion and full existing host tests; correction cannot change probe performance.",
+      "mechanism": "Remove redundant constant true diagnostic branch only; existing exact attribution and decision feature requirements unchanged.",
+      "measure": "Production Kotlin file compiled; 10/10 focused existing tests; patch-rot scan 2380 files passes.",
+      "acceptance": "Identical ledger owner branching, diagnostic and economics semantics. No new live authority.",
       "missing": "No incremental actual market, phone latency/resource, or realized profitability improvement claimed."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/FirstSight8026.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AccountingCorrection9865.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt"
   ],
   "tests": [
-    "ci/run_batch_pressure_9510.py",
-    "ci/run_full_exit_refusal_9510.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9865AccountingCorrectionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6713CausalLearningCoreTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6748CausalOwnerExitPolicyAndOutcomeDedupeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9866ExactPolicyChallengerTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
-    "lifecycle_apk/ci/cortex-jvm/FirstSightCorrectionIntegrationTest.kt",
-    "lifecycle_apk/ci/cortex-jvm/FirstSightModelAdapters.kt",
-    "lifecycle_apk/ci/cortex-jvm/FirstSightTruthAdapters.kt",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
+    "lifecycle_apk/ci/patch_rot_scan.py",
     "lifecycle_apk/ci/test_spent_move_9527.py",
     "tools/build_evidence.py",
     "tools/no_regression.py",
@@ -74,13 +70,15 @@
     "tools/test_no_regression.py"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6748CausalOwnerExitPolicyAndOutcomeDedupeTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "8f8e061b7eaabaa5babdae91c87cffa4a210d679f5d4149b75f723e66900a528",
+    "tested_change": "57254db8d31944daaffb561a9996bb556daf0ef1465a62a883870710d0ed698b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Exact final-stage host Cortex production and tests compilation with 428/428 JUnit cases including two new correction tests. The upstream spent-move Proof8198 DTO was extracted verbatim by the existing production extraction recipe; earlier CI stages succeeded on 9869 before final Cortex compilation. 9869 exit replay 30/30 and batch pressure paired controls unchanged. Full Android build/device CI pending."
+  "controlled_comparison": "Actual 9870 GitHub Cortex host stage passed; patch-rot scanner then failed at the constant wrapper. This local change only unindents identical diagnostic body. Direct Kotlin compile against actual integrated production overlay; 10/10 focused causal and challenger tests; repository patch-rot scan passed 2380 files. Full Android build/device CI pending."
 }
