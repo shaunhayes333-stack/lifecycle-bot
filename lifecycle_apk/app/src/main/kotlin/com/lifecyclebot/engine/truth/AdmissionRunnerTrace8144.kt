@@ -287,6 +287,35 @@ object AdmissionRunnerTrace8144 {
     private const val MAX_EARLY_8144 = 4_000
     private const val MAX_TRACES_8144 = 200
 
+    // Research only. First admission, first FDG and latest binding are different
+    // observations. Never let a slow evidence lookup label a later gate.
+    internal class GateWitness {
+        class Read(val lane: String, val verdict: String, val gate: String, val evidence: String)
+        private var firstLane = ""
+        private var firstVerdict = ""
+        private var currentGate = ""
+        private var currentEvidence = ""
+        private var epoch = 0L
+
+        @Synchronized fun first(lane: String, allow: Boolean, reason: String?) {
+            if (firstVerdict.isNotBlank()) return
+            firstLane = lane
+            firstVerdict = if (allow) "ALLOW" else "REFUSED:${reason.orEmpty().take(60)}"
+        }
+
+        @Synchronized fun begin(gate: String?): Long {
+            currentGate = if (gate.isNullOrBlank()) "" else gate.take(90)
+            currentEvidence = ""
+            return ++epoch
+        }
+
+        @Synchronized fun complete(ticket: Long, evidence: String) {
+            if (epoch == ticket && currentGate.isNotEmpty()) currentEvidence = evidence
+        }
+
+        @Synchronized fun snapshot() = Read(firstLane, firstVerdict, currentGate, currentEvidence)
+    }
+
     private class Early8144(val firstAtMs: Long) {
         @Volatile var nativeAtMs = 0L
         @Volatile var setupLane9479 = ""
@@ -302,15 +331,12 @@ object AdmissionRunnerTrace8144 {
         @Volatile var liquidityUsd = 0.0
         @Volatile var setup = ""
         @Volatile var admission = ""
-        @Volatile var fdgLane = ""
-        @Volatile var fdgVerdict = ""
+        val gates = GateWitness()
         @Volatile var handoff = ""
         @Volatile var windowAtMs = 0L
         @Volatile var windowCostPct = Double.NaN
         @Volatile var windowCostMeasured = false
         @Volatile var route = ""
-        @Volatile var binding = ""
-        @Volatile var bindingEvidence = ""
         @Volatile var identity = ""
         // V5.0.8331 — decision-time evidence at the window (RunnerTraceReclass8331 reads these).
         @Volatile var exitDepthUsd = Double.NaN
@@ -520,11 +546,9 @@ object AdmissionRunnerTrace8144 {
         try { LaunchEdge9275.noteDownstream9436(mint, if (allow) "FDG_ALLOW" else "FDG", reason, atMs) } catch (_: Throwable) {}   // V5.0.9436
         EpisodeTrace8395.latestSafe8395(mint, lane, EpisodeTrace8395.Stage.FDG, if (allow) "ALLOW" else "REFUSE", reason.orEmpty())
         val e = earlyFor8144(mint, atMs) ?: return
+        e.gates.first(lane, allow, reason)
         // V5.0.8153 — the FDG verdict is the last word of a cycle: it is the binding gate (or clears it on an allow).
         noteBindingOf8153(e, tokenOf8144(mint), lane, if (allow) null else reason.orEmpty().ifBlank { "FDG_REFUSED" }, atMs)
-        if (e.fdgVerdict.isNotBlank()) return
-        e.fdgLane = lane
-        e.fdgVerdict = if (allow) "ALLOW" else "REFUSED:${reason.orEmpty().take(60)}"
     }
 
     /** V5.0.8153 — LiveEdgeGate7877.observeTail7996: the live edge gate's verdict for [ts] (null [gate] = admitted). */
@@ -535,15 +559,16 @@ object AdmissionRunnerTrace8144 {
     }
 
     private fun noteBindingOf8153(e: Early8144, ts: com.lifecyclebot.data.TokenState?, lane: String, gate: String?, atMs: Long) {
-        if (gate.isNullOrBlank()) { e.binding = ""; e.bindingEvidence = ""; return }
-        e.binding = gate.take(90)
-        e.bindingEvidence = if (ts == null) "lane=${lane.ifBlank { "-" }}" else evidenceLine8153(
+        val ticket = e.gates.begin(gate)
+        if (gate.isNullOrBlank()) return
+        val evidence = if (ts == null) "lane=${lane.ifBlank { "-" }}" else evidenceLine8153(
             lane, ts.lastLiquidityUsd, StrategyIdentity8153.basisFor8153(ts.mint, CanonicalLaneIdentity6506.canonical(lane).uppercase().ifBlank { lane.trim().uppercase() }, atMs,
                 if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) "PAPER" else "LIVE",
                 com.lifecyclebot.engine.LaneExecutionCoordinator.candidateVersionFor(ts.mint)),
             (try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedTier8153(ts, lane, atMs)?.name } catch (_: Throwable) { null }).orEmpty(),
             NetEdge8030.moveBasis8153(ts.mint),
         ).take(240)
+        e.gates.complete(ticket, evidence)
     }
 
     /** V5.0.8153 — CandidateAdmission8136: the strategy identity it decided for [mint] and the evidence it rests on. */
@@ -614,6 +639,7 @@ object AdmissionRunnerTrace8144 {
         val prior = traces[mint]
         if (prior != null && nowMs - prior.detectedAtMs <= 86_400_000L) return
         val e = early[mint]
+        val gates = e?.gates?.snapshot()
         val ts = tokenOf8144(mint)
         val hand = AdmissionHandoff8144.handoffOf8144(mint, nowMs)
         val first9479 = HeardClock9075.timing9087(mint)?.takeIf {
@@ -626,12 +652,12 @@ object AdmissionRunnerTrace8144 {
             birthKind = e?.birthKind.orEmpty().ifBlank { AdmissionBirth8144.Kind8144.UNKNOWN.name }, birthSource = e?.birthSource.orEmpty(),
             birthAgeMs = e?.birthAgeMs ?: 0L, liquidityUsd = e?.liquidityUsd ?: 0.0, nativeAtMs = e?.nativeAtMs ?: 0L,
             natives = e?.natives.orEmpty(), qualified = e?.qualified.orEmpty(), setup = e?.setup.orEmpty(),
-            admission = e?.admission.orEmpty(), fdgLane = e?.fdgLane.orEmpty(), fdgVerdict = e?.fdgVerdict.orEmpty(),
+            admission = e?.admission.orEmpty(), fdgLane = gates?.lane.orEmpty(), fdgVerdict = gates?.verdict.orEmpty(),
             handoff = hand?.let { "${it.state.name}:${it.receiver ?: it.named ?: "-"}:${it.verdict.take(50)}" } ?: e?.handoff.orEmpty(),
             refusedBy = refusedBy, downstream = downstream.orEmpty(), markPx = startPx,
             windowAtMs = e?.windowAtMs ?: 0L, windowCostPct = e?.windowCostPct ?: Double.NaN,
             windowCostMeasured = e?.windowCostMeasured ?: false, route = e?.route.orEmpty(), held = held,
-            binding = e?.binding.orEmpty(), bindingEvidence = e?.bindingEvidence.orEmpty(), identity = e?.identity.orEmpty(),
+            binding = gates?.gate.orEmpty(), bindingEvidence = gates?.evidence.orEmpty(), identity = e?.identity.orEmpty(),
             exitDepthUsd = e?.exitDepthUsd ?: Double.NaN, expectedNetPct = e?.expectedNetPct ?: Double.NaN,
             hardSafetyPassed = e?.hardSafetyPassed ?: false,  // V5.0.8331
             safety9114 = e?.safety9114.orEmpty(),  // V5.0.9114

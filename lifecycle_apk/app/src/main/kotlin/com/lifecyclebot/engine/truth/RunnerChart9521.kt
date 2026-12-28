@@ -474,6 +474,16 @@ object RunnerChart9521 {
         if (c.runX > 0.0) sb.append(" | run ").append(x2(c.runX)).append(" from ").append(x2(c.runLowX)).append('@').append(span(c.runLowSec))
             .append(" to ").append(x2(c.runHighX)).append('@').append(span(c.runHighSec)).append(" (low taken from +").append(span(c.runFrom)).append(')')
         else sb.append(" | run NO_BAR_AFTER_+").append(span(c.runFrom))
+        // Preserve the historical tape fold. Its first eligible second is rounded
+        // down and the tape can be wholly backfilled, including on a named runner.
+        val runClock = when {
+            c.heard <= 0L -> "NO_LIVE_PRINT"
+            c.runX <= 0.0 -> "NO_BAR"
+            c.runHighSec <= c.runLowSec -> "NO_RISE"
+            c.t0 + c.runLowSec * 1000L < c.heard + RUN_AFTER_HEARD_SEC * 1000L -> "OVERLAPS_5S_BOUNDARY"
+            else -> "AFTER_OR_AT_5S"
+        }
+        sb.append(" runClock=").append(runClock)
         sb.append(" | end ").append(x2(c.endX)).append('@').append(span(c.endSec))
         for (t in n.trades) sb.append(" | own ").append(t.side).append(' ').append(t.mode).append(" +").append(span(t.sec.coerceAtLeast(0)))
             .append(' ').append(x2(c.closeAt(t.sec))).append(' ').append(sol4(t.sol)).append("SOL")

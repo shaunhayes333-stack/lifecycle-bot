@@ -56,8 +56,29 @@ class FearGreedAI : ScoringModule {
         )
         
         private val cachedData = AtomicReference<FearGreedData?>(null)
-        @Volatile private var lastAttemptMs9793 = 0L
-        private val fetching9793 = java.util.concurrent.atomic.AtomicBoolean(false)
+        internal class RefreshGate9793 {
+            private val busy = java.util.concurrent.atomic.AtomicBoolean(false)
+            @Volatile private var attemptedAt = 0L
+
+            // Reserve before sampling the clock. A preempted caller must not reuse
+            // a due verdict after another worker has already finished the fetch.
+            fun claim(clock: () -> Long): Boolean {
+                if (!busy.compareAndSet(false, true)) return false
+                var reserved = false
+                try {
+                    val now = clock()
+                    if (!due9793(attemptedAt, now)) return false
+                    attemptedAt = now
+                    reserved = true
+                    return true
+                } finally {
+                    if (!reserved) busy.set(false)
+                }
+            }
+
+            fun finish() { busy.set(false) }
+        }
+        private val refreshGate9793 = RefreshGate9793()
         private val behindReads9793 = java.util.concurrent.atomic.AtomicLong(0)
 
         /** Pure (V5.0.9793): is a read due, [CACHE_DURATION_MS] after the last attempt, answered or not? */
@@ -69,13 +90,11 @@ class FearGreedAI : ScoringModule {
          * CPU sample: 8 reads inside the decision pass, 37.0 s of wall time, 4.6 s each).
          */
         private fun refreshBehind9793() {
-            val now = System.currentTimeMillis()
-            if (!due9793(lastAttemptMs9793, now) || !fetching9793.compareAndSet(false, true)) return
-            lastAttemptMs9793 = now
+            if (!refreshGate9793.claim { System.currentTimeMillis() }) return
             try {
-                Thread({ try { fetchIndex() } finally { fetching9793.set(false) } }, "fear-greed-9793").apply { isDaemon = true }.start()
+                Thread({ try { fetchIndex() } finally { refreshGate9793.finish() } }, "fear-greed-9793").apply { isDaemon = true }.start()
                 behindReads9793.incrementAndGet()
-            } catch (_: Throwable) { fetching9793.set(false) }
+            } catch (_: Throwable) { refreshGate9793.finish() }
         }
 
         /** Fetch the Fear & Greed Index; called only from [refreshBehind9793]. */

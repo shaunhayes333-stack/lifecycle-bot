@@ -111,18 +111,22 @@ class Aate9313LabelerCheckpointTest {
             .associateWith { HashMap(map(it)) }
         val ack = HashSet(acknowledged())
         val scalarNames = listOf("prefs", "rowStore8409", "pairedRestore8401", "lastPersistMs", "checkpointCellsRestored9313",
-            "pendingCheckpointDirty9313", "lastTerminalCleanupFailureAtMs9313") +
+            "pendingCheckpointDirty9313", "lastTerminalCleanupFailureAtMs9313",
+            "coveredByBook9789", "bookCommittedAtMs9789", "coveredPrefs9789") +
             owner.javaClass.declaredFields.filter { (it.name.startsWith("pendingRestore") || it.name.startsWith("pendingWrite")) &&
                 !java.lang.reflect.Modifier.isFinal(it.modifiers) }.map { it.name }
         val scalars = scalarNames.associateWith { get(owner, it) }
         val counters = listOf("restoredPending7735", "terminalStorageFailures8401", "rowStoreFailures8409", "bookingsSincePersist",
             "pendingRestoreFailures9313", "pendingObservationUnavailable9313", "pendingWriteRefusals9313", "pairedSkipped8418",
-            "persistDeferredCount8144")
+            "persistDeferredCount8144", "cleanupsWithoutRewrite9789", "cleanupRewrites9789")
             .associateWith { (get(owner, it) as AtomicLong).get() }
         try {
             maps.keys.forEach { map(it).clear() }; acknowledged().clear()
             set(owner, "prefs", null); set(owner, "rowStore8409", null)
             set(owner, "pairedRestore8401", null); set(owner, "lastPersistMs", 0L)
+            set(owner, "coveredByBook9789", HashSet<String>())
+            set(owner, "bookCommittedAtMs9789", 0L)
+            set(owner, "coveredPrefs9789", null)
             set(owner, "pendingCheckpointDirty9313", false)
             set(owner, "lastTerminalCleanupFailureAtMs9313", 0L)
             // These tests recover the pending owner after the independent learner books are already loaded.
@@ -316,6 +320,80 @@ class Aate9313LabelerCheckpointTest {
             assertEquals(0, restore(restarted.disk[pendingKey] as String, now))
             assertTrue("the retired observation cannot reappear after restart", map("pending").isEmpty())
         }
+    }
+
+    @Test fun anotherStoreWithTheSameIdCannotUseTheFirstStoresCheckpoint() = isolated {
+        val now = System.currentTimeMillis()
+        val row = observation(1, now)
+        val id = terminal(row)
+        val encoded = encode(listOf(row), now)
+        val first = Preferences()
+        val second = Preferences().apply { seed(pendingKey, encoded); failedCommits += 1 }
+        val external = mock(ShadowColdStore8397::class.java)
+        `when`(external.write(anyMap())).thenReturn(true)
+        set(owner, "prefs", second.prefs)
+        set(owner, "rowStore8409", external)
+        set(owner, "coveredPrefs9789", first.prefs)
+        set(owner, "coveredByBook9789", hashSetOf(id))
+        set(owner, "bookCommittedAtMs9789", now)
+        map("terminalOutbox8395")[id] = "{}"
+        acknowledged() += id
+        call("cleanupTerminals8401")
+        assertEquals(encoded, second.disk[pendingKey])
+        assertTrue(id in acknowledged() && id in map("terminalOutbox8395"))
+        call("cleanupTerminals8401")
+        verify(external).write(mapOf(id to null))
+        assertFalse(id in acknowledged() || id in map("terminalOutbox8395"))
+        assertEquals(0, restore(second.restart().disk[pendingKey] as String, now))
+    }
+
+    @Test fun dirtyBookAndThrowingStoreCannotLoseACoveredReceipt() = isolated {
+        val id = "terminal8395|retained"
+        val external = mock(ShadowColdStore8397::class.java)
+        `when`(external.write(anyMap())).thenThrow(IllegalStateException("store unavailable")).thenReturn(true)
+        set(owner, "prefs", Preferences().prefs)
+        set(owner, "rowStore8409", external)
+        set(owner, "coveredByBook9789", hashSetOf(id))
+        set(owner, "coveredPrefs9789", get(owner, "prefs"))
+        set(owner, "bookCommittedAtMs9789", System.currentTimeMillis())
+        val queued = map("terminalOutbox8395")
+        queued[id] = "{}"
+        acknowledged() += id
+        set(owner, "pendingCheckpointDirty9313", true)
+        call("cleanupTerminals8401")
+        assertEquals(0L, get(owner, "lastTerminalCleanupFailureAtMs9313"))
+        assertTrue(id in queued && id in acknowledged())
+        set(owner, "pendingCheckpointDirty9313", false)
+        call("cleanupTerminals8401")
+        assertTrue((get(owner, "lastTerminalCleanupFailureAtMs9313") as Long) > 0L)
+        assertTrue(id in queued && id in acknowledged())
+        call("cleanupTerminals8401")
+        assertFalse(id in queued || id in acknowledged())
+        assertEquals(0L, get(owner, "lastTerminalCleanupFailureAtMs9313"))
+    }
+
+    @Test fun coveredReceiptBehindFullUncoveredBatchSurvivesFailureAndRetries() = isolated {
+        val ids = (0 until 512).map { "terminal8395|a$it" }
+        val covered = "terminal8395|z"
+        val waiting = "terminal8395|waiting"
+        val external = mock(ShadowColdStore8397::class.java)
+        `when`(external.write(anyMap())).thenReturn(false, true)
+        set(owner, "prefs", Preferences().prefs)
+        set(owner, "rowStore8409", external)
+        set(owner, "coveredByBook9789", hashSetOf(covered, waiting))
+        set(owner, "coveredPrefs9789", get(owner, "prefs"))
+        set(owner, "bookCommittedAtMs9789", System.currentTimeMillis())
+        val queued = map("terminalOutbox8395")
+        (ids + covered + waiting).forEach { queued[it] = "{}" }
+        acknowledged().addAll(ids + covered)
+        call("cleanupTerminals8401")
+        assertTrue(covered in queued && covered in acknowledged())
+        assertTrue((get(owner, "lastTerminalCleanupFailureAtMs9313") as Long) > 0L)
+        call("cleanupTerminals8401")
+        assertFalse(covered in queued || covered in acknowledged())
+        assertEquals((ids + waiting).toSet(), queued.keys)
+        assertEquals(ids.toSet(), acknowledged())
+        assertEquals(0L, get(owner, "lastTerminalCleanupFailureAtMs9313"))
     }
 
     @Test fun ordinaryCheckpointSaveRetiresExternalTerminalOnlyAfterItsDeleteCommits() {

@@ -1,63 +1,76 @@
 {
-  "version": "5.0.9801",
-  "baseline": "af9b1c5ef7500e77ff409ada1463a3a09b07f876",
+  "version": "5.0.9802",
+  "baseline": "2c10bf5bd7b41f4f05b189871f3032793c479492",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The runners list names every missed runner's refusal and the deciding lane; the acceptance line measures decision to landing only.",
+  "hypothesis": "28 December Brisbane. Restore bounded numeric DNS answers without blocking lookups. Name the lane that supplied the explicit refusal and the actual safety finding. Keep FDG lane and verdict together across overlapping callbacks. Reject stale evidence after a new binding. Distinguish missing live tape and rounded bucket times in hindsight runner reports. Serialize the due check with its diagnostic read reservation, preserve the R253 compile repair, select covered terminal keys before capping, and retain durable retry eligibility. Keep incomplete decision clocks and contradictory partial receipts out of positive evidence.",
   "authority": {
-    "entry": "No change (report only).",
-    "exit": "No change (report only).",
-    "accounting": "No change."
+    "entry": "The market index retains zero points and no decision authority. No change to admission, FDG or ticket clocks. HeardClock9075 retains decisions without a usable source as unknown.",
+    "exit": "ExecTrace9087 rejects a partial report joined to another lot or impossible opening time. No change to dispatch, stop, floor, signature or economic application.",
+    "accounting": "ForwardReturnLabeler7731 retires delivered receipts only when covered by a durable checkpoint or after the previous bounded rewrite succeeds. No new label, grade, trading power or risk authority."
   },
   "regression_risks": [
-    "A runner refused by another lane now counts under that refusal in the funnel summary, raising those gates' counts."
+    "Measure short synchronized gate updates under load. No evidence lookup under the monitor. Preserve the latest binding separately from the first FDG response.",
+    "Cached chart text can predate the report change and the clock label adds bytes. Never interpret an unlabelled historic run as a timely opportunity.",
+    "An overdue diagnostic refresh may be coalesced while another thread claims it. Verify rollback, failure and the five minute boundary.",
+    "The first sorted batch may be entirely uncovered. Verify later covered and undelivered keys independently, with failed writes, a dirty checkpoint, stale clocks and restart.",
+    "Unknown arrival counts may rise. Preserve genuine wait times, old watch-list and asset-age distinctions, and replay prevention.",
+    "Contradictions are censored. Preserve historical signed rows when partial identity fields are absent. No new sale attribution from a mint alone."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "See R262/R263; otherwise unchanged from 5.0.9800.",
+      "mechanism": "Measure admission delay due to outbox capacity, queue ages and unanswered mints under the original deadlines.",
       "measure": "Original first-heard, source, pool, executed tape additions, missing and coalesced by full mint.",
       "acceptance": "No missing input or invented label. Unchanged requests and bounded retry windows.",
-      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing matched owner-device runs, event-level authority inputs, independent cash, open risk, transfer and restart evidence. No claim of faster execution or account growth."
     },
     "buys": {
-      "mechanism": "See R262/R263; otherwise unchanged from 5.0.9800.",
+      "mechanism": "Compare independent qualified offers through FDG and confirmed entries. Reporting cannot create an offer.",
       "measure": "By mint and original clock compare native qualified, FDG receipt, signed call and actual confirmed position.",
       "acceptance": "Same per-candidate verdict, original stamps, grade, execution and safety outcome.",
-      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing matched owner-device runs, event-level authority inputs, independent cash, open risk, transfer and restart evidence. No claim of faster execution or account growth."
     },
     "decision_delay": {
-      "mechanism": "See R262/R263; otherwise unchanged from 5.0.9800.",
+      "mechanism": "Retain unresolved clocks separately. Compare first sight to a real verdict at five seconds and strictly below ten.",
       "measure": "First heard to first lane and qualified verdict including never answered. Measure 5 s and strict <10 s.",
       "acceptance": "No regression per paired episode. Preserve the 5 s measure, require every original clock under 10 s.",
-      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing matched owner-device runs, event-level authority inputs, independent cash, open risk, transfer and restart evidence. No claim of faster execution or account growth."
     },
     "buy_delay": {
-      "mechanism": "See R262/R263; otherwise unchanged from 5.0.9800.",
+      "mechanism": "Retain all attempts, original timestamps, confirmed calls and sends, plus unresolved cases. No clock resets.",
       "measure": "Decision to call, send and confirmation by attempt including unsigned, expired, retry and unknown.",
       "acceptance": "Check 5 s and strict under 10 s including unknown, refused, retried, late and unfilled attempts.",
-      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing matched owner-device runs, event-level authority inputs, independent cash, open risk, transfer and restart evidence. No claim of faster execution or account growth."
     },
     "speed": {
-      "mechanism": "See R262/R263; otherwise unchanged from 5.0.9800.",
+      "mechanism": "Check that expired refreshes do not duplicate background work. Measure durable terminal cleanup progress, failure retry, checkpoint reads, native memory and GC on identical devices.",
       "measure": "Compare CPU, allocation, GC, native abort and restart by PID on identical journal and device.",
       "acceptance": "No added per-mint registry or slower comparable CPU, waits, processing or GC.",
-      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing matched owner-device runs, event-level authority inputs, independent cash, open risk, transfer and restart evidence. No claim of faster execution or account growth."
     },
     "profit_capture": {
-      "mechanism": "See R262/R263; otherwise unchanged from 5.0.9800.",
+      "mechanism": "Keep manual and automatic receipts separate. Reject ambiguous partial ownership, require original quotes, floor progression and applied proceeds.",
       "measure": "Trace fresh net quote, arm, raise, breach, unsent, signature and applied proceeds by lot.",
       "acceptance": "Unchanged per-lot cash, separate manual, mixed, incomplete, 25–200%, smaller, larger and losses.",
-      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing matched owner-device runs, event-level authority inputs, independent cash, open risk, transfer and restart evidence. No claim of faster execution or account growth."
     },
     "net_equity": {
-      "mechanism": "See R262/R263; otherwise unchanged from 5.0.9800.",
+      "mechanism": "Reconcile signed lots, paid costs, open exposure, transfers, equity and drawdown independently of evidence counters.",
       "measure": "Reconcile after-cost start and end equity with open positions, transfers, frequency and drawdown.",
       "acceptance": "No reduced net equity or increased drawdown on an equal transfer-adjusted account window.",
-      "missing": "Missing paired owner-device pressure, full per-episode traces, confirmed receipts across restarts, independent balances, transfers and open risk. No observed financial improvement."
+      "missing": "Missing matched owner-device runs, event-level authority inputs, independent cash, open risk, transfer and restart evidence. No claim of faster execution or account growth."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChart9521.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerFunnel8297.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/FearGreedAI.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -199,22 +212,42 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9797ChainPricedPairTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9798DnsWarmTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9799NoPooledExitBookTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9801MissedRunnerAndSpeedTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9801MissedRunnerAndSpeedTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRefreshGateTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ChartCheck.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DnsLiteralRestoreTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DnsRoundTripTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GateWitnessTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/MissingArrivalTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PartialReceiptTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RunnerAttributionEvidenceTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9801MissedRunnerAndSpeedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9801MissedRunnerAndSpeedTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionRunnerTrace8144.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GateWitnessTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PartialReceiptTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/MissingArrivalTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RunnerAttributionEvidenceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChart9521.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ChartCheck.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerChartStore9521.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ChartCheck.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerFunnel8297.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RunnerAttributionEvidenceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/DnsLiteralRestoreTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/FearGreedAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateRefreshGateTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a76dfd000ba4215775efd72056f4dd550f619a126b53c34d8819b6227e789392",
+    "tested_change": "5ae61f65cff0dbc39952bc720d2e498c463dbdafe43499c2cb65d54f1d08273e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "18:54 report (5.0.9793): 35 of 94 runners UNVERIFIED/SPLIT_LANES; heard-to-decision p50 255.9 s filed as the top fault.",
-    "No phone run of 5.0.9801 exists."
+    "On 9801 the cleanup harness fails 3 of 11 tests for dirty state, blocked prefix and thrown delete. All 11 pass in the isolated trial. Require Android crash recovery before closure.",
+    "Split admission and FDG with missing or different lanes, plus downstream safety. Parent fails three of seven controls. Trial passes seven. No attribution delta on 367 unheld observations. Three additional concurrent gate witness checks pass.",
+    "All 18983 chart rows in two overlapping inputs match apart from the added time basis. 19 chart tests pass. The 81 clock controls preserve unknown arrivals. Ten partial identity controls exercised with no cash mutation.",
+    "The 9801 worker race admitted a second reservation after a completed fetch. One trial reservation from 32000 same-time synthetic calls. Cold DNS restore now limits decoded hosts to 256 on 5001 rows with zero cold resolver calls. Six isolated checks pass.",
+    "20 cap inputs and 196 conditional floor comparisons match the parent. No threshold, launch, sizing, or stop changes. Four raise versus arm discrepancies and eleven speed-dependent offers remain unresolved. No evidence of improved net outcomes.",
+    "Packaging ran out of heap on 9800. 9801 succeeded without a change. Separate minification process may reduce retained heap. Shell simulation improves from one of three to three checks passing. Require actual CI including signing, upgrade and smoke."
   ]
 }

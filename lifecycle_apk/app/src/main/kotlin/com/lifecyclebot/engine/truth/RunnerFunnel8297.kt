@@ -76,8 +76,15 @@ object RunnerFunnel8297 {
             return if (share < SOLD_EARLY_SHARE_8297) Attribution8297(Stage8297.SOLD_EARLY)
             else Attribution8297(Stage8297.CAPTURED)
         }
-        val all = "$binding $downstream".uppercase()
-        SAFETY_8297.firstOrNull { all.contains(it) }?.let { return Attribution8297(Stage8297.SAFETY, stem8297(binding.ifBlank { downstream })) }
+        // Attribute safety to the field containing the veto. An earlier unrelated
+        // chart deferral must not become the reported reason for a downstream veto.
+        fun safety(reason: String): Boolean {
+            if (reason.isBlank()) return false
+            val upper = reason.uppercase()
+            return SAFETY_8297.any { upper.contains(it) }
+        }
+        if (safety(binding)) return Attribution8297(Stage8297.SAFETY, stem8297(binding))
+        if (safety(downstream)) return Attribution8297(Stage8297.SAFETY, stem8297(downstream))
         if (!evaluated && binding.isBlank() && downstream.isBlank()) return Attribution8297(Stage8297.NOT_EVALUATED)
         // V5.0.8435 — the FURTHEST stage wins. 8434: Shillcoin +855% was headlined GATE:NATIVE_TREASURY_ROLE_FLOOR while
         // SHITCOIN's own hand-off reached FDG_ALLOW and the buy aborted downstream (LIVE_BUY_ABORTED): one lane's refusal

@@ -173,18 +173,20 @@ object HeardClock9075 {
                 val h = prior ?: if (!assetAgeOnly && recent) Heard(watchlistMs, "WATCHLIST")
                     .also { heardN.computeIfAbsent("WATCHLIST") { AtomicLong(0L) }.incrementAndGet() } else null
                 resolved[m] = atMs
-                if (h == null && assetAgeOnly) {
+                if (h == null) {
+                    val missingSource = if (assetAgeOnly) "ASSET_AGE_ONLY" else "NO_ARRIVAL"
                     // Keep every decision, including old/absent pair dates. No false
                     // zero, latency pass, fill clock or new opportunity to dispatch.
                     timing9080.remove(m)
-                    add9075(Heard(0L, "ASSET_AGE_ONLY"), -1L)
-                    decidedN.incrementAndGet()
+                    add9075(Heard(0L, missingSource), -1L)
+                    // Preserve the historical discovery counter and untimed fill semantics.
+                    if (assetAgeOnly) decidedN.incrementAndGet()
                     synchronized(unknown9783) {
                         if (unknown9783.size >= SLOW_KEEP_9773) unknown9783.removeFirst()
-                        unknown9783.addLast(m to atMs)
+                        unknown9783.addLast(Triple(m, atMs, missingSource))
                     }
                     timed = recent  // preserve the original sweep condition
-                } else if (h != null) {
+                } else {
                     synchronized(filled9080) {
                         timing9080[m] = Discovery9496(h.atMs, atMs, filled9080.contains(m))
                     }
@@ -211,7 +213,7 @@ object HeardClock9075 {
                                  val untraded: Boolean = false, val eligible: Boolean = false)
     private const val SLOW_KEEP_9773 = 200
     private val slow9773 = ArrayDeque<Slow9773>()
-    private val unknown9783 = ArrayDeque<Pair<String, Long>>()
+    private val unknown9783 = ArrayDeque<Triple<String, Long, String>>()
 
     private fun snapshot9773(mint: String, h: Heard, spanMs: Long) =
         Slow9773(mint, h.src, h.atMs, spanMs, h.callbacks, h.lastEnd9773 ?: "-", h.ends9773,
@@ -275,7 +277,7 @@ object HeardClock9075 {
         sample.reverse()
         return listOf("slowest decided (§9773, of the last $SLOW_KEEP_9773 over 5 s or never):") + slowLines9773(done, n, nowMs, false).map { "  $it" } +
             "longest waiting now (§9773, $count open past 5 s):" + slowLines9773(sample, n, nowMs, true).map { "  $it" } +
-            unknown.map { (mint, at) -> "  $mint src=ASSET_AGE_ONLY decidedAtMs=$at firstHeard=unknown" }
+            unknown.map { (mint, at, source) -> "  $mint src=$source decidedAtMs=$at firstHeard=unknown" }
     }
 
     private val bannedN9726 = AtomicLong(0L)

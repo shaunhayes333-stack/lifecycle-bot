@@ -399,7 +399,7 @@ object RunnerChartStore9521 {
         sb.append("  ").append(statusLine9521(now)).append('\n')
         sb.append("  HOW TO READ: every price is a multiple (x) of the coin's first print on this phone's tape; times count from that print. ")
             .append("atHeard / atDecision = the chart when the bot first heard the coin and first decided on it. ")
-            .append("run = the best low-to-later-high on bar closes with the low taken from 5 s after the bot heard it (what a buyer could have made). ")
+            .append("run = a hindsight move between bar closes, without costs or proof of a fill. runClock compares the low bucket start with first live print receipt plus 5 s. Without a live print the search starts at the first tape print. Older rows without a clock label have unverified timing. ")
             .append("path = bucket end:price:buys/sells:SOL bought/SOL sold in that bucket. The full second-by-second bars are in the Save file aate_runner_charts.\n")
         if (!loaded) { sb.append("  the recorder has not finished its first pass since the app started; rows follow on the next report\n"); return sb.toString() }
         val runners = try { RunnerCapture8017.restorableRuns8169(AdmissionRunnerTrace8144.traces8144(), now) } catch (_: Throwable) { emptyList<AdmissionRunnerTrace8144.Trace8144>() }

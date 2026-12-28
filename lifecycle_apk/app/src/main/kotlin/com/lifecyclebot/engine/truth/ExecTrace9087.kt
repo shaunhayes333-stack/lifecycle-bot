@@ -623,6 +623,12 @@ object ExecTrace9087 {
         fun sale(leg: Leg9087): LegMoney9607? {
             if (leg.side != "SELL") return null
             val sale = receipt(leg) as? EconomicEventSchema6464.Sell ?: return null
+            // A partial trace is bound to a position before it is persisted. A signature
+            // on another lot of the same mint cannot prove this row's proceeds.
+            if (leg.partialPosition != null || leg.partialOpened != 0L) {
+                if (leg.partialPosition != sale.positionId || leg.partialOpened !in 1L..leg.callMs ||
+                    sale.atMs < leg.partialOpened) return null
+            }
             val lot = lots[sale.positionId] ?: return null
             var scale = -1
             var tokens = 0.0

@@ -281,7 +281,7 @@ object RunnerCapture8017 {
         //    trades completely. thats a regression and a new error". 5.0.9778 filed a runner whose recorded decisions came from more than
         //    one lane as UNVERIFIED/SPLIT_LANES, with no refusal: 35 of the 94 runners in his 18:54 report. A missed runner was missed by
         //    whichever lane got furthest with it, so it keeps the furthest stage (8435) and its gate names that lane ([splitLane9801]).
-        val split9801 = if (!r.held && trace != null) splitLane9801(r.lane, AdmissionRunnerTrace8144.evidence8153(trace, "lane"),
+        val otherLane = if (!r.held && trace != null) splitLane9801(r.lane, AdmissionRunnerTrace8144.evidence8153(trace, "lane"),
             trace.admission, trace.fdgLane) else null
         // Forward-label cohorts can seed the first observation without being a trader.
         // Preserve that observation, its raw safety finding and any later position evidence.
@@ -298,6 +298,13 @@ object RunnerCapture8017 {
         }
         val got = RunnerFunnel8297.attribute8297(r.held, r.bankedPct, r.peakPct, entryVsStart8017(r.entryPx, r.startPx),
             r.peakAtMs, r.closeAtMs, r.holdMs, evaluated || r.refusedBy.isNotBlank(), binding, down)
+        // R262. A separate admission is not the author of an explicit FDG refusal.
+        // Keep the selected verdict and its own lane together, including unknowns.
+        val split9801 = if (otherLane != null && trace != null && down.isBlank() &&
+            trace.binding.isBlank() && r.refusedBy.isBlank() &&
+            trace.fdgVerdict.isNotBlank() && !trace.fdgVerdict.startsWith("ALLOW")) {
+            trace.fdgLane.takeIf { it.isNotBlank() && it != "-" } ?: "UNKNOWN"
+        } else otherLane
         return if (split9801 == null) got else got.copy(gate = laneGate9801(got.gate, split9801))
     }
 

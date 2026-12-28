@@ -185,14 +185,57 @@ object CachedDns9157 : Dns {
         .sortedByDescending { it.value.second }.take(MAX_HOSTS_9798)
         .joinToString("\n") { (h, v) -> "$h\t${v.second}\t${v.first.joinToString(",")}" }
 
-    /** Pure (V5.0.9798): host -> (address literals, answered at); a malformed line is skipped. */
-    internal fun decode9798(text: String): Map<String, Pair<List<String>, Long>> = text.lineSequence().mapNotNull { line ->
+    // The writer uses hostAddress, never a name. Do not ask a resolver to parse a
+    // damaged row. A string made of hex characters and dots can also be a hostname.
+    internal fun literalBytes9798(ip: String): ByteArray? {
+        if (ip.length !in 2..45) return null
+        if (':' !in ip) {
+            val octets = ip.split('.')
+            if (octets.size != 4) return null
+            return ByteArray(4) { i ->
+                val n = octets[i].toIntOrNull() ?: return null
+                if (n !in 0..255 || n.toString() != octets[i]) return null
+                n.toByte()
+            }
+        }
+        val text = if ('.' in ip) {
+            val tail = literalBytes9798(ip.substringAfterLast(':')) ?: return null
+            fun word(i: Int) = ((tail[i].toInt() and 255) * 256 + (tail[i + 1].toInt() and 255)).toString(16)
+            ip.substringBeforeLast(':') + ":" + word(0) + ":" + word(2)
+        } else ip
+        val halves = text.split("::")
+        if (halves.size > 2) return null
+        val bytes = ByteArray(16)
+        var used = 0
+        for ((side, half) in halves.withIndex()) {
+            if (half.isEmpty()) continue
+            val words = half.split(':')
+            used += words.size
+            if (used > 8) return null
+            var i = if (side == 0) 0 else 16 - words.size * 2
+            for (word in words) {
+                if (word.length !in 1..4 || !word.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+                val value = word.toInt(16)
+                bytes[i++] = (value ushr 8).toByte()
+                bytes[i++] = value.toByte()
+            }
+        }
+        return bytes.takeIf { if (halves.size == 1) used == 8 else used < 8 }
+    }
+
+    /** The writer stores hosts newest first. Apply its bound on restore too. */
+    private fun <T : Any> decodeRows9798(
+        lines: Sequence<String>, literal: (String) -> T?
+    ): Map<String, Pair<List<T>, Long>> = lines.mapNotNull { line ->
         val f = line.split('\t')
-        if (f.size != 3 || f[0].isBlank() || f[0].contains(' ')) return@mapNotNull null
+        if (f.size != 3 || f[0].isBlank() || f[0].any { it.isWhitespace() }) return@mapNotNull null
         val at = f[1].toLongOrNull() ?: return@mapNotNull null
-        val ips = f[2].split(',').filter { ip -> ip.isNotBlank() && ip.all { it.isDigit() || it == '.' || it == ':' || it in 'a'..'f' || it in 'A'..'F' } }
+        val ips = f[2].split(',').mapNotNull(literal)
         if (ips.isEmpty()) null else f[0] to (ips to at)
-    }.toMap()
+    }.take(MAX_HOSTS_9798).toMap()
+
+    internal fun decode9798(text: String): Map<String, Pair<List<String>, Long>> =
+        decodeRows9798(text.lineSequence()) { ip -> ip.takeIf { literalBytes9798(it) != null } }
 
     /** At app start: load the kept hosts as held answers and refresh each behind the call. */
     fun warm9798(filesDir: java.io.File?) {
@@ -202,13 +245,11 @@ object CachedDns9157 : Dns {
                 try {
                     val f = java.io.File(filesDir, FILE_9798)
                     if (!f.isFile) return@execute
-                    for ((host, v) in decode9798(f.readText())) {
+                    val saved = f.useLines { decodeRows9798(it, ::literalBytes9798) }
+                    for ((host, v) in saved) {
                         if (cache.containsKey(host)) continue
-                        val addrs = v.first.mapNotNull { ip ->
-                            try { InetAddress.getByAddress(host, InetAddress.getByName(ip).address) } catch (_: Throwable) { null }
-                        }
-                        if (addrs.isEmpty()) continue
-                        cache.putIfAbsent(host, Entry(addrs, v.second))
+                        val addrs = v.first.map { InetAddress.getByAddress(host, it) }
+                        if (cache.putIfAbsent(host, Entry(addrs, v.second)) != null) continue
                         warmed9798.incrementAndGet()
                         refreshBehind9182(host)
                     }

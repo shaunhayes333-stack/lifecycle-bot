@@ -1095,6 +1095,9 @@ object ForwardReturnLabeler7731 {
     private fun persist(force: Boolean = false) = synchronized(checkpointLock8401) { persistLocked8401(force) }
 
     private fun commitCheckpoint9313(editor: SharedPreferences.Editor): Boolean {
+        // Never reuse coverage across an attempted write. A failed preferences
+        // commit can publish cached bytes before they reach disk.
+        bookCommittedAtMs9789 = 0L
         pendingCheckpointDirty9313 = true
         return editor.commit().also { if (it) pendingCheckpointDirty9313 = false }
     }
@@ -1233,6 +1236,8 @@ object ForwardReturnLabeler7731 {
                     if (toPrune.isNotEmpty() && removeRows8409(toPrune)) flushedIncKeys9690.removeAll(toPrune.toSet())
                 }
                 if (rowStore8409 == null || removeRows8409(acknowledged)) {
+                    // A failed external delete is still covered by this committed book.
+                    acknowledged.forEach { covered9789.remove(it) }
                     lastTerminalCleanupFailureAtMs9313 = 0L
                     acknowledged.forEach { terminalOutbox8395.remove(it); deliveredTerminals8395.remove(it) }
                 } else {
@@ -3989,7 +3994,8 @@ object ForwardReturnLabeler7731 {
      * while that book is older than [BOOK_STALE_MS_9789] (saves held back under memory pressure, or none yet since start), is
      * filtered out of the stored book as before. Removing the work beats moving it to native code: nothing is decoded at all.
      */
-    @Volatile private var coveredByBook9789: Set<String> = emptySet()
+    // Read and retired only under checkpointLock8401.
+    private var coveredByBook9789: MutableSet<String> = HashSet()
     @Volatile private var bookCommittedAtMs9789 = 0L
     /** V5.0.9794 — the store that book went to: another store (a re-attach) has a book this one never wrote, so it is rewritten. */
     @Volatile private var coveredPrefs9789: Any? = null
@@ -3999,7 +4005,8 @@ object ForwardReturnLabeler7731 {
 
     /** Pure: the acknowledged terminals the newest committed book already leaves out, or null when that book is too old to lean on. */
     internal fun coveredByBookOf9789(acknowledged: Collection<String>, covered: Set<String>, committedAtMs: Long, nowMs: Long): List<String>? =
-        if (committedAtMs <= 0L || nowMs - committedAtMs !in 0L until BOOK_STALE_MS_9789) null else acknowledged.filter { it in covered }
+        if (committedAtMs <= 0L || nowMs - committedAtMs !in 0L until BOOK_STALE_MS_9789) null
+        else TerminalOutbox8419.cleanupBatch8419(acknowledged.filter { it in covered }).toList()
 
     internal fun cleanupLine9789(): String = "bookCleanupNoRewrite9789=${cleanupsWithoutRewrite9789.get()} rewrites=${cleanupRewrites9789.get()}"
 
@@ -4009,23 +4016,32 @@ object ForwardReturnLabeler7731 {
         val p = prefs ?: return@synchronized
         // V5.0.8419 — up to TerminalOutbox8419.CLEANUP_BATCH_8419 acknowledged terminals per cleanup (64 every 30 s could not drain
         // a 5,000-terminal outbox: 8418b queued=5015), and the multi-MB pending checkpoint is rewritten only when it holds one.
-        val acknowledged = TerminalOutbox8419.cleanupBatch8419(terminalOutbox8395.keys.filter { deliveredTerminals8395.contains(it) })
-        if (acknowledged.isEmpty()) return@synchronized
-        // V5.0.9789 (R253) — a fresh book already leaves these out: their receipt rows go, the book is not read or written.
-        coveredByBookOf9789(acknowledged, coveredByBook9789, if (p === coveredPrefs9789) bookCommittedAtMs9789 else 0L, System.currentTimeMillis())?.let { ready ->
-            if (ready.isEmpty()) return@synchronized
-            if (removeRows8409(ready)) {
-                lastTerminalCleanupFailureAtMs9313 = 0L
-                ready.forEach { terminalOutbox8395.remove(it); deliveredTerminals8395.remove(it) }
-                cleanupsWithoutRewrite9789.incrementAndGet()
-            } else {
-                lastTerminalCleanupFailureAtMs9313 = System.currentTimeMillis()
-                terminalStorageFailures8401.incrementAndGet()
-            }
-            return@synchronized
-        }
-        cleanupRewrites9789.incrementAndGet()
+        val delivered = terminalOutbox8395.keys.filter { deliveredTerminals8395.contains(it) }
+        if (delivered.isEmpty()) return@synchronized
         try {
+            // Select covered rows BEFORE applying the cap. Otherwise a sorted prefix
+            // of newer receipts can hide every eligible row until the next save.
+            val ready = delivered.let { acknowledged ->
+                coveredByBookOf9789(acknowledged, coveredByBook9789, if (p === coveredPrefs9789) bookCommittedAtMs9789 else 0L, System.currentTimeMillis())
+            }
+            if (ready != null) {
+                if (ready.isEmpty() || pendingCheckpointDirty9313) return@synchronized
+                if (removeRows8409(ready)) {
+                    lastTerminalCleanupFailureAtMs9313 = 0L
+                    ready.forEach {
+                        coveredByBook9789.remove(it)
+                        terminalOutbox8395.remove(it)
+                        deliveredTerminals8395.remove(it)
+                    }
+                    cleanupsWithoutRewrite9789.incrementAndGet()
+                } else {
+                    lastTerminalCleanupFailureAtMs9313 = System.currentTimeMillis()
+                    terminalStorageFailures8401.incrementAndGet()
+                }
+                return@synchronized
+            }
+            val acknowledged = TerminalOutbox8419.cleanupBatch8419(delivered)
+            cleanupRewrites9789.incrementAndGet()
             val old = com.lifecyclebot.engine.OffloadedPrefs8501.readStringStrict9311(p, PENDING_KEY_7946).orEmpty()
             val retained = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.filterPendingRows9313(old, ROW_SEP_7735) { row ->
                 val identity = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.pendingIdentity9325(row, FIELD_SEP_7735)

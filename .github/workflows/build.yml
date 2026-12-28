@@ -264,7 +264,13 @@ jobs:
           # Echoing them last costs nothing and makes the next failure legible
           # in one look instead of a guess.
           set -o pipefail
-          if ! ./gradlew assembleRelease --no-daemon --stacktrace -PbuildNumber=$AATE_BUILD_NUMBER -PaateVersionName=$AATE_VERSION_NAME 2>&1 | tee /tmp/gradle_build.log; then
+          # Release the in-process compiler and R8 heap before ZipFlinger reads the APK inputs.
+          # Keep one workspace and identical version inputs. Gradle revalidates the full task graph.
+          build_release() {
+            ./gradlew :app:minifyReleaseWithR8 --no-daemon --stacktrace -PbuildNumber=$AATE_BUILD_NUMBER -PaateVersionName=$AATE_VERSION_NAME || return 1
+            ./gradlew assembleRelease --no-daemon --stacktrace -PbuildNumber=$AATE_BUILD_NUMBER -PaateVersionName=$AATE_VERSION_NAME
+          }
+          if ! build_release 2>&1 | tee /tmp/gradle_build.log; then
             echo ""
             echo "################ KOTLIN COMPILE ERRORS (repeated for log tail) ################"
             grep -E "^e: |^error: " /tmp/gradle_build.log | head -40 || echo "(no 'e:' lines — failure was not a Kotlin compile error)"
