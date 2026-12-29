@@ -281,14 +281,28 @@ object BuyerFlow8666 {
         }
     }
 
+    // Only enrich an existing row. The tape can outlive the buyer buffer, in which
+    // case replaying a richer duplicate must not create a new observation of this swap.
+    internal fun identifySignedBuyer(mint: String, wallet: String, signature: String, buy: Boolean,
+                                     event: Long, received: Long, available: Long, live: Boolean): Boolean {
+        if (signature.isBlank() || wallet.isBlank() || available < received ||
+            event <= 0L || received - event !in 0L..WINDOW_MS) return false
+        val q = prints[mint] ?: return false
+        return synchronized(q) {
+            if (!q.signatures.containsKey(SigKey9653(signature, buy))) return@synchronized false
+            duplicate8790.incrementAndGet()
+            repair9822(q, wallet, signature, buy, event, true, live, available)
+        }
+    }
+
     /** A richer duplicate of a walletless signed row gives the ORIGINAL row its wallet: never another trade or more SOL. */
     private fun repair9822(q: MintWindow, wallet: String, signature: String, buy: Boolean, nowMs: Long, timed: Boolean,
-                           live: Boolean, available: Long) {
+                           live: Boolean, available: Long): Boolean {
         var older = -1
         for (i in 0 until q.size) {
             if (q.missingSig[i] == signature && ((q.flags[i].toInt() and F_BUY) != 0) == buy && (q.wallet[i]?.isBlank() != false)) { older = i; break }
         }
-        if (older < 0) return
+        if (older < 0) return false
         val olderAt = q.at[older]
         val priorFirst = q.seenBuyerAtMs[wallet]
         val firstSeen = buy && (priorFirst == null || olderAt < priorFirst)
@@ -305,6 +319,7 @@ object BuyerFlow8666 {
         q.latestMutationReceipt9056 = maxOf(q.latestMutationReceipt9056, available)
         q.revision9302 = revisionSequence9302.incrementAndGet()
         walletRepaired8790.incrementAndGet()
+        return keepLive && buy && (of and F_TIMED) != 0 && available - olderAt in 0L..5_000L
     }
 
     /** Cheap evidence priority check; observed trades, not a buy signal or approval.
@@ -343,9 +358,13 @@ object BuyerFlow8666 {
 
     // A receipt that raced the decision cannot certify a buyer or erase three
     // already proven wallets. Keep the conservative whole-window diagnostic.
-    internal fun signedBreadth9879(mint: String, at: Long): Int? = breadth9879(mint, at, true)
+    internal fun signedBreadth9879(mint: String, at: Long, after: Long = Long.MIN_VALUE): Int? =
+        breadth9879(mint, at, true, after)
 
-    private fun breadth9879(mint: String, at: Long, asOf: Boolean): Int? {
+    internal fun followThroughAfter(mint: String, after: Long, at: Long): Boolean =
+        after > 0L && at > after && breadth9879(mint, at, true, after) == 3
+
+    private fun breadth9879(mint: String, at: Long, asOf: Boolean, after: Long = Long.MIN_VALUE): Int? {
         val q = prints[mint] ?: return null
         return synchronized(q) {
             if (!asOf && q.latestMutationReceipt9056 !in 1L..at) return@synchronized null
@@ -369,7 +388,7 @@ object BuyerFlow8666 {
                     count++
                 }
                 // A single creation burst does not prove follow-through.
-                if (count == 3 && at - latest <= FRESH_MS && latest - earliest >= 1_000L)
+                if (count == 3 && latest > after && at - latest <= FRESH_MS && latest - earliest >= 1_000L)
                     return@synchronized 3
             }
             if (count in 1..2 && at - latest <= FRESH_MS) count else null
@@ -393,6 +412,28 @@ object BuyerFlow8666 {
         }.view
         if (view == null) emptyReads8790.incrementAndGet() else freshReads8790.incrementAndGet()
         return view
+    }
+
+    internal data class RunnerDemand9880(val netSol: Double, val solShare: Double, val tradeShare: Double,
+                                         val buyers: Int, val buys15s: Int)
+
+    /** The same native one-minute window for a due profit exit. Do not let a later receipt,
+     * backfill or skew-tolerated future print postpone this sale. Only eligibility flags are
+     * masked in thread-local scratch. The original wallet IDs, volume and clocks stay intact. */
+    internal fun runnerDemand9880(mint: String, at: Long): RunnerDemand9880? {
+        val q = prints[mint] ?: return null
+        val eligible = work9822.get().exitFlags
+        val required = F_LIVE or F_SIGNED or F_TIMED
+        return synchronized(q) {
+            for (i in 0 until q.size) {
+                val f = q.flags[i].toInt()
+                eligible[i] = if (q.available[i] in 1L..at && (f and required) == required) q.flags[i] else 0
+            }
+            val o = readRows9822(q.at, q.sol, q.wid, eligible, q.size, at, 0L, true) ?: return@synchronized null
+            // Native view[4] is BUY SOL / total SOL. The R270 trade share comes from evidence[1] / evidence[0].
+            if (o[13] <= 0.0) return@synchronized null
+            RunnerDemand9880(o[5], o[4], o[14] * 100.0 / o[13], o[1].toInt(), o[6].toInt())
+        }
     }
 
     /** A frozen research view; late delivery or identity repair cannot leak into an older decision.
@@ -438,6 +479,7 @@ object BuyerFlow8666 {
 
     // ── V5.0.9822 — the read itself, in native/aate_core flow.rs (flowRead, ABI 9822) over the store's own arrays. ──
     private class Work9822 {
+        val exitFlags = ByteArray(CAP)
         var table = IntArray(64); var scratch = DoubleArray(96); val out = DoubleArray(27)
         fun fit(n: Int) {
             val t = 2 * (Integer.highestOneBit(maxOf(2 * n, 16)) shl 1)

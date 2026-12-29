@@ -23,8 +23,8 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * The exit, in units of the coin's own risk R (V5.0.9833 §EVERY_LINE_MOVES_WITH_ITS_COIN, R289: no fixed % in it):
  *   R      = the wider of 3 x the coin's median move between 10 s closes and the deepest dip it has climbed back from plus one
- *            move ([risk9832]); never narrower than its own pre-buy minute chart's room ([seed9832]) or the room its named
- *            neighbours survived (CaseBook9794). A coin that dips 25 % before it pushes gets that room; one that never dips a tight line;
+ *            move ([risk9832]); never narrower than its own pre-buy minute chart's room ([seed9832]). Other mints cannot
+ *            widen it (5.0.9880). A coin that dips 25 % before it pushes gets that room; one that never dips a tight line;
  *   STOP   gross <= -R until the coin has shown +R;
  *   TRAIL  from +R: the higher of its own last swing low ([pivotLow9832]) and its peak less R, held while its own buyers arrive
  *          and it holds its own higher low (RunnerHold9807);
@@ -89,6 +89,14 @@ object CoinExit9452 {
     internal fun venueServes9727(at: Long, listedAt: Long, entry: Long, now: Long): Boolean =
         entry > 0L && at > listedAt && at >= entry && now - at in 0L..SpikeCapture7943.FRESH_MARK_MS_7944
     private val venueMarks9727 = AtomicLong(0)
+
+    /** A still-fresh listed quote can be behind a new reserve observation. Resolve price and clock together. */
+    internal fun exitMark9880(listed: Double?, lastPrice: Double, listedAt: Long, venue: Pair<Double, Long>?,
+                              entry: Long, now: Long): Pair<Double, Long>? {
+        if (venue != null && venue.first.isFinite() && venue.first > 0.0 && venueServes9727(venue.second, listedAt, entry, now))
+            return venue
+        return listed?.takeIf { observed9489(it, lastPrice, listedAt, entry, now) }?.let { it to listedAt }
+    }
 
     internal fun cooldown9489(lastMs: Long, lastWasSlice: Boolean, fraction: Double, nowMs: Long): Boolean =
         lastMs > 0L && nowMs - lastMs in 0L until SELL_RETRY_MS_9452 && !(lastWasSlice && fraction == 1.0)
@@ -215,7 +223,7 @@ object CoinExit9452 {
     // On a runner-doctrine lane the stop now starts at that 15 % (the coin's own swing widens it to 25 %), and on every lane
     // the stop distance and the +2R take follow the regret book (until V5.0.9726; ExitRegret7752: what the coin did after each of this exit's
     // own stops and takes, per lane): stops the hold beat get room, takes the price ran past sell later. Pure. ──
-    /** Pure (V5.0.9794, R257; uncapped V5.0.9833, R289): the stop widened to the room the nearest named coins of this setup survived; never narrowed. */
+    /** Historical comparison only (R257). Kept for replay of the former neighbour widening. */
     fun room9794(own: Double, roomPct: Double): Double = if (roomPct.isFinite() && roomPct > own) roomPct else own
     private val exitsWithFlow9726 = AtomicLong(0)
     private val exitsBlind9726 = AtomicLong(0)
@@ -224,9 +232,6 @@ object CoinExit9452 {
     internal fun ownFlow9726(v: com.lifecyclebot.engine.market.BuyerFlow8666.View?): String =
         if (v == null) "flow60s=NONE" else "flow60s{netSol=${"%.3f".format(java.util.Locale.US, v.netSol60s)} buyShare=${v.buySharePct.toInt()}% " +
             "buyers=${v.distinctBuyers60s} new15s=${v.newBuyers15s} txPerMin=${v.txPerMin.toInt()}}"
-
-    /** V5.0.9636 R191 — a promoted exit arm runs the whole position: the doctrine ladder's rungs wait while it does. */
-    private fun promotedOwns9636(): Boolean = try { com.lifecyclebot.engine.truth.ExitPromotion9636.promoted9636() != null } catch (_: Throwable) { false }
 
     fun ladderRides9456(ts: TokenState): Boolean =
         try { RunnerDoctrine8584.rides8584(RunnerDoctrine8584.entryLane8630(ts)) } catch (_: Throwable) { false }
@@ -276,11 +281,21 @@ object CoinExit9452 {
      * V5.0.9809 (R270) — the doctrine ladder's rungs and trails sell the green side of a runner lane; while the coin's own buyers
      * are arriving and it holds its own higher low (RunnerHold9807) they wait, like the floor and the trail. Loss side never.
      */
+    internal fun wholeTrail9880(reason: String): Boolean =
+        reason.equals(RunnerDoctrine8584.TRAIL_REASON_8630, true) ||
+            reason.equals(com.lifecyclebot.engine.truth.RunnerHunter9230.TRAIL_REASON_9230, true)
+
     private fun runnerHolds9809(ts: TokenState): Boolean {
         val pos = ts.position
-        val px = ts.lastPrice
-        if (!(pos.entryPrice > 0.0) || !px.isFinite() || px <= 0.0) return false
-        return com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, pos.positionId, (px / pos.entryPrice - 1.0) * 100.0, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val p = try { com.lifecyclebot.engine.truth.PositionDisplayTruth8078.recheckLock9499(ts, now) }
+            catch (_: Throwable) { null } ?: return false
+        if (pos !== ts.position || !p.comparisonKey.startsWith("${ts.mint}|${pos.positionId}|${pos.entryTime}|") ||
+            p.returnBasis != com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST ||
+            !ProfitFloorBook9499.markFresh9843(p.markAtMs, now) ||
+            !LiveProfitLock9499.aboveEntry9880(p.pnlPct, p.runnerEntryFeePct)) return false
+        return com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, pos.positionId, p.pnlPct, now) &&
+            pos === ts.position
     }
 
     /**
@@ -390,8 +405,12 @@ object CoinExit9452 {
         if (!ownsRunning9456(ts) && !pausedHolds9786(ts, reason)) return null
         // Retain lifecycle, executable quote, exact-lot and CloseLease checks in Executor.
         if (hasOwnedProtectiveStop(ts, reason)) return null
+        // A whole doctrine trail was classified as an ordinary profit lock before
+        // its own continuation check. Never put a bank, spike slice or stop here.
+        if (wholeTrail9880(reason) && ladderRides9456(ts))
+            return if (runnerHolds9809(ts)) "COINEXIT_RUNNER_HOLD_9809" else null
         if (greenPasses9829(ts, reason)) return null   // V5.0.9831 (R288) — paper's profit exits sell a green live coin too
-        if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636())   // V5.0.9456 — the doctrine sells the green side
+        if (doctrineExit9456(reason) && ladderRides9456(ts))   // V5.0.9456 — the doctrine sells the green side
             return if (runnerHolds9809(ts)) "COINEXIT_RUNNER_HOLD_9809" else null   // V5.0.9809 (R270) — unless its buyers still arrive
         held.incrementAndGet()
         try { PipelineHealthCollector.labelInc("COINEXIT_HELD_9452") } catch (_: Throwable) {}
@@ -402,7 +421,7 @@ object CoinExit9452 {
     fun partialHeld9452(ts: TokenState, reason: String): Boolean {
         if (passes9452(reason) || !ownsRunning9456(ts)) return false
         if (greenPasses9829(ts, reason)) return false   // V5.0.9831 (R288)
-        if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return runnerHolds9809(ts)   // V5.0.9456 rungs sell; 9809 (R270) not while buyers arrive
+        if (doctrineExit9456(reason) && ladderRides9456(ts)) return runnerHolds9809(ts)   // V5.0.9456 rungs sell; 9809 (R270) not while buyers arrive
         partialsHeld.incrementAndGet()
         return true
     }
@@ -419,17 +438,19 @@ object CoinExit9452 {
         // V5.0.9727 (P0-05) — with the listed price past its freshness limit this stop read nothing (22 Dec: 5,154 polls blind,
         // 4,047 read) while the coin's own curve or pool had been read seconds before. That read, at its own time, serves then.
         val listedAt = ts.lastPriceUpdate
-        val listedOk = listedPx != null && observed9489(listedPx, ts.lastPrice, listedAt, pos.entryTime, nowMs) && listedAt == ts.lastPriceUpdate
-        val venue9727 = if (listedOk) null else try {
-            com.lifecyclebot.engine.truth.HeldHotMarkAuthority7419.venueSpot9727(ts.mint, nowMs)
-        } catch (_: Throwable) { null }?.takeIf { venueServes9727(it.second, listedAt, pos.entryTime, nowMs) }
-        val px = if (listedOk) listedPx!! else venue9727?.first
-        val at = if (listedOk) listedAt else venue9727?.second ?: 0L
-        if (px == null) {
+        val listed = listedPx?.takeIf { observed9489(it, ts.lastPrice, listedAt, pos.entryTime, nowMs) }
+        // A quiet socket can sustain the existing fallback, but cannot override a fresh listed observation.
+        val venue9727 = if (listedAt >= nowMs) null else try {
+            com.lifecyclebot.engine.truth.HeldHotMarkAuthority7419.venueSpot9727(
+                ts.mint, nowMs, replaceListedPool = if (listed != null) ts.lastPricePoolAddr else null)
+        } catch (_: Throwable) { null }
+        val mark = exitMark9880(listed, ts.lastPrice, listedAt, venue9727, pos.entryTime, nowMs)
+        if (mark == null || listedAt != ts.lastPriceUpdate || (listed != null && listed != ts.lastPrice)) {
             invalidMark9489.incrementAndGet()
             return true
         }
-        if (venue9727 != null) venueMarks9727.incrementAndGet()
+        val (px, at) = mark
+        if (at > listedAt) venueMarks9727.incrementAndGet()
         val g = (px / pos.entryPrice - 1.0) * 100.0
         if (!g.isFinite()) return true
         val k = key(ts)
@@ -450,11 +471,10 @@ object CoinExit9452 {
         // V5.0.9726 — owner: "no average fucking testing". This stop follows this coin's own swing; what a lane's other coins did after
         // their stops (ExitRegret7752, still recorded) moves nothing here.
         val stopMult9462 = 1.0
-        // V5.0.9833 (R289) — the floor under R is the coin's own pre-buy minute chart or its named neighbours' room, never a fixed %.
-        val floor9832 = if (taken) Double.NaN else maxOf(
-            (try { seed9832(synchronized(ts.history) { ts.history.filter { it.ts < pos.entryTime }.takeLast(SEED_CANDLES_9832).map { it.priceUsd } }, pos.entryPrice) }
-                catch (_: Throwable) { Double.NaN }).let { if (it.isFinite()) it else 0.0 },
-            (try { com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime) } catch (_: Throwable) { Double.NaN }).let { if (it.isFinite()) it else 0.0 })
+        // V5.0.9880 (R289) — only this lot's pre-entry chart can seed R. A later proposal cannot change a held stop.
+        val floor9832 = if (taken) Double.NaN else try {
+            seed9832(synchronized(ts.history) { ts.history.filter { it.ts < pos.entryTime }.takeLast(SEED_CANDLES_9832).map { it.priceUsd } }, pos.entryPrice)
+        } catch (_: Throwable) { Double.NaN }
         var pivot9832 = Double.NaN
         synchronized(st) {
             if (at < st.seenAt || (at == st.seenAt && g != st.lastGross)) return true
@@ -488,12 +508,8 @@ object CoinExit9452 {
         }
         val doctrine9456 = rides9462
         if (doctrine9456) doctrineMarks9456.incrementAndGet()
-        // V5.0.9636 R191 — an exit arm that beat this one walk-forward (ExitPromotion9636) sells the whole position instead.
-        val promoted9636 = try { com.lifecyclebot.engine.truth.ExitPromotion9636.promoted9636() } catch (_: Throwable) { null }
-        val why = (if (promoted9636 != null) com.lifecyclebot.engine.truth.ExitPromotion9636.decide9636(promoted9636, g, st.peak,
-                nowMs - pos.entryTime, PREFIX_9452 + KIND_STOP_9452, PREFIX_9452 + KIND_TRAIL_9452)
-            else if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true
-        if (promoted9636 != null) try { com.lifecyclebot.engine.truth.ExitPromotion9636.noteLiveExit9636() } catch (_: Throwable) {}
+        // The walk-forward comparison spans unrelated coins. It has no authority over this lot.
+        val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true
         val (reason, frac) = why
         // V5.0.9807 (R270) — the trail waits while the coin's own buyers arrive and it holds its own higher low
         // V5.0.9833 (R289) — the half too, so it sells when the coin's push ends

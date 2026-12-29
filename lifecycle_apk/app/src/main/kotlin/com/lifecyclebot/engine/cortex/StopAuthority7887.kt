@@ -73,8 +73,8 @@ object StopAuthority7887 {
         val plan = try { com.lifecyclebot.engine.truth.TradePlan7739.planFor(ts.mint, pos.entryTime) } catch (_: Throwable) { null }
         val runner = try { com.lifecyclebot.engine.RunnerExitProfile7277.isRunnerLane(lane) } catch (_: Throwable) { false }
         // V5.0.9812 (R273) — owner, 28 Dec 2026: "trust it the same and flip to rust". The lane's pooled path stop
-        // (StopLearner8040) and the lane tuner's multiplier (LaneExitTuner) set no coin's stop: the lane's own base does, and
-        // the coin's nearest named coins widen it (CaseBook9794.roomFor, below).
+        // (StopLearner8040) and the lane tuner's multiplier (LaneExitTuner) set no coin's stop.
+        // V5.0.9880 — other mints cannot widen a plan or the lane base.
         val base = LANE_BASE[lane] ?: try {
             kotlin.math.abs(com.lifecyclebot.engine.HoldingLogicLayer.getHoldParams(lane).stopLossPct)
         } catch (_: Throwable) { 15.0 }
@@ -83,17 +83,9 @@ object StopAuthority7887 {
         val composed0 = compose(plan?.stopPnlPct, base, mult, runner)
         // V5.0.8169 — no plan: the lane base (learned or constant) never sits inside the lane's Field Manual
         // invalidation (5.0.8168: BLUECHIP / QUALITY learned 5% against a 10% doctrine).
-        val composed = if (plan == null) com.lifecyclebot.engine.ExitDoctrine8169.doctrineFloored8169(lane, composed0) else composed0
-        // V5.0.9812 (R273) — the coin's nearest named coins decide how much room it needs (CaseBook9794): was the key profile's
-        // pooled winner dips (ExitProfile7955.learnedStopMag7962).
-        val learned = try { com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime).takeIf { it.isFinite() && it > composed } }
-            catch (_: Throwable) { null }
-        if (learned != null) sources.computeIfAbsent("NAMED_COINS_9812") { AtomicLong(0) }.incrementAndGet()
-        // V5.0.8418 — the winner-dip stop (bounded 4..25) replaced the floored stop AFTER the floors ran, so it silently
-        // took a runner lane under its 15% invariant and a no-plan lane inside its Field Manual invalidation.
-        val chosen = if (learned != null) winnerDipFloored8418(learned, lane, plan == null, runner) else composed
+        val chosen = if (plan == null) com.lifecyclebot.engine.ExitDoctrine8169.doctrineFloored8169(lane, composed0) else composed0
         val base8418 = if (plan != null) "PLAN" else if (LANE_BASE.containsKey(lane)) "LANE" else "STYLE"
-        val src8418 = (if (learned != null) "NAMED_COINS_9812" else base8418) + (if (chosen > (learned ?: composed0) + 1e-9) "+FLOOR" else "")
+        val src8418 = base8418 + (if (chosen > composed0 + 1e-9) "+FLOOR" else "")
         // V5.0.8169 — and never inside the position's round trip + 2x its measured 1-minute range (ordinary noise).
         val out = try { com.lifecyclebot.engine.ExitDoctrine8169.noiseCostFloored8169(ts, lane, chosen) } catch (_: Throwable) { chosen }
         // V5.0.8949 — a position the launch rule's armed fire was admitted into holds on the rule's own graded stop (<= 25 %)

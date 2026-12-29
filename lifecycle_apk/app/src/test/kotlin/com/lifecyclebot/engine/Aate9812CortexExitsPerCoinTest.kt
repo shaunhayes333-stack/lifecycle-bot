@@ -21,11 +21,14 @@ class Aate9812CortexExitsPerCoinTest {
         assertTrue(com.lifecyclebot.engine.cortex.CortexExit7897.sellReason(com.lifecyclebot.data.TokenState(mint = "M9812", symbol = "M")) == null)
     }
 
-    @Test fun theStopIsTheLanesBaseWidenedByNamedCoins() {
+    @Test fun theStopKeepsItsPlanAndFloorsWithoutOtherMints() {
         val sa = src("cortex/StopAuthority7887.kt")
         assertFalse(sa.contains("StopLearner8040.learnedStop8040("))
         assertFalse(sa.contains("LaneExitTuner.getSlMult("))
         assertFalse(sa.contains("ExitProfile7955.learnedStopMag7962("))
-        assertTrue(sa.contains("CaseBook9794.roomFor(ts.mint, pos.entryTime).takeIf { it.isFinite() && it > composed }"))
+        assertFalse(sa.contains("CaseBook9794."))
+        assertTrue(sa.contains("val composed0 = compose(plan?.stopPnlPct, base, mult, runner)"))
+        assertTrue(sa.contains("val chosen = if (plan == null) com.lifecyclebot.engine.ExitDoctrine8169.doctrineFloored8169(lane, composed0) else composed0"))
+        assertTrue(sa.contains("noiseCostFloored8169(ts, lane, chosen)"))
     }
 }

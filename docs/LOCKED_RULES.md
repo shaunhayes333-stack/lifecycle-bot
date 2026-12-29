@@ -743,6 +743,8 @@ Owner, 19 December 2026 (quoted in the 9636 DATA_MAP entry). The coin's selected
 
 Owner, 19 December 2026 (quoted in the 9636 DATA_MAP entry). A simple shadow exit arm replaces CoinExit9452 only after it beats it on later, unseen coins (paired lower bound above zero, positive after costs) and is demoted when it stops leading. Evidence: Aate9636SelfImproveTest.
 
+**Amended in 5.0.9880 under R280.** The owner's later prohibition on pooled decisions supersedes automatic promotion under R191. Walk-forward results remain visible only in research. A saved winner cannot take over the live stop, green exit or ladder. R103 keeps the coin stop and doctrine split, with the newer direct observation of that mint taking precedence over an older listed price. A stream heartbeat alone cannot replace a current listed mark. R270 retains the green hold while signed, timed buyers are present at decision time, buys reach 55% of both transactions and SOL, and the higher low holds. The verified lock releases when a known entry fee consumes the profit. Under R280 the pooled sliding verdict cannot change ownership or the runner clamp. The lot's existing style, risk controls and ratchet stay in force.
+
 ## R160. One liquidity answer before the final gate, and it reads the curve
 
 Owner, 14 December 2026: "its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over". Two liquidity bars ran before the final gate with no curve reading, against R39 and R71: BotService's own $1,500 floor (lane candidate builder and chart-buy shortcut) and FatalRiskChecker's $250 "collapsed" bar. Both now ask one owner beside the curve rule (LaneAgeLiquidityTruth8140.preFdgThinPool9576, IntakeUnknownTruth8418.v3CollapseRefuses9576): a pool under the bar is refused as before; a coin on an active, not-graduated pump.fun curve that activeCurveExitSafe8319 calls exit-safe is judged by its curve. BotService and FatalRiskChecker keep no liquidity number of their own. See the 9576 DATA_MAP entry.
@@ -1143,7 +1145,10 @@ Owner, 28 December 2026 (phone time): "0 averages should have influence. aggrega
 
 Before: FearGreedAI moved every coin's score by up to 10 points on the market-wide Fear & Greed index blended with the bot's own past-outcome sentiment, and read the index on the decision thread (8 reads, 37.0 s of wall time in his 16:20 CPU sample, because a failed read was retried every pass). After: it scores 0 for every coin; the index is read behind the call at most once every 5 minutes and only named in the reason. Downside: a coin bought in a market-wide panic no longer gets the contrarian points.
 
-## R257. The engine learns from named coins: the nearest earlier coins of the same setup decide wait, size and room (5.0.9794)
+## R257. Earlier named coins remain available for comparison only (5.0.9794, amended 5.0.9880)
+
+**Amendment in 5.0.9880 for R257, R269, R272, R273 and R289.** The owner's 30 December ban on aggregate decisions applies to a vote of two or three other mints as well. Prior returns remain in the research record. The LIVE gate receives no wait, stake adjustment or stop room from those matches. The Kotlin and Rust searches remain checked against each other. The coin's own chart still seeds its risk. Plans, runner and doctrine floors and cost protection remain in the ordinary stop. This supersedes the earlier references below to widening and sizing from neighbours.
+
 
 Owner, 28 December 2026 (phone time): "it is meant to be a self improving engine which means wins should increase in volume and size over time and losses should shrink in size and volume. but still maintaining trade volume, wallet growth and self sustaining trading"; "Build 9794".
 
@@ -1221,7 +1226,7 @@ The live edge gate's 8536 verdict (no group this coin belongs to is proven, or e
 
 Owner, 28 December 2026 23:03, and his standing rule: "0 averages should have influence".
 
-The live confidence governor always applies BASELINE size and floor. The state the pooled record of recent closes would have chosen is printed beside it on the LIVE ENTRY AUTHORITY line. Per-coin sizing stays with the case book (R257).
+The live confidence governor always applies BASELINE size and floor. The state the pooled record of recent closes would have chosen is printed beside it on the LIVE ENTRY AUTHORITY line. The case book contributes no sizing adjustment (R257 as amended in 5.0.9880).
 
 ## R270. A running coin is held past its green exit while its own buyers arrive (5.0.9807)
 
@@ -1243,13 +1248,13 @@ Before: live's admission bound learned doors through recordDoor9256 (stage at th
 
 Owner, 28 December 2026 23:53: "rebuild both in rust"; 23:56: "they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust".
 
-Before: Cortex7885.convictionMult sized a live stake up to 2.5x from pooled lane and evidence records, and CaseBook9794 joined closes and scanned up to 3,000 cases in Kotlin inside each buy decision. After: convictionMult is 1.0; the case book's upkeep runs on its own thread and its nearest-coin search runs in native/aate_core (cases.rs), checked against the Kotlin reference every 16th answer. Downside: no stake is sized above the request until named coins earn it. Test: Aate9811CaseBookNativeTest.
+Before: Cortex7885.convictionMult sized a live stake up to 2.5x from pooled lane and evidence records, and CaseBook9794 joined closes and scanned up to 3,000 cases in Kotlin inside each buy decision. After: convictionMult is 1.0; the case book's upkeep runs on its own thread and its nearest-coin search runs in native/aate_core (cases.rs), checked against the Kotlin reference every 16th answer. As of 5.0.9880 those matches remain diagnostic only (R257). Test: Aate9811CaseBookNativeTest.
 
 ## R273. Cortex's exits and the stop learners decide nothing from pooled records (5.0.9812)
 
 Owner, 28 December 2026 23:56: "they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust".
 
-Before: CortexExit7897 held and sold positions on a lane's pooled forecast record, and stops came from the lane's pooled path stop, the lane tuner's multiplier and the key profile's pooled winner dips. After: the hold is the coin's own buyers (RunnerHold9807), the forecast sells nothing, and the stop is the lane's base widened only by the coin's nearest named coins (CaseBook9794). Downside: a stop the pooled learners had widened or tightened is back at the lane's base. Test: Aate9812CortexExitsPerCoinTest.
+Before: CortexExit7897 held and sold positions on a lane's pooled forecast record, and stops came from the lane's pooled path stop, the lane tuner's multiplier and the key profile's pooled winner dips. After: the hold is the coin's own buyers (RunnerHold9807), the forecast sells nothing, and the stop retains its plan or lane base, with no widening by named neighbours as of 5.0.9880. Downside: a stop the pooled learners had widened or tightened is back at the lane's base. Test: Aate9812CortexExitsPerCoinTest.
 
 ## R274. A Settings switch decides the whole pump.fun trade stream on mobile data (5.0.9813)
 
@@ -1321,6 +1326,8 @@ Before (5.0.9820): CoinExit9452 owned paper positions as well as live ones and h
 
 ## R288. A green live coin sells with paper's profit exits (5.0.9831, amends R100 and R103)
 
+**5.0.9880, R270 and R288.** The two whole-position runner trails check continuation before the generic green pass. The early quarter, six-times bank and green partial rungs retain their own dispatch. Only a fresh, matching live lot in profit over its entry charge with current signed demand can delay a whole trail. A delayed sale can give back profit. A stale reading releases that delay. See Aate9807RunnerHoldTest.
+
 Owner 29 Dec 2026 02:29 (Brisbane): "the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant".
 
 Before: on a live coin CoinExit9452 held every ordinary exit, paper's profit exits included, and without the verified net return the 500 ms monitor's peak lock and the sweep's peak lock compared NaN (29 Dec 01:16 report: live floor offers=0, NO_VERIFIED_RETURN). After: while the coin is green, the profit-side exits paper sells with (peak lock, peak capture, take-profit and spike slices, green floor) sell a live coin too, every lane's rungs and scalp exit are offered, and without the verified return they read paper's mark and peak. The loss side stays CoinExit9452's. Downside: exits race on a green live coin as on paper. Test: Aate9831LiveSellsWithPapersProfitExitsTest.
@@ -1329,7 +1336,7 @@ Before: on a live coin CoinExit9452 held every ordinary exit, paper's profit exi
 
 Owner 29 Dec 2026 02:23 (Brisbane): "they need to move fluidly with each coin"; 02:23: "ensure tbe already built trading tools are actually put to use".
 
-Before: R = 3 x the coin's median 10 s move clamped to 8-15 % (doctrine lanes: from 15 % up to 25 %), 12 % until three closes; break-even after +R; half at +2R; trail max(R, 30 % of the peak gain). After: R is the wider of 3 x its own move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room or its named neighbours' room, with no fixed floor or cap; from +R the line is the higher of its own last swing low and its peak less R; half at +2R; trail and half wait while its own buyers arrive (R270). Downside: a coin with deep past dips gets a deep stop (the catastrophe net still sells at -30 % after 60 s). Test: Aate9452CoinExitTest.
+Before: R = 3 x the coin's median 10 s move clamped to 8-15 % (doctrine lanes: from 15 % up to 25 %), 12 % until three closes; break-even after +R; half at +2R; trail max(R, 30 % of the peak gain). After: R is the wider of 3 x its own move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room, with no fixed floor or cap and no neighbour adjustment as of 5.0.9880; from +R the line is the higher of its own last swing low and its peak less R; half at +2R; trail and half wait while its own buyers arrive (R270). Downside: a coin with deep past dips gets a deep stop (the catastrophe net still sells at -30 % after 60 s). Test: Aate9452CoinExitTest.
 
 ## R290. Every Sender send carries Jito's anti-front-run key (5.0.9834)
 The Sender envelope adds a read-only `jitodontfront…` key to its tip transfer, so Jito's block engine refuses a bundle that puts another transaction ahead of ours. Owner's goal list item 4 (anti-sandwich sends), 29 Dec 2026 02:33; research F2. Check: HeliusSenderEnvelope7250Test.

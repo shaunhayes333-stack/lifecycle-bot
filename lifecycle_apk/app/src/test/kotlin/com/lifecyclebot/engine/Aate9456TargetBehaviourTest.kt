@@ -60,11 +60,12 @@ class Aate9456TargetBehaviourTest {
 
     @Test fun wired() {
         val ce = src("engine/CoinExit9452.kt")
-        assertTrue(ce.contains("else if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true"))   // 9636: unless an arm is promoted (R191)
+        assertTrue(ce.contains("val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true"))
         assertTrue(ce.contains("if (passes9452(reason)) return null") && ce.contains("if (!ownsRunning9456(ts) && !pausedHolds9786(ts, reason)) return null"))   // 9786: a pause holds time exits (R249)
         // superseded by V5.0.9809 (R270) — the doctrine still sells the green side, except while the coin's own buyers arrive
         assertTrue(ce.contains("return if (runnerHolds9809(ts)) \"COINEXIT_RUNNER_HOLD_9809\" else null"))
-        assertTrue(ce.contains("if (doctrineExit9456(reason) && ladderRides9456(ts) && !promotedOwns9636()) return runnerHolds9809(ts)"))
+        assertTrue(ce.contains("if (doctrineExit9456(reason) && ladderRides9456(ts)) return runnerHolds9809(ts)"))
+        assertFalse(ce.contains("promotedOwns9636"))
         val sc = src("engine/SpikeCapture7943.kt")
         val own = sc.indexOf("CoinExit9452.onMark9452(ts, px, nowMs, sell)")
         // superseded by V5.0.9831 (R288) — every lane's rungs are offered beside the owned exit, as on paper

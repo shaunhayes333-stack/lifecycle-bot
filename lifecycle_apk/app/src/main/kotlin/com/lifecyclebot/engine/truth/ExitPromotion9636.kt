@@ -15,8 +15,7 @@ import java.util.concurrent.atomic.AtomicLong
  *   it is PROMOTED when, on the test coins, its paired lead over the live exit (PC9452, the same coins) has a lower bound
  *   (mean - 2 SE) above zero over >= [MIN_TEST_9636] coins AND its own test mean is positive after costs;
  *   a promoted arm is DEMOTED once its paired lead over the newest [RECENT_9636] coins is no longer positive.
- * A promoted arm replaces CoinExit9452's green and loss side on the live positions that exit owns (its stop, its trail, its
- * hour); the lifecycle hold past +100 %, catastrophe stops and money-safety exits are untouched.
+ * Since 5.0.9880 the winner is reported for research only. Even restored winners cannot direct a live exit.
  */
 object ExitPromotion9636 {
     internal const val MAX_ROWS_9636 = 3_000
@@ -36,7 +35,7 @@ object ExitPromotion9636 {
     @Volatile private var loaded = false
     @Volatile private var promotedName: String? = null
     private var sinceEval = 0
-    private val promotions = AtomicLong(0); private val demotions = AtomicLong(0); private val liveExits = AtomicLong(0)
+    private val promotions = AtomicLong(0); private val demotions = AtomicLong(0)
     @Volatile private var lastVerdict = "-"
 
     private fun exits() = HunterShadow9375.EXITS
@@ -79,18 +78,6 @@ object ExitPromotion9636 {
         if (ageMs >= limitMs) return "${trailReason}_PROMOTED9636_${a.name}_TIME_${g.toInt()}PCT" to 1.0
         return null
     }
-
-    /** The promoted arm, or null while the live exit stands. */
-    @Volatile private var armCache: Arm9636? = null
-    fun promoted9636(): Arm9636? {
-        load()
-        val n = promotedName ?: return null
-        armCache?.takeIf { it.name == n }?.let { return it }
-        val x = exits().firstOrNull { it.name == n } ?: return null
-        return Arm9636(x.name, x.stop, x.armPct, x.give, x.maxBars).also { armCache = it }
-    }
-
-    fun noteLiveExit9636() { liveExits.incrementAndGet() }
 
     /** HunterShadow9375.grade9375: one graded coin's first-watch row (every exit arm's net %). */
     fun record9636(row: DoubleArray) {
@@ -159,7 +146,7 @@ object ExitPromotion9636 {
 
     fun line9636(): String {
         load()
-        return "exitPromotion9636{rows=${synchronized(rows) { rows.size }} live=${promotedName ?: "PC9452(incumbent)"} promotions=${promotions.get()} " +
-            "demotions=${demotions.get()} promotedExits=${liveExits.get()} minRows=$MIN_ROWS_9636 minTest=$MIN_TEST_9636 last{$lastVerdict}}"
+        return "exitPromotion9636{rows=${synchronized(rows) { rows.size }} authority=RESEARCH_ONLY candidate=${promotedName ?: "-"} promotions=${promotions.get()} " +
+            "demotions=${demotions.get()} minRows=$MIN_ROWS_9636 minTest=$MIN_TEST_9636 last{$lastVerdict}}"
     }
 }

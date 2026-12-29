@@ -30,6 +30,7 @@ object ChartTurn9727 {
         @Volatile var readAtMs = 0L
         var pending: Wake? = null
         var needsBuyers = false
+        var recheckAfter = 0L
         var needsLaunchProof = false
         var recovery = false
         var nativePressure = false
@@ -63,6 +64,7 @@ object ChartTurn9727 {
             unseatedAttempts.incrementAndGet()
             if (!refusedAgain && wait.wakes < MAX_WAKES) {
                 wait.atMs = nowMs
+                wait.recheckAfter = 0L
                 wait.needsMoney = true
                 wait.needsBuyers = false
                 wait.needsLaunchProof = false
@@ -103,6 +105,15 @@ object ChartTurn9727 {
     private val unseatedAttempts = AtomicLong(0L)
 
     /** V5.0.9773 — a launch waiting at signing for its distinct buyers (EntryZone9627.launchWait) is woken by them, not by the next pass. */
+    internal fun launchBreadthNow(mint: String, now: Long): Int? {
+        // Only a timestamp from the chain can date the opener. A delayed discovery
+        // or a replay must never move the start of the coin's launch forward.
+        val frame = AdmissionBirth8144.createFrameRead9465(mint)
+        val after = if (frame != null && frame.chainTime && frame.birthMs in 1L..now)
+            frame.birthMs + ChartDirection9607.OPENER_MS_9751 - 1L else Long.MIN_VALUE
+        return com.lifecyclebot.engine.market.BuyerFlow8666.signedBreadth9879(mint, now, after)
+    }
+
     private val LAUNCH_BUYER_REASONS_9773 = listOf("ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE", "ENTRY_ZONE_WAIT_FOR_DISTINCT_BUYERS")
     private val OWN_CHART_REASONS = listOf(ChartDirection9607.REASON_9607, CoinLife9603.REASON_9603, "LIVE_DUMPING_UNPROVEN_9678",
         "MANDATE_MOVE_SPENT_9526", "EXECUTION_ECONOMICS_8136", "NO_PLAN_WAIT_7739:CURRENT_STAGE_") + LAUNCH_BUYER_REASONS_9773
@@ -120,12 +131,43 @@ object ChartTurn9727 {
     /** Pure: is [reason] a refusal the coin's own chart can answer by turning? */
     fun answerable(reason: String?): Boolean = reason == NATIVE_PRESSURE || !reason.isNullOrBlank() && reason.uppercase().let { r -> OWN_CHART_REASONS.any { it in r } }
 
+    // A handoff timeout or score wait is never evidence for a buy. A new signed
+    // buyer after the wait plus recovered demand may schedule ordinary evaluation.
+    internal fun requestRecheck(mint: String, reason: String, atMs: Long) {
+        if (mint.isBlank() || atMs <= 0L) return
+        when (reason) {
+            "CANONICAL_V3_SCORE_FLOOR_7243", "CANONICAL_WAIT_PROMOTION_REFUSED_7243", "GENERIC_SCORE_FLOOR_8136",
+            "NATIVE_SCORE_REVIEW", "EXPIRED_MEME_RECEIVER" -> Unit
+            else -> return
+        }
+        if (waits.size >= CAP && !waits.containsKey(mint)) {
+            waits.entries.removeIf { atMs - it.value.windowAtMs > 2 * WINDOW_MS }
+            if (waits.size >= CAP) return
+        }
+        waits.compute(mint) { _, old ->
+            if (old == null || synchronized(old) { atMs - old.windowAtMs > window(old) && old.pending == null })
+                Wait(atMs, true, atMs, 0).also { it.recheckAfter = atMs }
+            else synchronized(old) {
+                // The pass itself can fail scoring before BotService calls Wake.taken().
+                // Preserve its reservation. due() still blocks a second dispatch until that handoff finishes.
+                if (!old.armed && (old.pending == null || old.recheckAfter > 0L) &&
+                    !old.needsMoney && old.wakes < MAX_WAKES && atMs > old.atMs) {
+                    old.armed = true
+                    old.atMs = atMs
+                    old.recheckAfter = atMs
+                }
+                old
+            }
+        }
+    }
+
     /** A LIVE admission refused [mint] for [reason]: it waits for its chart to turn. */
     fun refused(mint: String, reason: String?, nowMs: Long) {
         if (mint.isBlank() || reason == null || !answerable(reason)) return
         val nativePressure = reason == NATIVE_PRESSURE
         val launchProof = LAUNCH_BUYER_REASONS_9773.any { reason.contains(it, ignoreCase = true) }
-        val recovery = reason.contains(ChartDirection9607.RED_REASON_9607, ignoreCase = true)
+        val recovery = reason.contains(ChartDirection9607.RED_REASON_9607, ignoreCase = true) ||
+            reason.contains(CoinLife9603.REASON_9603, ignoreCase = true)
         val needsBuyers = nativePressure || reason.contains(ChartDirection9607.NO_BUYERS_REASON_9735, ignoreCase = true) ||
             reason.contains(ChartDirection9607.SELLERS_REASON_9735, ignoreCase = true) ||
             launchProof
@@ -142,6 +184,7 @@ object ChartTurn9727 {
                     it.atMs = nowMs
                     it.armed = true
                 }
+                it.recheckAfter = 0L
                 it.needsBuyers = needsBuyers
                 it.needsLaunchProof = launchProof
                 it.recovery = recovery
@@ -166,7 +209,19 @@ object ChartTurn9727 {
     fun watchProbation9764(mint: String, nowMs: Long, live: Boolean = com.lifecyclebot.engine.RuntimeModeAuthority.isLive()) {
         if (mint.isBlank() || !live) return
         val old = waits[mint]
-        if (old != null && nowMs - old.windowAtMs in 0L..window(old)) return
+        if (old != null && nowMs - old.windowAtMs in 0L..window(old)) {
+            synchronized(old) {
+                // An admitted score wait retains its budget, but is no longer listening.
+                // A real return to probation must reconnect it without another six wakes.
+                if (waits[mint] === old && old.recheckAfter > 0L && old.pending == null &&
+                    !old.armed && old.wakes < MAX_WAKES && nowMs > old.atMs) {
+                    old.atMs = nowMs
+                    old.recheckAfter = nowMs
+                    old.armed = true
+                }
+            }
+            return
+        }
         val launch = ChartDirection9607.launchHourOf9764(mint, nowMs)
         val fresh = Wait(nowMs, true, nowMs, 0).also { it.needsMoney = launch; it.needsBuyers = !launch }
         if (if (old == null) waits.putIfAbsent(mint, fresh) == null else waits.replace(mint, old, fresh)) probationWatched9764.incrementAndGet()
@@ -198,7 +253,17 @@ object ChartTurn9727 {
     }
 
     /** An admitted coin waits for nothing. */
-    fun admitted(mint: String) { waits.remove(mint) }
+    fun admitted(mint: String) {
+        waits.computeIfPresent(mint) { _, w ->
+            synchronized(w) {
+                if (w.recheckAfter <= 0L) null else {
+                    // Admission precedes FDG. Keep the retry budget if FDG still refuses.
+                    w.armed = false
+                    w
+                }
+            }
+        }
+    }
 
     private fun window(w: Wait): Long = if (w.needsMoney) 2 * WINDOW_MS else WINDOW_MS
 
@@ -206,7 +271,8 @@ object ChartTurn9727 {
      * Keep the normal settle time for chart reads and re-arming after an intake refusal. */
     internal fun due(w: Wait, nowMs: Long): Boolean {
         if (!w.armed || w.pending != null || w.wakes >= MAX_WAKES) return false
-        val settle = if ((w.needsMoney || w.needsLaunchProof) && w.wakes == 0) 0L else SETTLE_MS
+        // A score retry already requires a signed purchase strictly after the decision.
+        val settle = if (w.recheckAfter > 0L || (w.needsMoney || w.needsLaunchProof) && w.wakes == 0) 0L else SETTLE_MS
         return nowMs - w.atMs in settle..(if (w.nativePressure) InputLanded9411.MEMORY_MS_9411 else window(w)) &&
             nowMs - w.readAtMs >= READ_GAP_MS
     }
@@ -236,6 +302,17 @@ object ChartTurn9727 {
 
     @Volatile internal var moneyCame: (String, Long) -> Boolean = ChartDirection9607::moneyCame9751
 
+    // A second decoder can finish the buyer proof for an existing signed swap.
+    // Never publish another price or volume, or wake a price-only wait from that repair.
+    internal fun onBuyerIdentified(mint: String, nowMs: Long): Boolean {
+        val w = waits[mint] ?: return false
+        synchronized(w) {
+            if (!due(w, nowMs) || !(w.needsLaunchProof || w.recheckAfter > 0L || w.needsBuyers || w.recovery)) return false
+        }
+        if (launchBreadthNow(mint, nowMs) != 3) return false
+        return onTrade(mint, nowMs)
+    }
+
     /** Every executed print passes here; a coin that is not waiting costs one map lookup. */
     fun onTrade(mint: String, nowMs: Long, greenNow: (String, Long) -> Boolean = ChartDirection9607::turnedOnTape9727): Boolean {
         FlatSeat9764.heard(nowMs)
@@ -249,13 +326,16 @@ object ChartTurn9727 {
             // An incomplete launch trigger must not silence the next buy, even in the same millisecond.
             // A dispatched attempt (including a refused slot) still pays the normal retry interval.
             val ready = try {
-                if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)
+                if (w.recheckAfter > 0L) {
+                    if (!com.lifecyclebot.engine.market.BuyerFlow8666.followThroughAfter(mint, w.recheckAfter, nowMs)) return false
+                    demandRecovered9878(mint, nowMs)
+                } else if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)
                 else {
                     // An incomplete demand sample cannot spend the direction read. The next
                     // execution may be the third buy or the last print to overtake selling.
                     // Do not spend a bounded launch wake on anonymous prints or a
                     // backfill. The third signed live buyer can wake this same mint.
-                    if (w.needsLaunchProof && com.lifecyclebot.engine.market.BuyerFlow8666.signedBreadth9879(mint, nowMs) != 3) return false
+                    if (w.needsLaunchProof && launchBreadthNow(mint, nowMs) != 3) return false
                     if (w.needsBuyers && !buyersPossible(mint, nowMs)) return false
                     w.readAtMs = nowMs
                     greenNow(mint, nowMs) ||
@@ -263,7 +343,7 @@ object ChartTurn9727 {
                 }
             } catch (_: Throwable) { false }
             if (!ready) return false
-            if (w.needsMoney) w.readAtMs = nowMs
+            if (w.needsMoney || w.recheckAfter > 0L) w.readAtMs = nowMs
             w.armed = false
             Wake(mint, w, "$mint|9727|${w.windowAtMs}|${w.wakes + 1}").also { w.pending = it }
         }

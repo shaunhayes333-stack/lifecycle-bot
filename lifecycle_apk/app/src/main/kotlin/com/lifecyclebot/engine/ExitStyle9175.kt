@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicLong
  * asks it too (RunnerDoctrine8584.holdStands9214) — until then the doctrine held every exit this style requested. Every runner-only exit read that has the position's mint asks
  * [slides9175]: RunnerTrail8419.runnerPosition8521, the doctrine's profit ownership (RunnerDoctrine8584.profitTakingOwnedTs9175),
  * the fluid floor's runner hold-down ([floor9175]) and the give-back deferral. Hard stops, rugs and catastrophe exits are
- * unchanged. A lane whose own replay proves the sliding lock (LaneExitGrade8888.provenSliding9169) runs it unclamped too.
+ * unchanged. The lane-wide sliding replay is diagnostic only as of 5.0.9880.
  */
 object ExitStyle9175 {
     private const val SPLIT_PRED_PCT_9175 = 16.0
@@ -127,8 +127,7 @@ object ExitStyle9175 {
      *
      * While the forecast stands aside ([EdgeTruth9248.standsAside9248]) no position slides on it: every runner-lane
      * position rides the locked runner exit (R10: its stop, the +25 % arm, the doctrine line and ladder). When the model's
-     * forecasts separate again the split binds again, unchanged. A lane whose own replay proves the sliding lock
-     * (LaneExitGrade8888.provenSliding9169) still runs it; stops, rugs and safety exits are untouched.
+     * forecasts separate again the split binds again, unchanged. No pooled sliding grade selects the lock.
      */
     private val stoodAside9352 = AtomicLong(0L)
     /** Tests of the split itself pin the grade ([resetForTests9175] = the forecast binds); null = the model's own grade. */

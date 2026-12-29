@@ -4934,7 +4934,7 @@ object Cortex7885 {
     fun convictionMult(mint: String, laneRaw: String, requestedSol: Double, equitySol: Double): Double {
         // V5.0.9811 (R272) — owner, 28 Dec 2026: "rebuild both in rust". The quarter-Kelly stake from a lane's STRONG record and
         // the evidence stake (cortexStake7893, provenEvidenceStake7948) sized a coin up to 2.5x on OTHER coins' pooled mean and
-        // variance. A stake is sized by the coin's own nearest named coins (CaseBook9794, in native/aate_core) and nothing else.
+        // variance. As of 5.0.9880 the case book also has no sizing authority.
         CortexAudit8169.call("CONVICTION")  // V5.0.8169
         return 1.0
     }

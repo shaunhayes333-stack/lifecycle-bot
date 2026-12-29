@@ -67,10 +67,14 @@ object LaneInputTruth8236 {
     // second independent provider. Reuse the versioned tape cache until a print arrives or ages out.
     internal fun buyPressure8491(ts: TokenState, nowMs: Long): Double? {
         val prior = TokenFacts.fact(ts, TokenFacts.Field.BUY_PRESSURE_PCT)
-        if (prior?.source != "TAPE_8100" && fresh8491(ts.buyPressureObservedAtMs8084, nowMs))
-            ts.lastBuyPressurePct.takeIf { it.isFinite() && it in 0.0..100.0 }?.let { return it }
-        val tape = try { TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return null
-        val bp = tape.executedBp?.takeIf { fresh8491(tape.flowAtMs, nowMs) && it.isFinite() && it in 0.0..100.0 } ?: return null
+        val observed = ts.buyPressureObservedAtMs8084
+        val provider = ts.lastBuyPressurePct.takeIf {
+            prior?.source != "TAPE_8100" && fresh8491(observed, nowMs) && it.isFinite() && it in 0.0..100.0
+        }
+        val tape = try { TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return provider
+        // A new mark or a lone transaction cannot displace a provider observation.
+        if (provider != null && tape.sixthExecutionAt <= observed) return provider
+        val bp = tape.executedBp?.takeIf { fresh8491(tape.flowAtMs, nowMs) && it.isFinite() && it in 0.0..100.0 } ?: return provider
         if (prior?.observedAtMs != tape.flowAtMs || prior.value != bp)
             TokenFacts.noteTapeRead(ts, bp, null, tape.flowAtMs, nowMs)
         return bp

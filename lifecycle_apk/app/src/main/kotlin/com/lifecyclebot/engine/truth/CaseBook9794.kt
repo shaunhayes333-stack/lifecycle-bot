@@ -2,7 +2,6 @@ package com.lifecyclebot.engine.truth
 
 import com.lifecyclebot.data.TokenState
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -15,8 +14,8 @@ import java.util.concurrent.atomic.AtomicLong
  * Every LIVE buy the final gate sizes is written down with what the coin showed at that moment (its setup, lane, launch age,
  * distinct buyers and net SOL in its last 60 s, buy share, minutes traded of its last ten). When that position closes, the
  * case gets how it went (its peak, its realised return, the deepest dip before its peak). A new LIVE buy of the same setup is
- * matched to the [K_9794] earlier cases nearest to it on those facts, and those named coins, never a mean over a lane or a
- * setup, decide three things, each naming the coins in its reason:
+ * compared to the [K_9794] earlier cases nearest to it on those facts. Since 5.0.9880 these comparisons are research only.
+ * The vote of two or three different mints cannot delay, resize or move a stop. Historical comparison formulas:
  *  - wait: when at least [MIN_CASES_9794] are found and every one was stopped before +[FAILED_PEAK_9794] % (a loss), the buy waits;
  *  - size: a quarter less for each that failed, a quarter back for each that ran past +[RAN_PEAK_9794] %, never above the risk
  *    sizer's safe size and never under the sealed minimum;
@@ -195,7 +194,7 @@ object CaseBook9794 {
     // ── the book ──
 
     private val cases = java.util.Collections.synchronizedList(ArrayList<Case>())
-    private val roomByMint = ConcurrentHashMap<String, Pair<Long, Double>>()
+    @Volatile private var lastVote9880 = "-"
     @Volatile private var loaded = false
     @Volatile private var refreshedAtMs = 0L
     private val decided = AtomicLong(); private val waited = AtomicLong(); private val shrunk = AtomicLong(); private val roomed = AtomicLong()
@@ -262,10 +261,11 @@ object CaseBook9794 {
         }
     }
 
-    /**
-     * The final gate's question for one LIVE buy of [ts] in [lane] on [setup]: the nearest named coins' decision. The buy is
-     * written down when it does not wait; its room is kept for the exit of the position it opens.
-     */
+    /** V5.0.9880 (R257) — keep the comparison for review. The final gate receives no vote, size change or stop room. */
+    internal fun advisory9880(vote: Decision): Decision =
+        NONE_9794.copy(nearest = vote.nearest, reason = "RESEARCH_ONLY " + vote.reason)
+
+    /** Record the LIVE proposal even when earlier cases would have vetoed it. */
     fun decide(ts: TokenState, lane: String, setup: String?, nowMs: Long = System.currentTimeMillis()): Decision {
         try { StageTrail9806.noteBuy(ts.mint, lane, setup, nowMs) } catch (_: Throwable) {}   // V5.0.9806 (R267) — the stage at the buy
         val s = com.lifecyclebot.engine.cortex.CortexOutcomeRoute8144.setupOf8144(setup).ifBlank { return NONE_9794 }
@@ -274,9 +274,9 @@ object CaseBook9794 {
         val near = nearestNow9811(s, facts, nowMs)
         val d = decide9794(near)
         decided.incrementAndGet()
-        if (d.wait) { waited.incrementAndGet(); return d }
-        if (d.sizeMult < 1.0) shrunk.incrementAndGet()
-        if (d.roomPct.isFinite()) { roomed.incrementAndGet(); roomByMint[ts.mint] = nowMs to d.roomPct } else roomByMint.remove(ts.mint)
+        lastVote9880 = ts.mint.take(8) + " " + d.reason
+        if (d.wait) waited.incrementAndGet() else if (d.sizeMult < 1.0) shrunk.incrementAndGet()
+        if (d.roomPct.isFinite()) roomed.incrementAndGet()
         val c = Case(ts.mint, lane.trim().uppercase(), s, nowMs, facts)
         // A buy asked again (a retried ticket) keeps its first facts: one case a buy.
         val fresh = synchronized(cases) {
@@ -285,20 +285,16 @@ object CaseBook9794 {
             !again
         }
         if (fresh) { append(c); BuyTape9805.noteBuy(ts.mint, nowMs) }   // V5.0.9805 (R266) — its tape is kept to the close
-        return d
+        return advisory9880(d)
     }
-
-    /** The stop room the nearest coins gave the position of [mint] opened at [entryMs]; NaN for none. */
-    fun roomFor(mint: String, entryMs: Long): Double =
-        roomByMint[mint]?.takeIf { entryMs - it.first in -60_000L..BUY_TO_CLOSE_MS_9794 }?.second ?: Double.NaN
 
     fun line9794(): String {
         ensureLoaded()
         val snap = synchronized(cases) { cases.toList() }
-        return "caseBook9794{cases=${snap.size} closed=${snap.count { it.closed }} decided=${decided.get()} waited=${waited.get()} " +
-            "shrunk=${shrunk.get()} roomed=${roomed.get()} joined=${closedIn.get()} rust9811=${served9811.get()}/${mismatch9811}} " + runCheck9794(snap)
+        return "caseBook9794{cases=${snap.size} closed=${snap.count { it.closed }} decided=${decided.get()} authority=RESEARCH_ONLY last=[$lastVote9880] " +
+            "wouldWait=${waited.get()} wouldShrink=${shrunk.get()} wouldWiden=${roomed.get()} joined=${closedIn.get()} rust9811=${served9811.get()}/${mismatch9811}} " + runCheck9794(snap)
     }
 
-    internal fun resetForTest9794() { cases.clear(); roomByMint.clear(); loaded = true; refreshedAtMs = 0L; packs9811 = emptyMap(); packedAtMs9811 = 0L }
+    internal fun resetForTest9794() { cases.clear(); lastVote9880 = "-"; loaded = true; refreshedAtMs = 0L; packs9811 = emptyMap(); packedAtMs9811 = 0L }
     internal fun addForTest9794(c: Case) { cases.add(c) }
 }

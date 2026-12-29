@@ -734,9 +734,12 @@ object CashGenerationAI {
         // overheated tokens (anti-FOMO clamp — the buy+30 scoring band
         // makes >65% buy pressure look attractive, but live data shows
         // those are sell-side imbalance about to flip).
-        val wrBand = try {
+        // A different position's outcome cannot change this meme's floor or veto its demand.
+        val externalDesk = com.lifecyclebot.engine.NativeDecisionEnrollment8372.isCryptoDesk(priceSource) ||
+            com.lifecyclebot.engine.OwnershipChain8364.cryptoAssetKey8869(mint)
+        val wrBand = if (externalDesk) try {
             com.lifecyclebot.engine.WrRecoveryPartial.stateNow().band.name
-        } catch (_: Throwable) { "OFF" }
+        } catch (_: Throwable) { "OFF" } else "OFF"
         val wrFloorBoost = when (wrBand) {
             "AGGRESSIVE" -> 20
             "MODERATE"   -> 10

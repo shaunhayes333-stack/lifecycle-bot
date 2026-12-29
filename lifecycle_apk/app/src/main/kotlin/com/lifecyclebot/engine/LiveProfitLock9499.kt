@@ -76,6 +76,9 @@ internal object LiveProfitLock9499 {
         return if (covered.isFinite()) maxOf(base, covered) else base
     }
 
+    internal fun aboveEntry9880(pnlPct: Double, entryFeePct: Double): Boolean =
+        pnlPct.isFinite() && entryFeePct.isFinite() && pnlPct > maxOf(0.0, entryFeePct)
+
     fun offer(ts: TokenState, p: ProfitReturn9465?, now: Long, sell: (TokenState, Double, String) -> Unit) {
         val lot = ts.position
         if (lot.isPaperPosition || !lot.isOpen || lot.positionId.isBlank()) return
@@ -97,8 +100,7 @@ internal object LiveProfitLock9499 {
         val lane = if (newPositiveMark) RunnerDoctrine8584.entryLane8630(ts) else ""
         val checkpoint = lot.slidingLock9565?.takeIf { it.matches(ts.mint, lot.positionId, lot.entryTime, lane) }
         val riding = newPositiveMark && RunnerDoctrine8584.rides8584(lane)
-        val sliding = newPositiveMark && (ExitStyle9175.slidesLive9499(lot.positionId, ts.mint, lane, lot.entryTime, checkpoint) ||
-            (riding && !RunnerDoctrine8584.profitTakingOwned8630(lane)))
+        val sliding = newPositiveMark && ExitStyle9175.slidesLive9499(lot.positionId, ts.mint, lane, lot.entryTime, checkpoint)
         // The runner's upper-tier whole-position floor and the separate bank are unchanged.
         val usesRunnerFloor = (p.peakPct >= RunnerBank9499.ARM && riding) ||
             (!sliding && (riding || RunnerExitProfile7277.runnerExits8468(lane, p.peakPct)))
@@ -168,7 +170,9 @@ internal object LiveProfitLock9499 {
             return
         }
         // V5.0.9807 (R270) — a running coin whose own buyers are still arriving is held past the floor
-        if (com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, lot.positionId, p.pnlPct, now)) return book.held9879(key, trigger, now)
+        // The sale estimate covers exit costs only. A known entry fee may consume the remaining profit.
+        if (aboveEntry9880(p.pnlPct, p.runnerEntryFeePct) &&
+            com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, lot.positionId, p.pnlPct, now)) return book.held9879(key, trigger, now)
         offers.incrementAndGet()
         if (p.pnlPct < 0.0) redSales9513.incrementAndGet() else greenSales9513.incrementAndGet()
         if (prevFresh9513 != null) keep9513(blindMs9513, p.markAtMs - prevFresh9513)

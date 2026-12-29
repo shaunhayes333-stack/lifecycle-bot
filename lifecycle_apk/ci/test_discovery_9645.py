@@ -143,7 +143,11 @@ def run(deps, wd, parent):
     fun launchAgeMs7767(ts:com.lifecyclebot.data.TokenState, nowMs:Long):Long? = ages[ts.mint]
     fun statusLine9515()=""
  }   // V5.0.9712: the 5.0.9572 hydrator's status line names the birth owner; the parent never did
- object AdmissionBirth8144 {var published=0;fun existenceFloorMs8417(m:String):Long?=null;fun epochMs8144(t:Long)=t;fun notePumpCoinRecord8144(m:String,t:Long){};fun noteHistoryFloor8144(m:String,t:Long){};fun noteOldestSignature8144(m:String,t:Long){published++}}
+ object AdmissionBirth8144 {
+  data class Frame(val chainTime:Boolean, val birthMs:Long)
+  var created: Map<String,Frame> = emptyMap()
+  fun createFrameRead9465(mint:String):Frame?=created[mint]
+  var published=0;fun existenceFloorMs8417(m:String):Long?=null;fun epochMs8144(t:Long)=t;fun notePumpCoinRecord8144(m:String,t:Long){};fun noteHistoryFloor8144(m:String,t:Long){};fun noteOldestSignature8144(m:String,t:Long){published++}}
  object MarketEvidence8346 {fun noteWalkSkippedKnown8346(){}}
  object LaunchBirth8169 {class Birth(val birthMs:Long);fun launchBirth8169(m:String,t:Long):Birth?=null}
  object InputLanded9411 {const val BIRTH_9411="b";fun landed9411(m:String,k:String){}}
@@ -208,21 +212,42 @@ class WitnessCallerTest {
         # and downstream chart worker are fixtures. No network or Android service.
         hour = truth("ChartDirection9607", "    private const val LAUNCH_HOUR_MS_9744 =", "\n")
         age = truth("ChartDirection9607", "    internal fun launchHour9744(", "    /** V5.0.9764")
+        opener = truth("ChartDirection9607", "    internal const val OPENER_MS_9751 =", "\n")
+        breadth = truth("ChartTurn9727", "    internal fun launchBreadthNow(", "    private val LAUNCH_BUYER_REASONS_9773")
         K("LaunchScope.kt", '''package com.lifecyclebot.engine.truth
 import com.lifecyclebot.data.TokenState
 import org.junit.Assert.*
 import org.junit.Test
 
 object ChartDirection9607 {
-''' + hour + '\n' + age + '''
+''' + opener + '\n' + hour + '\n' + age + '''
 }
 object ChartTurn9727 {
+''' + breadth + '''
     val calls = mutableListOf<Triple<String, String?, Long>>()
     fun refused(mint: String, reason: String?, nowMs: Long) {
         calls.add(Triple(mint, reason, nowMs))
     }
 }
 class LaunchScopeTest {
+    @Test fun theOpeningBurstAloneDoesNotProveContinuedBuying() {
+        val mint = "buyer-scope-pump"
+        val birth = 5000000L
+        AdmissionBirth8144.created = mapOf(mint to AdmissionBirth8144.Frame(true, birth))
+        val buyers = com.lifecyclebot.engine.market.BuyerFlow8666
+        try {
+            repeat(3) { i ->
+                buyers.note(mint, "ABC"[i].toString().repeat(43), 1.0, true, birth + i * 500L, "swap$i")
+            }
+            assertTrue(ChartTurn9727.launchBreadthNow(mint, birth + 3000L) != 3)
+            buyers.note(mint, "D".repeat(43), 1.0, true, birth + 3000L, "after")
+            assertEquals(3, ChartTurn9727.launchBreadthNow(mint, birth + 3000L))
+        } finally {
+            buyers.clearForTest()
+            AdmissionBirth8144.created = emptyMap()
+        }
+    }
+
     @Test fun buyerWaitReportsItsExactMintReasonAndTime() {
         val coin = TokenState("discovery-fixture-pump", lastMcap = 4097.0)
         val now = 4000000L

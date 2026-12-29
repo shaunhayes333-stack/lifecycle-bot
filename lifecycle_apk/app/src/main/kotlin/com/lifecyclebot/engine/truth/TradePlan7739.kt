@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicLong
  *                         up off the pullback low, room under the high;
  *                         invalidation under the pullback low.
  *   B   BASE_BREAKOUT     a tight base, two closes above it (acceptance), not
- *                         extended; in CHOP one of them must retest the edge;
+ *                         extended; no portfolio-wide retest requirement;
  *                         invalidation back inside the base.
  *   D   SWEEP_RECLAIM     a prior low swept and reclaimed, turning up;
  *                         invalidation under the sweep low.
@@ -521,6 +521,10 @@ object TradePlan7739 {
         if (read.why == "NO_PULLBACK_YET" && unretracedImpulse8419(bars, tier))
             return "UNRETRACED_IMPULSE"
         return when (read.why) {
+            // A failed base can be the most advanced miss, hiding NO_PULLBACK_YET.
+            // Only a valid setup above can settle this impulse.
+            "BASE_BREAKOUT_REWARD_UNDER_2R", "BASE_BREAKOUT_STOP_TOO_FAR" ->
+                if (unretracedImpulse8419(bars, tier)) "UNRETRACED_IMPULSE" else null
             "STILL_FALLING", "NOT_TURNING_UP", "NO_RECLAIM", "PULLBACK_TOO_DEEP",
             "CHASING_THE_HIGH", "EXTENDED_PAST_BASE", SWEEP_STALE_RANGE_9554 -> read.why
             else -> null
@@ -664,14 +668,15 @@ object TradePlan7739 {
      * stored plan is reused, and a read alone never authorizes execution. */
     fun readForEntry7837(ts: TokenState, nowMs: Long = System.currentTimeMillis(), observedBars8849: List<Bar>? = null): Read {
         val lp = try { LaunchPhaseAuthority7401.snapshot(ts, nowMs) } catch (_: Throwable) { null }
-        val chop = try { com.lifecyclebot.engine.RegimeDetector.currentRegime().name == "CHOP" } catch (_: Throwable) { false }
         // V5.0.8317 — a launch-window coin is read on the bars it can have: three, and 15 s bars from its own prints.
         val age8317 = ageMin8317(ts, nowMs)
         // The executor's current-stage checkpoint must judge the SAME bars as
         // the setup read. Re-reading source/provider bars both costs time on
         // the buy path and can turn one changing market into two decisions.
-        return analyze(observedBars8849 ?: barsFrom(ts, nowMs, entry8317 = true), tierFor(ts.lastMcap), chop,
-            lp?.buyTx60s ?: 0, lp?.sellTx60s ?: 0, minBars8317(age8317))
+        // Portfolio CHOP can be set by losses on unrelated coins. Use this base's
+        // width, two accepted closes, extension and risk/reward on every entry.
+        return analyze(observedBars8849 ?: barsFrom(ts, nowMs, entry8317 = true), tierFor(ts.lastMcap), chop = false,
+            buyTx = lp?.buyTx60s ?: 0, sellTx = lp?.sellTx60s ?: 0, minBars = minBars8317(age8317))
     }
 
     // ── entry ──

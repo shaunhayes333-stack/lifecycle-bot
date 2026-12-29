@@ -95,9 +95,7 @@ object LaneExitGrade8888 {
      * The same decision is now also run on its own prints with that sliding lock instead of the doctrine ladder and line: no
      * rungs; out at the lane stop, or once the peak clears +5 % at the fluid floor of the peak; the same clock, fills, sell
      * latency and round trip. Graded per lane against the doctrine like the kept shares ([SLIDING_KEEP_9169] marks it), so a
-     * lane where it banks more by the family-deflated margin is [provenSliding9169] — and there the doctrine stops owning
-     * the lane's profit taking (RunnerDoctrine8584.profitTakingOwned8630), which turns the live sliding lock, the lifecycle
-     * give-back and the profit-lock exits back on for that lane. The record decides, per lane, by itself, every pass.
+     * lane where it banks more by the family-deflated margin is [provenSliding9169]. Research only since 5.0.9880.
      */
     internal const val SLIDING_KEEP_9169 = -1.0
 

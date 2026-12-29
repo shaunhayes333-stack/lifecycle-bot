@@ -1840,14 +1840,17 @@ object CandidateAdmission8136 {
     fun missingOf8144(d: Decision8136): List<String> =
         d.trace.firstOrNull { it.startsWith("missing=") }?.removePrefix("missing=")?.split(',')?.map { it.trim() }?.filter { it.isNotBlank() }.orEmpty()
 
+    // Wallet identity can arrive on a duplicate signature without another tape tick.
+    private fun buyerRevision(mint: String) = com.lifecyclebot.engine.market.BuyerFlow8666.revision9302(mint)
+
     private class Held8144(
         val candidate: Candidate8136, val decision: Decision8136, val features: List<String>, val atMs: Long,
-        val candidateVersion: Long, val mode: String, val evidenceRevision8870: Long,
+        val candidateVersion: Long, val mode: String, val evidenceRevision8870: Long, val buyerStamp: Long,
     )
 
     private val reevals8144 = ConcurrentHashMap<String, Reeval8144>()
     /** A cached verdict is valid only for the same candidate evidence and generation. */
-    private data class Memo8153(val atMs: Long, val candidate: Candidate8136, val decision: Decision8136, val evidenceRevision8870: Long)
+    private data class Memo8153(val atMs: Long, val candidate: Candidate8136, val decision: Decision8136, val evidenceRevision8870: Long, val buyerStamp: Long)
     /** Evidence belongs to one full mint. Serialize writes and bucket retirement on that mint
      * so a producer cannot publish into a detached bucket. Readers retain the full policy key,
      * candidate equality, TTL and revision checks. Count decisions, including every version. */
@@ -1893,13 +1896,14 @@ object CandidateAdmission8136 {
     internal fun memoDecision8870(key: String, candidate: Candidate8136, nowMs: Long): Decision8136? =
         memos8153[candidate.mint, key]?.takeIf { nowMs - it.atMs in 0L..MEMO_MS_8153 &&
             it.evidenceRevision8870 == FeatureRevision8283.revision8283(candidate.mint) &&
-            it.candidate == candidate }?.decision
+            it.buyerStamp == buyerRevision(candidate.mint) && it.candidate == candidate }?.decision
 
     internal fun rememberMemo8870(key: String, candidate: Candidate8136, decision: Decision8136, nowMs: Long,
-                                 evidenceRevision: Long = FeatureRevision8283.revision8283(candidate.mint)) {
+                                 evidenceRevision: Long = FeatureRevision8283.revision8283(candidate.mint),
+                                 buyerStamp: Long = buyerRevision(candidate.mint)) {
         // A producer may advance the revision while an assessment is running, including its coalesced (no-wake) path.
         // Keep the revision read before assessment; an older result cannot repopulate a freshly invalidated memo.
-        memos8153[candidate.mint, key] = Memo8153(nowMs, candidate, decision, evidenceRevision)
+        memos8153[candidate.mint, key] = Memo8153(nowMs, candidate, decision, evidenceRevision, buyerStamp)
     }
     /** V5.0.8223 — the FDG snapshot prior (score, fluid floor, admission size) carried per candidate generation. */
     private data class SnapshotPrior8223(val score: Double, val floor: Double, val sizeSol: Double, val atMs: Long)
@@ -2024,7 +2028,7 @@ object CandidateAdmission8136 {
     internal fun holdDeferForTest8252(mint: String, lane: String, features: List<String>, nowMs: Long) {
         scheduleDue8144(mint, features, nowMs)
         val c = Candidate8136(mint, lane, null, missingInputs = features)
-        held8144["$mint|$lane"] = Held8144(c, Decision8136(Terminal8136.DEFER_DATA, "DATA_INCOMPLETE_DEFER_8136", false, null, Double.NaN, listOf("missing=${features.joinToString(",")}")), features, nowMs, 1L, "LIVE", FeatureRevision8283.revision8283(mint))
+        held8144["$mint|$lane"] = Held8144(c, Decision8136(Terminal8136.DEFER_DATA, "DATA_INCOMPLETE_DEFER_8136", false, null, Double.NaN, listOf("missing=${features.joinToString(",")}")), features, nowMs, 1L, "LIVE", FeatureRevision8283.revision8283(mint), buyerRevision(mint))
     }
 
     private fun features8144(missing: List<String>): List<String> = missing.ifEmpty { listOf("core:UNKNOWN") }
@@ -2049,7 +2053,7 @@ object CandidateAdmission8136 {
         if (h.candidateVersion != candidateVersion || h.mode != mode) return null
         // Bulk/coalesced producers can advance evidence without a scheduler wake. Do not let this second cache
         // return the old defer after the ordinary decision memo was correctly invalidated on that same revision.
-        if (h.evidenceRevision8870 != FeatureRevision8283.revision8283(mint)) return null
+        if (h.evidenceRevision8870 != FeatureRevision8283.revision8283(mint) || h.buyerStamp != buyerRevision(mint)) return null
         // A data response, changed price/economics, changed strategy, or new label evidence invalidates the held defer.
         // Only reuse it when the exact evidence that produced it is still present.
         if (h.candidate != cacheIdentity8144(candidate)) return null
@@ -2060,7 +2064,7 @@ object CandidateAdmission8136 {
 
     /** Holds a DEFER_DATA decision (scheduling its features) and files the decision in the runner trace. */
     private fun noteDecision8144(mint: String, laneRaw: String, candidate: Candidate8136, d: Decision8136,
-                                 candidateVersion: Long, mode: String, nowMs: Long, evidenceRevision8870: Long) {
+                                 candidateVersion: Long, mode: String, nowMs: Long, evidenceRevision8870: Long, buyerStamp: Long) {
         if (mint.isBlank()) return
         val key = "$mint|$laneRaw"
         if (mode == "LIVE") notePick9341(candidate, d)
@@ -2069,7 +2073,7 @@ object CandidateAdmission8136 {
             if (mode == "LIVE") deferCauses8700(d.trace).forEach { deferCauseCounts8700.computeIfAbsent("${candidate.lane}|$it") { AtomicLong(0) }.incrementAndGet() }
             scheduleDue8144(mint, f, nowMs)
             if (held8144.size > 4_000) held8144.entries.removeIf { nowMs - it.value.atMs > REEVAL_MAX_MS_8144 }
-            held8144[key] = Held8144(cacheIdentity8144(candidate), d, f, nowMs, candidateVersion, mode, evidenceRevision8870)
+            held8144[key] = Held8144(cacheIdentity8144(candidate), d, f, nowMs, candidateVersion, mode, evidenceRevision8870, buyerStamp)
         } else {
             // V5.0.8283 — a held DATA defer decided again to a real terminal; "after evidence" when the revision advanced since.
             held8144.remove(key)?.let { h -> try { FeatureRevision8283.noteDeferResolved8283(FeatureRevision8283.advancedAt8283(mint) > h.atMs) } catch (_: Throwable) {} }
@@ -2096,7 +2100,7 @@ object CandidateAdmission8136 {
             AdmissionRunnerTrace8144.noteIdentity8153(mint, d.chosenSetup, d.basis)
         } catch (_: Throwable) {}
         if (memos8153.size > 4_000) memos8153.trim { nowMs - it.atMs > MEMO_MS_8153 }
-        rememberMemo8870("$mode|$mint|${candidate.lane}|$candidateVersion", cacheIdentity8144(candidate), d, nowMs, evidenceRevision8870)
+        rememberMemo8870("$mode|$mint|${candidate.lane}|$candidateVersion", cacheIdentity8144(candidate), d, nowMs, evidenceRevision8870, buyerStamp)
     }
 
     /** V5.0.8283 — FeatureFunnel8283: this lane's natively qualified and admitted unique candidates. */
@@ -2609,10 +2613,11 @@ object CandidateAdmission8136 {
         }
         val sizeForQuote8223 = if (admissionSize8212.isFinite() && admissionSize8212 > 0.0) admissionSize8212 else prior8223?.sizeSol ?: admissionSize8212
         val evidenceRevision8870 = FeatureRevision8283.revision8283(ts.mint)
+        val buyerStamp = buyerRevision(ts.mint)
         val sourceContext9326 = ts.source
         val scannerContext9326 = ts.tokenMap.sourceScanner
         val ask9729 = Ask9729(CoinLife9603.historyRevision9878(ts.mint), laneKey8223, "$mode|${FdgGate8365.policyKey8393()}", version, evidenceRevision8870,
-            com.lifecyclebot.engine.cortex.LanePlaybook7907.inputStamp9729(ts), sizeForQuote8223,
+            com.lifecyclebot.engine.cortex.LanePlaybook7907.inputStamp9729(ts), buyerStamp, sizeForQuote8223,
             prior8223?.score ?: Double.NaN, prior8223?.floor ?: Double.NaN)
         if (cryptoNative8871 == null) refusals9729.get()!!.of(ts, ask9729, nowMs)?.let { return it }
         // The builder and its net-edge reads are synchronous. Retain only this supplied admission identity; direct
@@ -2677,7 +2682,7 @@ object CandidateAdmission8136 {
                     it.chosenSetup ?: candidate.nativeSetup8213 ?: "UNKNOWN", mode,
                     com.lifecyclebot.engine.SpecialistBrainBridge7542.liquidityContext9467(ts, candidate.lane, nowMs,
                         it.chosenSetup ?: candidate.nativeSetup8213 ?: "UNKNOWN"))   // same current context on both sides of the learned liquidity door
-                noteDecision8144(ts.mint, candidate.lane, candidate, it, version, mode, nowMs, evidenceRevision8870)
+                noteDecision8144(ts.mint, candidate.lane, candidate, it, version, mode, nowMs, evidenceRevision8870, buyerStamp)
                 VerdictLedger9455.noteAdmission9455(ts.mint, candidate.lane, it.terminal.name, it.reason, VerdictLedger9455.metricsOf9455(ts, it.costSizeSol), nowMs)   // V5.0.9455 — one verdict per metric
                 // V5.0.9231 — a LIVE STRONG coin under $100k is followed to where it stops (measurement only)
                 if (mode == "LIVE") try { StrongTrail9231.onAdmission9231(ts.mint, candidate.lane, ts.lastMcap, true, it.terminal.name, it.reason, it.trace.joinToString(" "), nowMs) } catch (_: Throwable) {}
@@ -2736,19 +2741,22 @@ object CandidateAdmission8136 {
             // V5.0.9727 — a coin its own chart refused is judged again on the trade that turns it green (ChartTurn9727)
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try {
                 if (it.admitted) ChartTurn9727.admitted(ts.mint) else ChartTurn9727.refused(ts.mint, it.reason, nowMs)
+                if (it.terminal == Terminal8136.REFUSE && !it.specific && !ts.position.isOpen &&
+                    cryptoNative8871 == null && !laneKey8223.startsWith("CRYPTO_") &&
+                    it.reason == "GENERIC_SCORE_FLOOR_8136") ChartTurn9727.requestRecheck(ts.mint, it.reason, nowMs)
             } catch (_: Throwable) {}
             noteLiveLife9746(mode, ts.mint, candidate.lane, it, nowMs)
             // V5.0.9214 — in either mode (was LIVE only): a paper position exits by the style a live one would
             if (it.admitted) com.lifecyclebot.engine.ExitStyle9175.noteAdmit9175(ts.mint, candidate.lane, candidate.edge8537?.predPct ?: Double.NaN, nowMs)   // V5.0.9175
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try { MemePaperTrader8544.consider8544(ts, candidate, nowMs) } catch (_: Throwable) {}
             if (memos8153.size > 4_000) memos8153.trim { nowMs - it.atMs > MEMO_MS_8153 }
-            rememberMemo8870(key, identity, it, nowMs, evidenceRevision8870)
+            rememberMemo8870(key, identity, it, nowMs, evidenceRevision8870, buyerStamp)
             if (cryptoNative8871 == null && it.terminal == Terminal8136.REFUSE && it.reason != CoinLife9603.PENDING_9603) refusals9729.get()!!.keep(ts, ask9729, it, nowMs)
         }
     } catch (_: Throwable) { null }
 
     /** Everything a lane's answer on a coin was asked with. */
-    private data class Ask9729(val history: Long, val lane: String, val mode: String, val version: Long, val evidence: Long, val inputs: Long,
+    private data class Ask9729(val history: Long, val lane: String, val mode: String, val version: Long, val evidence: Long, val inputs: Long, val buyerStamp: Long,
                                val size: Double, val score: Double, val floor: Double)
 
     /**

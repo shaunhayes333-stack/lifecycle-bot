@@ -112,8 +112,6 @@ object RunnerTrail8419 {
      */
     fun tickLockLevel8419(lane: String?, peakPct: Double, levelPct: Double): Double {
         if (!RunnerExitProfile7277.runnerExits8468(lane, peakPct)) return levelPct   // V5.0.8468 — promoted runners only
-        // V5.0.9175 — a lane whose own replay proves the sliding lock pays more than the doctrine (9169) runs that lock as it is
-        if (try { com.lifecyclebot.engine.truth.LaneExitGrade8888.provenSliding9169(lane?.let { RunnerDoctrine8584.foldLane8630(it) }) } catch (_: Throwable) { false }) return levelPct
         val floor = exitLevelPct8419(peakPct, Double.NaN)
         if (!floor.isFinite()) return levelPct
         val out = if (levelPct.isFinite()) minOf(levelPct, floor) else floor

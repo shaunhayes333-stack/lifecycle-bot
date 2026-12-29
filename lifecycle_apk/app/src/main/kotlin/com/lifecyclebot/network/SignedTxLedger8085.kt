@@ -48,6 +48,8 @@ object SignedTxLedger8085 {
     /** The caller's intent for the NEXT signature on this thread (consumed once, so it never leaks to a later send). */
     class Intent(val mint: String, val side: String, val rawQty: Long = 0L, val positionId: String = "", val intentId: String = "", val route: String = "") {
         internal var partialCall: PartialCall? = null
+        // Route-local only. Never copied into a signed row or persisted.
+        internal var buyLookupDone = false
     }
 
     private val intent = ThreadLocal<Intent?>()

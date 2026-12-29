@@ -70,9 +70,9 @@ object MoonshotTraderAI {
     // Discovery starts at $1,500. Global learning progress is not evidence that small caps became unprofitable.
     const val MIN_MARKET_CAP_BOOTSTRAP_USD_7719 = 1_500.0
 
-    /** Discovery remains open to early caps; only this lane's cap-bucket outcomes can widen its band. */
+    /** Shared by the native scorer, the handoff and fresh-launch admission for a consistent mint floor. */
     fun minMarketCapUsdFluid7719(): Double {
-        return com.lifecyclebot.engine.market.LaneHunter7297.floorFor("MOONSHOT", MIN_MARKET_CAP_BOOTSTRAP_USD_7719)
+        return MIN_MARKET_CAP_BOOTSTRAP_USD_7719
     }
     // V5.9.1307 — was $100M ("allow Jupiter plays"). But a $50M token cannot 10x-1000x;
     // letting MOONSHOT bid mature caps diluted its edge into a generalist and contributed
@@ -457,6 +457,12 @@ object MoonshotTraderAI {
     fun nearHighRefused8555(pxPeak: Double, runupPct: Double): Boolean =
         pxPeak.isFinite() && pxPeak >= 0.92 && runupPct.isFinite() && runupPct > 40.0
 
+    private fun alternateScoreFloor(bootstrap: Int): Int {
+        val minScoreFluid7267 = com.lifecyclebot.engine.truth.NativeScoreFloor8528.resolve("MOONSHOT", bootstrap, false)
+        val minScore = (minScoreFluid7267 * com.lifecyclebot.engine.LiveLayerGateRelaxer.floorMultiplier("MOONSHOT")).toInt()
+        return minScore
+    }
+
     fun scoreToken(
         mint: String,
         symbol: String,
@@ -488,7 +494,11 @@ object MoonshotTraderAI {
         // hunted $10k-$5M tokens with a real pool, not first-block launches
         // that rug in one block. The band is the lane's own constants again.
         // V5.0.7719 — fluid: $1,500 at cold start, the 7337 $10k floor when mature.
-        val minMcap7266 = minMarketCapUsdFluid7719()
+        // The alt scanner also uses this scorer, with a distinct DynamicAlt phase.
+        val memeOnly = !phase.equals("DynamicAlt", true) && !com.lifecyclebot.engine.HandoffRoute8180.deskIdentity8180(mint)
+        val minMcap7266 = minMarketCapUsdFluid7719().let { base ->
+            if (memeOnly) base else com.lifecyclebot.engine.market.LaneHunter7297.floorFor("MOONSHOT", base)
+        }
         if (marketCapUsd < minMcap7266) {
             return MoonshotScore(false, 0, 0.0, "mcap_too_low_${(marketCapUsd/1000).toInt()}K_min_${(minMcap7266/1000).toInt()}K")
         }
@@ -663,7 +673,7 @@ object MoonshotTraderAI {
         // V5.0.7550 — score-floor learning must rehearse the same bar that
         // LIVE will execute. Mode changes settlement mechanics, not strategy quality.
         val minScoreFluid7267 = com.lifecyclebot.engine.truth.NativeScoreFloor8528.resolve("MOONSHOT", 30)
-        val minScore = (minScoreFluid7267 * com.lifecyclebot.engine.LiveLayerGateRelaxer.floorMultiplier("MOONSHOT")).toInt()
+        val minScore = if (memeOnly) minScoreFluid7267 else alternateScoreFloor(minScoreFluid7267)
         
         // V5.9.801 — operator audit Fix A+B: hoist WR Recovery Quality Floor
         // into the Moonshot entry path. Same rationale as ShitCoin: avoid
@@ -673,13 +683,13 @@ object MoonshotTraderAI {
         // V5.0.7693 — lane-aware: MOONSHOT is a runner lane and is exempt from
         // the lifetime-WR floor (it was 25 -> 43 on 5.0.7691, rejecting 88% of
         // candidates for a lane whose shadow proof read +17313% at 20% WR).
-        val genericWrFloor7791 = try { com.lifecyclebot.engine.WrRecoveryPartial.minScoreFloor("MOONSHOT") } catch (_: Throwable) { 0 }
+        val genericWrFloor7791 = if (memeOnly) 0 else try { com.lifecyclebot.engine.WrRecoveryPartial.minScoreFloor("MOONSHOT") } catch (_: Throwable) { 0 }
         if (genericWrFloor7791 > 0) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MOONSHOT_GENERIC_WR_FLOOR_IGNORED_TAIL_LANE_7791") } catch (_: Throwable) {}
         val wrFloor = 0
         // V5.9.1333 — Personality floor bias (-2..+6 pts, bounded). The
         // PersonalityMemoryStore traits steer the bot's caution. This is
         // additive on top of WR floors — never veto, only nudge.
-        val personalityFloorBias = try {
+        val personalityFloorBias = if (memeOnly) 0 else try {
             com.lifecyclebot.engine.PersonalityTraitMultipliers.scoreFloorBias()
         } catch (_: Throwable) { 0 }
         // V5.0.4126 — MOONSHOT ADAPTIVE GATE. Lane-specific fluid pivot:
@@ -687,7 +697,7 @@ object MoonshotTraderAI {
         // lane is bleeding (up to +20) and looser when it's winning (down
         // to -5). Cannot veto; only nudges the score floor. Auto-loosens
         // as WR recovers so the lane self-heals without intervention.
-        val moonshotAdaptiveBias = try {
+        val moonshotAdaptiveBias = if (memeOnly) 0 else try {
             com.lifecyclebot.engine.MoonshotAdaptiveGate.scoreFloorBias()
         } catch (_: Throwable) { 0 }
         // V5.0.7791 — dedicated early-runner evidence reaches the native brain before ownership.
@@ -737,10 +747,10 @@ object MoonshotTraderAI {
         // A profitable name pattern on other mints cannot award this one points.
         // V5.0.9515 — the learnt floor binds; the lane win-rate nudges may lower it, never raise it (LearntBars9515)
         val nudgedMinScore9515 = (maxOf(minScore, wrFloor) + personalityFloorBias + moonshotAdaptiveBias).coerceAtLeast(0)
-        val effectiveMinScore = com.lifecyclebot.engine.truth.LearntBars9515.scoreBar9515(maxOf(minScore, wrFloor), personalityFloorBias + moonshotAdaptiveBias)
+        val effectiveMinScore = if (memeOnly) minScoreFluid7267 else com.lifecyclebot.engine.truth.LearntBars9515.scoreBar9515(maxOf(minScore, wrFloor), personalityFloorBias + moonshotAdaptiveBias)
         try { com.lifecyclebot.engine.truth.LearntBars9515.noteScore9515(score, effectiveMinScore, nudgedMinScore9515) } catch (_: Throwable) {}
         if (score < effectiveMinScore) {
-            val gateTag = try { com.lifecyclebot.engine.MoonshotAdaptiveGate.phaseTag() } catch (_: Throwable) { "gate_off" }
+            val gateTag = if (memeOnly) "own_mint" else try { com.lifecyclebot.engine.MoonshotAdaptiveGate.phaseTag() } catch (_: Throwable) { "gate_off" }
             val tag = if (wrFloor > 0 && score < wrFloor) "wr_recovery_score_floor" else "score"
             return MoonshotScore(false, score, 0.0,
                 "${tag}_${score}_below_${effectiveMinScore}_(base=${minScore}_wr=${wrFloor}_gate=${gateTag})",
@@ -751,7 +761,7 @@ object MoonshotTraderAI {
         // non-safety veto. Keep a tiny probe so the score band can recover
         // if market regime changes while preserving attribution.
         var moonshotExpectancySoftSize4317 = 1.0
-        if (com.lifecyclebot.engine.ScoreExpectancyTracker.shouldReject("MOONSHOT", score)) {
+        if (!memeOnly && com.lifecyclebot.engine.ScoreExpectancyTracker.shouldReject("MOONSHOT", score)) {
             val mean = com.lifecyclebot.engine.ScoreExpectancyTracker.bucketMean("MOONSHOT", score)
             val n = com.lifecyclebot.engine.ScoreExpectancyTracker.bucketSamples("MOONSHOT", score)
             moonshotExpectancySoftSize4317 = 0.60
@@ -798,7 +808,7 @@ object MoonshotTraderAI {
         var behaviorGradeMult = 1.0
         try {
             val rawSize = com.lifecyclebot.v3.scoring.BehaviorAI.getSizingMultiplier()
-            behaviorSizeMult = rawSize.coerceIn(0.5, 1.5)
+            behaviorSizeMult = rawSize.coerceIn(0.5, if (memeOnly) 1.0 else 1.5)
 
             // Moonshot uses higher score thresholds — score >100 is "elite"
             //   100+ = A, 85+ = B, 70+ = C, else D
@@ -825,7 +835,7 @@ object MoonshotTraderAI {
         // MOONSHOT EV=-6.42%/trade give-back in 5.0.3456. Trim (never veto; FDG
         // final) by this band's rolling mean PnL. Positive / under-sampled bands
         // return 1.0 and are untouched, so genuine moonshot runners keep full size.
-        try {
+        if (!memeOnly) try {
             val calMult = com.lifecyclebot.engine.ScoreExpectancyTracker.calibrationSizeMult("MOONSHOT", score)
             if (calMult.isFinite() && calMult < 1.0) {
                 sizeSol = (sizeSol * calMult).coerceAtLeast(0.01)
@@ -834,7 +844,7 @@ object MoonshotTraderAI {
 
         // V5.0.4326 — cache-only UltimateEdgeEngine readback for Moonshot.
         // Open/close events warm cards; entry sizing only consumes cached state.
-        try {
+        if (!memeOnly) try {
             val edgeCard4326 = com.lifecyclebot.engine.UltimateEdgeEngine.cached(mint, "MOONSHOT")
             if (edgeCard4326 != null) {
                 // Do not rewrite the score after eligibility, confidence and grading.
@@ -851,7 +861,7 @@ object MoonshotTraderAI {
         // Same upside-only pattern as CashGen / ShitCoin: only boosts on
         // accumulated winning trades, never shrinks, capped at MAX*1.5
         // so a runaway compound state can't bust live risk budgets.
-        try {
+        if (!memeOnly) try {
             val globalMultiplier = com.lifecyclebot.engine.AutoCompoundEngine.getSizeMultiplier()
             if (globalMultiplier.isFinite() && globalMultiplier > 1.0) {
                 sizeSol *= globalMultiplier

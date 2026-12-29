@@ -659,9 +659,22 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         return signed
     }
 
+    // Restore and any old-signature RPC belong before the last unsigned entry read.
+    // The wallet still checks the ledger again immediately before each signature.
+    internal fun prepareUnsignedBuy(intent: SignedTxLedger8085.Intent) {
+        require(intent.side == "BUY" && intent.intentId.isNotBlank())
+        ensureLedgerDurable8085()
+        guardDuplicate8085(intent)
+        intent.buyLookupDone = true
+    }
+
     private fun guardDuplicate8085(intent: SignedTxLedger8085.Intent, tx9852: String = "") {
         val prev = SignedTxLedger8085.unresolvedFor(intent.mint, intent.side) ?: return
-        try { resolveOnce8085(prev) } catch (_: Throwable) {}
+        // If another order appeared after the read, defer to the existing resolver.
+        // Never wait on RPC and then sign using an already-checked price.
+        if (intent.side != "BUY" || !intent.buyLookupDone || tx9852.isEmpty()) {
+            try { resolveOnce8085(prev) } catch (_: Throwable) {}
+        }
         if (!prev.unresolved) return
         // V5.0.9854 (R500) — the second route of a sell race: both on this account and this stored value, so one at most lands
         if (intent.side.equals("SELL", true) && tx9852.isNotBlank() && DurableNonce9852.sameNonce9852(prev.signedB64, tx9852)) {

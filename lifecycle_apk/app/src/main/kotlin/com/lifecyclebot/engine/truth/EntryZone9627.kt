@@ -47,15 +47,20 @@ object EntryZone9627 {
      */
     fun refusalFor9627(ts: com.lifecyclebot.data.TokenState, lane: String): String? = checkZone(ts, lane)
 
-    private fun checkZone(ts: com.lifecyclebot.data.TokenState, lane: String): String? {
+    // Only a later, trusted cap can change the original lane decision. No new cap
+    // leaves the prior check in force. Do not substitute a different lane or FDV.
+    internal fun refreshedZone9627(ts: com.lifecyclebot.data.TokenState, lane: String, cap: Double): String? =
+        trustedCap(ts, cap)?.let { checkZone(ts, lane, it) }
+
+    private fun checkZone(ts: com.lifecyclebot.data.TokenState, lane: String, cap: Double? = trustedCap(ts)): String? {
         val sheet = com.lifecyclebot.engine.cortex.LaneCheatSheet8323
         val l = lane.trim().uppercase()
-        return refusal9627(ts.mint, l, trustedCap(ts), try { sheet.mcapMin8323(l) } catch (_: Throwable) { 0.0 },
+        return refusal9627(ts.mint, l, cap, try { sheet.mcapMin8323(l) } catch (_: Throwable) { 0.0 },
             try { sheet.mcapMax8323(l) } catch (_: Throwable) { Double.MAX_VALUE })
     }
 
-    private fun trustedCap(ts: com.lifecyclebot.data.TokenState): Double? = try {
-        com.lifecyclebot.engine.MarketDataIntegrity6492.trustedMarketCapUsd(ts.lastMcap, ts.symbol, "ENTRY_ZONE_9627", ts.lastLiquidityUsd)
+    private fun trustedCap(ts: com.lifecyclebot.data.TokenState, cap: Double = ts.lastMcap): Double? = try {
+        com.lifecyclebot.engine.MarketDataIntegrity6492.trustedMarketCapUsd(cap, ts.symbol, "ENTRY_ZONE_9627", ts.lastLiquidityUsd)
     } catch (_: Throwable) { null }
 
     internal fun beforeSigning(ts: com.lifecyclebot.data.TokenState, nowMs: Long): String? {
@@ -77,7 +82,7 @@ object EntryZone9627 {
     // Re-read on each live attempt. Three transactions by one wallet are still one buyer.
     internal fun launchWait(mint: String, cap: Double, nowMs: Long): String? {
         if (cap >= 10_000.0 || !com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) return null
-        val observed = com.lifecyclebot.engine.market.BuyerFlow8666.signedBreadth9879(mint, nowMs)
+        val observed = ChartTurn9727.launchBreadthNow(mint, nowMs)
             ?: return "ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE"
         return if (observed < 3) "ENTRY_ZONE_WAIT_FOR_DISTINCT_BUYERS:$observed" else null
     }

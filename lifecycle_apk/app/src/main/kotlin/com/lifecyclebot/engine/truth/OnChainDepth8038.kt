@@ -233,8 +233,9 @@ object OnChainDepth8038 {
     }
 
     /** V5.0.8198 — the chain-confirmed vault read of [mint]'s pool when at most [maxAgeMs] old, else null. Never requests. */
-    fun freshRead8198(mint: String, maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()): Read? =
+    fun freshRead8198(mint: String, maxAgeMs: Long, nowMs: Long = System.currentTimeMillis(), extendIfUnchanged: Boolean = true): Read? =
         reads[mint]?.let { r ->   // V5.0.9729 — a streamed pool that has not moved since the read is known as of the stream's last message
+            if (!extendIfUnchanged) return@let r
             val through = try { com.lifecyclebot.network.GradTicks8018.unchangedSince9729(mint, r.pool, r.atMs) } catch (_: Throwable) { 0L }
             if (through in (r.atMs + 1L)..nowMs) r.copy(atMs = through) else r
         }?.takeIf { usableRead(it, maxAgeMs, nowMs) }

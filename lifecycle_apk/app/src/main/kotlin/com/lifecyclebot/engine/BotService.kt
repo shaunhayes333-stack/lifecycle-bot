@@ -1228,6 +1228,9 @@ class BotService : Service() {
         // V5.0.9270 — a lane's liquidity / cap floor follows its own per-coin record (PerCoinTruth9256.floorAside9270)
         val floor9270 = mint.isNotBlank() && com.lifecyclebot.engine.truth.PerCoinTruth9256.floorAside9270(reason, mint, lane)
         val retired = runner8113 || grab8343 || grabPick9249 || edge8869 || floor9270 || SpecialistBrainBridge7542.doorRetires8105(lane, false, reason) { rule, l ->
+            // No market-wide retirement at the receiving door either. The exact runner,
+            // grab, named forecast and setup paths above carry their own mint identity.
+            if (!OwnershipChain8364.cryptoAssetKey8869(mint)) return@doorRetires8105 false
             com.lifecyclebot.engine.cortex.Cortex7885.vetoRefusesWinners8006(rule, l) ||
                 com.lifecyclebot.engine.truth.FilterLedger9078.refusesWinners9078(rule, l, mint9110 = mint)   // V5.0.9078 — the door honours the ledger too (9110: on the coin's own market)
         }
@@ -30771,7 +30774,7 @@ if (hotExitHandledSweep) {
                                 marketCapUsd = ts.lastMcap,
                                 liquidityUsd = ts.lastLiquidityUsd,
                                 volumeScore = moonshotInputs8527.volumeScore,
-                                buyPressurePct = ts.lastBuyPressurePct,
+                                buyPressurePct = LaneInputTruth8236.buyPressure8491(ts, System.currentTimeMillis()) ?: Double.NaN,
                                 rugcheckScore = ts.safety.rugcheckScore,
                                 v3EntryScore = (ts.lastV3Score ?: 50).toDouble(),
                                 v3Confidence = (ts.lastV3Confidence ?: 50).toDouble(),

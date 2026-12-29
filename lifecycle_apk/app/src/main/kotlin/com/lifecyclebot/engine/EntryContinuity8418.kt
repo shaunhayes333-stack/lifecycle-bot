@@ -1,6 +1,8 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.truth.EntryZone9627
+import com.lifecyclebot.engine.truth.TokenFacts
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -122,11 +124,41 @@ object EntryContinuity8418 {
 
     /** A successful sell-back read can outlive the quote-time checks. Do not grant a new
      * clock or count another quote. Use the original entry and the same current stage rules. */
-    internal fun afterSellProofRefusal(ts: TokenState, approved: ExecutableOpenGate.ExecutionIntent): String? {
+    internal fun afterSellProofRefusal(
+        ts: TokenState, approved: ExecutableOpenGate.ExecutionIntent, quoteAtMs: Long? = null,
+    ): String? {
         val current = try { ExecutableOpenGate.ticketForAttempt(approved.attemptId) } catch (_: Throwable) { null }
         return afterSellProofRefusal(ts.mint, approved, current, System.currentTimeMillis()) { since, now ->
             com.lifecyclebot.engine.truth.TradePlan7739.preBroadcastStageRefusal8850(ts, since, now)
-        }
+        } ?: afterStageRefusal(ts, approved, quoteAtMs)
+    }
+
+    // The stage read can wait for this mint's prints. Sample the ticket and clock again
+    // after it finishes, without re-running that read or refreshing the order's quote.
+    internal fun afterStageRefusal(
+        ts: TokenState, approved: ExecutableOpenGate.ExecutionIntent, quoteAtMs: Long? = null,
+    ): String? {
+        val current = try { ExecutableOpenGate.ticketForAttempt(approved.attemptId) } catch (_: Throwable) { null }
+        val nowMs = System.currentTimeMillis()
+        return afterStageRefusal(ts.mint, approved, current, quoteAtMs, nowMs)
+            ?: TicketRetry8327.resumedRuntimeRefusal9304()
+            ?: updatedLaneRefusal(ts, approved, nowMs)
+    }
+
+    internal fun updatedLaneRefusal(ts: TokenState, approved: ExecutableOpenGate.ExecutionIntent, nowMs: Long): String? {
+        if (ts.mint != approved.mint) return PREFIX + "MINT"
+        // Read the accepted fact and its timestamp together. A restored row or a clock
+        // ahead of this send is never evidence that a coin crossed its lane boundary.
+        val cap = ts.facts8551[TokenFacts.Field.MCAP_USD] ?: return null
+        if (cap.rank < TokenFacts.Rank.PROVIDER || cap.observedAtMs <= approved.createdAt || cap.observedAtMs > nowMs) return null
+        return EntryZone9627.refreshedZone9627(ts, approved.canonicalLane, cap.value)
+    }
+
+    internal fun afterStageRefusal(
+        mint: String, approved: ExecutableOpenGate.ExecutionIntent, current: ExecutableOpenGate.ExecutionIntent?,
+        quoteAtMs: Long?, nowMs: Long,
+    ): String? = afterSellProofRefusal(mint, approved, current, nowMs) { _, at ->
+        if (quoteAtMs != null && !ExecutableEntryFloor8521.fresh8521(quoteAtMs, at)) "ENTRY_EXECUTABLE_QUOTE_STALE_8521" else null
     }
 
     internal fun afterSellProofRefusal(

@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** V5.0.9794 (R257) — the nearest named coins of a setup decide wait, size and room; the run check names what got worse. */
+/** V5.0.9794 (R257) — the historical wait, size and room calculations remain available for comparison; the run check names what got worse. */
 class Aate9794CaseBookTest {
     private val f = Facts(3.0, 20.0, 1.5, 60.0, 3.0)
     private fun case(m: String, net: Double, peak: Double, dip: Double = Double.NaN, at: Long = 1_000L, setup: String = "LAUNCH_CONTINUATION",
@@ -74,13 +74,57 @@ class Aate9794CaseBookTest {
         assertNull(B.decode9794("not json"))
     }
 
+    @Test fun otherMintsCannotVetoResizeOrWidenTheNextPosition() {
+        val lost = case("A", -21.4, 1.0)
+        val votes = listOf(
+            B.decide9794(listOf(lost, case("B", -20.2, -4.1))),
+            B.decide9794(listOf(lost, case("C", 5.3, 9.0))),
+            B.decide9794(listOf(case("D", 3.1, 243.0, -15.0), case("E", 12.8, 30.0, -4.0))))
+        assertTrue(votes[0].wait)
+        assertEquals(0.75, votes[1].sizeMult, 0.0)
+        assertEquals(17.0, votes[2].roomPct, 0.0)
+        for (vote in votes) {
+            val live = B.advisory9880(vote)
+            assertFalse(live.wait)
+            assertTrue(live.roomPct.isNaN())
+            assertEquals(0.024, B.sized9794(0.024, live, 0.01), 0.0)
+            assertEquals(vote.nearest, live.nearest)
+            assertEquals("RESEARCH_ONLY " + vote.reason, live.reason)
+        }
+    }
+
+    @Test fun liveDecisionRecordsTheLosingComparisonAndReturnsNeutral() {
+        B.resetForTest9794()
+        try {
+            // The synthetic clock is inside the first maintenance interval. The test reads the two closed records directly.
+            B.addForTest9794(case("LOSS_A", -21.4, 1.0, at = 100L).copy(closedAtMs = 200L))
+            B.addForTest9794(case("LOSS_B", -20.2, -4.1, at = 200L).copy(closedAtMs = 300L))
+            val ts = com.lifecyclebot.data.TokenState(mint = "OTHER_MINT_9880", symbol = "OTHER")
+            val live = B.decide(ts, "MOONSHOT", "LAUNCH_CONTINUATION", 500L)
+            assertEquals(2, live.nearest.size)
+            assertTrue(B.decide9794(live.nearest).wait)
+            assertFalse(live.wait)
+            assertTrue(live.roomPct.isNaN())
+            assertEquals(0.024, B.sized9794(0.024, live, 0.01), 0.0)
+            assertTrue(B.line9794().contains("authority=RESEARCH_ONLY"))
+            assertTrue(B.line9794().contains("CASEBOOK_9794_NEAREST_STOPPED"))
+        } finally {
+            B.resetForTest9794()
+        }
+    }
+
     @Test fun wired() {
         val fdg = File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
         assertTrue(fdg.contains("if (case9794.wait) return TicketExec8304.fdgSizeZero8304(lane, case9794.reason)"))
         assertTrue(fdg.indexOf("CaseBook9794.decide(ts, lane,") < fdg.indexOf("val laneStake9725 ="))
         val exit = File("src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt").readText()
-        // superseded by V5.0.9833 (R289) — the named neighbours' room is the floor under R on every lane, uncapped
-        assertTrue(exit.contains("(try { com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime) } catch (_: Throwable) { Double.NaN })"))
+        val book = File("src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt").readText()
+        assertTrue(book.contains("return advisory9880(d)"))
+        assertFalse(book.substringAfter("fun decide(ts:").substringBefore("fun line9794").contains("return d"))
+        assertFalse(book.contains("roomByMint"))
+        assertFalse(exit.contains("CaseBook9794."))
+        assertTrue(exit.contains("seed9832(synchronized(ts.history) { ts.history.filter { it.ts < pos.entryTime }"))
+        assertTrue(exit.contains("val own = risk9832(st.closes.toList(), floor9832)"))
         assertEquals(40.0, CoinExit9452.room9794(15.0, 40.0), 0.0)
         assertEquals("never narrowed", 18.0, CoinExit9452.room9794(18.0, 17.0), 0.0)
         assertEquals(15.0, CoinExit9452.room9794(15.0, Double.NaN), 0.0)

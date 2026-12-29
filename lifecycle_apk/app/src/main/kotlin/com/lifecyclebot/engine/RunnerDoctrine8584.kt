@@ -292,9 +292,8 @@ object RunnerDoctrine8584 {
     fun doctrineLane9175(ts: com.lifecyclebot.data.TokenState): String =
         if (ExitStyle9175.slides9175(ts.mint)) "" else entryLane8630(ts)
 
-    // V5.0.9169 — not where the lane's own record proved the sliding lock banks more (LaneExitGrade8888.provenSliding9169)
-    fun profitTakingOwned8630(lane: String?): Boolean = rides8584(lane) &&
-        !(try { com.lifecyclebot.engine.truth.LaneExitGrade8888.provenSliding9169(lane?.let { foldLane8630(it) }) } catch (_: Throwable) { false })
+    // R280 applies to ownership too. The per-position style is resolved in doctrineLane9175.
+    fun profitTakingOwned8630(lane: String?): Boolean = rides8584(lane)
 
     /** Pure: does the position in [lane] ride the doctrine ladder from entry? */
     fun rides8584(lane: String?): Boolean = enabled8584 && memeLane8584(lane)

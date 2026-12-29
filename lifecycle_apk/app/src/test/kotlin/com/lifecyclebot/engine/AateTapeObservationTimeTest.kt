@@ -73,4 +73,27 @@ class AateTapeObservationTimeTest {
         assertEquals(50.0, LaneInputTruth8236.buyPressure8491(ts, at + 100)!!, 0.0)
         assertEquals(at + 100, ts.buyPressureObservedAtMs8084)
     }
+
+    @Test fun sixSubsequentExecutionsReplaceProviderInEitherDirection() {
+        for (buy in listOf(true, false)) {
+            val ts = token()
+            assertTrue(TokenFacts.writeSnapshot(ts, TokenFacts.Field.BUY_PRESSURE_PCT, 50.0, "DEX_PAIR_M5",
+                TokenFacts.Rank.PROVIDER, at, at))
+            repeat(5) { print(ts, at + 1 + it, 1.0, buy) }
+            assertEquals(50.0, LaneInputTruth8236.buyPressure8491(ts, at + 6)!!, 0.0)
+            print(ts, at + 7, 1.0, buy)
+            assertEquals(if (buy) 100.0 else 0.0, LaneInputTruth8236.buyPressure8491(ts, at + 7)!!, 0.0)
+            assertEquals(at + 7, ts.buyPressureObservedAtMs8084)
+        }
+    }
+
+    @Test fun historicalReadWaitsForReceiptEvenWhenTheEventTimeIsOlder() {
+        val ts = token()
+        repeat(5) { print(ts, at + it) }
+        assertTrue(tape.note8285(ts.mint, 1.0, 5.0, 5.0, false, "pumpportal",
+            signature = "delayed", eventMs = at + 5, recvMs = at + 20,
+            witness8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Verdict.WITNESSED))
+        assertNull(tape.read8100(ts.mint, at + 19)?.executedBp)
+        assertEquals(50.0, tape.read8100(ts.mint, at + 20)!!.executedBp!!, 0.0)
+    }
 }

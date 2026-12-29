@@ -663,8 +663,8 @@ object LiveEntrySafetyHold {
      * totally wrong. probably on aggregate data"; standing rule: "0 averages should have influence". The governor set live
      * stake size and the entry score floor from the pooled win rate, profit factor and expectancy of the last live closes
      * (10 closes at 23:04: wr 60 %, pf 0.66): other coins' results laid on this one. It now always applies BASELINE's size
-     * and floor; the state the pooled record would have chosen is kept for the report ([wouldState9806]). Per-coin sizing
-     * stays with the coin's own nearest named coins (CaseBook9794).
+     * and floor; the state the pooled record would have chosen is kept for the report ([wouldState9806]). As of 5.0.9880
+     * the case book also has no sizing authority.
      */
     @Volatile var wouldState9806: GovernorState = GovernorState.BASELINE
         private set

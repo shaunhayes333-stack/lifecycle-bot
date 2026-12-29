@@ -1377,7 +1377,7 @@
     },
     {
       "id": "R34_STANDING_ASIDE_FORECAST_ROUTES_NO_EXIT",
-      "rule": "While the edge model's forecasts stand aside (EdgeTruth9248 DOES_NOT_SEPARATE), the forecast split sends no position to the sliding lock: runner-lane positions ride the locked runner exit (R10) with the doctrine owning their profit. The split binds again, unchanged, when the forecasts separate. A lane whose own replay proves the sliding lock keeps it.",
+      "rule": "While the edge model's forecasts stand aside (EdgeTruth9248 DOES_NOT_SEPARATE), the forecast split sends no position to the sliding lock: runner-lane positions ride the locked runner exit (R10) with the doctrine owning their profit. The split binds again, unchanged, when the forecasts separate. A lane replay cannot select the sliding lock under R280.",
       "owner": "10 Dec owner: \"win sizes are way too small\"; \"average profit target for most lanes is hundreds of 25-200% wins, and a handful of 2x - 50x winners. anything less is unacceptable\".",
       "evidence": "64 live closes 8-10 Dec read per row: largest bot-made win +13.1 %; PEAK_CAPTURE_TRAIL_6394 closed nine, six red from peaks of 0-9 %. edgeTruth9248 DOES_NOT_SEPARATE; laneExits8888 slide vs doctrine SAME in every lane. No tape backtest of the change itself.",
       "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
@@ -1397,6 +1397,12 @@
           "change": "Lock the stand-aside rule on the exit split.",
           "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
           "approval": "10 Dec owner: \"do all 5 please and push to main. deep-research the actual fixes first.\""
+        },
+        {
+          "version": "5.0.9880",
+          "change": "Remove the historical exception for pooled sliding replay. Preserve the model reliability safeguard and its source checks.",
+          "datamap": "## 5.0.9880. A live meme exit belongs to its lot (R103, R191, R270, R280)",
+          "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\""
         }
       ]
     },
@@ -3469,14 +3475,14 @@
     },
     {
       "id": "R103_TARGET_EXIT_DOCTRINE_GREEN_9456",
-      "rule": "On a runner-doctrine lane the 9060 doctrine (TIERS_7967 ladder, doctrine / hunter / launch trails) sells the green side and CoinExit9452 is the loss side only (stop -R, R from 15 % and the lane's exit regret since 5.0.9462); CoinExit9452 holds other exits only while its own mark loop saw a price for the position inside the coin's own mark cadence (4x the median gap between its last observed marks; 15 s at least, 120 s at most, 45 s until three gaps exist; 15 s for every coin before 5.0.9587). An unread stage is advisory. A proven pump.fun Mayhem coin is refused by the fact.",
+      "rule": "On a runner-doctrine lane the 9060 doctrine (TIERS_7967 ladder, doctrine / hunter / launch trails) sells the green side and CoinExit9452 is the loss side only (stop -R, R from this coin under R289); CoinExit9452 holds other exits only while its own mark loop saw a price for the position inside the coin's own mark cadence (4x the median gap between its last observed marks; 15 s at least, 120 s at most, 45 s until three gaps exist; 15 s for every coin before 5.0.9587). An unread stage is advisory. A proven pump.fun Mayhem coin is refused by the fact.",
       "owner": "Owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"; 22:50 \"full memetrader sweep\"",
       "evidence": "Per-coin replay n8,821: CoinExit -3.6 % / -9.5 % (9-pt gap), runners +95 %; doctrine -1.9 % / -7.9 %, runners +125 %; unread stage n5,304 +0.3 % vs read +0.5 %",
       "datamap": "## 5.0.9456. Target behaviour: on a runner-doctrine lane the 9060 doctrine sells the green side and the per-coin exit is the loss side; an exit that is not running owns nothing; an unread stage is not a no; a proven Mayhem coin is refused by the fact (9456)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "else if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true"
+          "contains": "val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
@@ -3497,6 +3503,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/MarkCadence9587.kt",
           "contains": "return (K_9587 * med).coerceIn(MIN_MS_9587, MAX_MS_9587)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val mark = exitMark9880(listed, ts.lastPrice, listedAt, venue9727, pos.entryTime, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "venueServes9727(venue.second, listedAt, entry, now)"
         }
       ],
       "history": [
@@ -3535,6 +3549,12 @@
           "change": "Other lanes decide on decide9832 (R289).",
           "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
           "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
+        },
+        {
+          "version": "5.0.9880",
+          "change": "The per-coin stop has no pooled override. A direct, newer mint observation can supersede a listed price still inside five seconds.",
+          "datamap": "## 5.0.9880. A live meme exit belongs to its lot (R103, R191, R270, R280)",
+          "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
         }
       ]
     },
@@ -6888,14 +6908,14 @@
     },
     {
       "id": "R191_EXIT_PROMOTION_9636",
-      "rule": "A simple shadow exit arm (no ladder, stop <= 20%) replaces CoinExit9452 on the live positions it owns only after a walk-forward proof (best on the oldest 60% of graded coins; on the newest 40%, >= 150 paired coins, paired lead lower bound mean-2SE > 0 and own mean > 0 after costs); it is demoted once its paired lead over the newest 200 coins is not positive.",
+      "rule": "The simple shadow exit comparison remains a research measurement, including after restore. Neither a pooled winner nor its absence can set a live stop, take, timeout or ladder hold. The original 60/40 walk-forward test, minimum sample and demotion remain diagnostic.",
       "owner": "Owner 19 Dec 2026: 'its meant to be a self improving Autonomous super trader ... over time win rate should improve, wins should get bigger, entries should get bigger and loses should reduce' — chose 'Yes, grow and shrink, capped' and 'Promote automatically, after proof'",
       "evidence": "5.0.9631 report: hunterShadow9375 HOLD +11.6% vs R10 +7.1% on 19,172 graded coins; every learner served neutral.",
       "datamap": "## The stake and the exit learn from their own results (9636)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "if (promoted9636 != null) com.lifecyclebot.engine.truth.ExitPromotion9636.decide9636(promoted9636, g, st.peak,"
+          "contains": "val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitPromotion9636.kt",
@@ -6904,6 +6924,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
           "contains": "ExitPromotion9636.record9636(r[0])"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitPromotion9636.kt",
+          "contains": "authority=RESEARCH_ONLY candidate="
         }
       ],
       "history": [
@@ -6912,6 +6936,12 @@
           "change": "Added.",
           "datamap": "## The stake and the exit learn from their own results (9636)",
           "approval": "Owner chose 'Promote automatically, after proof', 19 Dec 2026"
+        },
+        {
+          "version": "5.0.9880",
+          "change": "The earlier automatic live promotion conflicts with the later owner ban. Preserve the research test and delete its order authority, including the persisted candidate.",
+          "datamap": "## 5.0.9880. A live meme exit belongs to its lot (R103, R191, R270, R280)",
+          "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
         }
       ]
     },
@@ -9027,7 +9057,7 @@
     },
     {
       "id": "R257_NAMED_COINS_TEACH_9794",
-      "rule": "Each LIVE buy is matched to the 3 nearest earlier closed coins of the same setup on its own facts at the buy (age, buyers and net SOL in 60 s, buy share, minutes traded). At least 2 found, all losses that never reached +5 %: it waits. Each failure cuts a quarter of the stake, each run past +25 % gives one back, between half and the safe size, never under the sealed minimum. On doctrine lanes a nearest winner's survived dip plus 2 points (up to 25 %) widens the stop when no nearest coin dipped as deep and failed, and the stake shrinks by 15 / room. Each decision names its coins. The report compares each run's named wins and losses with the run before and flags what got worse.",
+      "rule": "The three nearest earlier closed coins of the same setup remain available for comparison only. Preserve the individual facts, historical vote formulas, Kotlin and native nearest searches and named run check. The final gate receives a neutral vote, an unchanged stake and no added room even if all three prior coins lost. Never transport room from a new proposal into a held position.",
       "owner": "Owner 28 Dec 2026 (phone time): \"it is meant to be a self improving engine which means wins should increase in volume and size over time and losses should shrink in size and volume. but still maintaining trade volume, wallet growth and self sustaining trading\"; \"Build 9794\".",
       "evidence": "His three 28 Dec reports, 34 closed live trades walked in order: ywrgG12D waits (3iJ4r3mU -21.4, 7wz5sqAY -20.2), CBXQ4kVP x0.75 (7bRtEPhE -18.5, AbBkpmV3 +5.3), CLuLCwPt x0.75 (CFXVoFq9 -10.9, HBo4vhBf +3.9), D2RVGRk1 x1.00 (6uhpRe8U -6.4, 4AHTwzXa +14.5 peak +33.8); 30 untouched. Downside: a setup's third coin after two stopped coins is not bought.",
       "datamap": "## 5.0.9794. The engine learns from named coins: wait, size and room come from the nearest earlier coins of the same setup (R257)",
@@ -9037,12 +9067,20 @@
           "contains": "if (case9794.wait) return TicketExec8304.fdgSizeZero8304(lane, case9794.reason)"
         },
         {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "(try { com.lifecyclebot.engine.truth.CaseBook9794.roomFor(ts.mint, pos.entryTime) } catch (_: Throwable) { Double.NaN })"
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
+          "contains": "return advisory9880(d)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
           "contains": "internal fun runCheck9794(cases: List<Case>): String"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
+          "contains": "NONE_9794.copy(nearest = vote.nearest, reason = \"RESEARCH_ONLY \" + vote.reason)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt",
+          "contains": "fun liveDecisionRecordsTheLosingComparisonAndReturnsNeutral()"
         }
       ],
       "history": [
@@ -9057,6 +9095,12 @@
           "change": "The named neighbours' room is the floor under R on every lane, no longer capped at 25 % (R289).",
           "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
           "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
+        },
+        {
+          "version": "5.0.9880",
+          "change": "The earlier vote combines unrelated mints. Keep its comparison and returns for review only, including when all earlier cases were losses. Remove the shared room cache.",
+          "datamap": "## 5.0.9880. Historical matches cannot veto a different mint or widen its stop (R257, R269, R272, R273, R289)",
+          "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
         }
       ]
     },
@@ -9372,7 +9416,7 @@
     },
     {
       "id": "R269_GOVERNOR_READS_NO_POOLED_RECORD_9806",
-      "rule": "The live confidence governor never changes live stake size or the entry score floor from the pooled win rate, profit factor or expectancy of recent closes: it always applies BASELINE, and the state the pooled record would have chosen is printed beside it. Per-coin sizing is the case book's (CaseBook9794).",
+      "rule": "The live confidence governor never changes live stake size or the entry score floor from the pooled win rate, profit factor or expectancy of recent closes: it always applies BASELINE, and the state the pooled record would have chosen is printed beside it. The case book cannot resize orders either.",
       "owner": "Owner 28 Dec 2026 (phone time) 23:03: \"the gates that let them thru are build totally wrong. probably on aggregate data\"; 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items\".",
       "evidence": "11:04 PM report: governor read from 10 pooled live closes (wr 60 %, pf 0.66).",
       "datamap": "## 5.0.9806. No stage read, no buy, and the stage is read at the hold and the sell (R267); no group record refuses a live coin (R268); the governor reads no pooled record (R269)",
@@ -9388,12 +9432,18 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9806. No stage read, no buy, and the stage is read at the hold and the sell (R267); no group record refuses a live coin (R268); the governor reads no pooled record (R269)",
           "approval": "Owner 28 Dec 2026 (phone time) 23:03: \"the gates that let them thru are build totally wrong. probably on aggregate data\"; 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell. keep going on all items\"."
+        },
+        {
+          "version": "5.0.9880",
+          "change": "Retain BASELINE and correct the description of R257 sizing.",
+          "datamap": "## 5.0.9880. Historical matches cannot veto a different mint or widen its stop (R257, R269, R272, R273, R289)",
+          "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
         }
       ]
     },
     {
       "id": "R270_HOLD_A_RUNNER_WHILE_ITS_BUYERS_ARRIVE_9807",
-      "rule": "When the profit-lock floor or the per-coin trail is due on a LIVE position in profit, the sale waits while the coin's own last minute shows buyers arriving (more SOL bought than sold, 55 %+ of trades buys, 3+ distinct buyers, a buy in the last 15 s) and the position is above its own last higher low. The first mark that shows either break sells. A position at or under entry is never held; stops, safety and hand sales are unchanged. From 5.0.9809 the same hold applies to the shared green floor every hold reads (GreenFloor8363.breachedFor8363: RunnerGrab7967, LifecycleHold8065, paper and live) and to the runner doctrine's ladder rungs and trails.",
+      "rule": "When the profit-lock floor or the per-coin trail is due on a LIVE position in profit, the sale waits while the coin's own last minute shows buyers arriving (more SOL bought than sold, 55 %+ of trades buys, 3+ distinct buyers, a buy in the last 15 s) and the position is above its own last higher low. The first mark that shows either break sells. A position at or under entry is never held; stops, safety and hand sales are unchanged. From 5.0.9809 the same hold applies to the shared green floor every hold reads (GreenFloor8363.breachedFor8363: RunnerGrab7967, LifecycleHold8065, paper and live) and to the runner doctrine's ladder rungs and trails. A due exit consumes only signed, source-timed live swaps available by its decision, checks trade share and retains the existing SOL share protection. The verified lot lock releases if its separately proven entry fee consumes the remaining gain.",
       "owner": "Owner 28 Dec 2026 (phone time) 23:22: \"wins are still way to fucking small\" (his bar: 25 % to 200 % a trade after costs).",
       "evidence": "10:47 PM report: CBXQ4kVP sold at +22.1 % with 141 SOL bought against 117 sold in the hour after, then x4.78; 4wDAvK and 7zkB5M sold with buyers still ahead; Cx6gJ9 sold with sellers ahead (held by nothing here).",
       "datamap": "## 5.0.9807. A running coin is held past its green exit while its own buyers arrive (R270)",
@@ -9420,7 +9470,23 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "&& !promotedOwns9636()) return runnerHolds9809(ts)"
+          "contains": "if (doctrineExit9456(reason) && ladderRides9456(ts)) return runnerHolds9809(ts)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "if (aboveEntry9880(p.pnlPct, p.runnerEntryFeePct) &&"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt",
+          "contains": "BuyerFlow8666.runnerDemand9880(mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+          "contains": "val required = F_LIVE or F_SIGNED or F_TIMED"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+          "contains": "if (q.available[i] in 1L..at && (f and required) == required)"
         }
       ],
       "history": [
@@ -9435,6 +9501,12 @@
           "change": "Widened: the shared green floor (paper and live) and the doctrine's ladder rungs and trails wait the same way.",
           "datamap": "## 5.0.9809. Every green exit on a running coin waits while its own buyers arrive, paper and live (R270 widened)",
           "approval": "Owner 28 Dec 2026 23:30: \"the paper meme trader used to hit wins into the thousands of per cent so what evers killing huge trades is everywhere\"."
+        },
+        {
+          "version": "5.0.9880",
+          "change": "A pooled exit cannot withhold the rung. Require on-time current buyer evidence and fee coverage in the untouched verified lock.",
+          "datamap": "## 5.0.9880. A live meme exit belongs to its lot (R103, R191, R270, R280)",
+          "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
         }
       ]
     },
@@ -9469,7 +9541,7 @@
     },
     {
       "id": "R272_NAMED_COINS_IN_RUST_OFF_THE_LOOP_9811",
-      "rule": "Cortex7885.convictionMult returns 1.0: no stake is sized up from a lane's or evidence group's pooled mean and variance. A live stake is sized only by the coin's nearest named coins (CaseBook9794). Their search runs in native/aate_core (cases.rs, caseNearest) on rows packed off the trading loop; the case book's upkeep (joining closes, packing) runs on its own thread, never inside a buy decision. The Kotlin nearest9794 is the reference: every 16th answer is compared and one difference puts the Kotlin back for good.",
+      "rule": "Cortex7885.convictionMult returns 1.0: no stake is sized up from a lane's or evidence group's pooled mean and variance. The nearest named coins in CaseBook9794 are diagnostic only. Their search runs in native/aate_core (cases.rs, caseNearest) on rows packed off the trading loop; the case book's upkeep (joining closes, packing) runs on its own thread, never inside a buy decision. The Kotlin nearest9794 is the reference: every 16th answer is compared and one difference puts the Kotlin back for good.",
       "owner": "Owner 28 Dec 2026 23:53: \"rebuild both in rust\"; 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit to learning, behaviour, drive profitable trading and logic and give an actual edge. same as the trading Oracle. pretty much useless currently. trust it the same and flip to rust\".",
       "evidence": "11:04 PM report: Cortex 'thin' on every lane while its conviction stake could size to 2.5x on pooled records. Rust selection checked against a stable-sort reference on 3,000 random queries, 0 mismatches; Aate9811CaseBookNativeTest compares Rust to the Kotlin reference coin for coin.",
       "datamap": "## 5.0.9811. Cortex sizes nothing from pooled records; the case book's nearest named coins run in Rust, off the trading loop (R272)",
@@ -9493,12 +9565,18 @@
           "change": "Added.",
           "datamap": "## 5.0.9811. Cortex sizes nothing from pooled records; the case book's nearest named coins run in Rust, off the trading loop (R272)",
           "approval": "Owner 28 Dec 2026 23:53: \"rebuild both in rust\"; 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit to learning, behaviour, drive profitable trading and logic and give an actual edge. same as the trading Oracle. pretty much useless currently. trust it the same and flip to rust\"."
+        },
+        {
+          "version": "5.0.9880",
+          "change": "Keep the native search and its Kotlin reference. Neither can determine stake.",
+          "datamap": "## 5.0.9880. Historical matches cannot veto a different mint or widen its stop (R257, R269, R272, R273, R289)",
+          "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
         }
       ]
     },
     {
       "id": "R273_CORTEX_EXITS_AND_STOPS_PER_COIN_9812",
-      "rule": "CortexExit7897.holdVeto holds an ordinary exit only while the coin's own buyers arrive above its own higher low (RunnerHold9807), never on a lane's pooled HOLD_STRONG record. CortexExit7897.sellReason sells nothing (its pooled SELL_STRONG read is filed only). StopAuthority7887 takes the lane's own base stop with no pooled path stop (StopLearner8040) or tuner multiplier (LaneExitTuner), widened only by the coin's nearest named coins' room (CaseBook9794.roomFor), not the key profile's pooled winner dips.",
+      "rule": "CortexExit7897.holdVeto holds an ordinary exit only while the coin's own buyers arrive above its own higher low (RunnerHold9807), never on a lane's pooled HOLD_STRONG record. CortexExit7897.sellReason sells nothing (its pooled SELL_STRONG read is filed only). StopAuthority7887 takes the lane's own base stop with no pooled path stop (StopLearner8040) or tuner multiplier (LaneExitTuner). No other mint can widen the stop. Preserve position plans, the runner and doctrine floors, cost and noise protection.",
       "owner": "Owner 28 Dec 2026 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust\".",
       "evidence": "Report 23:04: Cortex marked thin on every lane while its exit read held and sold positions and its learners set stops from pooled records.",
       "datamap": "## 5.0.9812. Cortex's exit hold, forecast sell and the lane stop learners decide nothing from pooled records (R273)",
@@ -9509,7 +9587,11 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt",
-          "contains": "CaseBook9794.roomFor(ts.mint, pos.entryTime).takeIf { it.isFinite() && it > composed }"
+          "contains": "val chosen = if (plan == null) com.lifecyclebot.engine.ExitDoctrine8169.doctrineFloored8169(lane, composed0) else composed0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/StopAuthority7887.kt",
+          "contains": "noiseCostFloored8169(ts, lane, chosen)"
         }
       ],
       "history": [
@@ -9518,6 +9600,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9812. Cortex's exit hold, forecast sell and the lane stop learners decide nothing from pooled records (R273)",
           "approval": "Owner 28 Dec 2026 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit ... trust it the same and flip to rust\"."
+        },
+        {
+          "version": "5.0.9880",
+          "change": "Keep the original protective plan or lane stop without the unrelated matched coins.",
+          "datamap": "## 5.0.9880. Historical matches cannot veto a different mint or widen its stop (R257, R269, R272, R273, R289)",
+          "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
         }
       ]
     },
@@ -9722,6 +9810,18 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt",
           "contains": "else trailBreached8630(lane, pnlPct, peak, armPct = armPct) && trailBreached8630(lane, prev, peak, armPct = armPct)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt",
+          "contains": "fun profitTakingOwned8630(lane: String?): Boolean = rides8584(lane)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerTrail8419.kt",
+          "contains": "val floor = exitLevelPct8419(peakPct, Double.NaN)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "val sliding = newPositiveMark && ExitStyle9175.slidesLive9499(lot.positionId, ts.mint, lane, lot.entryTime, checkpoint)"
         }
       ],
       "datamap": "## 5.0.9821. No pooled grade sets a live runner's trail line (R280)",
@@ -9731,6 +9831,12 @@
           "change": "Added.",
           "approval": "Owner 23 Dec 2026 (repeated): \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\"; 28 Dec 23:30: \"what evers killing huge trades is everywhere\".",
           "datamap": "## 5.0.9821. No pooled grade sets a live runner's trail line (R280)"
+        },
+        {
+          "version": "5.0.9880",
+          "change": "Remove remaining authority of the pooled sliding verdict over profit ownership and the runner tick clamp. Preserve lot-bound style and the runner ratchet.",
+          "datamap": "## 5.0.9880. A live meme exit belongs to its lot (R103, R191, R270, R280)",
+          "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
         }
       ]
     },
@@ -9988,7 +10094,7 @@
     },
     {
       "id": "R289_EVERY_LINE_MOVES_WITH_ITS_COIN_9833",
-      "rule": "CoinExit9452 sets every level from the coin itself: R is the wider of 3 x its median 10 s move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room or its named neighbours' room (CaseBook9794); no 8 % floor, 15 % cap, 15 % doctrine start or 25 % cap. Stop at -R until the coin has shown +R; from then the trail line is the higher of its own last swing low (a pullback at least 3 x its own move that a new high followed) and its peak less R; half at +2R. The trail and the half wait while its own buyers arrive and it holds its own higher low (RunnerHold9807).",
+      "rule": "CoinExit9452 sets every level from the coin itself: R is the wider of 3 x its median 10 s move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room; no 8 % floor, 15 % cap, 15 % doctrine start or 25 % cap. Stop at -R until the coin has shown +R; from then the trail line is the higher of its own last swing low (a pullback at least 3 x its own move that a new high followed) and its peak less R; half at +2R. The trail and the half wait while its own buyers arrive and it holds its own higher low (RunnerHold9807).",
       "owner": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
       "evidence": "The 26 coins the 15 % stop sold below +25 % that then ran past +100 % (true path file 29 Dec 02:11: CzjTDATm +1,108 %, F82FiXMA +445 %, G7zPcjd8 +438 %) and the 40 of 136 trail-sold coins that made new highs after the sale (F3jihPaC +5.7 % then +1,138 %): one fixed stop and one fixed trail share for every coin. The saved charts are 5-60 minute buckets, too coarse to replay these coins second by second; the pure functions are tested on the dip shapes the owner named.",
       "checks": [
@@ -10003,6 +10109,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
           "contains": "fun decide9832(g: Double, peak: Double, r: Double, pivot: Double, taken: Boolean): Pair<String, Double>? {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "seed9832(synchronized(ts.history) { ts.history.filter { it.ts < pos.entryTime }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val own = risk9832(st.closes.toList(), floor9832)"
         }
       ],
       "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)",
@@ -10012,6 +10126,12 @@
           "change": "Added; amends R100, R103, R109, R257.",
           "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
           "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
+        },
+        {
+          "version": "5.0.9880",
+          "change": "The pre-buy chart of this coin remains the seed. Remove the wider floor from other mints.",
+          "datamap": "## 5.0.9880. Historical matches cannot veto a different mint or widen its stop (R257, R269, R272, R273, R289)",
+          "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
         }
       ]
     },

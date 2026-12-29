@@ -217,8 +217,11 @@ object ChartDirection9607 {
 
     // Keep the original 60s/10m demand test intact. A fresh reversal is a separate,
     // retryable condition shared by live admission, the wake and the last unsigned read.
-    internal fun liveDemandWait(w: Wave9735): String? =
-        demandWait(w) ?: if (w.freshSelling) TURN_WAIT_9750 else null
+    internal fun liveDemandWait(w: Wave9735): String? {
+        // The longer window's advisory seller label cannot hide an executed reversal.
+        val demand = demandWait(w)
+        return if (w.freshSelling && demand != NO_BUYERS_REASON_9735) TURN_WAIT_9750 else demand
+    }
 
     /** The route can cross the first-wave deadline or turn red even if the polled price never changed.
      * Reuse the admission definitions on a single locked tape. A stalled launch keeps its R20 treatment.
@@ -1125,7 +1128,7 @@ object ChartDirection9607 {
         appendLine("CHART DIRECTION (§9607, R177 as rewritten in 9609): the coin's own trade history is read before every LIVE buy")
         appendLine("  green = up ${MOVE_PCT_9607}%+ against the price 60 s ago and not below the price 5 min ago; red = down ${MOVE_PCT_9607}%+ against both.")
         appendLine("  prices: the lanes' trade tape (the coin's full witnessed history; a coin younger than a window uses its first trade); polled candles only when the tape has under 2 prints or none in ${TAPE_FRESH_MS_9609 / 1000} s.")
-        appendLine("  RED waits for buyer-led recovery (9879). Green alone is insufficient. Waits: a new launch's probation (9751), and a coin at ${AT_TOP_SHARE_9805}+ of its own high with no buyers arriving or no pullback (9805, R265) atTop9805{${atTopWaits9805.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}}. Below, what each coin's chart read. signed{${signedReading9762.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} = pre-sign checks, including retries and refusals. A check gives no proof of a signature or fill.")
+        appendLine("  GATE REMOVED (9762, owner) referred to the original green-only requirement. RED waits for buyer-led recovery (9879). Green alone is insufficient. Waits: a new launch's probation (9751), and a coin at ${AT_TOP_SHARE_9805}+ of its own high with no buyers arriving or no pullback (9805, R265) atTop9805{${atTopWaits9805.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}}. Below, what each coin's chart read. signed{${signedReading9762.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} = pre-sign checks, including retries and refusals. A check gives no proof of a signature or fill.")
         appendLine("  direction: read on a tape of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): red, or at ${HIGH_SHARE_9607}+ of the coin's own high and not green.")
         appendLine("  wave (9735): read as weak with under $MIN_BUYS_9735 buys or no more SOL bought than sold in ${LAUNCH_FLOW_MS_9735 / 1000} s (${OLDER_FLOW_MS_9735 / 60_000} min past the first hour), within 5 % of its high with no 10 % pullback, or with no trades on the tape.")
         appendLine("  ${seenLine9771()}")

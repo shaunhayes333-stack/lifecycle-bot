@@ -388,6 +388,13 @@ object AdmissionHandoff8144 {
             State8144.RECEIVER_QUALIFIED -> count8144("RECEIVER_QUALIFIED")
             State8144.EMITTED -> {}
         }
+        if (after.state == State8144.EXPIRED_NOT_EVALUATED && !after.reopened8395 &&
+            (after.verdict.startsWith("NAMED_") || after.verdict.startsWith("QUALIFIED_")) &&
+            (after.receiver ?: after.named).orEmpty() in EdgeModel8537.LANES &&
+            !com.lifecyclebot.engine.HandoffRoute8180.deskIdentity8180(after.mint) &&
+            com.lifecyclebot.engine.RuntimeModeAuthority.isLive()) {
+            ChartTurn9727.requestRecheck(after.mint, "EXPIRED_MEME_RECEIVER", after.settledAtMs)
+        }
         try { AdmissionRunnerTrace8144.noteHandoff8144(after.mint, "${after.state.name}:${after.receiver ?: after.named ?: "-"}:${after.verdict.take(50)}") } catch (_: Throwable) {}
     }
 

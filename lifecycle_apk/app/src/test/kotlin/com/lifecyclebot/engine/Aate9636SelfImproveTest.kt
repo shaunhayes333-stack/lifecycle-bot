@@ -52,7 +52,7 @@ class Aate9636SelfImproveTest {
         assertTrue(c.contains("gradeBook8144.realisedSeriesBySetup9636(lane, mode)"))
     }
 
-    // ── R191: an exit that proves itself walk-forward runs live ──
+    // ── R191: walk-forward winners are diagnostic only as of 9880 ──
     private val ex = HunterShadow9375.EXITS
     private val live = ex.indexOfFirst { it.perCoin }
     private val hold = ex.indexOfFirst { it.name == "HOLD" }
@@ -100,12 +100,15 @@ class Aate9636SelfImproveTest {
         assertTrue(ExitPromotion9636.decide9636(ExitPromotion9636.Arm9636("T10", 0.15, 1e9, 1.0, 60), 1.0, 2.0, 600_000L, "S", "T")!!.first.contains("TIME"))
     }
 
-    @Test fun theLiveExitHandsOverToTheProvenArm() {
+    @Test fun theShadowWinnerCannotReplaceTheActualStopOrSuppressTheLadder() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt").readText()
-        assertTrue(s.contains("if (promoted9636 != null) com.lifecyclebot.engine.truth.ExitPromotion9636.decide9636(promoted9636, g, st.peak,"))
-        // V5.0.9809 (R270): the rung still yields to the promoted arm; it now holds while the coin's buyers arrive.
-        // was: s.contains("ladderRides9456(ts) && !promotedOwns9636()) return null")
-        assertTrue(s.contains("ladderRides9456(ts) && !promotedOwns9636())   // V5.0.9456"))
+        assertFalse(s.contains("ExitPromotion9636"))
+        assertFalse(s.contains("promotedOwns9636"))
+        assertTrue(s.contains("val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken))"))
+        assertTrue(s.contains("if (doctrineExit9456(reason) && ladderRides9456(ts))"))
+        val shadow = ExitPromotion9636.Arm9636("HOLD", 0.15, 1e9, 1.0, 0)
+        assertNull(ExitPromotion9636.decide9636(shadow, -7.0, 0.0, 8_000, "S", "T"))
+        assertEquals(1.0, CoinExit9452.decideLoss9456(-7.0, 0.0016935382699256873)!!.second, 0.0)
         assertTrue(s.contains("return if (runnerHolds9809(ts)) \"COINEXIT_RUNNER_HOLD_9809\" else null"))
         val h = File("src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt").readText()
         assertTrue(h.contains("ExitPromotion9636.record9636(r[0])"))

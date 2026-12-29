@@ -10,8 +10,25 @@ import com.lifecyclebot.data.maxWalletRiskPerTradePct
 import com.lifecyclebot.data.minLiveBuySol
 import com.lifecyclebot.engine.quant.EVCalculator
 import com.lifecyclebot.engine.sell.LiveBuyAdmissionGate
+import com.lifecyclebot.engine.market.BuyerFlow8666
 import com.lifecyclebot.v3.scoring.FluidLearningAI
 import java.util.concurrent.ConcurrentHashMap
+
+/** Signed flow has its own sequence. A price update is not required for a buyer or seller change. */
+internal fun fdgBuyerStamp(mint: String): String = "|buyers9302=" + BuyerFlow8666.revision9302(mint)
+
+internal fun fdgScore(value: Double): Double =
+    if (value.isFinite()) value.coerceIn(-100.0, 150.0) else Double.NaN
+
+internal fun fdgSpecialistClears(laneEvidenceScore7243: Double, canonicalV3Score7243: Double, canonicalFloor7266: Double): Boolean =
+    laneEvidenceScore7243.isFinite() && laneEvidenceScore7243 >= canonicalFloor7266 &&
+        (!canonicalV3Score7243.isFinite() || laneEvidenceScore7243 > canonicalV3Score7243)
+
+/** A generic WAIT can use this mint's admitted setup and positive move at its own sized cost. */
+internal fun fdgOwnSetupClears(admission: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?): Boolean {
+    val net = admission?.tokenNetAtSizedCost9553 ?: return false
+    return admission.admitted && !admission.chosenSetup.isNullOrBlank() && net.isFinite() && net > 0.0
+}
 
 @Deprecated(
     message = "V3 Architecture Migration: Use v3/decision/FinalDecisionEngine instead",
@@ -174,12 +191,11 @@ object FinalDecisionGate {
         // evaluation entry and passed through cache/fanout/causal surfaces.
         // Mutable score/safety/liquidity evidence still busts the cache below.
         val canonicalVersion = candidateVersion
-        val scoreBand = (laneScore.coerceIn(0.0, 100.0).toInt() / 5) * 5
         return listOf(
             canonicalVersion,
             candidate.finalSignal.ifBlank { candidate.signal },
             candidate.blockReason,
-            scoreBand,
+            laneScore,
             ts.safety.tier.name,
             ts.safety.rugcheckScore,
             ts.safety.hardBlockReasons.sorted().joinToString(","),
@@ -227,6 +243,7 @@ object FinalDecisionGate {
         append('|').append(decision.costSizeSol).append('|').append(decision.costMargin8391)
         append('|').append(decision.nativePhaseWitness8528).append('|').append(decision.strategyClockWitness8535)
         append('|').append(decision.laneQualified8577)
+        append('|').append(decision.tokenNetAtSizedCost9553).append('|').append(decision.sheetFence8323)
     }
 
     /** Preserves route-degradation telemetry without expanding the hot evaluator's verifier frame. */
@@ -248,12 +265,19 @@ object FinalDecisionGate {
         }
     }
 
+    // Preserve the account drawdown constraint without mood, consensus or funding multipliers.
+    private fun symbolicSizeForEntry(symCtx: SymbolicContext?, memeOnly: Boolean): Double = try {
+        if (memeOnly) symCtx?.getSignal("DrawdownCircuitAgg", 1.0)?.coerceIn(0.2, 1.0) ?: 1.0
+        else symCtx?.getSizeAdjustment() ?: 1.0
+    } catch (_: Exception) { 1.0 }
+
     private fun cachedFdgVerdict(key: String, mint: String, pinnedRevision9550: Long): FinalDecision? {
         val now = System.currentTimeMillis()
         val e = fdgVerdictCache[key] ?: return null
         if (now - e.tsMs <= FDG_VERDICT_CACHE_TTL_MS) {
             // A coalesced producer can advance the mint after pinning the key, without invalidating this map.
             if (com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(mint) != pinnedRevision9550) return null
+            if (!key.endsWith(fdgBuyerStamp(mint))) return null
             try { PipelineHealthCollector.labelInc("FDG_VERDICT_CACHE_HIT") } catch (_: Throwable) {}
             return e.verdict
         }
@@ -1290,7 +1314,11 @@ object FinalDecisionGate {
         // floor (and is carried past the executor's pre-lease floor); a specific refusal (hostile mint, structure, a
         // losing setup / cell / stage / tactic, adverse timing, bad economics) holds it with no lane-wide bypass below.
         // V5.0.8326 — retired compatibility mode: the 8114 floor had no admission answer (the bypasses below decide).
+        val meme = !HandoffRoute8180.deskIdentity8180(ts.mint) && lane in com.lifecyclebot.engine.truth.EdgeModel8537.LANES
+        if (meme && candidateAdmission == null) return false
         floorFromAdmission8136(ts, lane, waitFloor, candidateVersion, candidateAdmission)?.let { return it }
+        // A refusal, missing read or weak WAIT cannot be overturned by other mints' records.
+        if (meme) return fdgOwnSetupClears(candidateAdmission).also { if (!it) floorNo9455(ts, lane, candidateAdmission) }
         if (com.lifecyclebot.engine.truth.FreshLaunchSelector7737.ladderProven7932(ts)) {
             try { PipelineHealthCollector.labelInc("FDG_SCORE_FLOOR_OVERRULED_BY_LADDER_7932") } catch (_: Throwable) {}
             return true
@@ -1597,7 +1625,36 @@ object FinalDecisionGate {
         return "BASE_SIGNAL_NOT_EXECUTABLE_8203:${sig.ifBlank { "NONE" }.uppercase().take(24)}"
     }
 
-    /** Keep learned sizing out of the oversized decision method so ART can verify its registers. */
+    /** Preserve the existing blend outside meme trading. */
+    private fun consensusForOtherBooks(rawCandidateGateScore6025: Double, laneConsensusScore6025: Double,
+                                       policyAuthority6025: UnifiedPolicyHead.AuthorityTier, metaCogMult6025: Double): Double {
+        // Only this assessment's inputs participate in the directional score.
+        val laneScoreDelta6025 = laneConsensusScore6025 - rawCandidateGateScore6025
+        // V5.0.7403 — consensus must be two-way. The old max(raw, consensus)
+        // made learning structurally bullish: it could rescue a weak raw score but
+        // could never penalise an overconfident raw candidate. Blend with bounded
+        // influence so mature evidence can move the score BOTH directions without
+        // allowing one model to zero or moonshot the candidate.
+        fun boundedBlend7403(weight: Double, maxDelta: Double): Double {
+            val blended = rawCandidateGateScore6025 * (1.0 - weight) + laneConsensusScore6025 * weight
+            return blended.coerceIn(
+                (rawCandidateGateScore6025 - maxDelta).coerceAtLeast(0.0),
+                (rawCandidateGateScore6025 + maxDelta).coerceAtMost(100.0),
+            )
+        }
+        return when (policyAuthority6025) {
+            UnifiedPolicyHead.AuthorityTier.AUTHORITATIVE -> boundedBlend7403(0.55, 20.0)
+            UnifiedPolicyHead.AuthorityTier.LEARNED -> boundedBlend7403(0.35, 14.0)
+            UnifiedPolicyHead.AuthorityTier.ADVISORY ->
+                if (metaCogMult6025 >= 0.98) boundedBlend7403(0.20, 8.0)
+                else rawCandidateGateScore6025
+            UnifiedPolicyHead.AuthorityTier.BOOTSTRAP ->
+                if ((metaCogMult6025 >= 0.98) && kotlin.math.abs(laneScoreDelta6025) >= 8.0)
+                    boundedBlend7403(0.10, 5.0)
+                else rawCandidateGateScore6025
+        }.coerceIn(0.0, 100.0)
+    }
+
     private fun applyLearnedSizing(
         initialSize: Double, ts: TokenState, candidate: CandidateDecision,
         canonicalPrimaryLane6658: String, laneScoreBanded: Int, effectiveGateScore6025: Double,
@@ -1878,8 +1935,8 @@ object FinalDecisionGate {
         // conviction is strong (>=55). Lane membership/evidence may shape an already
         // eligible trade but cannot convert WAIT into a funded trade by itself.
         val canonicalV3Score7243 =
-            (ts.lastV3Score?.toDouble() ?: candidate.entryScore).coerceIn(-100.0, 150.0)
-        val laneEvidenceScore7243 = laneScore.coerceIn(-100.0, 150.0)
+            fdgScore(ts.lastV3Score?.toDouble() ?: candidate.entryScore)
+        val laneEvidenceScore7243 = fdgScore(laneScore)
         val baseEntrySignal7243 = candidate.finalSignal.ifBlank { candidate.signal }.uppercase()
 
         // V5.0.7433 — HARD_NO_BUY is terminal entry authority, not a weak WAIT
@@ -1923,8 +1980,11 @@ object FinalDecisionGate {
         // the forensic line prints, so fluid-vs-fixed disagreement is visible.
         val matureBelow7243 = canonicalV3Score7243 < 30.0
         val matureWaitBelow7243 = canonicalV3Score7243 < 55.0
-        val floorLane7266 = specialistLane?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
-            ?: tradingModeTag?.name ?: "CORE"
+        val canonicalPrimaryLane6658 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(
+            specialistLane?.takeIf { it.isNotBlank() } ?: tradingModeTag?.name ?: "CORE")
+        val floorLane7266 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.expressAlias8392(canonicalPrimaryLane6658)
+        // Restrict this policy to the twelve meme specialists. Research can still observe their decisions.
+        val memeOnly = !HandoffRoute8180.deskIdentity8180(ts.mint) && floorLane7266 in com.lifecyclebot.engine.truth.EdgeModel8537.LANES
         val floor7266 = try {
             com.lifecyclebot.engine.truth.CanonicalEntryFloor7266.resolve(floorLane7266)
         } catch (_: Throwable) { null }
@@ -1952,9 +2012,8 @@ object FinalDecisionGate {
         // paper + live closes) shows ≥20 closes with positive mean net return.
         // The floors themselves, hard safety and every later gate are unchanged;
         // trunk callers with no specialist lane are unchanged.
-        val laneScoreClears7307 = specialistLane != null &&
-            laneEvidenceScore7243 >= canonicalFloor7266 &&
-            laneEvidenceScore7243 > canonicalV3Score7243
+        val laneScoreClears7307 = !specialistLane.isNullOrBlank() &&
+            fdgSpecialistClears(laneEvidenceScore7243, canonicalV3Score7243, canonicalFloor7266)
         // V5.0.7307 — proven by its journal OR by its fee-net shadow record
         // (LaneShadowProof7307), so a lane refused here can still earn live.
         val laneProven7308: (String) -> Boolean = { laneKey ->
@@ -2000,23 +2059,24 @@ object FinalDecisionGate {
         }
         // V5.0.7308 — carry the admission score to the executor so its
         // pre-lease floor judges the trade on the score FDG admitted it on.
-        if (!config.paperMode && laneOwnScoreAdmitted7292 && canonicalV3Score7243 < canonicalFloor7266) {
+        if (!config.paperMode && laneOwnScoreAdmitted7292 && !(canonicalV3Score7243 >= canonicalFloor7266)) {
             recordLaneAdmission7932(ts, floorLane7266, laneEvidenceScore7243, exploration7308, candidateVersion7623)
         }
         val effectiveEntryScore7292 = if (laneOwnScoreAdmitted7292) laneEvidenceScore7243 else canonicalV3Score7243
-        if (laneOwnScoreAdmitted7292 && canonicalV3Score7243 < canonicalFloor7266) {
+        if (laneOwnScoreAdmitted7292 && !(canonicalV3Score7243 >= canonicalFloor7266)) {
             try {
                 PipelineHealthCollector.labelInc("FDG_SPECIALIST_OWN_SCORE_ADMITTED_7292")
                 PipelineHealthCollector.labelInc("FDG_SPECIALIST_OWN_SCORE_ADMITTED_7292_$floorLane7266")
             } catch (_: Throwable) {}
         }
-        val belowCanonicalFloor7243 = effectiveEntryScore7292 < canonicalFloor7266
+        val belowCanonicalFloor7243 = effectiveEntryScore7292 < canonicalFloor7266 || !effectiveEntryScore7292.isFinite()
         // One evidence snapshot for LiveEdge and FDG floor decisions. Both see this exact lane, generation and verdict.
         // V5.0.8198 P0-B — the record is built AFTER the authoritative score is known and reads this snapshot's score and
         // fluid floor as its generic prior, so a candidate with no SUPPORTED edge terminates on GENERIC_PRIOR_CLEARS /
         // GENERIC_SCORE_FLOOR with the real numbers in its trace instead of NO_SUPPORTED_EDGE (unreachable branch before).
         // Stamp the evidence before assessment. A concurrent newer print must
         // not make an earlier assessment reusable under the newer revision.
+        val pinnedBuyerStamp = fdgBuyerStamp(ts.mint)
         val fdgFeatureRevision9550 = com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(ts.mint)
         val candidateAdmission8136 = try {
             com.lifecyclebot.engine.truth.CandidateAdmission8136.assess8136(
@@ -2043,6 +2103,10 @@ object FinalDecisionGate {
                 "CANONICAL_V3_SCORE_FLOOR_7243"
             } else {
                 "CANONICAL_WAIT_PROMOTION_REFUSED_7243"
+            }
+            if (memeOnly && mode == TradeMode.LIVE && authoritativeAdmissionRefusal8136 == null &&
+                candidateAdmission8136?.admitted == true && !ts.position.isOpen) {
+                com.lifecyclebot.engine.truth.ChartTurn9727.requestRecheck(ts.mint, reason7243, System.currentTimeMillis())
             }
             try {
                 PipelineHealthCollector.labelInc(reason7243)
@@ -2095,12 +2159,10 @@ object FinalDecisionGate {
             } catch (_: Throwable) {}
         }
 
-        val canonicalPrimaryLane6658 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(
-            specialistLane?.takeIf { it.isNotBlank() } ?: tradingModeTag?.name ?: "CORE")
         val laneName = canonicalPrimaryLane6658
         val fdgCacheKey = sizingAwareCacheKey9320(
             fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, candidateSide9320(candidate), laneScore, candidateVersion7623, proposedSizeSol),
-            sizingReceipt9320, fdgFeatureRevision9550, candidateAdmission8136)
+            sizingReceipt9320, fdgFeatureRevision9550, candidateAdmission8136) + pinnedBuyerStamp
         cachedFdgVerdict(fdgCacheKey, ts.mint, fdgFeatureRevision9550)?.let { return it }
 
         noteDegradedHelius9551(mode, ts, laneName, candidate, tags, checks)
@@ -2117,33 +2179,9 @@ object FinalDecisionGate {
         val cleanStats6025 = try {
             TradeHistoryStore.getCleanStatsSnapshot4517(mode = if (liveMode6025) "LIVE" else "PAPER")
         } catch (_: Throwable) { null }
-        // Only this assessment's inputs participate in the directional score.
-        val laneScoreDelta6025 = laneConsensusScore6025 - rawCandidateGateScore6025
-        // V5.0.7403 — consensus must be two-way. The old max(raw, consensus)
-        // made learning structurally bullish: it could rescue a weak raw score but
-        // could never penalise an overconfident raw candidate. Blend with bounded
-        // influence so mature evidence can move the score BOTH directions without
-        // allowing one model to zero or moonshot the candidate.
-        fun boundedBlend7403(weight: Double, maxDelta: Double): Double {
-            val blended = rawCandidateGateScore6025 * (1.0 - weight) + laneConsensusScore6025 * weight
-            return blended.coerceIn(
-                (rawCandidateGateScore6025 - maxDelta).coerceAtLeast(0.0),
-                (rawCandidateGateScore6025 + maxDelta).coerceAtMost(100.0),
-            )
-        }
-        val consensusGateScore6025 = when (policyAuthority6025) {
-            UnifiedPolicyHead.AuthorityTier.AUTHORITATIVE -> boundedBlend7403(0.55, 20.0)
-            UnifiedPolicyHead.AuthorityTier.LEARNED -> boundedBlend7403(0.35, 14.0)
-            UnifiedPolicyHead.AuthorityTier.ADVISORY ->
-                if (metaCogMult6025 >= 0.98) boundedBlend7403(0.20, 8.0)
-                else rawCandidateGateScore6025
-            UnifiedPolicyHead.AuthorityTier.BOOTSTRAP ->
-                if ((metaCogMult6025 >= 0.98) && kotlin.math.abs(laneScoreDelta6025) >= 8.0)
-                    boundedBlend7403(0.10, 5.0)
-                else rawCandidateGateScore6025
-        }.coerceIn(0.0, 100.0)
-        val effectiveGateScore6025 = consensusGateScore6025
-        if (kotlin.math.abs(effectiveGateScore6025 - rawCandidateGateScore6025) > 0.5) {
+        val effectiveGateScore6025 = if (memeOnly) effectiveEntryScore7292.coerceIn(0.0, 100.0) else
+            consensusForOtherBooks(rawCandidateGateScore6025, laneConsensusScore6025, policyAuthority6025, metaCogMult6025)
+        if (!memeOnly && kotlin.math.abs(effectiveGateScore6025 - rawCandidateGateScore6025) > 0.5) {
             try {
                 PipelineHealthCollector.labelInc("FDG_EFFECTIVE_GATE_SCORE_6025")
                 PipelineHealthCollector.labelInc("FDG_EFFECTIVE_GATE_SCORE_${policyAuthority6025.name}")
@@ -2167,13 +2205,10 @@ object FinalDecisionGate {
         val canonicalWr = if (canonicalDecisive > 0)
             canonicalWins7706.toDouble() * 100.0 / canonicalDecisive.toDouble()
         else 50.0
-        val canonicalRollingWr = try {
-            if (liveMode6025) TradeHistoryStore.rollingWinRatePctLive7706(50) else TradeHistoryStore.rollingWinRatePct(50)
-        } catch (_: Throwable) { -1.0 }
         val canonicalTargetWr = try { FreeRangeMode.phaseTargetWr(canonicalDecisive) } catch (_: Throwable) { 0.0 }
-        val deepLearningDeficit = !com.lifecyclebot.engine.WrRecoveryPartial.isRunnerLaneExempt7693(specialistLane) &&
+        val deepLearningDeficit = !memeOnly && !com.lifecyclebot.engine.WrRecoveryPartial.isRunnerLaneExempt7693(specialistLane) &&
             canonicalDecisive >= 50 && canonicalTargetWr > 0.0 && canonicalWr < (canonicalTargetWr * 0.85)
-        val moderateLearningDeficit = !com.lifecyclebot.engine.WrRecoveryPartial.isRunnerLaneExempt7693(specialistLane) &&
+        val moderateLearningDeficit = !memeOnly && !com.lifecyclebot.engine.WrRecoveryPartial.isRunnerLaneExempt7693(specialistLane) &&
             canonicalDecisive >= 50 && canonicalTargetWr > 0.0 && canonicalWr < canonicalTargetWr
 
         // V5.9.1136 — cheap non-executable signal guard. 3102 showed 3k+ FDG/Signal
@@ -2389,7 +2424,7 @@ object FinalDecisionGate {
             SymbolicContext
         } catch (_: Exception) { null }
         val symEntryAdj  = try { symCtx?.getEntryAdjustment() ?: 1.0 } catch (_: Exception) { 1.0 }
-        val symSizeAdj   = try { symCtx?.getSizeAdjustment()  ?: 1.0 } catch (_: Exception) { 1.0 }
+        val symSizeAdj = symbolicSizeForEntry(symCtx, memeOnly)
         val symMood      = try { symCtx?.emotionalState ?: "NEUTRAL" } catch (_: Exception) { "NEUTRAL" }
         val symGreenLight = try { symCtx?.getEntryGreenLight() ?: 0.5 } catch (_: Exception) { 0.5 }
         val symCircuitBreaking = try { symCtx?.isCircuitBreaking() ?: false } catch (_: Exception) { false }
@@ -2463,7 +2498,7 @@ object FinalDecisionGate {
             }
         }
 
-        val earlyMemoryScore = try {
+        val earlyMemoryScore = if (memeOnly) 0 else try {
             val memMult = TokenWinMemory.getConfidenceMultiplier(
                 ts.mint,
                 ts.symbol,
@@ -2494,7 +2529,7 @@ object FinalDecisionGate {
         // exit PnL. Below 500 trades the bot is allowed to be unprofitable
         // while it gathers signal — that's literally what bootstrap is for.
         val totalSettled = currentConditions.totalSessionTrades + currentConditions.historicalTradeCount
-        val earlyAIDegraded = try {
+        val earlyAIDegraded = !memeOnly && try {
             totalSettled >= 500 && (
                 currentConditions.entryAiWinRate < 25.0 ||
                 currentConditions.exitAiAvgPnl < -15.0
@@ -2574,7 +2609,7 @@ object FinalDecisionGate {
         // turn weak LIVE evidence into a real-money trade. PAPER may explore
         // broadly. LIVE relaxation may bypass confidence only for a lane whose
         // same-mode terminal expectancy is already positive.
-        val liveLanePositive7403 = if (!isPaperMode) try {
+        val liveLanePositive7403 = if (!memeOnly && !isPaperMode) try {
             val laneU = specialistLane?.trim()?.uppercase().orEmpty()
                 .ifBlank { tradingModeTag?.name?.trim()?.uppercase().orEmpty() }
             com.lifecyclebot.engine.LiveProbabilityEngine.laneSnapshots()
@@ -2687,14 +2722,9 @@ object FinalDecisionGate {
 
         val isCGrade = candidate.setupQuality == "C" || candidate.setupQuality == "D"
         val rawConfidence = candidate.aiConfidence
-        // V5.9.809 — operator mandate: 'AI learning and soft adjustment from
-        // trade one.' Previously FluidLearningAI.getAdjustedConfidence only
-        // ran when canBypassConfidenceFloors was TRUE (wide-open path) — i.e.
-        // the soft-learning layer was OFF for the normal path. That's the
-        // exact opposite of the mandate. Always run the fluid learning
-        // adjustment now; it's the soft mechanism that nudges confidence
-        // based on accumulated outcomes from trade 1 onward.
-        val confidence = FluidLearningAI.getAdjustedConfidence(rawConfidence, isPaperMode)
+        // A global learning phase and symbolic mood cannot change a meme candidate's confidence.
+        val confidence = if (memeOnly) rawConfidence.coerceIn(0.0, 100.0)
+            else FluidLearningAI.getAdjustedConfidence(rawConfidence, isPaperMode)
         // V5.0.4297 — final pre-live choke sweep: non-safety confidence/toxic-pattern
         // failures must shape into tiny probes instead of silently amputating the
         // buy deck. True safety/rug/route/freeze hard blocks below remain untouched.
@@ -2717,7 +2747,7 @@ object FinalDecisionGate {
         // (FluidLearningAI below) accumulates samples from trade 1
         // across all quality grades.
         var wrRecoveryQualityPenaltyMult = 1.0
-        try {
+        if (!memeOnly) try {
             val wrState = com.lifecyclebot.engine.WrRecoveryPartial.stateNow()
             // V5.0.7693 — a runner lane's conf×size is not discounted by the
             // lifetime hit rate (see WrRecoveryPartial.isRunnerLaneExempt7693).
@@ -2803,7 +2833,7 @@ object FinalDecisionGate {
         if (blockReason == null) {
             val laneKeyForFloor6830 = specialistLane?.trim()?.uppercase().orEmpty()
                 .ifBlank { tradingModeTag?.name?.trim()?.uppercase().orEmpty() }
-            val qualityDelta6830 = try {
+            val qualityDelta6830 = if (memeOnly) 0.0 else try {
                 com.lifecyclebot.engine.truth.SelectionQualityAuthority6829
                     .scoreFloorDelta(laneKeyForFloor6830)
             } catch (_: Throwable) { 0.0 }
@@ -3382,7 +3412,9 @@ object FinalDecisionGate {
             adjusted.topHolderMax / modeMultipliers.rugcheckMultiplier
         }
 
-        val currentAdjusted = adjusted
+        // Keep the original safety envelope. Soft edge checks cannot tighten with unrelated closes.
+        val currentAdjusted = if (memeOnly) adjusted.copy(progress = 0.0, edgeMinBuyPressure = 38.0,
+            edgeMinLiquidity = 1500.0, edgeMinScore = 20.0) else adjusted
 
         if (ReentryGuard.isBlocked(ts.mint)) {
             val lockoutInfo = ReentryGuard.formatLockout(ts.mint)
@@ -3843,7 +3875,7 @@ object FinalDecisionGate {
             tags.add("rsi_penalty_$rsiPenalty")
         }
 
-        if (blockReason == null) {
+        if (!memeOnly && blockReason == null) {
             try {
                 val volScore = ts.meta.volScore
                 val volumeSignal = when {
@@ -4010,7 +4042,7 @@ object FinalDecisionGate {
         val isEarlyLearningPhase = isPaperMode && (isBootstrapPhase || learningProgress < 0.60 || totalTradesForBypass < 3000)
 
         var dangerZonePenalty = 0
-        if (blockReason == null) {
+        if (!memeOnly && blockReason == null) {
             try {
                 val isDanger = TimeOptimizationAI.isDangerZone()
                 if (isDanger) {
@@ -4068,7 +4100,7 @@ object FinalDecisionGate {
         }
 
         var memoryPenalty = 0
-        if (blockReason == null) {
+        if (!memeOnly && blockReason == null) {
             try {
                 val latestBuyPct = ts.history.lastOrNull()?.buyRatio?.times(100) ?: 50.0
                 val memoryMult = TokenWinMemory.getConfidenceMultiplier(
@@ -4467,7 +4499,7 @@ object FinalDecisionGate {
         // V5.9.47: confidence threshold + bootstrap probe both route through
         // ModeLeniency so proven-edge live runs get the same leniency.
         val fdgLenient = ModeLeniency.useLenientGates(config.paperMode)
-        val confidenceThreshold = getAdaptiveConfidence(fdgLenient, ts)
+        val confidenceThreshold = if (memeOnly) paperConfidenceBase else getAdaptiveConfidence(fdgLenient, ts)
         val isBootstrap = isPaperMode && currentConditions.totalSessionTrades < 30
         val bootstrapTag = if (isBootstrap) " [PAPER_BOOTSTRAP]" else ""
         val adjustedConfidence = ((confidence + narrativeAdjustment + orthogonal9505.bonus) * wrRecoveryQualityPenaltyMult).coerceIn(0.0, 100.0)
@@ -4477,7 +4509,7 @@ object FinalDecisionGate {
         var confidenceProbeSizeMultiplier = 1.0
 
         if (blockReason == null && adjustedConfidence < confidenceThreshold) {
-            val hasPositiveMemory = try {
+            val hasPositiveMemory = if (memeOnly) false else try {
                 val memMult = TokenWinMemory.getConfidenceMultiplier(
                     ts.mint,
                     ts.symbol,
@@ -4588,7 +4620,7 @@ object FinalDecisionGate {
 
         if (blockReason == null) {
             val liqSignal = LiquidityDepthAI.getSignal(ts.mint, ts.symbol, isOpenPosition = false)
-            val isLearningPhase = currentAdjusted.learningPhase != LearningPhase.MATURE
+            val isLearningPhase = !memeOnly && currentAdjusted.learningPhase != LearningPhase.MATURE
             val isSevereCollapse = liqSignal.reason?.contains("-30%") == true ||
                 liqSignal.reason?.contains("-40%") == true ||
                 liqSignal.reason?.contains("-50%") == true
@@ -4621,12 +4653,13 @@ object FinalDecisionGate {
         val useEvGating = currentAdjusted.evGatingEnabled && !config.paperMode
 
         if (blockReason == null && useEvGating) {
-            val marketRegimeStr = when {
+            val marketRegimeStr = if (memeOnly) "NEUTRAL" else when {
                 currentConditions.recentWinRate > 60 -> "BULL"
                 currentConditions.recentWinRate < 40 -> "BEAR"
                 else -> "NEUTRAL"
             }
-            val historicalWinRateValue = currentConditions.recentWinRate / 100.0
+            // Match EVCalculator's neutral input. A different mint's win cannot dilute this mint's rug estimate.
+            val historicalWinRateValue = if (memeOnly) 0.55 else currentConditions.recentWinRate / 100.0
 
             evResult = EVCalculator.calculate(
                 ts = ts,
@@ -4644,7 +4677,7 @@ object FinalDecisionGate {
                 )
             )
 
-            if (evResult.expectedValue < minExpectedValue) {
+            if (!memeOnly && evResult.expectedValue < minExpectedValue) {
                 blockReason = "NEGATIVE_EV_${String.format("%.0f", evResult.expectedPnlPct)}%"
                 blockLevel = BlockLevel.CONFIDENCE
                 checks.add(GateCheck("ev_threshold", false, "EV ${String.format("%.2f", evResult.expectedValue)} < min ${String.format("%.2f", minExpectedValue)}"))
@@ -4660,7 +4693,7 @@ object FinalDecisionGate {
                     )
                 )
                 tags.add("blocked_high_rug_prob")
-            } else {
+            } else if (!memeOnly) {
                 tags.add("positive_ev")
                 if (evResult.expectedPnlPct > 20) tags.add("high_ev")
                 if (evResult.kellyFraction > 0.05) tags.add("kelly_favorable")
@@ -4680,7 +4713,7 @@ object FinalDecisionGate {
         // ev<=-40%). Paused lanes are quarantined from LIVE admission until
         // an LLM Lab shadow-proof or operator manualResume(). Paper/sandbox
         // paths are unaffected. Fail-open on exception.
-        if (blockReason == null) {
+        if (!memeOnly && blockReason == null) {
             try {
                 // V5.0.6307 — REVERTED the V5.0.6304 paper-mode bypass.
                 // Operator directive 2026-07: "just revert the lane unchoke.
@@ -4724,7 +4757,7 @@ object FinalDecisionGate {
         // LiveStrategyTuner. Bootstrap-era buckets (n<30) still route through
         // the softer learning_recovery_shaped and train_first_micro_probe
         // paths, so scanner volume is preserved.
-        if (blockReason == null) {
+        if (!memeOnly && blockReason == null) {
             try {
                 val toxic = LosingPatternMemory.stats(laneName, laneScoreBanded)
                 if (toxic.sample >= 30 && toxic.lossRatePct >= 90.0 && toxic.meanPnl <= -8.0 && !toxicExemptProven8080(ts, laneName)) {
@@ -4742,7 +4775,7 @@ object FinalDecisionGate {
         // V5.9.1136 — make learning bite without choking scanner/lane volume.
         // When canonical WR is under phase target, learned losing buckets reduce size;
         // only deep-deficit + weak evidence in a proven danger bucket blocks execution.
-        try {
+        if (!memeOnly) try {
             val bucket = LosingPatternMemory.stats(laneName, laneScoreBanded)  // V5.9.1299 lane score
             if (bucket.sample > 0) {
                 val lossRate = bucket.lossRatePct
@@ -4853,9 +4886,9 @@ object FinalDecisionGate {
         } catch (_: Throwable) { /* observe-only, never shapes */ }
 
         finalSize = applyEvidenceSizing9505(finalSize, ts, tradingModeTag, laneName, mode,
-            candidateVersion7623, tags, checks)
+            candidateVersion7623, memeOnly, tags, checks)
 
-        if (blockReason == null && useKellySizing && evResult != null && !config.paperMode) {
+        if (!memeOnly && blockReason == null && useKellySizing && evResult != null && !config.paperMode) {
             val kellyRecommendedSize = evResult.kellyFraction * kellyFraction
 
             if (kellyRecommendedSize > 0 && kellyRecommendedSize < finalSize) {
@@ -5007,7 +5040,9 @@ object FinalDecisionGate {
                 pricedSetup = pricedSetup(candidateAdmission8136, laneName, floorLane7266),
             )
         } catch (_: Throwable) { null }
-        if (fdgBrainChain6026 != null) {
+        if (memeOnly && fdgBrainChain6026 != null) {
+            checks.add(GateCheck("fdg_brain_research", true, fdgBrainChain6026.compact))
+        } else if (fdgBrainChain6026 != null) {
             tags.add("fdg_brain:${fdgBrainChain6026.verdict.name}")
             checks.add(GateCheck("fdg_brain_chain", true, fdgBrainChain6026.compact))
             try {
@@ -5429,9 +5464,13 @@ object FinalDecisionGate {
                 // settled outcome is credited back to the SAME context (closed
                 // loop). Fail-open.
                 if (shouldTradeFinal && blockReasonFinal == null) {
-                    finalSize = applyLearnedSizing(finalSize, ts, candidate, canonicalPrimaryLane6658,
+                    val researchChecks = if (memeOnly) mutableListOf<GateCheck>() else checks
+                    val learnedSuggestion = applyLearnedSizing(finalSize, ts, candidate, canonicalPrimaryLane6658,
                         laneScoreBanded, effectiveGateScore6025, candidateVersion7623, mode,
-                        mlPrediction, evResult, symGreenLight, adjustedConfidence, tags, checks)
+                        mlPrediction, evResult, symGreenLight, adjustedConfidence,
+                        if (memeOnly) mutableListOf() else tags, researchChecks)
+                    if (!memeOnly) finalSize = learnedSuggestion
+                    else researchChecks.lastOrNull { it.name == "forecast_entry_credit_9553" }?.let { checks.add(it) }
                 }
             }
         } catch (_: Throwable) {
@@ -5479,7 +5518,7 @@ object FinalDecisionGate {
         try {
             val lpScoreBand = com.lifecyclebot.engine.LosingPatternMemory.scoreBand(effectiveGateScore6025.toInt())
             val lpState = com.lifecyclebot.engine.learning.LanePolicy.effectiveState(laneName, lpScoreBand)
-            val lpWeight = com.lifecyclebot.engine.learning.LanePolicy.effectiveExecutionWeight(laneName, lpScoreBand)
+            val lpWeight = if (memeOnly && lpState != com.lifecyclebot.engine.learning.LanePolicy.State.INVALID_UNTRADEABLE) 1.0 else com.lifecyclebot.engine.learning.LanePolicy.effectiveExecutionWeight(laneName, lpScoreBand)
             // NORMAL_EXECUTION (weight 1.0) is a no-op; only damp when policy says so.
             if (lpState != com.lifecyclebot.engine.learning.LanePolicy.State.NORMAL_EXECUTION && lpWeight < 1.0) {
                 val beforeLp = finalSize
@@ -5522,7 +5561,7 @@ object FinalDecisionGate {
         // Six-trait personality vector (paranoia/euphoria/discipline/aggression
         // /patience/loyalty) now shapes entry size. Fade FOMO when bot is
         // euphoric, size up when disciplined/aggressive. All bounded, fail-open.
-        try {
+        if (!memeOnly) try {
             val personalityMult = com.lifecyclebot.engine.PersonalityTraitMultipliers.sizingMultiplier()
             if (kotlin.math.abs(personalityMult - 1.0) > 0.005) {
                 val beforeP = finalSize
@@ -5605,7 +5644,7 @@ object FinalDecisionGate {
             val rawShape6552 = (finalSize / proposedSizeSol).takeIf { it.isFinite() && it > 0.0 } ?: 1.0
             // V5.0.7917 — Cortex v15 grades this shape and, once the stack is measured
             // without skill, stops it shrinking a proven-STRONG candidate.
-            val boundedShape6552 = com.lifecyclebot.engine.cortex.Cortex7885.sizeShape(
+            val boundedShape6552 = if (memeOnly) rawShape6552.coerceIn(0.35, 1.50) else com.lifecyclebot.engine.cortex.Cortex7885.sizeShape(
                 ts, specialistLane?.trim()?.takeIf { it.isNotBlank() } ?: laneName,
                 kotlin.math.exp(kotlin.math.ln(rawShape6552).coerceIn(kotlin.math.ln(0.35), kotlin.math.ln(1.50))), rawShape6552,
             ).let { shape ->
@@ -5804,11 +5843,12 @@ object FinalDecisionGate {
         laneName: String,
         mode: TradeMode,
         candidateVersion7623: Long,
+        memeOnly: Boolean,
         tags: MutableList<String>,
         checks: MutableList<GateCheck>,
     ): Double {
         var finalSize = initialSize
-        val winMemoryMultiplier = try {
+        val winMemoryMultiplier = if (memeOnly) 1.0 else try {
             val latestBuyPct = ts.history.lastOrNull()?.buyRatio?.times(100) ?: 50.0
             TokenWinMemory.getConfidenceMultiplier(
                 mint = ts.mint,
@@ -5862,7 +5902,7 @@ object FinalDecisionGate {
             }
         }
 
-        val collectiveAdj = try {
+        val collectiveAdj = if (memeOnly) 0 else try {
             if (com.lifecyclebot.collective.CollectiveLearning.isEnabled()) {
                 val marketSentiment = when {
                     ts.meta.emafanAlignment.contains("BULL") -> "BULL"
@@ -6564,8 +6604,8 @@ object FinalDecisionGate {
                 risk.sizeSol
             } else minOf(riskSized, risk.sizeSol)
         }
-        // V5.0.9794 (R257) — the nearest named coins of this setup decide: wait, a smaller stake, or more room (and a stake that
-        // risks no more SOL at the wider stop). Live only; a setup with fewer than two closed coins like it is unchanged.
+        // R257 — capture this live proposal for diagnostics. CaseBook9794.decide returns the advisory
+        // projection only (no wait, unit size and no wider stop), regardless of the nearest coins' votes.
         if (!config.paperMode) {
             val case9794 = com.lifecyclebot.engine.truth.CaseBook9794.decide(ts, lane,
                 try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, lane, System.currentTimeMillis()) } catch (_: Throwable) { null })

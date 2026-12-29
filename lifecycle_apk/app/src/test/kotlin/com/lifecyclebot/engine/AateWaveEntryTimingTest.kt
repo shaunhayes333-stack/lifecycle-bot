@@ -31,6 +31,13 @@ class AateWaveEntryTimingTest {
     private fun sign(q: tape.TapeBuf9652, at: Long = t, launch: Boolean = false, share: Double = 0.8) =
         chart.signingWait9750(q, at, false, launch, share, -1L)
 
+    @Test fun sellingInBothWindowsCannotHideTheImmediateTurnAtSigning() {
+        val q = sample(buys = 4, sells = 7, bought = 2.0, sold = 16.0)
+        val w = chart.waveOf9735(q, t, chart.LAUNCH_FLOW_MS_9735, 0.8)
+        assertTrue(w.freshSelling && w.sellSol > w.buySol)
+        assertEquals(chart.TURN_WAIT_9750, sign(q))
+    }
+
     @Test fun positiveMinuteCanConcealALiveSellTurn() {
         val q = sample()
         val wave = chart.waveOf9735(q, t, chart.LAUNCH_FLOW_MS_9735, 0.8)

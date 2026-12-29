@@ -524,10 +524,14 @@ object TradeTape8100 {
                 // BuyerFlow8666 owns signed-identity enrichment: calling it on a richer, independently
                 // price-checked duplicate only amends the ORIGINAL row's wallet, never counts another
                 // trade or another SOL. OUT_OF_BAND duplicates returned before reaching this guard.
-                if (wallet.isNotBlank() && tokenQty.isFinite() && tokenQty > 0.0 && sol.isFinite() && sol > 0.0)
-                    com.lifecyclebot.engine.market.BuyerFlow8666.note(mint, wallet, sol, isBuy,
-                        if (eventMs > 0L) eventMs else recvMs, sig, recvMs,
-                        availableAtMs9058 = maxOf(recvMs,System.currentTimeMillis()), sourceTimeKnown9058 = eventMs > 0L, liveIdentity = !historyOnly8751 && !backfill9515)
+                if (wallet.isNotBlank() && tokenQty.isFinite() && tokenQty > 0.0 && sol.isFinite() && sol > 0.0) {
+                    val received = maxOf(recvMs, System.currentTimeMillis())
+                    val repaired = com.lifecyclebot.engine.market.BuyerFlow8666.identifySignedBuyer(
+                        mint, wallet, sig, isBuy, if (eventMs > 0L) eventMs else recvMs, recvMs, received,
+                        live = eventMs > 0L && !historyOnly8751 && !backfill9515)
+                    // Neither the signature table nor the buyer window is locked while scheduling a review.
+                    if (repaired) try { ChartTurn9727.onBuyerIdentified(mint, received) } catch (_: Exception) {}
+                }
                 (if (prior == src) sameFeedDup8285 else crossFeedDup8285).incrementAndGet()
                 return false
             }
@@ -710,6 +714,7 @@ object TradeTape8100 {
         internal val validThroughMs: Long = Long.MAX_VALUE,
         // Keep the raw volume and side-count diagnostics. Lanes need six sized trades.
         val executedBp: Double? = null,
+        val sixthExecutionAt: Long = 0L,
     )
 
     /** Pure: SOL-volume buy share (0..100) of [trades], or null below [MIN_TRADES_BP] trades / no volume. */
@@ -746,6 +751,7 @@ object TradeTape8100 {
             var barsSeen = 0
             for (bi in 0 until barCount) seen[bi] = false
             for (i in 0 until q.size) {
+                if (q.recvMsAt(i) > nowMs) continue
                 val po = q.isPriceOnlyAt(i)
                 if (po != wantPriceOnly) continue
                 if (venueId != 0) {
@@ -811,7 +817,7 @@ object TradeTape8100 {
         val computed = compute8100(mint, q, nowMs)
         if (readCache8681.size > MAX_MINTS * 2) readCache8681.clear()
         // A historical prefix may change as soon as the next already-stored print becomes visible.
-        if (synchronized(q) { q.size == 0 || q.atMsAt(q.size - 1) <= nowMs })
+        if (computed != null && synchronized(q) { q.size == 0 || q.atMsAt(q.size - 1) <= nowMs })
             readCache8681[mint] = CachedRead8681(version, nowMs, computed)
         return computed
     }
@@ -839,6 +845,7 @@ object TradeTape8100 {
         var flowAt = 0L
         var validThrough = Long.MAX_VALUE
         var sized = 0
+        var sixthAt = 0L
         val flowBuys9333: Int
         val flowSells9333: Int
         val flowSol9333: Double
@@ -849,7 +856,7 @@ object TradeTape8100 {
         val splitDetected: Boolean
         synchronized(q) {
             if (q.size == 0) return null
-            venueId = venueIdLocked9652(q, false, nowMs)
+            venueId = venueIdLocked9652(q, false, nowMs, observedByCutoff = true)
             var lastIdx = -1
             var matched = 0
             var visible = 0
@@ -864,6 +871,10 @@ object TradeTape8100 {
             var minsSeen = 0
             for (i in 0 until q.size) {
                 if (q.atMsAt(i) > nowMs) continue
+                if (q.recvMsAt(i) > nowMs) {
+                    validThrough = minOf(validThrough, q.recvMsAt(i) - 1L)
+                    continue
+                }
                 visible++
                 if (venueId != 0) {
                     val pid = q.poolIdAt(i)
@@ -891,6 +902,18 @@ object TradeTape8100 {
                     if (bi in 0..24) {
                         if (!seenMin[bi]) { seenMin[bi] = true; minsSeen++ }
                         closes[bi] = px
+                    }
+                }
+            }
+            // Find the newest complete sample without allocating or mixing two venues.
+            if (sized >= MIN_TRADES_BP) {
+                var needed = MIN_TRADES_BP
+                for (i in lastIdx downTo 0) {
+                    if (q.isPriceOnlyAt(i) || q.recvMsAt(i) > nowMs) continue
+                    if (venueId != 0 && q.poolIdAt(i) != 0 && q.poolIdAt(i) != venueId) continue
+                    if (q.solAt(i) > 0.0 && q.solAt(i).isFinite() && --needed == 0) {
+                        sixthAt = q.atMsAt(i)
+                        break
                     }
                 }
             }
@@ -944,7 +967,7 @@ object TradeTape8100 {
         if (bp != null || chg != null || shape != null) filled.incrementAndGet()
         return Read(bp, chg, shape, bpTx8285, flowBuys9333, flowSells9333, venue8285,
             flowAt, lastAt, minOf(validThrough, lastAt + FRESH_MS),
-            bp?.takeIf { sized >= MIN_TRADES_BP && flowSol9333.isFinite() && it.isFinite() && it in 0.0..100.0 })
+            bp?.takeIf { sized >= MIN_TRADES_BP && flowSol9333.isFinite() && it.isFinite() && it in 0.0..100.0 }, sixthAt)
     }
 
     /** LanePlaybook7907: an input the usual source left unobserved was filled from the trade tape. */

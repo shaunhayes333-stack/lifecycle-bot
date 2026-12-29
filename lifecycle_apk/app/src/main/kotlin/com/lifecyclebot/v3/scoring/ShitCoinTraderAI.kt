@@ -821,8 +821,12 @@ object ShitCoinTraderAI {
         // eating the entire ShitCoin signal for the fresh-meme flow.
         // V5.0.7297 — fluid band: widened only where the lane's graded closes
         // at that edge are profitable; never narrower than the constants.
-        val maxMcap7297 = com.lifecyclebot.engine.market.LaneHunter7297.ceilingFor("SHITCOIN", MAX_MARKET_CAP_USD)
-        val minMcap7297 = com.lifecyclebot.engine.market.LaneHunter7297.floorFor("SHITCOIN", MIN_MARKET_CAP_USD)
+        // The alt scanner shares this scorer without a TokenState and opts out of meme education.
+        // Default callers remain on the own-mint path even when their TokenState is absent.
+        val memeOnly = (recordEducationScores || tokenState8077 != null) &&
+            !com.lifecyclebot.engine.HandoffRoute8180.deskIdentity8180(mint)
+        val maxMcap7297 = if (memeOnly) MAX_MARKET_CAP_USD else com.lifecyclebot.engine.market.LaneHunter7297.ceilingFor("SHITCOIN", MAX_MARKET_CAP_USD)
+        val minMcap7297 = if (memeOnly) MIN_MARKET_CAP_USD else com.lifecyclebot.engine.market.LaneHunter7297.floorFor("SHITCOIN", MIN_MARKET_CAP_USD)
         if (marketCapUsd > maxMcap7297) {
             return rejectSignal("MCAP_TOO_HIGH: \$${(marketCapUsd/1000).toInt()}K > \$${(maxMcap7297/1000).toInt()}K", mode, launchPlatform)
         }
@@ -1050,7 +1054,7 @@ object ShitCoinTraderAI {
         if (holderScore != 0) scoreReasons.add("hold${if(holderScore>0)"+" else ""}$holderScore")
         
         // 10. TRUSTED/KNOWN DEV BONUS (0-10 pts)
-        if (devWallet != null) {
+        if (!memeOnly && devWallet != null) {
             val devTrustLevel = trustedDevs[devWallet] ?: 0
             val devBonus = when {
                 devTrustLevel >= 3 -> 10   // 3+ successful launches
@@ -1069,7 +1073,7 @@ object ShitCoinTraderAI {
         // Now we add a small bonus (0-10 pts) scaled by the cluster's proven
         // win-rate. Fail-open during bootstrap (no clusters with ≥30 trades).
         // Pure additive — never subtracts, never blocks an entry.
-        try {
+        if (!memeOnly) try {
             val narrative = com.lifecyclebot.v3.scoring.MemeNarrativeAI.detect(symbol = symbol, name = symbol)
             if (narrative.cluster != com.lifecyclebot.v3.scoring.MemeNarrativeAI.Cluster.UNKNOWN) {
                 val mult = com.lifecyclebot.v3.scoring.MemeNarrativeAI.getClusterMultiplier(narrative.cluster)
@@ -1152,8 +1156,9 @@ object ShitCoinTraderAI {
         val learningProgress = FluidLearningAI.getLearningProgress()
         
         // Shitcoin thresholds - stricter due to high risk
-        val minScore = getFluidScoreThreshold()
-        val minConf = getFluidConfidenceThreshold()
+        val minScore = if (memeOnly) getFluidScoreThreshold()
+            else com.lifecyclebot.engine.truth.NativeScoreFloor8528.resolve("SHITCOIN", SC_SCORE_BOOTSTRAP, false)
+        val minConf = getFluidConfidenceThreshold(memeOnly)
         
         // V5.9.328: QUALITY SOFT GATE — replaces the V5.9.218 hard binary block.
         // V5.9.316 fully removed gates and V5.9.300 opened FluidLearning bootstrap floors
@@ -1271,7 +1276,7 @@ object ShitCoinTraderAI {
             }
         }
         // Personality score-floor bias (-2..+6 pts subtracted, never blocks):
-        val personalityFloorBias = try {
+        val personalityFloorBias = if (memeOnly) 0 else try {
             com.lifecyclebot.engine.PersonalityTraitMultipliers.scoreFloorBias()
         } catch (_: Throwable) { 0 }
 
@@ -1292,14 +1297,14 @@ object ShitCoinTraderAI {
         // superseded by V5.0.9727 (R194) — neither the bot's lifetime win rate nor the record of OTHER coins whose name looks alike
         // (theme_musk, theme_inu ...) refuses this coin or lowers its score: the floor above was exempt for this lane already, and
         // PATTERN_CATASTROPHIC_VETO refused a coin outright on fifteen strangers' closes. A good record may still lift the score.
-        val gooseEdge = try { com.lifecyclebot.engine.PatternGoldenGoose.edge("", symbol) } catch (_: Throwable) { null }
+        val gooseEdge = if (memeOnly) null else try { com.lifecyclebot.engine.PatternGoldenGoose.edge("", symbol) } catch (_: Throwable) { null }
         val gooseBias = com.lifecyclebot.engine.truth.LearntBars9515.groupNudge9727(gooseEdge?.scoreBias ?: 0)
         if (gooseBias != 0) {
             shitScore = (shitScore + gooseBias).coerceAtLeast(0)
             scoreReasons.add("goose${if (gooseBias >= 0) "+" else ""}$gooseBias")
         }
         var semanticEntrySizeMult4255 = 1.0
-        try {
+        if (!memeOnly) try {
             val semanticMcap = if (marketCapUsd.isFinite()) marketCapUsd.toLong() else 0L
             val liqBand4278 = when { liquidityUsd < 5_000.0 -> "MICRO"; liquidityUsd < 20_000.0 -> "THIN"; liquidityUsd < 75_000.0 -> "MID"; else -> "DEEP" }
             val holderBand4278 = when { topHolderPct >= 35.0 -> "TOP_HEAVY"; topHolderPct >= 20.0 -> "CONCENTRATED"; else -> "DISTRIBUTED" }
@@ -1362,7 +1367,7 @@ object ShitCoinTraderAI {
         // S0-10 blocked lets the lane keep bleeding through higher-score
         // false positives. This is not a scanner choke; it only suppresses
         // lane×score bands with ≥8 losses, ≥20 decisive samples, ≥75% loss rate.
-        val shitDanger = com.lifecyclebot.engine.LosingPatternMemory.stats("SHITCOIN", shitScore)
+        val shitDanger = if (memeOnly) null else com.lifecyclebot.engine.LosingPatternMemory.stats("SHITCOIN", shitScore)
         // V5.9.1306 — only veto NET-NEGATIVE danger buckets. isDangerous is a pure
         // loss-RATE flag; a low-WR / huge-avg-win band is a WINNER, not a bleeder.
         // SHITCOIN|S26-40 ran 24L/7W (77% loss) yet +232% mean PnL — the 7 wins are
@@ -1379,7 +1384,7 @@ object ShitCoinTraderAI {
         // reduction, log the soft-route, but let the function continue so
         // FDG sees the candidate.
         var dangerBucketSoftSize = 1.0
-        if (shitDanger.isDangerous && shitDanger.meanPnl < 0.0) {
+        if (shitDanger != null && shitDanger.isDangerous && shitDanger.meanPnl < 0.0) {
             val band = com.lifecyclebot.engine.LosingPatternMemory.scoreBand(shitScore)
             ErrorLogger.info(TAG, "💩🧯 SHITCOIN_DANGER_BUCKET_SOFT: $symbol | band=$band score=$shitScore losses=${shitDanger.losses} wins=${shitDanger.wins} mean=${"%+.1f".format(shitDanger.meanPnl)}% — reducing size 70%, routing via FDG")
             dangerBucketSoftSize = 0.3
@@ -1391,7 +1396,7 @@ object ShitCoinTraderAI {
         // execution authority and convert net-negative buckets into bounded
         // recovery probes instead of zero-size lane amputation.
         var intelligenceGateSizeMult4231 = 1.0
-        val scoreBucketShaped8770 = com.lifecyclebot.engine.ScoreExpectancyTracker.shouldReject("SHITCOIN", shitScore)
+        val scoreBucketShaped8770 = !memeOnly && com.lifecyclebot.engine.ScoreExpectancyTracker.shouldReject("SHITCOIN", shitScore)
         if (scoreBucketShaped8770) {
             val mean = com.lifecyclebot.engine.ScoreExpectancyTracker.bucketMean("SHITCOIN", shitScore)
             val n = com.lifecyclebot.engine.ScoreExpectancyTracker.bucketSamples("SHITCOIN", shitScore)
@@ -1412,7 +1417,7 @@ object ShitCoinTraderAI {
         try {
             if (com.lifecyclebot.v3.scoring.BehaviorAI.isTiltProtectionActive()) {
                 intelligenceGateSizeMult4231 = minOf(intelligenceGateSizeMult4231, 0.35)
-                shitConfidence = (shitConfidence * 0.85).toInt().coerceAtLeast(10)
+                if (!memeOnly) shitConfidence = (shitConfidence * 0.85).toInt().coerceAtLeast(10)
                 scoreReasons.add("tiltSoft")
                 ErrorLogger.info(TAG, "💩🧠 SHITCOIN_TILT_SOFT_SHAPE_4231: BehaviorAI tilt active — size×0.35, routing via FDG")
             }
@@ -1429,14 +1434,14 @@ object ShitCoinTraderAI {
             if (avgUrgency > 0.78) {
                 val symbolicMult4231 = if (avgUrgency > 0.90) 0.35 else 0.45
                 intelligenceGateSizeMult4231 = minOf(intelligenceGateSizeMult4231, symbolicMult4231)
-                shitConfidence = (shitConfidence * 0.90).toInt().coerceAtLeast(10)
+                if (!memeOnly) shitConfidence = (shitConfidence * 0.90).toInt().coerceAtLeast(10)
                 scoreReasons.add("symbolicSoft")
                 ErrorLogger.info(TAG, "💩🔮 SHITCOIN_SYMBOLIC_SOFT_SHAPE_4231: exitUrgency=${avgUrgency.fmt(2)} — size×${symbolicMult4231.fmt(2)}, routing via FDG")
             }
         } catch (_: Exception) {}
 
         // 3. MetaCognitionAI — trust multiplier on confidence
-        try {
+        if (!memeOnly) try {
             val metaPerf = com.lifecyclebot.v3.scoring.MetaCognitionAI.getAllLayerPerformance()
             val shitLayer = metaPerf[com.lifecyclebot.v3.scoring.MetaCognitionAI.AILayer.SHITCOIN_TRADER]
             val metaTrust = shitLayer?.trustMultiplier ?: 1.0
@@ -1450,7 +1455,7 @@ object ShitCoinTraderAI {
         // 70% progress, amputating ShitCoin's highest-throughput sample stream.
         // Keep the learned warning, but turn it into a bounded probe multiplier.
         var eduSizeMult = 1.0
-        try {
+        if (!memeOnly) try {
             val eduProgress = FluidLearningAI.getLearningProgress()
             val (boostedScore, mult, status) = com.lifecyclebot.v3.scoring.EducationSubLayerAI.applyMuteBoost("SHITCOIN_TRADER", shitScore)
             if (eduProgress >= 0.70 && (status == "MUTE" || status == "SOFT_PENALTY")) {
@@ -1498,7 +1503,7 @@ object ShitCoinTraderAI {
             ).filterValues { it > 0 }  // approvalBoostFor only counts entries ≥ APPROVAL_BULLISH_THRESHOLD anyway
 
             val (harvardNudge, harvardReason) = com.lifecyclebot.v3.scoring.EducationSubLayerAI.approvalBoostFor(harvardSig)
-            if (harvardNudge != 0) {
+            if (!memeOnly && harvardNudge != 0) {
                 shitScore = (shitScore + harvardNudge).coerceAtLeast(0)
                 ErrorLogger.debug(TAG, "🎓 HARVARD PATTERN MEMORY: nudge=${if (harvardNudge >= 0) "+" else ""}$harvardNudge | $harvardReason → score=$shitScore")
             }
@@ -1530,7 +1535,7 @@ object ShitCoinTraderAI {
         // card built from open/close fanout. This keeps edge coordination useful
         // without introducing scanner/FDG/executor API calls or hard gates.
         var ultimateEdgeSizeMult4324 = 1.0
-        try {
+        if (!memeOnly) try {
             val edgeCard4324 = com.lifecyclebot.engine.UltimateEdgeEngine.cached(mint, "SHITCOIN")
             if (edgeCard4324 != null) {
                 // V5.0.7112 — accept the graph's negative verdict too.
@@ -1601,7 +1606,7 @@ object ShitCoinTraderAI {
         var shitBehaviorGradeMult = 1.0
         try {
             val rawSize = com.lifecyclebot.v3.scoring.BehaviorAI.getSizingMultiplier()
-            shitBehaviorSizeMult = rawSize.coerceIn(0.5, 1.5)
+            shitBehaviorSizeMult = rawSize.coerceIn(0.5, if (memeOnly) 1.0 else 1.5)
             val inferredGrade = when {
                 shitScore >= 80 -> "A"
                 shitScore >= 65 -> "B"
@@ -1626,7 +1631,7 @@ object ShitCoinTraderAI {
         // -15%..-8%→×0.45, <-15%→×0.25. Healthy/positive bands and bands under
         // MIN_SAMPLES are untouched (returns 1.0), so the winning S26-40 band keeps
         // full size while the anti-predictive S61+ band gets heavily trimmed.
-        try {
+        if (!memeOnly) try {
             val calMult = com.lifecyclebot.engine.ScoreExpectancyTracker.calibrationSizeMult("SHITCOIN", shitScore)
             // V5.0.8770 — code audit (learning 3): the same score bucket already shaped this size above (shouldReject); it
             // is read once, not twice.
@@ -1638,7 +1643,7 @@ object ShitCoinTraderAI {
 
         // V4.20: Apply AutoCompoundEngine global size multiplier
         // This multiplier grows as the compound pool accumulates from winning trades
-        val globalMultiplier = AutoCompoundEngine.getSizeMultiplier()
+        val globalMultiplier = if (memeOnly) 1.0 else AutoCompoundEngine.getSizeMultiplier()
         if (globalMultiplier > 1.0) {
             positionSol *= globalMultiplier
             positionSol = positionSol.coerceAtMost(MAX_POSITION_SOL * 1.5) // Cap overshoot
@@ -2067,14 +2072,14 @@ object ShitCoinTraderAI {
     fun getFluidScoreThreshold(): Int =
         com.lifecyclebot.engine.truth.NativeScoreFloor8528.resolve("SHITCOIN", SC_SCORE_BOOTSTRAP)
 
-    fun getFluidConfidenceThreshold(): Int {
+    fun getFluidConfidenceThreshold(memeOnly: Boolean = true): Int {
         val baseConf = lerp(SC_CONF_BOOTSTRAP.toDouble(), SC_CONF_MATURE.toDouble())
         val boost = getBootstrapConfBoost()
         // V5.9.495z9 — operator: 'no layers or traders are working' (live).
         // Brake conf boost was +10 stacked on +10 bootstrap boost — a 30%+
         // floor early phase that nothing was passing. Drop to +2: still
         // nudges the bar up while engaged, but won't block the entire lane.
-        val brakeBoost = try {
+        val brakeBoost = if (memeOnly) 0 else try {
             if (com.lifecyclebot.engine.MemeWREmergencyBrake.isEngaged()) 2 else 0
         } catch (_: Throwable) { 0 }
         val raw = (baseConf + boost).toInt() + brakeBoost

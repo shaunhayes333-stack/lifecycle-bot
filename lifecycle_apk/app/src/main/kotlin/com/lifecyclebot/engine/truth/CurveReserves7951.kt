@@ -312,14 +312,14 @@ object CurveReserves7951 {
     private fun knownAt9729(mint: String, r: Row): Long =
         maxOf(r.atMs, try { com.lifecyclebot.network.CurveTicks7968.unchangedSince9729(mint, r.atMs) } catch (_: Throwable) { 0L })
 
-    fun activeExitObservation(mint: String, nowMs: Long, maxAgeMs: Long): ExitReserveObservation? {
+    fun activeExitObservation(mint: String, nowMs: Long, maxAgeMs: Long, extendIfUnchanged: Boolean = true): ExitReserveObservation? {
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) return null
         val r = rows[mint.trim()] ?: return null
         if (try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { true }) return null
         return synchronized(r) {
             // V5.0.8512 — a row the stream wrote after the caller read its clock is the freshest read, not an unknown one
             // (the same future-stamp defect as WalletManager.freshSolPrice8163): accepted up to 60 s newer than nowMs.
-            val at = knownAt9729(mint.trim(), r)
+            val at = if (extendIfUnchanged) knownAt9729(mint.trim(), r) else r.atMs
             if ((nowMs - r.atMs !in -60_000L..maxAgeMs && nowMs - at !in -60_000L..maxAgeMs) || !r.virtualSol.isFinite() || r.virtualSol <= 0.0 ||
                 !r.virtualTokens.isFinite() || r.virtualTokens <= 0.0 || !r.realSol.isFinite() || r.realSol < 0.0) null
             else ExitReserveObservation(r.virtualSol, r.virtualTokens, r.realSol, at)

@@ -107,11 +107,13 @@ object CanonicalEntryFloor7266 {
     internal const val WAIT_MARGIN_9727 = 10.0
 
     fun resolve(rawLane: String?): Resolution {
-        val lane = rawLane?.trim()?.uppercase()?.takeIf { it.isNotBlank() } ?: "STANDARD"
+        val lane = CanonicalLaneIdentity6506.desk8392(rawLane).ifBlank { "STANDARD" }
         val bootstrap = try {
             LiveEntrySafetyHold.minLiveCandidateScore.takeIf { it.isFinite() } ?: 15.0
         } catch (_: Throwable) { 15.0 }.coerceIn(FLOOR_MIN, MATURE_DEFAULT_FLOOR_7243)
-        val learned = learnedFloor(lane)
+        // Apply the same configured bar before FDG, at FDG and before sending. A profitable
+        // band of other mints cannot buy a lower floor for the next meme.
+        val learned = if (lane in EdgeModel8537.LANES) null else learnedFloor(lane)
         val closes = try { LaneExpectancyDamper.sameModeCloses7265(lane) } catch (_: Throwable) { 0 }
         val floor = ownBar9727(bootstrap, learned)
         val r = Resolution(lane = lane, floor = floor, waitFloor = floor + WAIT_MARGIN_9727,

@@ -36,4 +36,20 @@ class Aate9807RunnerHoldTest {
         assertTrue("paper and live floor holds", src("Exits8363.kt").contains("return breached && !com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, ts.position.positionId, current, System.currentTimeMillis())"))
         assertTrue("the doctrine rungs", src("CoinExit9452.kt").contains("return runnerHolds9809(ts)"))
     }
+
+    @Test fun theWholeTrailChecksContinuationFirstAndPartialBanksStayIndependent() {
+        assertTrue(CoinExit9452.wholeTrail9880("RUNNER_DOCTRINE_TRAIL_8630"))
+        assertTrue(CoinExit9452.wholeTrail9880("RUNNER_HUNTER_TRAIL_9230"))
+        for (r in listOf("QUICK_RUNNER_6X_BANK_95PCT", "SPIKE_CAPTURE_7943_T1_105PCT",
+                "COINEXIT_9452_RUNNER_BANK_TAKE_PROFIT_9499_1234_3", "RAPID_CATASTROPHE_STOP", "MANUAL"))
+            assertFalse(CoinExit9452.wholeTrail9880(r))
+        val s = src("CoinExit9452.kt")
+        val full = s.substringAfter("fun defer9452(").substringBefore("fun partialHeld9452(")
+        val order = full.indexOf("if (wholeTrail9880(reason)")
+        assertTrue(order > full.indexOf("if (hasOwnedProtectiveStop(") && order >= 0)
+        assertTrue(order < full.indexOf("if (greenPasses9829("))
+        val partial = s.substringAfter("fun partialHeld9452(").substringBefore("fun onMark9452(")
+        assertFalse(partial.contains("wholeTrail9880"))
+        assertTrue(partial.indexOf("greenPasses9829") in 0 until partial.indexOf("runnerHolds9809"))
+    }
 }

@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** V5.0.9169 — the sliding profit lock is graded per lane against the doctrine and runs live where its record proves it. */
+/** V5.0.9169 — the sliding profit lock is graded per lane against the doctrine for diagnostics only since 9880. */
 class Aate9169SlidingLockGradeTest {
     @After fun clean() { LaneExitGrade8888.setForTest8888(emptyList()) }
 
@@ -17,7 +17,7 @@ class Aate9169SlidingLockGradeTest {
         LaneExitGrade8888.Graded8888(lane, true, doubleArrayOf(10.0, 10.0, 10.0), 10.0 + slideOver + noise)
     }
 
-    @Test fun aLaneWhoseSlidingLockBanksMoreLeavesTheDoctrineAndRunsTheLock() {
+    @Test fun aLaneWhoseSlidingLockBanksMoreIsStillReported() {
         val g = LaneExitGrade8888.grade8888(rows("CORE", 150, 6.0) + rows("MOONSHOT", 150, -6.0))
         LaneExitGrade8888.setForTest8888(g)
         assertTrue(LaneExitGrade8888.provenSliding9169("CORE"))
@@ -38,9 +38,17 @@ class Aate9169SlidingLockGradeTest {
         assertTrue(LaneExitGrade8888.slidingNet9169(t, down, 0, 1.0, "CORE", 10.0, 3_600_000L, 3.0, 0L)!! < -10.0)
     }
 
-    @Test fun theDoctrineYieldsProfitTakingWhereTheLockIsProven() {
+    @Test fun aWinningSlidingGradeCannotTakeTheRunnerOrRaiseItsLock() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt").readText()
-        assertTrue(src.contains("fun profitTakingOwned8630(lane: String?): Boolean = rides8584(lane) &&"))
-        assertTrue(src.contains("LaneExitGrade8888.provenSliding9169(lane?.let { foldLane8630(it) })"))
+        assertTrue(src.contains("fun profitTakingOwned8630(lane: String?): Boolean = rides8584(lane)"))
+        assertFalse(src.contains("LaneExitGrade8888.provenSliding9169"))
+        val lane = "MOONSHOT"
+        val before = RunnerTrail8419.tickLockLevel8419(lane, 40.0, 32.0)
+        assertTrue(before < 32.0)
+        LaneExitGrade8888.setForTest8888(LaneExitGrade8888.grade8888(rows(lane, 150, 6.0)))
+        assertTrue(LaneExitGrade8888.provenSliding9169(lane))
+        assertTrue(RunnerDoctrine8584.profitTakingOwned8630(lane))
+        assertEquals(before, RunnerTrail8419.tickLockLevel8419(lane, 40.0, 32.0), 0.0)
+        assertFalse(RunnerDoctrine8584.profitTakingOwned8630("QUALITY"))
     }
 }

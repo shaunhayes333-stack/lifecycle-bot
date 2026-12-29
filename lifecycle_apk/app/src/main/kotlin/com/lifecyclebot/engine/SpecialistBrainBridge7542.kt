@@ -193,6 +193,19 @@ object SpecialistBrainBridge7542 {
         return effective to decisions
     }
 
+    internal fun nativeScoreReview(opinions: Collection<Opinion>): Boolean {
+        if (opinions.any { it.authoritative && it.eligible }) return false
+        return opinions.any { o ->
+            o.authoritative && o.gradeable && when (o.lane) {
+                "MOONSHOT", "EXPRESS" -> o.reason.startsWith("score_", ignoreCase = true) &&
+                    o.reason.contains("_below_", ignoreCase = true)
+                "SHITCOIN" -> o.reason.startsWith("THRESHOLD_FAIL: score=") &&
+                    o.reason.substringAfter("failed=", "") in setOf("score", "score+conf")
+                else -> false
+            }
+        }
+    }
+
     fun nativeRuleRetirable8048(reason:String):Boolean = NativeLaneConstraints8521.mayAdapt8521(reason)
 
     // ── V5.0.8869 §A_PROVEN_FORECAST_ANSWERS_A_LANE_PREFERENCE ──
@@ -661,7 +674,7 @@ object SpecialistBrainBridge7542 {
         if (owns7828("BLUECHIP")) out["BLUECHIP"]=try{val x=BlueChipTraderAI.evaluate(ts.mint,ts.symbol,price,ts.lastMcap,liquidity9467,top,bp,v3,v3c,mom,vol,liquidityContext9467("BLUECHIP"));op("BLUECHIP",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"MAINSTREAM_CRYPTO_SWING","bluechip_native_swing","bluechip_native_exit",2.1,1.0,1.35,TAGS_BLUECHIP_9662)}catch(t:Throwable){err("BLUECHIP",t)}
         if (owns7828("SHITCOIN")) out["SHITCOIN"]=try{val x=ShitCoinTraderAI.evaluate(mint=ts.mint,symbol=ts.symbol,currentPrice=price,marketCapUsd=ts.lastMcap,liquidityUsd=liquidity9467,topHolderPct=top,buyPressurePct=shitcoinEvidence8527.buyPressurePct,momentum=shitcoinInputs8527.momentumPct,volatility=shitcoinEvidence8527.volatility,tokenAgeMinutes=ageMin,launchPlatform=platform,devWallet=shitcoinEvidence8527.devWallet,devHoldPct=shitcoinEvidence8527.devHoldPct,bundlePct=shitcoinInputs8527.bundlePct,socialScore=shitcoinEvidence8527.socialScore,hasWebsite=shitcoinEvidence8527.hasWebsite,hasTwitter=shitcoinEvidence8527.hasTwitter,hasTelegram=shitcoinEvidence8527.hasTelegram,hasGithub=false,isDexBoosted=boosted,dexTrendingRank=if(trending)1 else 0,graduationProgress=shitcoinEvidence8527.graduationProgress,recordEducationScores=true,tokenState8077=ts);op("SHITCOIN",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","shitcoin_native_meme_entry","shitcoin_native_exit",0.9,0.8,1.0,TAGS_SHITCOIN_9662).let{onLaneBar7948(it,ShitCoinTraderAI.getFluidScoreThreshold(),ShitCoinTraderAI.getFluidConfidenceThreshold())}}catch(t:Throwable){err("SHITCOIN",t)}
         if (owns7828("EXPRESS")) out["EXPRESS"]=try{val x=SpecialistInputParity8527.express8527(ts, marketInputs8522);op("EXPRESS",x.shouldRide,x.confidence,x.confidence,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","express_native_${x.rideType.name.lowercase()}","express_native_exit",0.55,0.75,0.95,TAGS_EXPRESS_9662)}catch(t:Throwable){err("EXPRESS",t)}
-        if (owns7828("MOONSHOT")) out["MOONSHOT"]=try{val x=MoonshotTraderAI.scoreToken(ts.mint,ts.symbol,ts.lastMcap,liquidity9467,moonshotInputs8527.volumeScore,bp,rug,v3.toDouble(),v3c.toDouble(),moonshotInputs8527.phase,paper,runner);op("MOONSHOT",x.eligible,x.score,x.confidence.toInt(),x.suggestedSizeSol,x.rejectReason.ifBlank{"MOONSHOT_NATIVE_ALLOW"},"DIAMOND_HANDS_RUNNER","moonshot_native_runner","moonshot_native_runner_exit",2.8,0.92,1.55,TAGS_MOONSHOT_9662,scaleMax=x.scaleMax8535)
+        if (owns7828("MOONSHOT")) out["MOONSHOT"]=try{val bp = observedBp8491 ?: Double.NaN; val x=MoonshotTraderAI.scoreToken(ts.mint,ts.symbol,ts.lastMcap,liquidity9467,moonshotInputs8527.volumeScore,bp,rug,v3.toDouble(),v3c.toDouble(),moonshotInputs8527.phase,paper,runner);op("MOONSHOT",x.eligible,x.score,x.confidence.toInt(),x.suggestedSizeSol,x.rejectReason.ifBlank{"MOONSHOT_NATIVE_ALLOW"},"DIAMOND_HANDS_RUNNER","moonshot_native_runner","moonshot_native_runner_exit",2.8,0.92,1.55,TAGS_MOONSHOT_9662,scaleMax=x.scaleMax8535)
             // V5.0.8535 §P0-07 — MOONSHOT's conviction on ITS pass bar and 150 scale: 101 / 120 / 150 no longer tie at 100.
             .let{if(x.effectiveFloor8535>0)onLaneBar7948(it,x.effectiveFloor8535,(x.effectiveFloor8535*100.0/x.scaleMax8535).toInt()) else it}}catch(t:Throwable){err("MOONSHOT",t)}
         if (owns7828("PROJECT_SNIPER")) out["PROJECT_SNIPER"]=try{val x=ProjectSniperAI.assessTarget(ts,price);op("PROJECT_SNIPER",x.shouldEngage,x.confidence,x.confidence,x.positionSizeSol,x.reason,"DEGEN_MICRO_SNIPE","sniper_native_pre_ignition","sniper_native_fast_exit",0.45,0.55,0.85,TAGS_SNIPER_9662)}catch(t:Throwable){err("PROJECT_SNIPER",t)}
@@ -747,11 +760,10 @@ object SpecialistBrainBridge7542 {
         // V5.0.8348 — a momentum mandate that fired on an UNOBSERVED continuation defers (whatever buy pressure says); an
         // observed read below the bar refuses. Before the grab-lane review so the deferral is remembered for hydration.
         ContinuationRead8348.reviewMomentum8348(out, cont8348.observed, observedChange8491 != null || recentPrices.size >= 2 || cont8348.source == ContinuationRead8348.Source8348.FROM_TAPE)
-        // V5.0.8048 — closed loop for native refusals: the Cortex veto audit grades every NATIVE_<rule> (8031) and 5.0.8046
-        // read NATIVE_NO_CONTINUATION@EXPRESS refusing winners (n56, +7.5%), but nothing ever asked it back. A native rule
-        // the audit proves is refusing winners in its own lane (40+ graded, mean - SE > +2% net) stands down; every
-        // downstream gate (watch first, net edge, FDG, the buy door) still decides. Safety and liquidity rules never do.
-        for ((lane, o) in out) {
+        // A pooled result for a market or a lane cannot turn another meme mint's NO into a YES.
+        // Leave the separate crypto desk unchanged. A meme score miss may instead earn a new
+        // assessment on subsequent signed demand below, after the final opinions are known.
+        if (cryptoDesk8549) for ((lane, o) in out) {
             if (o.eligible || !o.authoritative || !o.gradeable || !nativeRuleRetirable8048(o.reason)) continue
             val rule = "NATIVE_${DecisionReasons8031.rule8031(o.reason)}"
             // V5.0.9078 — or the lane's own graded record (FilterLedger9078: the lane's exit, both halves, 100+ coins)
@@ -843,7 +855,7 @@ object SpecialistBrainBridge7542 {
             } else base8651
             out["CORE"] = NativeLaneAge8521.review8521(triggered8651, ageEvidence8521)
         }
-        out["CORE"]?.let { original ->
+        if (cryptoDesk8549) out["CORE"]?.let { original ->
             val reviewed = reviewCoreYield8077(original) { rule, lane ->
                 try { com.lifecyclebot.engine.cortex.Cortex7885.ownLaneVetoRefusesWinners8076(rule, lane) }
                 catch (_: Throwable) { false }
@@ -865,6 +877,11 @@ object SpecialistBrainBridge7542 {
         val (effective8522, opportunity8522) = opportunityReview8522(ts, original8522, now, paper)
         AllocMeter9261.end9263("POST_OPPORTUNITY_9448", opp9448)
         // V5.0.8535 §P0-07 — the 7542 counters count the FINAL opinion each lane publishes, after every review.
+        if (!paper && !shadow && !cryptoDesk8549 && !ts.position.isOpen &&
+            !ts.safety.isBlocked && ts.safety.tier != SafetyTier.HARD_BLOCK && ts.safety.hardBlockReasons.isEmpty() &&
+            RuntimeModeAuthority.isLive() && nativeScoreReview(effective8522.values)) {
+            ChartTurn9727.requestRecheck(ts.mint, "NATIVE_SCORE_REVIEW", now)
+        }
         effective8522.values.forEach(::recordFinal8535)
         val tail9448 = AllocMeter9261.begin9263()
         // superseded by V5.0.9465 — Snapshot(ts.mint, f, now, effective8522, marketInputs8522, original8522, opportunity8522)

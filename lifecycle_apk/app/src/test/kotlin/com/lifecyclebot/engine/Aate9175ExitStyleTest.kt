@@ -52,7 +52,9 @@ class Aate9175ExitStyleTest {
 
     @Test fun everyRunnerOnlyExitReadAsksTheStyle() {
         assertTrue(src("engine/RunnerTrail8419.kt").contains("!ExitStyle9175.slides9175(ts.mint)   // V5.0.9175"))
-        assertTrue(src("engine/RunnerTrail8419.kt").contains("LaneExitGrade8888.provenSliding9169(lane?.let { RunnerDoctrine8584.foldLane8630(it) })"))
+        assertFalse(src("engine/RunnerTrail8419.kt").contains("LaneExitGrade8888.provenSliding9169"))
+        assertTrue(src("engine/RunnerTrail8419.kt").contains("val floor = exitLevelPct8419(peakPct, Double.NaN)"))
+        assertTrue(src("engine/LiveProfitLock9499.kt").contains("val sliding = newPositiveMark && ExitStyle9175.slidesLive9499("))
         assertTrue(src("engine/RunnerDoctrine8584.kt").contains("if (ExitStyle9175.slides9175(ts.mint)) \"\" else entryLane8630(ts)"))
         val ex = src("engine/Executor.kt"); val bs = src("engine/BotService.kt")
         assertEquals(3, Regex("profitTakingOwned8630\\(RunnerDoctrine8584\\.doctrineLane9175\\(ts\\)\\)").findAll(ex).count())

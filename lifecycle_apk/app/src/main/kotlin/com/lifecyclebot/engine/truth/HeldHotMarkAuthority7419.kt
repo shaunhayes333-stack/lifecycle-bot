@@ -590,13 +590,20 @@ object HeldHotMarkAuthority7419 {
         return out.takeIf { it.isFinite() && it > 0.0 }
     }
 
-    /** V5.0.8198 — held sell mark from the venue's chain-read reserves when no aggregator route answers. */
+    /** An active curve cannot displace a current mark from a different known pool, or vice versa. */
+    internal fun sameVenue9880(listedPool: String?, venue: String): Boolean =
+        listedPool.isNullOrBlank() || listedPool == venue || (venue == "pump.curve" && listedPool.equals(venue, true))
+
     /** V5.0.9727 — the spot USD price of [mint] on its own venue (the newer of its active curve and its pool) and that read's time. */
-    internal fun venueSpot9727(mint: String, nowMs: Long): Pair<Double, Long>? {
-        val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+    internal fun venueSpot9727(mint: String, nowMs: Long, replaceListedPool: String? = null): Pair<Double, Long>? {
+        val fallback = replaceListedPool == null
+        val solUsd = if (fallback) com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+            else com.lifecyclebot.engine.WalletManager.freshSolPrice8163(nowMs)
         if (!solUsd.isFinite() || solUsd <= 0.0) return null
-        val pool = OnChainDepth8038.freshRead8198(mint, RESERVE_MARK_MAX_AGE_MS_8198, nowMs)
-        val curve = CurveReserves7951.activeExitObservation(mint, nowMs, RESERVE_MARK_MAX_AGE_MS_8198)
+        val pool = OnChainDepth8038.freshRead8198(mint, RESERVE_MARK_MAX_AGE_MS_8198, nowMs, extendIfUnchanged = fallback)
+            ?.takeIf { sameVenue9880(replaceListedPool, it.pool) }
+        val curve = CurveReserves7951.activeExitObservation(mint, nowMs, RESERVE_MARK_MAX_AGE_MS_8198, extendIfUnchanged = fallback)
+            ?.takeIf { fallback || (it.observedAtMs <= nowMs && sameVenue9880(replaceListedPool, "pump.curve")) }
         val read = if (curve != null && (pool == null || curve.observedAtMs >= pool.atMs))
             curve.virtualSol / curve.virtualTokens * solUsd to curve.observedAtMs
         else if (pool != null) pool.quoteSol / pool.baseTokens * solUsd to pool.atMs else return null

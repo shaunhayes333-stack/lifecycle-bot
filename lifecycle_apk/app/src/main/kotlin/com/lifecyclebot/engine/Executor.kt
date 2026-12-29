@@ -2719,14 +2719,18 @@ class Executor(
         try { com.lifecyclebot.engine.truth.ExecTrace9087.mark9115(ts.mint, "BUY", "SELL_PROOF_DONE_9604") } catch (_: Throwable) {}
         // The sell-back proof may have needed another quote. Recheck a new entry here, while
         // still unsigned and before the reservation or ledger is touched. Top-ups have no entry ticket.
+        val buyIntent = com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(), intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = if (ultraReqId != null) "JUPITER_ULTRA" else "JUPITER")
         if (submission8397 != null) {
+            wallet.prepareUnsignedBuy(buyIntent)
             val recheck = afterSellProof ?: throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(EntryContinuity8418.PREFIX + "NO_APPROVAL")
             recheck()?.let { throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it) }
+            if (!ExecutableEntryFloor8521.fresh8521(tx.executionQuote8521?.receivedAtMs8521 ?: 0L, System.currentTimeMillis()))
+                throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043("ENTRY_EXECUTABLE_QUOTE_STALE_8521")
         }
         // A resumed order may have crossed Stop/restart while the route was being built. This is still unsigned:
         // use the existing revalidation cancellation, never a provider failure or a replacement send.
         TicketRetry8327.resumedRuntimeRefusal9304()?.let { throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it) }
-        com.lifecyclebot.network.SignedTxLedger8085.intend(com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(), intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = if (ultraReqId != null) "JUPITER_ULTRA" else "JUPITER"))
+        com.lifecyclebot.network.SignedTxLedger8085.intend(buyIntent)
         return BuySubmissionReceipt8397.observe8397(submission8397) {
             wallet.signSendAndConfirm(tx.txBase64, useJito, jitoTip, ultraReqId, c.jupiterApiKey, tx.isRfqRoute, tx.senderCompatible)
         }
@@ -33124,8 +33128,6 @@ class Executor(
             val tip = costSenderTip8151(c, urgent = RunnerGrab7967.isGrabbed7980(ts.mint), ordinary = false, entry = true, ticketSol8369 = solAmount, mint8369 = ts.mint)
             val fixed = (RoundTrip8418.plannedLegFeeLamports8418(micro, 0L, dbc.CU_LIMIT_9119.toLong()) + tip).toDouble() / 1_000_000_000.0
             com.lifecyclebot.engine.truth.EntryEconomics8329.executableNetRefusal8521(ts, intent8198, solAmount, floorPrice, fixed, "METEORA_DBC_MIN_OUT")?.let { throw RouteEconomicsRefused(it) }
-            com.lifecyclebot.engine.truth.TradePlan7739.preBroadcastStageRefusal8850(ts, maxOf(intent8198.createdAt, intent8198.executableMarkTimestampMs6613))
-                ?.let { throw RouteEconomicsRefused(it) }
             val unsigned = dbc.swapTx9119(wallet.publicKeyB58, custody.pool, pool, quoteMint, false, lamports, minOut, micro)
             val fresh = PumpLanding8288.freshen8288(wallet, unsigned)
             if (fresh == unsigned) return null
@@ -33139,7 +33141,11 @@ class Executor(
             //    now for at least half the spend. 9119 sent the DBC buy without it (9fHHaQEX 20:29, PEPER 23:23: never sold).
             BuyRouteSafety8522.requireSellable8736(ts, com.lifecyclebot.network.SwapQuote(org.json.JSONObject(), outAmount = out, priceImpactPct = 0.0, inAmount = lamports),
                 { raw -> jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, raw, 1_500) }, "METEORA_DBC_FINAL_SIGN")
-            com.lifecyclebot.network.SignedTxLedger8085.intend(com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", intentId = submission8397.attemptId, route = "METEORA_DBC"))
+            val buyIntent = com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", intentId = submission8397.attemptId, route = "METEORA_DBC")
+            wallet.prepareUnsignedBuy(buyIntent)
+            EntryContinuity8418.afterSellProofRefusal(ts, intent8198, quoteStarted)
+                ?.let { throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it) }
+            com.lifecyclebot.network.SignedTxLedger8085.intend(buyIntent)
             sent9127 = true
             val sig = BuySubmissionReceipt8397.observe8397(submission8397) {
                 wallet.signSendAndConfirm(env?.txBase64 ?: fresh, false, 0L, senderCompatible = env != null)
@@ -33204,24 +33210,28 @@ class Executor(
                 CostTrim8151.EST_SWAP_CU_8151) + tip8521).toDouble() / 1_000_000_000.0
             com.lifecyclebot.engine.truth.EntryEconomics8329.executableNetRefusal8521(
                 ts, intent8198, solAmount, floorPrice8521, fixed8521, "RAYDIUM_MIN_OUT")?.let { throw RouteEconomicsRefused(it) }
-            // V5.0.8850 — the fallback builder has the same last-second stage authority as Pump-first and Jupiter.
-            com.lifecyclebot.engine.truth.TradePlan7739.preBroadcastStageRefusal8850(
-                ts, maxOf(intent8198.createdAt, intent8198.executableMarkTimestampMs6613))?.let { throw RouteEconomicsRefused(it) }
             LiveTradeLogStore.log(
                 tradeKey, ts.mint, ts.symbol, "BUY",
                 LiveTradeLogStore.Phase.BUY_BROADCAST,
                 "RAYDIUM buy (third builder) ${"%.4f".format(solAmount)}◎ | txs=${built.transactions.size} | sender=HELIUS_FIRST",
                 traderTag = "MEME",
             )
+            val buyIntent = com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", intentId = submission8397.attemptId, route = "RAYDIUM")
             val preTokenQty = PreBuyRead9163.beforeSend(preRead9235)
             val sig = BuySubmissionReceipt8397.observeRoute9527(submission8397) {
                 com.lifecyclebot.network.RaydiumSellRoute7311.sendBuilt(
                     wallet, built, effectiveSenderTipLamports(c, urgent = false), c.jitoEnabled, effectiveJitoTipLamports(c, urgent = false),
-                    intent8085 = com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", intentId = submission8397.attemptId, route = "RAYDIUM"),
+                    intent8085 = buyIntent,
                     sendObserver8397 = { send ->
+                        wallet.prepareUnsignedBuy(buyIntent)
                         val route8522 = built.buyRoute8522 ?: throw BuyRouteSafety8522.Refused(
                             "BUY_ROUTE_POOL_PROOF_PENDING_8522", "Raydium build has no bound quote", LiquidityOwnership8522.Status.PENDING)
                         BuyRouteSafety8522.requireAllowed(ts, route8522, "RAYDIUM_FINAL_SIGN")
+                        // The preceding setup transaction may have waited on chain. Check each leg before it signs.
+                        (com.lifecyclebot.engine.truth.TradePlan7739.preBroadcastStageRefusal8850(
+                            ts, maxOf(intent8198.createdAt, intent8198.executableMarkTimestampMs6613))
+                            ?: EntryContinuity8418.afterStageRefusal(ts, intent8198, quoteStarted8521))
+                            ?.let { throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it) }
                         BuySubmissionReceipt8397.observe8397(submission8397, send).also { sent ->
                             if (sent.isNotBlank()) submittedSig8397 = sent
                         }
@@ -33694,7 +33704,12 @@ class Executor(
             // V5.0.8521 — the earlier mark/continuity check preceded network work. Re-read the
             // current curve and ticket here, AFTER build/freshen/envelope and BEFORE any signature.
             // An unpriced Pump route falls through to the quoted Jupiter route; no ticket is spent.
+            // V5.0.9206 — a locally built buy is recorded under its own route: its landings and misses are its own record, not PumpPortal's
+            val buyIntent = if (localSent9127) com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(),
+                    intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206)
+                else com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(), intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = "PUMPPORTAL")
             if (submission8397 != null) {
+                wallet.prepareUnsignedBuy(buyIntent)
                 val finalIntent8521 = ExecutableOpenGate.ticketForAttempt(submission8397.attemptId)
                 val finalTip8521 = pumpEnv7311?.tipLamports ?: if (useJito) maxOf(jitoTipLamports, 200_000L) else 0L
                 val finalFixed8521 = priorityFeeSol.coerceAtLeast(0.0) + (5_000L + finalTip8521) / 1_000_000_000.0
@@ -33742,10 +33757,12 @@ class Executor(
                 if (localRoute9118?.pool == true) BuyRouteSafety8522.Route(com.lifecyclebot.network.JupiterApi.SOL_MINT, ts.mint, pumpBuildStarted8522,
                     listOf(localRoute9118.routeKey), "PUMPSWAP_LOCAL_9118")   // V5.0.9118 — the pool the route buys on proves its own LP
                 else BuyRouteSafety8522.pumpCurve(ts.mint, curveSign9231, pumpBuildStarted8522), "PUMP_CURVE_FINAL_SIGN")
-            // V5.0.9206 — a locally built buy is recorded under its own route: its landings and misses are its own record, not PumpPortal's
-            com.lifecyclebot.network.SignedTxLedger8085.intend(if (localSent9127) com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(),
-                    intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206)
-                else com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(), intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = "PUMPPORTAL"))
+            if (submission8397 != null) {
+                val approved = pumpApproved8521 ?: throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(EntryContinuity8418.PREFIX + "NO_APPROVAL")
+                EntryContinuity8418.afterStageRefusal(ts, approved)
+                    ?.let { throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it) }
+            }
+            com.lifecyclebot.network.SignedTxLedger8085.intend(buyIntent)
             if (localSent9127) com.lifecyclebot.network.PumpLocalProof9117.inc9117("sent")   // V5.0.9210 — counted where it is broadcast
             val preTokenQty = PreBuyRead9163.beforeSend(preTokenRead9163)
             val sig = BuySubmissionReceipt8397.observe8397(submission8397) {
