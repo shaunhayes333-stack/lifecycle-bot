@@ -73,16 +73,18 @@ object SameLeg9847 {
     }
 
     private fun windowsOf(mint: String, nowMs: Long): List<DistributionExit9835.Window9835>? =
-        TradeTape8100.onTape9737(mint) { q ->
-            val n = q.size
-            val at = LongArray(n); val sol = DoubleArray(n); val buy = BooleanArray(n); val px = DoubleArray(n)
-            var m = 0
-            for (i in 0 until n) {
-                if (q.isPriceOnlyAt(i)) continue
-                at[m] = q.atMsAt(i); sol[m] = q.solAt(i); buy[m] = q.isBuyAt(i); px[m] = q.priceSolAt(i); m++
-            }
-            DistributionExit9835.windows9835(at, sol, buy, px, m, nowMs)
+        TradeTape8100.onTape9737(mint) { q -> windowsAt9878(q, nowMs) }
+
+    internal fun windowsAt9878(q: TradeTape8100.TapeBuf9652, nowMs: Long): List<DistributionExit9835.Window9835> {
+        val n = q.size
+        val at = LongArray(n); val sol = DoubleArray(n); val buy = BooleanArray(n); val px = DoubleArray(n)
+        var m = 0
+        for (i in 0 until n) {
+            if (q.isPriceOnlyAt(i) || q.recvMsAt(i) > nowMs || q.atMsAt(i) !in 1L..nowMs) continue
+            at[m] = q.atMsAt(i); sol[m] = q.solAt(i); buy[m] = q.isBuyAt(i); px[m] = q.priceSolAt(i); m++
         }
+        return DistributionExit9835.windows9835(at, sol, buy, px, m, nowMs)
+    }
 
     /** CandidateAdmission8136's chain, paper and live: an admitted buy on a distributed leg is refused. */
     fun gate9847(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,

@@ -11,7 +11,7 @@ internal class BuyTradeReads9760(private val perMin: Int = PER_MIN, private val 
     /** START: read it now. WAITING: this coin's read runs or its last answer still stands. FULL: not from here; ask elsewhere. */
     enum class Turn { START, WAITING, FULL }
 
-    private class Row(var atMs: Long) { var gapMs = GAP_MS; var running = true; var failed = false }
+    private class Row(var atMs: Long, val reserved: Boolean, var fallback: ((String) -> Unit)?) { var gapMs = GAP_MS; var running = true; var failed = false }
     private val rows = HashMap<String, Row>()
     private val starts = ArrayList<Long>()
     private val buyingStarts9769 = ArrayList<Long>()
@@ -23,8 +23,10 @@ internal class BuyTradeReads9760(private val perMin: Int = PER_MIN, private val 
      * 28 Dec, 9 min: every coin whose chart was looked at drew from the same ten turns, 2,258 asks found none, and eight coins were
      * bought with no trade on file. Those few have [buyingPerMin] turns and one reader of their own; the others keep all of theirs.
      */
-    @Synchronized fun ask(mint: String, nowMs: Long, buying: Boolean = false): Turn {
+    @Synchronized fun ask(mint: String, nowMs: Long, buying: Boolean = false, fallback: ((String) -> Unit)? = null): Turn {
         val row = rows[mint]
+        // A qualified request can join the ordinary read started by the same chart pass.
+        if (row != null && row.running && buying && fallback != null) row.fallback = fallback
         if (row != null && (row.running || nowMs - row.atMs in 0L until row.gapMs)) return if (row.failed) Turn.FULL else Turn.WAITING
         starts.removeAll { nowMs - it !in 0L until 60_000L }
         buyingStarts9769.removeAll { nowMs - it !in 0L until 60_000L }
@@ -33,7 +35,7 @@ internal class BuyTradeReads9760(private val perMin: Int = PER_MIN, private val 
         if (own9769 && (!buying || buyingStarts9769.size >= buyingPerMin || running > workers)) { full++; return Turn.FULL }
         if (rows.size >= CAP) rows.entries.removeAll { !it.value.running && nowMs - it.value.atMs !in 0L until it.value.gapMs }
         if (rows.size >= CAP) { full++; return Turn.FULL }
-        rows[mint] = Row(nowMs)
+        rows[mint] = Row(nowMs, own9769, if (buying) fallback else null)
         if (own9769) { buyingStarts9769.add(nowMs); buyingAsked9769++ } else starts.add(nowMs)
         asked++
         return Turn.START
@@ -42,24 +44,34 @@ internal class BuyTradeReads9760(private val perMin: Int = PER_MIN, private val 
     /** Nothing went on the wire: the coin and the minute get their turn back. */
     @Synchronized fun release(mint: String) {
         val row = rows.remove(mint) ?: return
-        if (!starts.remove(row.atMs)) buyingStarts9769.remove(row.atMs)
+        if (row.reserved) buyingStarts9769.remove(row.atMs) else starts.remove(row.atMs)
         asked--
     }
 
     /** The read ended with [trades] of the coin's own swaps; -1 = nobody answered, which says nothing about the coin. */
-    @Synchronized fun finish(mint: String, nowMs: Long, trades: Int) {
-        val row = rows[mint] ?: return
+    @Synchronized fun finish(mint: String, nowMs: Long, trades: Int): ((String) -> Unit)? {
+        val row = rows[mint] ?: return null
+        if (!row.running) return null
+        val fallback = row.fallback
+        row.fallback = null
         row.running = false
         row.atMs = nowMs
         row.failed = trades < 0
         row.gapMs = if (trades < 0) FAILED_GAP_MS else if (trades == 0) QUIET_GAP_MS else GAP_MS
         if (trades < 0) failed++ else if (trades == 0) quiet++ else heard++
+        // Invoke outside the monitor. Quiet is a real answer, never a reason to poll again.
+        return if (trades < 0) fallback else null
     }
 
     @Synchronized fun line(): String = "buyReads9760{asked=$asked heard=$heard quiet=$quiet unanswered=$failed noTurn=$full buyingTurns9769=$buyingAsked9769 " +
         "rule=a coin whose live buy waits on trades nobody heard is read from its own pool on chain, $perMin a minute, and $buyingPerMin more for a coin at its buy}"
 
     companion object {
+        // The ordinary chart reader also sets buyWaits for priority. Only the qualified
+        // live request can ask past a recent print when it still lacks readable flow.
+        fun shouldRequestPool9878(why: String, buyWaits: Boolean, qualified: Boolean): Boolean =
+            why != "TOO_FEW" || (buyWaits && qualified)
+
         const val PER_MIN = 10
         const val WORKERS = 3
         const val BUYING_PER_MIN_9769 = 6

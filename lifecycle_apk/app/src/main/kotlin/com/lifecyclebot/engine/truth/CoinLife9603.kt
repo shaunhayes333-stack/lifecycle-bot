@@ -257,7 +257,11 @@ object CoinLife9603 {
     private const val SEED_DONE = 2
     private const val SEED_EMPTY = 3
 
+    private val seedSequence9878 = java.util.concurrent.atomic.AtomicLong()
+    internal fun historyRevision9878(mint: String): Long = recs[mint]?.historyRevision ?: 0L
+
     private class Rec {
+        @Volatile var historyRevision = 0L
         val peak = Peak9603()
         val hour = Hour9724()   // V5.0.9724
         var lastPx = 0.0
@@ -394,7 +398,7 @@ object CoinLife9603 {
             val run = tapePeakUsd9603(rec.lastPx, rec.lastAt, tape.runSol, tape.lastSol, tape.lastAt, tape.solUsd)
             if (!top.isFinite() || !run.isFinite()) { rec.seed = SEED_EMPTY; seedsUnanchored.incrementAndGet(); return }
             rec.peak.mark(top, tape.topAt); rec.peak.mark(run, tape.runAt)
-            rec.seed = SEED_DONE; seedsDone.incrementAndGet()
+            rec.seed = SEED_DONE; rec.historyRevision = seedSequence9878.incrementAndGet(); seedsDone.incrementAndGet()
         }
     }
 

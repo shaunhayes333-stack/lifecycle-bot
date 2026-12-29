@@ -37,7 +37,7 @@ class Aate9877StoredPoolHistoryTest {
         val wired = File("src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt").readText()
             .substringAfter("ChartDirection9607.askBuying9769 = { mint ->").substringBefore("val c = cfg()")
         assertTrue(wired.contains("HeliusCurveTape8354.requestLocalHistory9877(mint, now)"))
-        assertTrue(wired.contains("HeliusSwapCandles7819.requestTrades9760(it, now, buying9769 = true)"))
+        assertTrue(wired.contains("HeliusSwapCandles7819.requestTrades9760(it, now, buying9769 = true, onUnanswered = ::retryMissingBuyFlow9878)"))
         assertTrue(wired.contains("geckoTradesFallback8285"))
     }
 

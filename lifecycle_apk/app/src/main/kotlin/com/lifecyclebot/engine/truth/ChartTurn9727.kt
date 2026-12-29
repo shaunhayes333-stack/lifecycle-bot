@@ -214,6 +214,18 @@ object ChartTurn9727 {
         }
     } == true
 
+    // Admission can reconsider a dip on reclaimed demand. A green-only wake misses that
+    // decision. Require fresh wallet breadth and this minute's own executed pressure.
+    // This schedules the normal guarded review only, never a trade.
+    private fun demandRecovered9878(mint: String, nowMs: Long): Boolean {
+        val flow = com.lifecyclebot.engine.market.BuyerFlow8666.read(mint, nowMs) ?: return false
+        if (flow.distinctBuyers60s < 3 || nowMs - flow.atMs !in 0L..60_000L) return false
+        val wave = TradeTape8100.onTape9737(mint) { q ->
+            ChartDirection9607.waveOf9735(q, nowMs, 60_000L, Double.NaN, flowOnly = true)
+        } ?: return false
+        return ChartDirection9607.liveDemandWait(ChartDirection9607.ownBuyers9826(wave, mint, nowMs)) == null
+    }
+
     @Volatile internal var moneyCame: (String, Long) -> Boolean = ChartDirection9607::moneyCame9751
 
     /** Every executed print passes here; a coin that is not waiting costs one map lookup. */
@@ -235,7 +247,8 @@ object ChartTurn9727 {
                     // execution may be the third buy or the last print to overtake selling.
                     if (w.needsBuyers && !buyersPossible(mint, nowMs)) return false
                     w.readAtMs = nowMs
-                    greenNow(mint, nowMs)
+                    greenNow(mint, nowMs) ||
+                        (w.needsBuyers && !w.nativePressure && demandRecovered9878(mint, nowMs))
                 }
             } catch (_: Throwable) { false }
             if (!ready) return false

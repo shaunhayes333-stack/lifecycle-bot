@@ -239,11 +239,11 @@ object HeliusSwapCandles7819 {
      * moment ago); false when it cannot take it, and the caller asks elsewhere. Never blocks. Paid from SWAP_CANDLES' paced share,
      * then the half of the decision reserve that stage reads may use; never from a held coin's.
      */
-    fun requestTrades9760(ts: TokenState, nowMs: Long, buying9769: Boolean = false): Boolean {
+    fun requestTrades9760(ts: TokenState, nowMs: Long, buying9769: Boolean = false, onUnanswered: ((String) -> Unit)? = null): Boolean {
         val mint = ts.mint
         if (!com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint)) return false
         val market = activeMarketAddress8269(ts) ?: return false
-        when (buyReads9760.ask(mint, nowMs, buying9769)) {
+        when (buyReads9760.ask(mint, nowMs, buying9769, onUnanswered)) {
             BuyTradeReads9760.Turn.WAITING -> return true
             BuyTradeReads9760.Turn.FULL -> return false
             BuyTradeReads9760.Turn.START -> {}
@@ -256,7 +256,8 @@ object HeliusSwapCandles7819 {
                 try { trades = readTrades9760(mint, market, credits) } catch (_: Exception) {}
                 finally {
                     HeliusCreditEconomy7881.finish8386(credits)
-                    buyReads9760.finish(mint, System.currentTimeMillis(), trades)
+                    val fallback = buyReads9760.finish(mint, System.currentTimeMillis(), trades)
+                    if (fallback != null) try { fallback(mint) } catch (_: Exception) { refusal8386("buy_flow_fallback_error_9878") }
                 }
                 // The trades it waited for are here: the coin is checked again on them, every gate as it stands.
                 if (trades > 0) try { ChartTurn9727.onTrade(mint, System.currentTimeMillis()) } catch (_: Exception) {}
@@ -278,7 +279,14 @@ object HeliusSwapCandles7819 {
         val prints = parseSwapPrints7819(page, mint)
         val unseen9769 = ChartDirection9607.unseen9769(mint, at)
         ChartDirection9607.noteTraded9771(mint, page.length(), prints.map { it.tsMs }, page.length() >= PAGE_LIMIT, at)
+        val before = com.lifecyclebot.engine.market.BuyerFlow8666.revision9302(mint)
         val added = tapeBackfill8307(mint, prints, market)
+        // A duplicate signed row can supply the missing wallet without adding volume.
+        // Preserve the tape receipt count and retry policy. Only request another guarded review.
+        if (added == 0 && prints.any { it.wallet.isNotBlank() } &&
+            com.lifecyclebot.engine.market.BuyerFlow8666.revision9302(mint) > before) {
+            try { ChartTurn9727.onTrade(mint, System.currentTimeMillis()) } catch (_: Exception) {}
+        }
         if (added > 0) ChartDirection9607.notePartHistory9769(mint, unseen9769, page.length(), PAGE_LIMIT, at)
         return tapeAnswer9761(page.length(), added)
     }
@@ -728,7 +736,7 @@ object HeliusSwapCandles7819 {
             if (tok <= 0.0 || solLeg < MIN_TRADE_SOL) continue
             val px = solLeg / tok
             if (!px.isFinite() || px <= 0.0) continue
-            val signature = tx.optString("signature", "")
+            val signature = tx.optString("signature", "").takeUnless { it == "null" }.orEmpty()
             out.add(SwapPrint7819(tsMs, px, solLeg, tokenNet > 0.0, signature, if (signature.isNotBlank()) wallet else ""))
         }
         return out

@@ -441,7 +441,7 @@ object TradeTape8100 {
             // V5.0.8756 — a witnessed print is also the fast exit's tick (the paper book stops on the print, not the next sweep)
             // and, with its wallet, the graded smart-money signal's input.
             if (!backfill9515) try { MemePaperTrader8544.onPrint8756(mint, priceSol, eventMs) } catch (_: Throwable) {}
-            if (wallet.isNotBlank()) try { SmartMoney8756.onPrint8756(mint, wallet, eventMs, isBuy, sol, recvMs) } catch (_: Throwable) {}
+            if (!backfill9515 && wallet.isNotBlank()) try { SmartMoney8756.onPrint8756(mint, wallet, eventMs, isBuy, sol, recvMs) } catch (_: Throwable) {}
             FanoutClock9209.lap(FanoutClock9209.PAPER_AND_SMART, lap9209)
           }
         }

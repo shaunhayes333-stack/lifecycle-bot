@@ -2611,7 +2611,7 @@ object CandidateAdmission8136 {
         val evidenceRevision8870 = FeatureRevision8283.revision8283(ts.mint)
         val sourceContext9326 = ts.source
         val scannerContext9326 = ts.tokenMap.sourceScanner
-        val ask9729 = Ask9729(laneKey8223, "$mode|${FdgGate8365.policyKey8393()}", version, evidenceRevision8870,
+        val ask9729 = Ask9729(CoinLife9603.historyRevision9878(ts.mint), laneKey8223, "$mode|${FdgGate8365.policyKey8393()}", version, evidenceRevision8870,
             com.lifecyclebot.engine.cortex.LanePlaybook7907.inputStamp9729(ts), sizeForQuote8223,
             prior8223?.score ?: Double.NaN, prior8223?.floor ?: Double.NaN)
         if (cryptoNative8871 == null) refusals9729.get()!!.of(ts, ask9729, nowMs)?.let { return it }
@@ -2748,7 +2748,7 @@ object CandidateAdmission8136 {
     } catch (_: Throwable) { null }
 
     /** Everything a lane's answer on a coin was asked with. */
-    private data class Ask9729(val lane: String, val mode: String, val version: Long, val evidence: Long, val inputs: Long,
+    private data class Ask9729(val history: Long, val lane: String, val mode: String, val version: Long, val evidence: Long, val inputs: Long,
                                val size: Double, val score: Double, val floor: Double)
 
     /**
@@ -2829,6 +2829,10 @@ object CandidateAdmission8136 {
         //    to the support tests only. 8290 shifted them here, so the loss tests read manufactured losses (SETUP_RECORD_LOSING 407).
         // V5.0.9018 — a PAPER-mode what-if builds the same candidate with LIVE's inputs (PaperCorrespondence9018)
         val live8290 = liveOverride9018 ?: (try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
+        // Stage publishes this mint's life peak. Chart must see it on this very pass.
+        val memeLane = com.lifecyclebot.engine.TokenMetricStageRouter.memeEntry8506(lane, ts.mint)
+        val entry = if (memeLane) com.lifecyclebot.engine.TokenMetricStageRouter.entryRead8506(ts, lane, nowMs) else null
+        val fit = entry?.first ?: try { com.lifecyclebot.engine.TokenMetricStageRouter.laneFit(ts, lane) } catch (_: Throwable) { null }
         // V5.0.9607, V5.0.9609 — the coin's own chart read for a LIVE candidate, from its trade history (read once here, kept for the buy leg's row).
         val chart9607 = if (live8290) (try { ChartDirection9607.liveWait9607(ts, lane, nowMs) } catch (_: Throwable) { null }) else null
         val extra8290 = if (live8290) (try { LiveAdmissionProof8290.laneExtra8290(lane, nowMs) } catch (_: Throwable) { 0.0 }) else 0.0
@@ -2932,9 +2936,6 @@ object CandidateAdmission8136 {
             ?.let { Evidence8136(KIND_CELL, it.key.take(40), it.n60, it.meanNet60Pct, it.stderr60Pct, it.runnerRate60, suspect8290 = it.outlierSuspect8185) }   // raw (8316)
         // V5.0.8153 — the timing record of the strategy selected here (not of whatever selectedSetup8094 held).
         val timing = selected?.let(setupTimings::get)
-        val memeLane = com.lifecyclebot.engine.TokenMetricStageRouter.memeEntry8506(lane, ts.mint)
-        val entry = if (memeLane) com.lifecyclebot.engine.TokenMetricStageRouter.entryRead8506(ts, lane, nowMs) else null
-        val fit = entry?.first ?: try { com.lifecyclebot.engine.TokenMetricStageRouter.laneFit(ts, lane) } catch (_: Throwable) { null }
         val stageRecord = try {
             if (fit == null) null else ForwardReturnLabeler7731.stageStatFor7928(fit.lane, fit.stage.name)
                 ?.let { st -> Evidence8136(KIND_STAGE, fit.stage.name, st.n60, st.meanNet60Pct, st.stderr60Pct, st.runnerRate60, lateN = st.n240, lateMeanPct = if (st.n240 > 0) st.meanNet240Pct else Double.NaN) }

@@ -1,73 +1,79 @@
 {
-  "version": "5.0.9877",
-  "baseline": "b1ed15772d043b42c6d84f360d55422465db9ad6",
+  "version": "5.0.9878",
+  "baseline": "c7e3da11ea27c92476b42a9454721590dc97f527",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Preserve verified Helius swap trader identity and replay already-witnessed exact pool history rather than treating retained evidence as no buyers. Neither identity nor venue is inferred from unsigned or ambiguous data.",
-  "authority": "Owner reported live admission regression 29 Dec 20:46 Brisbane; current export at 20:44, user requires per-coin gates read onboard evidence; Helius remains primary. No new trading or exposure authority.",
+  "hypothesis": "Recover unanswered live buyer reads through the existing bounded pool lane, including an ordinary request joined by a qualified buyer. Read the current life before chart, invalidate stale refusals on history arrival and re-evaluate on recovered wallet demand. Keep backfills out of live launch proof and later receipts out of distribution. Preserve quiet answers and all entry checks.",
+  "authority": "Owner live regression investigation, 29 Dec. Helius primary, no new order or exposure authority.",
   "regression_risks": [
-    "Only exact matched swap wallet identity can enrich the original signed event; no fabricated breadth, no duplicate volume or fresh live mark.",
-    "Historic pool replay is bounded by existing scheduler, requires exact stored venue and nonfuture receipt, never blends distinct pools. Missing data retains existing refusal and safety.",
-    "Current isolated device report is not a matched execution replay; do not assert a new profitable live trade or proven latency improvement."
+    "An unnecessary secondary request can consume a scarce pool slot. Keep provider cooldown, per-mint gap and readable-pressure checks.",
+    "Do not reuse an expired callback or refund an ordinary slot for a reserved turn."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Existing witnessed pool data is retrieved from the local store with its actual venue and receipt, only within a bounded per-mint history pass.",
-      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
-      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
-      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
+      "mechanism": "Unread buyer samples can reach pool fallback",
+      "measure": "Pair the same mint, lane, decision clock and lot across 9877 and candidate with actual receipts.",
+      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
+      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
     },
     "buys": {
-      "mechanism": "Helius signed trader identity reaches the existing per-coin buyer gate without changing the gate, exact receipt, order or risk policy.",
-      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
-      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
-      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
+      "mechanism": "Recheck on real trades only",
+      "measure": "Pair the same mint, lane, decision clock and lot across 9877 and candidate with actual receipts.",
+      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
+      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
     },
     "decision_delay": {
-      "mechanism": "Use existing local history worker for qualified candidates; new evidence can re-evaluate existing gate while provider read remains unchanged.",
-      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
-      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
-      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
+      "mechanism": "Failure hands off without waiting for another chart pass",
+      "measure": "Pair the same mint, lane, decision clock and lot across 9877 and candidate with actual receipts.",
+      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
+      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
     },
     "buy_delay": {
-      "mechanism": "No execution changes; existing buy and signing gates remain.",
-      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
-      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
-      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
+      "mechanism": "No change to quotes or execution",
+      "measure": "Pair the same mint, lane, decision clock and lot across 9877 and candidate with actual receipts.",
+      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
+      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
     },
     "speed": {
-      "mechanism": "No new provider calls, bounded existing worker; test duplicate replay, unchanged chart and runtime safety.",
-      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
-      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
-      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
+      "mechanism": "Bounded coalescing and exact slot refund",
+      "measure": "Pair the same mint, lane, decision clock and lot across 9877 and candidate with actual receipts.",
+      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
+      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
     },
     "profit_capture": {
-      "mechanism": "No change to runner, exits or protective floor. Preserve the existing policy.",
-      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
-      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
-      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
+      "mechanism": "No exit changes",
+      "measure": "Pair the same mint, lane, decision clock and lot across 9877 and candidate with actual receipts.",
+      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
+      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
     },
     "net_equity": {
-      "mechanism": "Do not fabricate trade or wallet receipts. Restored verifiable identity only; all safety and accounting rules remain.",
-      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
-      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
-      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
+      "mechanism": "No size or wallet changes",
+      "measure": "Pair the same mint, lane, decision clock and lot across 9877 and candidate with actual receipts.",
+      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
+      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
     }
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTradeReads9760.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
   ],
   "tests": [
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8285TapeProvidersTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874QualifiedFlowReadTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9877HeliusBuyerIdentityTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9877StoredPoolHistoryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7819CandleSourcesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8675EvidencePathTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826BuyersAreWalletsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9257LanesGradeOnThePhoneTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878CoinEvidenceTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878LiveFlowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDemandBurstTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
@@ -75,22 +81,26 @@
     "tools/build_evidence.py",
     "tools/no_regression.py",
     "tools/paired_evidence.py",
-    "tools/test_no_regression.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320HistoryHydrationTest.kt"
+    "tools/test_no_regression.py"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9877StoredPoolHistoryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9877HeliusBuyerIdentityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9257LanesGradeOnThePhoneTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9877StoredPoolHistoryTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878LiveFlowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTradeReads9760.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878LiveFlowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878CoinEvidenceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878CoinEvidenceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878CoinEvidenceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878CoinEvidenceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878CoinEvidenceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878CoinEvidenceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9878CoinEvidenceTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "5a999f14f82945653e3e01d191a6facc34129855298417732cfe407eb511ba5d",
+    "tested_change": "68518409fe2e9445a644d3c85f8b864b3d33030fbe2c9b9ae47df940518c1a1e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "9876 LIVE: 28 evidence-bearing episodes, zero admissions/tickets. Controlled exact signed-event fixture: parent anonymous three buys caps distinct buyers at zero; repaired delivery enriches same three signatures to three independent wallets, no extra volume. One-wallet control remains refused. Parent pool hydration skipped three exact stored pool trades; repaired tape uses only latest pool and does not update live marks; unknown venue and future receipt refused. 56 focused tests passed. A source assertion in Aate9257LanesGradeOnThePhoneTest is extended to verify venue read, not a changed golden result. Historical 2027 and NETCHY lacked current tape; full current wallet identities absent. No matched PnL assertion."
+  "controlled_comparison": "9876 phone recorded 62 unanswered reads out of 81. In the parent a failed joined read needs another admission callback. The controlled host fixture on this candidate delivers one fallback after three equivalent joins, none after a quiet or positive answer. Same-time refund isolation passed. Seven replayable protected chart verdicts retained on the extracted chart functions. No phone or profit improvement measured."
 }

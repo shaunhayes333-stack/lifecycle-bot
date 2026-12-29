@@ -323,7 +323,10 @@ class Aate8285TapeProvidersTest {
         val gecko = o.substringAfter("private fun geckoTradesFallback8285(").substringBefore("private val tradesLaneRunning8285")
         assertTrue(gecko.contains("if (prio != ProviderLanes8285.Prio8285.HELD && prio != ProviderLanes8285.Prio8285.NEAR_DECISION) return"))
         assertTrue(gecko.contains("if (ProviderLanes8285.cooling8285(ProviderLanes8285.GECKO_8285)) {"))
-        assertTrue(gecko.contains("if (why == \"TOO_FEW\" || tradesPool8285(mint).isBlank()) return"))
+        val sparse = gecko.indexOf("if (!com.lifecyclebot.engine.truth.BuyTradeReads9760.shouldRequestPool9878(why, buyWaits9757, qualified9878)) return")
+        val pool = gecko.indexOf("if (tradesPool8285(mint).isBlank()) return")
+        val enqueue = gecko.indexOf("ProviderLanes8285.enqueue8285(")
+        assertTrue(sparse >= 0 && sparse < pool && pool < enqueue)
     }
 
     @Test fun featureArrivalMarkersSitWhereProvidersAcceptEvidence() {

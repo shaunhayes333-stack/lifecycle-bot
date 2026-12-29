@@ -85,7 +85,7 @@ object ChartDirection9607 {
                         val freshSelling: Boolean = false,
                         /** V5.0.9853 (R311): the coin's own whole-tape buying and selling, and how long its tape runs (read at its high). */
                         val lifeBuySol: Double = Double.NaN, val lifeSellSol: Double = Double.NaN, val lifeSpanMs: Long = 0L,
-                        val flowMs: Long = 0L)
+                        val flowMs: Long = 0L, val observedSol9878: Boolean = buySol > 0.0 || sellSol > 0.0)
     internal const val TURN_WAIT_9750 = "${SELLERS_REASON_9735}_FRESH_TURN_9750"
     private const val FLOW_BAR_MS = 15_000L
     private const val FRESH_TRADE_MS = 3_000L
@@ -663,6 +663,11 @@ object ChartDirection9607 {
     internal fun unheardMove9760(read: Read9607): Boolean = read.source == MARKS_SOURCE_9609 && read.state != State9607.UNREAD &&
         kotlin.math.abs(read.shortPct) >= MOVE_PCT_9607
 
+    // Price-only, stale or other-venue tape supplies no execution sample for this gate.
+    // Zero distinct wallets with observed SOL is still observed flow, not missing data.
+    internal fun missingWave9878(w: Wave9735?): Boolean =
+        w != null && !w.observedSol9878 && w.buys == 0 && w.buySol == 0.0 && w.sellSol == 0.0
+
     private val absentTape = Wave9735(0, 0.0, 0.0, Double.NaN, Double.NaN)
     private val failedTape = absentTape.copy()
     private fun waveOfCoin9735(mint: String, nowMs: Long, older: Boolean, lifeShare: Double): Wave9735 =
@@ -1057,13 +1062,13 @@ object ChartDirection9607 {
             (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
             (if (reason != null) " ${if (bindingWait9805(reason, share, reclaims9816(wave)) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave))
         note.needsFlowRead9874 = reason == NO_BUYERS_REASON_9735 &&
-            (wave === absentTape || wave === failedTape || unheardMove9760(read))
+            (missingWave9878(wave) || unheardMove9760(read))
         notes[ts.mint] = note
         noteAtTop9805(note.wait)
         if (reason != null) {
             if (wave === absentTape) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
             else if (reason == NO_BUYERS_REASON_9735 && unheardMove9760(read)) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
-            else if (wave === failedTape && note.needsFlowRead9874) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
+            else if (note.needsFlowRead9874) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
             waits.getOrPut(reason) { AtomicLong(0L) }.incrementAndGet()
             if (waited.size >= CAP_9607) waited.clear()
             val w = waited.getOrPut(ts.mint) { Waited(lane.uppercase(), read.compact, ts.lastPrice, nowMs) }
@@ -1075,6 +1080,7 @@ object ChartDirection9607 {
                 NO_BUYERS_REASON_9735 -> when {
                     wave === absentTape -> w.noTape
                     wave === failedTape -> w.failedRead
+                    missingWave9878(wave) -> w.noTape
                     else -> w.thin
                 }
                 SELLERS_REASON_9735 -> w.sellers

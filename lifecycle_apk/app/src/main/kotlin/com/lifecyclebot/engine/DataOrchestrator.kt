@@ -79,9 +79,9 @@ class DataOrchestrator(
             val now = System.currentTimeMillis()
             // Reuse the phone's own witnessed exact-venue history as well as the provider.
             com.lifecyclebot.network.HeliusCurveTape8354.requestLocalHistory9877(mint, now)
-            val inHand = status.tokens[mint]?.let { com.lifecyclebot.engine.truth.HeliusSwapCandles7819.requestTrades9760(it, now, buying9769 = true) } == true
+            val inHand = status.tokens[mint]?.let { com.lifecyclebot.engine.truth.HeliusSwapCandles7819.requestTrades9760(it, now, buying9769 = true, onUnanswered = ::retryMissingBuyFlow9878) } == true
             inHand || (com.lifecyclebot.network.SolanaOhlcvFeed6916.tradesDue9757(mint, now) &&
-                com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint)).also { if (it) geckoTradesFallback8285(mint, buyWaits9757 = true) }
+                com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint)).also { if (it) geckoTradesFallback8285(mint, buyWaits9757 = true, qualified9878 = true) }
         }
         val c = cfg()
         // V5.0.4169 — DUPLICATE PUMP WS REMOVED.
@@ -1537,7 +1537,13 @@ class DataOrchestrator(
      * adaptive slot, never waited on while that provider cools. The pool is the DexScreener data pool (identity kept)
      * or the token's own pair address; nothing is asked without a pool.
      */
-    private fun geckoTradesFallback8285(mint: String, buyWaits9757: Boolean = false) {
+    private fun retryMissingBuyFlow9878(mint: String) {
+        if (!scope.isActive || status.tokens[mint]?.mint != mint) return
+        if (!com.lifecyclebot.network.SolanaOhlcvFeed6916.tradesDue9757(mint, System.currentTimeMillis())) return
+        geckoTradesFallback8285(mint, buyWaits9757 = true, qualified9878 = true)
+    }
+
+    private fun geckoTradesFallback8285(mint: String, buyWaits9757: Boolean = false, qualified9878: Boolean = false) {
         val own = ProviderLanes8285.prioFor8285(mint)
         val prio = if (buyWaits9757 && own != ProviderLanes8285.Prio8285.HELD) ProviderLanes8285.Prio8285.NEAR_DECISION else own
         if (prio != ProviderLanes8285.Prio8285.HELD && prio != ProviderLanes8285.Prio8285.NEAR_DECISION) return
@@ -1545,7 +1551,9 @@ class DataOrchestrator(
             FeatureSourceCounters8285.note8285("tape", "geckoTrades", FeatureSourceCounters8285.THROTTLED); return
         }
         val why = try { com.lifecyclebot.engine.truth.TradeTape8100.absentWhy8169(mint) } catch (_: Throwable) { "NO_PRINTS" }
-        if (why == "TOO_FEW" || tradesPool8285(mint).isBlank()) return
+        // A recent print alone need not give readable buyer pressure. The worker checks bp again at dispatch.
+        if (!com.lifecyclebot.engine.truth.BuyTradeReads9760.shouldRequestPool9878(why, buyWaits9757, qualified9878)) return
+        if (tradesPool8285(mint).isBlank()) return
         ProviderLanes8285.enqueue8285(ProviderLanes8285.GECKO_8285, ProviderLanes8285.KIND_TRADES_8285, mint,
                 if (prio != own || buyWaits9757 && own == ProviderLanes8285.Prio8285.NEAR_DECISION) ProviderLanes8285.Prio8285.BUY_WAITS else prio)
         // A coalesced key retains its place and can also wake an idle lane.
