@@ -14082,9 +14082,11 @@ class GoldenTapeRegressionTest {
         val scan = java.io.File("../ci/fdg_evaluate_budget_scan.py").readText()
         val declarationBudget = Regex("""(?m)^MAX_DECLARATIONS\s*=\s*(\d+)\s*$""")
             .find(scan)?.groupValues?.get(1)?.toIntOrNull() ?: 0
-        assertTrue("The required FDG budget must stay positive and at or below the 9505 extraction ceiling",
-            declarationBudget in 1..391)
-        assertTrue(scan.contains("MAX_FINAL_DECISION_RETURNS = 11"))
+        assertTrue("The required FDG budget must stay positive and at or below the 9881 extraction ceiling",
+            declarationBudget in 1..331)
+        assertTrue(scan.contains("MAX_FINAL_DECISION_RETURNS = 9"))
+        assertTrue(scan.contains("MAX_IF_EXPRESSIONS = 300"))
+        assertTrue(scan.contains("MAX_CATCHES = 116"))
         val wf = java.io.File("../../.github/workflows/build.yml").readText()
         assertTrue(wf.contains("run: python3 ci/fdg_evaluate_budget_scan.py"))
         assertTrue(wf.indexOf("fdg_evaluate_budget_scan.py") < wf.indexOf("name: Build Release APK"))

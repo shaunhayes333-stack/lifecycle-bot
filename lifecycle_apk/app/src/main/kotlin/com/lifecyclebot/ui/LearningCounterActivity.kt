@@ -159,6 +159,7 @@ class LearningCounterActivity : Activity() {
         currentCard7023 = null
 
         // ── Section 0: the Cortex (V5.0.8069) ─────────────────────────
+        renderMemeSetups9881()
         renderCortex8069()
 
         // ── Section 1: Wallet truth digest ────────────────────────────
@@ -393,6 +394,41 @@ class LearningCounterActivity : Activity() {
         else -> AateUi.TEXT
     }
 
+    private fun renderMemeSetups9881() {
+        addHeader("🎯 Meme trader · live setups")
+        val reads = com.lifecyclebot.engine.MemeEntrySetups.latest()
+        addText("Latest named admission per lane this session. Orders still need a final decision, funding and a route.", AateUi.TEXT_MUTED, small = true)
+        if (reads.isEmpty()) addText("No named live admissions recorded this session.", AateUi.TEXT_MUTED)
+        val now = System.currentTimeMillis()
+        reads.forEach { r ->
+            target7023().addView(AateComponents6994.metricRow(this, r.setup, r.verdict,
+                if (r.verdict == "ADMIT") AateUi.CYAN else AateUi.AMBER,
+                "${r.lane} · ${r.mint.take(8)} · ${(now - r.atMs).coerceAtLeast(0L) / 1000}s ago · ${r.reason}"))
+        }
+        addHeader("Setup history · forward estimates")
+        addText("These estimates track later prices. Each live setup needs its own coin’s evidence. A structure signal also needs fresh buying from distinct wallets.", AateUi.TEXT_MUTED, small = true)
+        val setups = cachedSetups8069
+        if (setups.isEmpty()) addText("No setup has five graded observations yet.", AateUi.TEXT_MUTED)
+        // V5.0.8084 — ranked on the whole set (proven, developing, then negative) by lower bound; NO_TRIGGER shown apart.
+        setups.forEach { r ->
+            target7023().addView(AateComponents6994.metricRow(this,
+                "${if (r.proven) "✅ " else ""}${r.setup}",
+                "${pct8069(r.meanPct)} ±${if (r.sePct.isFinite()) "%.1f".format(r.sePct) else "–"}",
+                if (r.proven) AateUi.GREEN else if (r.meanPct > 0.0) AateUi.AMBER else AateUi.RED,
+                "${r.lane} · n${r.n} · lb ${if (r.lowerPct.isFinite()) pct8069(r.lowerPct) else "–"} · ${r.tier.ifBlank { "-" }}" +
+                    (if (r.proven) " · PROVEN on forward labels (not realised live P&L)" else "")))
+        }
+        val noTrig = cachedNoTrigger8084
+        if (noTrig.isNotEmpty()) {
+            addText("Observations with no recognised setup", AateUi.TEXT_MUTED, small = true)
+            noTrig.forEach { r ->
+                target7023().addView(AateComponents6994.metricRow(this, "NO_TRIGGER",
+                    "${pct8069(r.meanPct)} ±${if (r.sePct.isFinite()) "%.1f".format(r.sePct) else "–"}", AateUi.TEXT_MUTED, "${r.lane} · n${r.n}"))
+            }
+        }
+        addText("n is the weighted sample size. Returns are forward estimates. Actual proceeds appear in trade history.", AateUi.TEXT_MUTED, small = true)
+    }
+
     private fun renderCortex8069() {
         val ui = cachedCortex8069
         addHeader("🧠 Cortex")
@@ -438,28 +474,6 @@ class LearningCounterActivity : Activity() {
                 if (l.auth > 0.0) AateUi.GREEN else AateUi.TEXT_MUTED))
         }
         addText("Left = net mean forward return of tokens AATE would TAKE; right = ones it would REFUSE. Each prediction freezes its lane's 5-minute or 1-hour target. Both selection columns and Cortex predictions use the same source-time-v2 counterfactual evidence. Cross-asset forecasts currently cover LONG entries; SHORT closes retain their actual owner-attributed outcomes without a LONG forecast verdict. Missing outcomes remain in the authority proof. Calibration describes the forecast fit; the authority bar shows the positive decision power its later outcomes have earned. Colour needs 5+ qualified labels on both sides.", AateUi.TEXT_MUTED, small = true)
-
-        addHeader("🎯 Cortex · setups")
-        val setups = cachedSetups8069
-        if (setups.isEmpty()) addText("no setup has 5+ graded labels yet (fresh honest books since 8064)", AateUi.TEXT_MUTED)
-        // V5.0.8084 — ranked on the whole set (proven, developing, then negative) by lower bound; NO_TRIGGER shown apart.
-        setups.forEach { r ->
-            target7023().addView(AateComponents6994.metricRow(this,
-                "${if (r.proven) "✅ " else ""}${r.setup}",
-                "${pct8069(r.meanPct)} ±${if (r.sePct.isFinite()) "%.1f".format(r.sePct) else "–"}",
-                if (r.proven) AateUi.GREEN else if (r.meanPct > 0.0) AateUi.AMBER else AateUi.RED,
-                "${r.lane} · n${r.n} · lb ${if (r.lowerPct.isFinite()) pct8069(r.lowerPct) else "–"} · ${r.tier.ifBlank { "-" }}" +
-                    (if (r.proven) " · PROVEN on forward labels (not realised live P&L)" else "")))
-        }
-        val noTrig = cachedNoTrigger8084
-        if (noTrig.isNotEmpty()) {
-            addText("NO_TRIGGER (no recognised setup) cohorts:", AateUi.TEXT_MUTED, small = true)
-            noTrig.forEach { r ->
-                target7023().addView(AateComponents6994.metricRow(this, "NO_TRIGGER",
-                    "${pct8069(r.meanPct)} ±${if (r.sePct.isFinite()) "%.1f".format(r.sePct) else "–"}", AateUi.TEXT_MUTED, "${r.lane} · n${r.n}"))
-            }
-        }
-        addText("n = effective graded weight (decayed and capped), not a lifetime count. Forward labels are forecasts, not realised live trades.", AateUi.TEXT_MUTED, small = true)
 
         addHeader("🗳️ Cortex · voters")
         if (ui.seats.isEmpty()) addText("no voter has been graded yet", AateUi.TEXT_MUTED)

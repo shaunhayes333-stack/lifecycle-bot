@@ -836,6 +836,7 @@ object LanePlaybook7907 {
         return fired to errs
     }
 
+    internal fun inMenu9881(lane: String, setup: String) = menuOf7962(lane)?.any { it.id == setup } == true
     fun menuIds(lane: String): List<String> = menuOf7962(lane)?.map { it.id }.orEmpty()
 
     private val namedSetups9325: Map<String, Setup> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
@@ -1864,10 +1865,25 @@ object LanePlaybook7907 {
     private val options8153 = ConcurrentHashMap<String, Options8153>()
     private const val OPTIONS_TTL_MS_8153 = 1_000L
 
-    /** V5.0.8153 — the ranked strategy pick over this coin's fired setups (default = the classifier's consumer tag). */
+    /** Resolve on this exact frame, independent of the cached classification and its historical ranking. */
+    internal fun liveMemePick9881(ts: TokenState, lane: String, nowMs: Long, frame: F?) =
+        com.lifecyclebot.engine.MemeEntrySetups.select(lane, frame) {
+            com.lifecyclebot.engine.MemeEntrySetups.signedRun(ts, nowMs)
+        }
+
+    /** A shared record may rank simulated alternatives. It cannot choose a live meme strategy. */
     fun strategyPick8153(ts: TokenState, laneRaw: String, nowMs: Long = System.currentTimeMillis(),
                          frame: F? = runCatching { features(ts, nowMs) }.getOrNull()): com.lifecyclebot.engine.truth.StrategyRank8153.Pick8153? = try {
         val lane = canon(laneRaw)
+        if (liveMeme9881(ts, lane)) liveMemePick9881(ts, lane, nowMs, frame)
+        else simulatedPick9881(ts, lane, nowMs, frame)
+    } catch (_: Throwable) { null }
+
+    private fun liveMeme9881(ts: TokenState, lane: String): Boolean =
+        !(com.lifecyclebot.engine.truth.FdgGate8365.paperContext8393() ?: com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) &&
+            com.lifecyclebot.engine.MemeEntrySetups.applies(ts.mint, lane)
+
+    private fun simulatedPick9881(ts: TokenState, lane: String, nowMs: Long, frame: F?): com.lifecyclebot.engine.truth.StrategyRank8153.Pick8153? = try {
         val fired = matchedSetups8083(ts, lane, nowMs)
         val triggered = fired.filter { SetupAuthority8535.executable8535(it, frame) }
         val default8323 = synchronized(this) {
@@ -1912,6 +1928,8 @@ object LanePlaybook7907 {
 
     private fun rankedPick9026(ts: TokenState, laneRaw: String, nowMs: Long): com.lifecyclebot.engine.truth.StrategyRank8153.Pick8153? {
         val lane = canon(laneRaw)
+        // A paper pick must not cross a mode switch. A signed witness can expire with no new price.
+        if (liveMeme9881(ts, lane)) return strategyPick8153(ts, lane, nowMs)
         val key = try { inputKey8084(ts) } catch (_: Throwable) { return strategyPick8153(ts, lane, nowMs) }
         val rev = bookRevision8077.get()
         val ck = "${ts.mint}|$lane"

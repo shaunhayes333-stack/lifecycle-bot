@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.ExecutionDecisionSnapshot6510
 import com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506
+import com.lifecyclebot.engine.truth.StrategyElection8243
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -166,7 +167,7 @@ object LaneExecutionCoordinator {
         if (mint.isBlank() || candidateVersion <= 0L) return
         val clean = laneScores.entries.mapNotNull { (laneRaw, scoreRaw) ->
             val lane = laneRaw.trim().uppercase()
-            if (!laneCanOwnExecution6910(lane)) null
+            if (!laneCanOwnExecution6910(lane) || (!scoreRaw.isFinite() && StrategyElection8243.ownMintElection(mint, lane))) null
             else lane to scoreRaw.takeIf { it.isFinite() }?.coerceIn(0.0, 100.0).orDefault7803(50.0)
         }.toMap()
         if (clean.isEmpty()) {
@@ -203,6 +204,7 @@ object LaneExecutionCoordinator {
 
     private fun readyProposalScores7803(mint: String, candidateVersion: Long): Map<String, Double> = try {
         com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.readyFor(mint, candidateVersion)
+            .filter { (lane, proposal) -> proposal.conviction.isFinite() || !StrategyElection8243.ownMintElection(mint, lane) }
             .mapValues { it.value.conviction.coerceIn(0.0, 100.0) }
     } catch (_: Throwable) { emptyMap() }
 
@@ -229,16 +231,20 @@ object LaneExecutionCoordinator {
         val registryAffinity = try { GlobalTradeRegistry.getLaneAffinity(mint) } catch (_: Throwable) { emptySet() }
         val all = ((affinities[mint] ?: emptySet()) + registryAffinity + contesting.map { it.uppercase() })
             .filter { it.isNotBlank() }
-        return if (all.isEmpty()) contesting.map { it.uppercase() } else all.toList()
+        // With no current candidate scores, keep the requested specialist first on a tie.
+        val requested = contesting.map { it.uppercase() }
+        return if (all.isEmpty()) requested
+            else if (requested.any { StrategyElection8243.ownMintElection(mint, it) }) (requested + all).distinct()
+            else all.toList()
     }
 
     /**
      * V5.0.7803 — candidate-specific election score.
      *
      * Primary term: this lane's own current READY conviction, otherwise its
-     * current QUALIFIED conviction. Realized expectancy, affinity and fairness
-     * are bounded modifiers. The historical static priority table is a tiny
-     * deterministic tie-break only; it can no longer overpower strategy fit.
+     * current QUALIFIED conviction. The meme contest does not read outcomes from
+     * other coins, including for equal scores, fallback routing or the secondary lane.
+     * Legacy modifiers are confined to other desks.
      */
     private fun electionScore7803(
         mint: String,
@@ -249,6 +255,11 @@ object LaneExecutionCoordinator {
         qualifiedScores: Map<String, Double>,
     ): Double {
         val laneUpper = lane.uppercase()
+        if (StrategyElection8243.ownMintElection(mint, laneUpper)) {
+            return ready[laneUpper]?.takeIf(Double::isFinite)
+                ?: qualifiedScores[laneUpper]?.takeIf(Double::isFinite)
+                ?: Double.NEGATIVE_INFINITY
+        }
         val base = ready[laneUpper] ?: qualifiedScores[laneUpper] ?: 50.0
         val expectancy = expectancyPriorityDelta6841(laneUpper).coerceIn(-8, 8).toDouble()
         val registryAffinity = try { GlobalTradeRegistry.getLaneAffinity(mint) } catch (_: Throwable) { emptySet() }
@@ -301,7 +312,7 @@ object LaneExecutionCoordinator {
      * that READY proposals could exist while the style/fanout lane set omitted
      * the eventual owner, leaving residentReady>0 with ownerSelected=0.
      *
-     * Expose the exact same learned/fair READY election used by
+     * Expose the same candidate-specific READY election used by
      * canRequestExecution so upstream lane routing can guarantee the winning
      * specialist is actually evaluated. This does not authorize, size, seal
      * FDG, or execute anything; it only returns the lane that would win the
@@ -312,6 +323,15 @@ object LaneExecutionCoordinator {
         candidateVersion: Long = candidateVersionFor(mint),
         eligible: (String) -> Boolean = { true },
     ): String? {
+        // AgenticStyleRouter asks directly, outside readyOwnerForCycle8081. A newer
+        // READY row cannot redirect this version after FDG hands it to its owner.
+        if (!HandoffRoute8180.deskIdentity8180(mint)) {
+            val owner = sealedFdgOwnerLane6679(mint, candidateVersion)
+                ?: currentElection6600(mint, candidateVersion)?.takeIf { it.sealed }?.primaryLane
+            if (owner != null && StrategyElection8243.ownMintElection(mint, owner)) {
+                return owner.takeIf { eligible(it) && laneCanOwnExecution6910(it) && ownExecutorRefusal7807(mint, it) == null }
+            }
+        }
         val ready = strategyReadyContest(mint, candidateVersion)
         if (ready.isEmpty()) return null
         val contenders = ready

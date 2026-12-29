@@ -2,6 +2,8 @@
 
 **Owner reaffirmed: 7 December 2026, Australia/Brisbane. Status: OPEN.**
 
+**30 December 2026 · 9881 candidate · OPEN** Runtime Smoke 52596933063 rejected 9880 with VerifyError in FinalDecisionGate.evaluate. Extract six helpers, tighten the source budget and verify device startup again. Separate current live meme setup selection and lane handoff from historical grading. Admission is distinct from execution. Phone outcomes remain unverified.
+
 **30 December 2026 · 9880 candidate · OPEN** The 9879 release failed its historical chart report assertion. Preserve the old policy label with the active reversal rule. Track signed wallet repair, score rechecks, causal pressure, per-mint scoring, unsigned order timing, independent bank and whole-trail continuation. The original under-10-second target remains missed in the supplied live export. The 25% bank and final close must each survive restart and both reconcile to the entry. No reconstructed signature or later high counts as a fill. Carry all unresolved items and device outcomes forward.
 
 **29 December 2026 · 9877 candidate · OPEN** 9876 LIVE current report: 28 evidence-bearing episodes, zero admissions/tickets. N359 and N360 repair two confirmed source-level evidence losses: Helius wallet identity discarded in tape writing, exact stored pool trades discarded in replay. Existing signed dedup, independent buyer gate, Helius primary, live mark and safety rules retained. 56 focused tests passed, original receipt-level and matched device validation remain unproven. The current phone report still shows lagging free streams, five Helius PONG losses, and 62 unanswered trade-history reads (81 asks); transport and cash outcomes remain OPEN.

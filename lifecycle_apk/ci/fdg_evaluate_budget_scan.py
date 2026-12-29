@@ -43,8 +43,11 @@ FDG = os.path.join(REPO, "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/eng
 # Keep the reclaimed register headroom; device acceptance remains mandatory.
 # 9505: the9504 release failed ART despite passing the old source budget.
 # Preserve the headroom from both extractions; this is not a substitute for release startup.
-MAX_DECLARATIONS = 391
-MAX_FINAL_DECISION_RETURNS = 11
+# 9880 crashed with the same 385 declarations as 9878. Also bound branches and exception regions.
+MAX_DECLARATIONS = 331
+MAX_FINAL_DECISION_RETURNS = 9
+MAX_IF_EXPRESSIONS = 300
+MAX_CATCHES = 116
 
 DECL = re.compile(r"\b(?:val|var)\s+[A-Za-z_]\w*")
 
@@ -76,6 +79,11 @@ def main() -> int:
     print(f"fdg_evaluate_budget_scan: evaluate() declarations={decls} (max {MAX_DECLARATIONS}) "
           f"return FinalDecision(={returns} (max {MAX_FINAL_DECISION_RETURNS}) lines={body.count(chr(10))}")
     bad = []
+    for keyword, limit in (("if", MAX_IF_EXPRESSIONS), ("catch", MAX_CATCHES)):
+        count = len(re.findall(r"\b" + keyword + r"\s*\(", code))
+        print(f"  {keyword} expressions={count} (max {limit})")
+        if count > limit:
+            bad.append(f"{keyword} expressions {count} > {limit}")
     if decls > MAX_DECLARATIONS:
         bad.append(f"declarations {decls} > {MAX_DECLARATIONS}")
     if returns > MAX_FINAL_DECISION_RETURNS:

@@ -2098,6 +2098,8 @@ object CandidateAdmission8136 {
             StrategyIdentity8153.record8153(mint, lane, d.chosenSetup, d.basis, nowMs,
                 mode, candidateVersion, com.lifecyclebot.engine.cortex.LanePlaybook7907.selectionRevision8198(), d.admitted)
             AdmissionRunnerTrace8144.noteIdentity8153(mint, d.chosenSetup, d.basis)
+            com.lifecyclebot.engine.MemeEntrySetups.note(mode, lane, mint, d.chosenSetup ?: candidate.selectedSetup,
+                d.terminal.name, d.reason, nowMs)
         } catch (_: Throwable) {}
         if (memos8153.size > 4_000) memos8153.trim { nowMs - it.atMs > MEMO_MS_8153 }
         rememberMemo8870("$mode|$mint|${candidate.lane}|$candidateVersion", cacheIdentity8144(candidate), d, nowMs, evidenceRevision8870, buyerStamp)
@@ -2836,7 +2838,7 @@ object CandidateAdmission8136 {
         // V5.0.8316 — the records below are built RAW; Candidate8136's shifted twins (setupsProof8290 ...) carry the shortfall
         //    to the support tests only. 8290 shifted them here, so the loss tests read manufactured losses (SETUP_RECORD_LOSING 407).
         // V5.0.9018 — a PAPER-mode what-if builds the same candidate with LIVE's inputs (PaperCorrespondence9018)
-        val live8290 = liveOverride9018 ?: (try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
+        val live8290 = liveOverride9018 ?: FdgGate8365.paperContext8393()?.not() ?: (try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
         // Stage publishes this mint's life peak. Chart must see it on this very pass.
         val memeLane = com.lifecyclebot.engine.TokenMetricStageRouter.memeEntry8506(lane, ts.mint)
         val entry = if (memeLane) com.lifecyclebot.engine.TokenMetricStageRouter.entryRead8506(ts, lane, nowMs) else null
@@ -2861,7 +2863,11 @@ object CandidateAdmission8136 {
             // read the same current miner evidence, rather than treating its default false as a fact.
             frame.specialistEdge7978 = try { SpecialistMiner7972.peek7978(ts, lane, nowMs) } catch (_: Throwable) { false }
         } } catch (_: Throwable) { null }
-        val pick8153 = try { pb.strategyPick8153(ts, lane, nowMs, features8535) } catch (_: Throwable) { null }
+        val liveMeme = live8290 && com.lifecyclebot.engine.MemeEntrySetups.applies(ts.mint, lane)
+        val pick8153 = try {
+            if (liveMeme) pb.liveMemePick9881(ts, lane, nowMs, features8535)
+            else pb.strategyPick8153(ts, lane, nowMs, features8535)
+        } catch (_: Throwable) { null }
         // V5.0.8260 — the forming runner on an unlearned book is the runner lanes' own qualification.
         val runnerForming8260 = if (lane.uppercase() in RUNNER_LANES_8260) try {
             com.lifecyclebot.engine.RunnerGrab7967.formingNative8260(ts, nowMs)
@@ -2873,10 +2879,12 @@ object CandidateAdmission8136 {
         fun triggered8535(id: String): Boolean = answers8535.getOrPut(id) {
             (id != RUNNER_FORMING_8260 || id == runnerForming8260) &&
                 (id != ChartDirection9607.GREEN_SETUP_9608 || nativeOpinion8213?.firedSetup8535 == id) &&
-                com.lifecyclebot.engine.cortex.SetupAuthority8535.executable8535(id, features8535) &&
+                (com.lifecyclebot.engine.cortex.SetupAuthority8535.executable8535(id, features8535) ||
+                    (liveMeme && com.lifecyclebot.engine.MemeEntrySetups.confirmedStructure(id, pick8153))) &&
                 pb.namedSetupFires9325(lane, id, features8535) != false
         }
-        val options8153 = try { pb.strategyOptions8153(ts, lane, nowMs).filter { triggered8535(it.id) } } catch (_: Throwable) { emptyList() }
+        // Do not let an aggregate-only alternative replace the current lane event in decide8136.
+        val options8153 = if (liveMeme) emptyList() else try { pb.strategyOptions8153(ts, lane, nowMs).filter { triggered8535(it.id) } } catch (_: Throwable) { emptyList() }
         val selectedRaw8535 = pick8153?.id
         val selected = selectedRaw8535?.takeIf { triggered8535(it) }
         if (selectedRaw8535 != null && selected == null) try {
@@ -2929,7 +2937,7 @@ object CandidateAdmission8136 {
             if (nativeSetupBook8217.startsWith(com.lifecyclebot.engine.cortex.SetupAuthority8535.NATIVE_READY_PREFIX_8727)) com.lifecyclebot.engine.PipelineHealthCollector
                 .labelInc("ADMISSION_NATIVE_READY_VERDICT_SETUP_8270_$lane")
         } catch (_: Throwable) {}
-        val setups = try {
+        val setups: List<Evidence8136> = if (liveMeme) emptyList() else try {
             pb.firedSetupRecords8136(ts, lane, nowMs).filter { triggered8535(it.first) }.map { (id, r) ->
                 Evidence8136(KIND_SETUP, id, r[0].toInt(), r[1], r[2], r[3], suspect8290 = r.getOrNull(4) == 1.0)   // raw (8316)
             }
@@ -3021,7 +3029,8 @@ object CandidateAdmission8136 {
             selectedSetup = selected,
             // V5.0.9825 (R282) — the meme families that fired on this coin's own tape in the last two minutes are its setups
             //    too (MemeStrategies8546.firedNow9824): they opened paper positions and never reached a live buy.
-            firedSetups8528 = (try { pb.matchedSetups8083(ts, lane, nowMs).filter(::triggered8535).toSet() } catch (_: Throwable) { emptySet() }) +
+            firedSetups8528 = (if (liveMeme) setOfNotNull(selected, nativeIdentity8650) else
+                try { pb.matchedSetups8083(ts, lane, nowMs).filter(::triggered8535).toSet() } catch (_: Throwable) { emptySet() }) +
                 (try { MemeStrategies8546.firedNow9824(ts.mint, nowMs) } catch (_: Throwable) { emptySet() }),
             edgeDecisionAt9470 = nowMs,
             edge8537 = edge8874,  // V5.0.8537 (read once above, V5.0.8874)

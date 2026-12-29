@@ -118,7 +118,7 @@ class Aate9018PaperCorrespondsToLiveTest {
 
     @Test fun theWhatIfIsAskedInPaperOnlyAndOnlyTheMirrorIsNarrowed() {
         val adm = src("engine/truth/CandidateAdmission8136.kt")
-        assertTrue(adm.contains("val live8290 = liveOverride9018 ?: (try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })"))
+        assertTrue(adm.contains("val live8290 = liveOverride9018 ?: FdgGate8365.paperContext8393()?.not() ?: (try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })"))
         assertTrue(adm.contains("if (mode != \"LIVE\" && it.admitted && !FdgGate8365.shadowOnly8393()) try {"))
         assertTrue(adm.contains("val built9018 = candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223, liveOverride9018 = true)"))
         // superseded by V5.0.9256 — the what-if takes the same per-coin door test; was ::verifiedRecordDoor8650

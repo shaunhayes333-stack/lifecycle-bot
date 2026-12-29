@@ -2246,165 +2246,7 @@ object FinalDecisionGate {
         cellProofBlock7731(ts, candidate, specialistLane, laneName, config.paperMode, mode, candidateAdmission8136)?.let { return it }
         freshLaunchBlock7737(ts, candidate, specialistLane, laneName, config.paperMode, mode, candidateAdmission8136)?.let { return it }
 
-        val overlayLane = laneName
-        if (overlayLane != "STANDARD" && RuntimeConfigOverlay.isLaneDisabled(overlayLane)) {
-            return FinalDecision(
-                shouldTrade = false,
-                mode = mode,
-                approvalClass = ApprovalClass.BLOCKED,
-                quality = candidate.setupQuality,
-                confidence = candidate.aiConfidence,
-                edge = EdgeVerdict.SKIP,
-                blockReason = "RUNTIME_OVERLAY_LANE_DISABLED_$overlayLane",
-                blockLevel = BlockLevel.HARD,
-                sizeSol = 0.0,
-                tags = listOf("runtime_overlay", "lane_disabled:$overlayLane"),
-                mint = ts.mint,
-                symbol = ts.symbol,
-                approvalReason = "runtime overlay disabled lane $overlayLane",
-                gateChecks = listOf(GateCheck("RUNTIME_OVERLAY", false, "lane_disabled=$overlayLane")),
-            )
-        }
-
-        // V5.9.805 — operator audit Fix (β): record this candidate's V3
-        // score in the WrRecoveryPartial rolling distribution. We do this
-        // at the top of FDG (after candidate construction) because every
-        // candidate that reaches FDG has already been scored by V3 — so
-        // we're sampling the live regime distribution without pre-score
-        // zeros. The auto-fit logic in WrRecoveryPartial.minScoreFloor()
-        // then drops the floor by ~25 in thin regimes (median<15) so
-        // sub-traders / FDG can collect samples instead of starving.
-        try {
-            val v3Score = effectiveGateScore6025.toInt()
-            if (v3Score >= 0) com.lifecyclebot.engine.WrRecoveryPartial.recordV3Score(v3Score)
-        } catch (_: Throwable) {}
-
-        // V5.9.973 — z DGradeLooperTracker revival (was 0-caller).
-        // TELEMETRY ONLY (no veto, no soft-shape yet). Records every
-        // candidate so operator can see if D-grade looper churn is a
-        // real volume/WR drag. Tag added when a D-grade mint has been
-        // re-proposed >MAX times in the 2-minute window; FDG continues
-        // to evaluate normally — block decision deferred until operator
-        // confirms the signal is worth acting on.
-        try {
-            val q = candidate.setupQuality
-            val cf = candidate.aiConfidence.toInt()
-            com.lifecyclebot.v3.eligibility.DGradeLooperTracker.recordProposal(ts.mint, q, cf)
-            if (com.lifecyclebot.v3.eligibility.DGradeLooperTracker
-                    .shouldBlockDGradeLooper(ts.mint, q, cf)) {
-                tags.add("d_grade_looper")
-            }
-        } catch (_: Throwable) {}
-
-        // V5.9.766 — EMERGENT priority 3: upstream SafetyReady gate.
-        // Operator forensics_20260515_161017 showed 17 BUY_FAILED
-        // LIVE_BUY_BLOCKED_RISK[liveBuy.main] SAFETY_DATA_MISSING events
-        // in a 1.28 s burst — every one fired by the executor's
-        // LiveBuyAdmissionGate AFTER FDG had already approved the trade.
-        // V5.9.765 added a 60 s per-mint dedupe at the executor gate.
-        // V5.9.766 moves the safety-readiness check UPSTREAM so the
-        // candidate is never dispatched to the executor at all when
-        // the safety report is missing or stale — the cleanest fix
-        // per the deferred ticket.
-        //
-        // PAPER mode is intentionally exempt — paper trades treat the
-        // safety report as a scoring input, not a hard gate, so the
-        // bot can keep learning even when rugcheck is slow / down.
-        if (mode == TradeMode.LIVE) {
-            val safetyAgeMs = System.currentTimeMillis() - ts.lastSafetyCheck
-            val safetyMissing = ts.lastSafetyCheck == 0L
-            val safetyStale = !safetyMissing && safetyAgeMs > LiveBuyAdmissionGate.SAFETY_STALE_MS
-            // V5.9.776 — SAFETY_READ canonical-key trace.
-            // Operator forensic spec V5.9.776 §1: every reader of the
-            // safety report must log canonical key + found + ageMs +
-            // reader so a key-mismatch regression is impossible to
-            // hide. Throttled by shouldEmitSafetyReadyBlock dedupe so
-            // we don't spam the forensic store at every tick.
-            if ((safetyMissing || safetyStale) && shouldEmitSafetyReadyBlock(ts.mint)) {
-                try {
-                    val canonicalKey = com.lifecyclebot.data.CanonicalMint.normalize(ts.mint)
-                    ForensicLogger.lifecycle(
-                        "SAFETY_READ",
-                        "key=${canonicalKey.take(10)} symbol=${ts.symbol} found=${!safetyMissing} ageMs=$safetyAgeMs reader=FDG verdict=${if (safetyMissing) "MISSING" else "STALE"}",
-                    )
-                } catch (_: Throwable) {}
-            }
-            if (safetyMissing || safetyStale) {
-                val reason = if (safetyMissing) "SAFETY_NOT_READY_MISSING" else "SAFETY_NOT_READY_STALE"
-                // V5.0.3894 — data-capture defer must schedule data capture.
-                // FDG previously only logged SAFETY_NOT_READY_*; now it also queues
-                // a synchronous BotService safety hydration for the next token pass.
-                try { com.lifecyclebot.engine.SafetyRefreshQueue.request(ts.mint) } catch (_: Throwable) {}
-                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FDG_SAFETY_NOT_READY_REFRESH_REQUESTED") } catch (_: Throwable) {}
-
-                // V5.0.6341 — DEMOTE STALE TO SOFT-SHAPE. The 6308-era
-                // emergency snapshot showed 539 SAFETY_NOT_READY_STALE
-                // hard-blocks in a single session, with safety age up
-                // to 606 seconds because Birdeye rate limits (8823
-                // BIRDEYE_SEED_SKIPPED_BUDGET events) and Helius
-                // degradation stalled the refresh. Hard-blocking every
-                // candidate on stale-but-previously-valid data while
-                // the refresh path is throttled produced 52-204s bot
-                // loop cycles and zero visible trades.
-                //
-                // Doctrine: never hard-block on strategy bleed OR on
-                // provider degradation. STALE means we DID check
-                // safety at least once and it passed — the token
-                // fundamentals rarely change in the intervening 5-10
-                // minutes, and the refresh has been requested in the
-                // background. We proceed at reduced size (0.30× of
-                // normal) so:
-                //   - the candidate keeps flowing through the pipeline
-                //   - the sample keeps growing so learning improves
-                //   - if safety refreshes and reveals a real risk on
-                //     the next cycle, the collapse guard / stop-loss
-                //     catches it
-                //
-                // MISSING (never checked) stays a hard-block — that's
-                // a genuine data-integrity risk, not just staleness.
-                if (safetyStale && !safetyMissing) {
-                    try {
-                        com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FDG_SAFETY_STALE_SOFT_SHAPED_6341")
-                        ForensicLogger.lifecycle(
-                            "FDG_SAFETY_STALE_SOFT_SHAPED_6341",
-                            "mint=${ts.mint.take(10)} symbol=${ts.symbol} ageSec=${safetyAgeMs / 1000} action=soft_shape_030x_and_continue reason=refresh_backlogged_provider_degraded",
-                        )
-                    } catch (_: Throwable) {}
-                    // Fall through — no hard-block return. Downstream
-                    // pipeline continues and the sizing pass shrinks
-                    // via FDG_SAFETY_STALE_SOFT_SHAPE_6341 mult (0.30).
-                } else {
-                    if (shouldEmitSafetyReadyBlock(ts.mint)) {
-                        try {
-                            ForensicLogger.lifecycle(
-                                "FDG_BLOCKED_SAFETY_NOT_READY",
-                                "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=$reason ageSec=${safetyAgeMs / 1000} mode=LIVE",
-                            )
-                        } catch (_: Throwable) {}
-                        ErrorLogger.info(
-                            "FDG",
-                            "🛡 UPSTREAM_SAFETY_GATE: ${ts.symbol} | $reason — candidate held back from executor",
-                        )
-                    }
-                    return FinalDecision(
-                        shouldTrade = false,
-                        mode = mode,
-                        approvalClass = ApprovalClass.BLOCKED,
-                        quality = candidate.setupQuality,
-                        confidence = candidate.aiConfidence,
-                        edge = EdgeVerdict.SKIP,
-                        blockReason = reason,
-                        blockLevel = BlockLevel.HARD,
-                        sizeSol = 0.0,
-                        tags = listOf("upstream_safety_gate", reason.lowercase()),
-                    mint = ts.mint,
-                    symbol = ts.symbol,
-                    approvalReason = "FDG upstream safety gate: $reason (live-mode hard block before executor)",
-                    gateChecks = listOf(GateCheck("safety_ready_upstream", false, reason)),
-                )
-                }
-            }
-        }
+        overlayAndSafety9881(ts, candidate, laneName, mode, effectiveGateScore6025, tags)?.let { return it }
 
         val modeMultipliers = try {
             ModeSpecificGates.getMultipliers(tradingModeTag)
@@ -3306,67 +3148,7 @@ object FinalDecisionGate {
             }
         }
 
-        val brainTrades = brain?.getTradeCount() ?: 0
-        val sessionTrades = currentConditions.totalSessionTrades
-        val fluidTrades = try {
-            FluidLearning.getTradeCount()
-        } catch (_: Exception) {
-            0
-        }
-
-        // V5.9.1476 (spec item 6) — canonical learning must be sourced from CLOSED
-        // trade outcomes only, never from raw executed/attempted counts. learning_uses
-        // (effectiveTradeCount) drives the learning-phase ladder; if it is allowed to
-        // exceed the number of CLOSED canonical outcomes, the phase advances on trades
-        // that have not actually produced a labelled win/loss yet (blocked/deferred/
-        // probe/observation events were inflating brain/fluid). Cap learning_uses at
-        // the canonical closed count whenever canonical data exists, so the ladder can
-        // never run ahead of real settled outcomes. Before any canonical settles we
-        // fall back to the learner counters so the bootstrap phase still progresses.
-        val rawLearnerMax = maxOf(brainTrades, fluidTrades, canonicalDecisive)
-        val effectiveTradeCount = if (canonicalDecisive > 0)
-            minOf(rawLearnerMax, canonicalDecisive)
-        else
-            rawLearnerMax
-        val rawExecutedCount = sessionTrades
-        // V5.9.1136 — use canonical settled WR for FDG learning pressure.
-        // BotBrain/Fluid counters can lag or represent only one learner; the journal
-        // stats are what the operator sees and what actually proves/denies edge.
-        val winRate = canonicalWr.takeIf { canonicalDecisive > 0 } ?: (brain?.getRecentWinRate() ?: 50.0)
-        val adjusted = getAdjustedThresholds(effectiveTradeCount, winRate)
-
-        val countersMatch = brainTrades == fluidTrades
-        val executionMismatch = rawExecutedCount > effectiveTradeCount + 2
-        val isPhaseTransition = effectiveTradeCount == 0 || effectiveTradeCount == 10 || effectiveTradeCount == 30 || effectiveTradeCount == 51
-
-        if (isPhaseTransition || !countersMatch || executionMismatch) {
-            // V5.9.1476 (spec item 6) — counters measure DISTINCT stages; a numeric
-            // difference is EXPECTED, not a bug. Annotate each so the difference is
-            // self-explaining instead of a bare LEARNING_MISMATCH alarm:
-            //   executed   = raw buy attempts this session (incl. ones later closed)
-            //   classified = BotBrain labelled outcomes (lags executed until close)
-            //   fluid      = FluidLearning trade count (its own close cadence)
-            //   canonical  = CLOSED journal decisive trades (the ground truth)
-            //   learning_uses = phase-ladder input, now CAPPED at canonical closed
-            // Only flag when learning_uses would EXCEED canonical closed outcomes —
-            // that is the one combination that actually corrupts the ladder. With the
-            // cap above that can no longer happen, so this becomes an explanatory
-            // breakdown rather than a recurring warning.
-            val counterDetail = "executed=$rawExecutedCount(attempts) | classified=$brainTrades(brain) | fluid=$fluidTrades(fluid) | canonical=$canonicalDecisive(closed) | learning_uses=$effectiveTradeCount(<=closed)"
-            val learningOverrun = effectiveTradeCount > canonicalDecisive && canonicalDecisive > 0
-            val mismatchNote = when {
-                learningOverrun -> " ⚠️ LEARNING_OVERRUN ($counterDetail)"  // should be unreachable post-cap
-                executionMismatch -> " ℹ️ EXECUTION_AHEAD: attempts outpace settled closes — normal in bootstrap ($counterDetail)"
-                !countersMatch -> " ℹ️ COUNTER_BREAKDOWN ($counterDetail)"
-                else -> ""
-            }
-            ErrorLogger.info(
-                "FDG",
-                "📊 Learning phase: ${adjusted.learningPhase} | learning_trades=$effectiveTradeCount | progress=${(adjusted.progress * 100).toInt()}% | conf=${adjusted.confidenceBase.toInt()}%" +
-                    (if (tradingModeTag != null) " | mode=${tradingModeTag.name}" else "") +
-                    mismatchNote
-            )
-        }
+        val adjusted = learningThresholds9881(brain, canonicalDecisive, canonicalWr, tradingModeTag)
 
         // V5.9.47: all three thresholds now route through ModeLeniency so
         // proven-edge live runs inherit paper leniency.
@@ -3911,56 +3693,7 @@ object FinalDecisionGate {
                 // and the prior FDG verdict (if any) from SymbolicVerdictRegistry,
                 // and logs the result for telemetry. Score-influence stays OFF
                 // until V5.9.875 confirms the rich tier finds real samples.
-                try {
-                    val priorVerdict = try {
-                        com.lifecyclebot.engine.SymbolicVerdictRegistry.peek(ts.mint) ?: ""
-                    } catch (_: Throwable) { "" }
-                    val obsSource = when (tradingModeTag?.name) {
-                        "SHITCOIN" -> com.lifecyclebot.engine.TradeSource.SHITCOIN
-                        "MOONSHOT" -> com.lifecyclebot.engine.TradeSource.MOONSHOT
-                        "MANIP" -> com.lifecyclebot.engine.TradeSource.MANIP
-                        "EXPRESS" -> com.lifecyclebot.engine.TradeSource.EXPRESS
-                        "CYCLIC" -> com.lifecyclebot.engine.TradeSource.CYCLIC
-                        "COPY_TRADE", "COPYTRADE" -> com.lifecyclebot.engine.TradeSource.COPYTRADE
-                        "TREASURY" -> com.lifecyclebot.engine.TradeSource.TREASURY
-                        "BLUECHIP" -> com.lifecyclebot.engine.TradeSource.BLUECHIP
-                        "ALTTRADER", "MARKETS" -> com.lifecyclebot.engine.TradeSource.MARKETS
-                        else -> com.lifecyclebot.engine.TradeSource.V3
-                    }
-                    val obsMode = try {
-                        com.lifecyclebot.engine.TradeMode.valueOf(tradingModeTag?.name ?: "STANDARD")
-                    } catch (_: Throwable) {
-                        com.lifecyclebot.engine.TradeMode.STANDARD
-                    }
-                    val obsEnv = if (config.paperMode)
-                        com.lifecyclebot.engine.TradeEnvironment.PAPER
-                    else
-                        com.lifecyclebot.engine.TradeEnvironment.LIVE
-                    val richObs = BehaviorLearning.lookupRichTier(
-                        ts = ts,
-                        mode = obsMode,
-                        source = obsSource,
-                        env = obsEnv,
-                        symbolicVerdict = priorVerdict,
-                    )
-                    if (richObs.sampleSize > 0) {
-                        ErrorLogger.info(
-                            "FDG",
-                            "🔬 RICH-OBS ${ts.symbol}: n=${richObs.sampleSize} " +
-                            "wr=${richObs.winRate.toInt()}% adj=${richObs.scoreAdjustment} " +
-                            "conf=${(richObs.confidence * 100).toInt()}% " +
-                            "legacy=${if (behaviorBlock != null) "BLOCK" else "OK"} " +
-                            "verdict=${priorVerdict.take(20)}"
-                        )
-                    } else {
-                        // log misses sparsely (1 in 50) to confirm path is firing
-                        if ((System.currentTimeMillis() % 50L) == 0L) {
-                            ErrorLogger.debug("FDG", "RICH-OBS ${ts.symbol}: no rich sample yet (sample<3)")
-                        }
-                    }
-                } catch (t: Throwable) {
-                    ErrorLogger.debug("FDG", "rich-obs error: ${t.message?.take(80)}")
-                }
+                observeRich9881(ts, tradingModeTag, config, behaviorBlock != null)
 
 
                 if (behaviorBlock != null) {
@@ -4704,170 +4437,9 @@ object FinalDecisionGate {
 
         var finalSize = proposedSizeSol * wrRecoveryQualityPenaltyMult  // V5.0.6710: soft non-collapse WR-recovery size penalty
 
-        // V5.0.4588 — LANE AUTO-PAUSE HARD-BLOCK (operator P0 tasks a + b).
-        // Operator on 2026-02: 'EXPRESS needs to find the right strategy and
-        // tokens to trade! ... MANIPULATED can be paused until llm lab proves
-        // a strategy thats profitable and is introduced then unpaused'.
-        // LaneAutoPauseGuard reads LiveProbabilityEngine.laneSnapshots() and
-        // auto-pauses lanes that hit (n>=15 && wins=0) OR (n>=20 && wr<20% &&
-        // ev<=-40%). Paused lanes are quarantined from LIVE admission until
-        // an LLM Lab shadow-proof or operator manualResume(). Paper/sandbox
-        // paths are unaffected. Fail-open on exception.
-        if (!memeOnly && blockReason == null) {
-            try {
-                // V5.0.6307 — REVERTED the V5.0.6304 paper-mode bypass.
-                // Operator directive 2026-07: "just revert the lane unchoke.
-                // isnt that the logical step". The V5.0.6304 unchoke opened
-                // paper-mode admissions on toxic lanes (SHITCOIN|S0-10,
-                // MOONSHOT|S26-40) and drove rolling 50-WR from ~70% to 14%
-                // with a -81% paper drawdown. Restore the pre-6304 behaviour:
-                // LaneAutoPauseGuard.statusFor() hard-blocks in BOTH paper
-                // and live once a lane is flagged as toxic. The 6069 in-guard
-                // isPaused() bypass is preserved for OTHER callers that want
-                // paper-only sampling (LLM Lab shadow proof), but the FDG
-                // production admission path returns to strict.
-                val pauseState = LaneAutoPauseGuard.statusFor(laneName)
-                // V5.0.8080 §EXACT_STRATEGY_BEATS_LANE_MIX. The lane's mixed record (every setup it traded) cut every
-                // candidate to 35% and stamped a "pivot" that changed nothing about the trade: the same setup, smaller.
-                // A coin whose OWN setup is proven paying in this lane (LanePlaybook7907.provenSetup8056, graded on that
-                // setup's exits) is not the losing mix and keeps its size; everything else is still damped.
-                // (helper kept outside evaluate(): this method is at the ART verifier's size limit)
-                if (pauseState != null && laneMixExemptProven8080(ts, laneName, pauseState.lane, checks)) {
-                } else if (pauseState != null) {
-                    val pivoted6482 = try { com.lifecyclebot.engine.learning.TacticSwitcher.rotateForLanePressure(pauseState.lane, laneScoreBanded, "lane_auto_pause_${pauseState.reason}").name } catch (_: Throwable) { "UNKNOWN" }
-                    finalSize = (finalSize * 0.35).coerceAtLeast(0.01)
-                    checks.add(GateCheck("lane_auto_pivot", true, "${pauseState.lane} pressure n=${pauseState.sample} wr=${pauseState.wrPct.format(1)}% ev=${pauseState.evPct.format(1)}% tactic=$pivoted6482"))
-                    tags.add("lane_auto_tactic_pivot")
-                    tags.add("pause_reason:${pauseState.reason}")
-                    try { PipelineHealthCollector.labelInc("LANE_AUTO_TACTIC_PIVOT_6482_${pauseState.lane}") } catch (_: Throwable) {}
-                }
-            } catch (_: Throwable) {}
-        }
-
-        // V5.0.4586 — TOXIC-PATTERN HARD ADMISSION GATE (operator P0 "Rule 5").
-        // Operator directive: "Hard block worst patterns, full size for ≥35% WR,
-        // half size for no match". The existing LosingPatternMemory soft-shape
-        // (lines below) covers the graceful-shrink path down to ×0.35, plus a
-        // train-first micro-probe at 0.01 SOL. What was missing is a definitive
-        // hard block for buckets that are proven-toxic beyond any reasonable
-        // doubt (sample ≥ 30 with loss rate ≥ 90% and negative mean PnL).
-        // These patterns have been consulted ≥30 times and lost 27+ of them —
-        // continuing to fire micro-probes there is capital vandalism. Existing
-        // ≥35% WR winners already receive full/enlarged size via
-        // LiveStrategyTuner. Bootstrap-era buckets (n<30) still route through
-        // the softer learning_recovery_shaped and train_first_micro_probe
-        // paths, so scanner volume is preserved.
-        if (!memeOnly && blockReason == null) {
-            try {
-                val toxic = LosingPatternMemory.stats(laneName, laneScoreBanded)
-                if (toxic.sample >= 30 && toxic.lossRatePct >= 90.0 && toxic.meanPnl <= -8.0 && !toxicExemptProven8080(ts, laneName)) {
-                    val bucketId = try { LosingPatternMemory.bucketKey(laneName, laneScoreBanded) } catch (_: Throwable) { "$laneName|?" }
-                    val pivoted6482 = try { com.lifecyclebot.engine.learning.TacticSwitcher.rotateForLanePressure(laneName, laneScoreBanded, "toxic_pattern_$bucketId").name } catch (_: Throwable) { "UNKNOWN" }
-                    finalSize = (finalSize * 0.35).coerceAtLeast(0.01)
-                    checks.add(GateCheck("toxic_pattern_tactic_pivot", true, "bucket $bucketId n=${toxic.sample} lossRate=${toxic.lossRatePct.format(1)}% tactic=$pivoted6482"))
-                    tags.add("toxic_pattern_tactic_pivot")
-                    tags.add("bucket:$bucketId")
-                    try { PipelineHealthCollector.labelInc("TOXIC_PATTERN_TACTIC_PIVOT_6482") } catch (_: Throwable) {}
-                }
-            } catch (_: Throwable) {}
-        }
-
-        // V5.9.1136 — make learning bite without choking scanner/lane volume.
-        // When canonical WR is under phase target, learned losing buckets reduce size;
-        // only deep-deficit + weak evidence in a proven danger bucket blocks execution.
-        if (!memeOnly) try {
-            val bucket = LosingPatternMemory.stats(laneName, laneScoreBanded)  // V5.9.1299 lane score
-            if (bucket.sample > 0) {
-                val lossRate = bucket.lossRatePct
-                val genericPressure = when {
-                    bucket.isDangerous && deepLearningDeficit -> 0.35
-                    bucket.isDangerous && moderateLearningDeficit -> 0.55
-                    bucket.isDangerous -> 0.70
-                    bucket.losses >= 5 && lossRate >= 65.0 && moderateLearningDeficit -> 0.75
-                    else -> 1.0
-                }
-                // V5.9.1571 — tuning-only WR recovery. The dashboard shows matured
-                // negative danger buckets (TREASURY|S0-10, SHITCOIN|S61+) still taking
-                // meaningful losses. LosingPatternMemory already computes the loss-count
-                // scaled multiplier (down to ×0.02), but FDG was only applying the weak
-                // generic ×0.35/0.55/0.70 pressure. Compose both and take the stricter
-                // soft-shape. No veto, no lane disable, no live/paper plumbing change.
-                val learnedBucketMult = try { LosingPatternMemory.recommendedSizeMult(laneName, laneScoreBanded) } catch (_: Throwable) { 1.0 }
-                // V5.0.6339 — PAPER↔LIVE DIVERGENCE PENALTY. Composed after
-                // the historical minOf so a bucket that wins big on paper
-                // but bleeds live gets shrunk EVEN WHEN combined stats are
-                // neutral. Directly answers the operator's directive to
-                // "back-test live failures against the paper learning."
-                val divergenceMult = try { LosingPatternMemory.paperLiveDivergenceMult(laneName, laneScoreBanded) } catch (_: Throwable) { 1.0 }
-                val basePressure = minOf(genericPressure, learnedBucketMult)
-                val learnedPressure = minOf(basePressure, divergenceMult)
-                if (learnedPressure < 1.0) {
-                    val originalSize = finalSize
-                    finalSize = (finalSize * learnedPressure).coerceAtLeast(0.01)
-                    tags.add("learning_recovery_shaped")
-                    tags.add("danger_bucket:${LosingPatternMemory.bucketKey(laneName, laneScoreBanded)}")
-                    val divergenceTag = if (divergenceMult < 1.0) " · paperLiveDivMult=${divergenceMult.format(2)}" else ""
-                    checks.add(GateCheck("learned_bucket", true, "bucket n=${bucket.sample} loss=${lossRate.toInt()}% mean=${bucket.meanPnl.format(1)}% wr=${canonicalWr.format(1)} target=${canonicalTargetWr.format(1)} mult=${learnedPressure.format(2)}$divergenceTag size ${originalSize.format(3)}→${finalSize.format(3)}"))
-                    if (divergenceMult < 1.0) {
-                        try {
-                            com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FDG_PAPER_LIVE_DIVERGENCE_SHRINK_6339")
-                        } catch (_: Throwable) {}
-                    }
-                    ErrorLogger.info("FDG", "🧠 LEARNING_RECOVERY_SHAPED ${ts.symbol} lane=$laneName bucket=${LosingPatternMemory.bucketKey(laneName, laneScoreBanded)} n=${bucket.sample} loss=${lossRate.toInt()}% mean=${bucket.meanPnl.format(1)}% wr=${canonicalWr.format(1)}/${canonicalTargetWr.format(1)} size×${learnedPressure.format(2)}$divergenceTag")
-                }
-                val weakEvidence = candidate.setupQuality !in listOf("A+", "A", "B") && candidate.aiConfidence < 35.0 && effectiveGateScore6025 < 25.0
-                if (blockReason == null && bucket.isDangerous && deepLearningDeficit && weakEvidence) {
-                    // V5.9.1321 — Train-First Learning Policy correction (Base44 directive).
-                    // TRAINABILITY ≠ EXECUTABILITY. Danger buckets ROUTE to training;
-                    // they do not hard-block. Only invalid/unsafe data hard-blocks.
-                    val scoreBand = com.lifecyclebot.engine.LosingPatternMemory.bucketKey(laneName, laneScoreBanded).substringAfter('|', "")
-                    val routed = com.lifecyclebot.engine.learning.FdgRouteVerdict.routeLearnedDangerBucket(
-                        lane = laneName,
-                        scoreBand = scoreBand,
-                        evidenceLabel = "n=${bucket.sample} loss=${lossRate.toInt()}% wr=${canonicalWr.format(1)}/${canonicalTargetWr.format(1)}",
-                    )
-                    com.lifecyclebot.engine.learning.LanePolicy.noteRetrainingSample(laneName, scoreBand)
-                    if (routed.proceedToOpen) {
-                        val originalSize2 = finalSize
-                        finalSize = (finalSize * routed.sizeMultiplier).coerceAtLeast(0.01)
-                        tags.add("learning_evidence_required")
-                        tags.add("route:${routed.verdict.tag}")
-                        checks.add(GateCheck("learned_bucket_evidence", true, "${routed.routeReasonForLog} | size ${originalSize2.format(3)}→${finalSize.format(3)}"))
-                    } else {
-                        // V5.9.1325 — TRAIN-FIRST INVARIANT.
-                        // Operator: "FDG is final authority. never stop trading.
-                        // 1000+ quality trades/day. learn the right way."
-                        // Even when the verdict says non-executable, demote to
-                        // a micro paper probe (size 0.01) instead of blocking.
-                        // Hard-safety failures are blocked by other gates above.
-                        val originalSize2 = finalSize
-                        finalSize = 0.01
-                        tags.add("learning_evidence_required")
-                        tags.add("route:${routed.verdict.tag}")
-                        tags.add("train_first_micro_probe")
-                        checks.add(GateCheck("learned_bucket_evidence", true, "${routed.routeReasonForLog} | TRAIN_FIRST_MICRO ${originalSize2.format(3)}→${finalSize.format(3)}"))
-                        // V5.9.1322 — Build B: record this as a NoTradeObservation
-                        // so SHADOW_TRACK / TRAIN_ONLY routes still feed the model.
-                        try {
-                            com.lifecyclebot.engine.learning.NoTradeObservationStore.recordBlock(
-                                mint = ts.mint,
-                                symbol = ts.symbol,
-                                lane = laneName,
-                                scoreBand = scoreBand,
-                                score = effectiveGateScore6025.toInt(),
-                                confidence = candidate.aiConfidence.toInt(),
-                                entryLiqUsd = ts.lastLiquidityUsd,
-                                entryMcapUsd = ts.lastMcap,
-                                entryPrice = ts.lastPrice,
-                                source = ts.source.ifEmpty { "UNKNOWN" },
-                                blockReason = routed.routeReasonForLog,
-                                verdictTag = routed.verdict.tag,
-                            )
-                        } catch (_: Throwable) {}
-                    }
-                }
-            }
-        } catch (_: Throwable) { /* fail-open: learned shaping must not starve execution */ }
+        if (!memeOnly) finalSize = otherDeskPressure9881(finalSize, ts, candidate, laneName, laneScoreBanded,
+            effectiveGateScore6025, blockReason, deepLearningDeficit, moderateLearningDeficit, canonicalWr,
+            canonicalTargetWr, tags, checks)
 
         // V5.9.1358 — DAMAGE-CONTROL REMOVED (operator mandate: never throttle,
         // never cap-to-dust, never disable a lane). The old P0.6 gate slammed
@@ -5464,13 +5036,9 @@ object FinalDecisionGate {
                 // settled outcome is credited back to the SAME context (closed
                 // loop). Fail-open.
                 if (shouldTradeFinal && blockReasonFinal == null) {
-                    val researchChecks = if (memeOnly) mutableListOf<GateCheck>() else checks
-                    val learnedSuggestion = applyLearnedSizing(finalSize, ts, candidate, canonicalPrimaryLane6658,
+                    finalSize = learnedSuggestion9881(finalSize, ts, candidate, canonicalPrimaryLane6658,
                         laneScoreBanded, effectiveGateScore6025, candidateVersion7623, mode,
-                        mlPrediction, evResult, symGreenLight, adjustedConfidence,
-                        if (memeOnly) mutableListOf() else tags, researchChecks)
-                    if (!memeOnly) finalSize = learnedSuggestion
-                    else researchChecks.lastOrNull { it.name == "forecast_entry_credit_9553" }?.let { checks.add(it) }
+                        mlPrediction, evResult, symGreenLight, adjustedConfidence, tags, checks, memeOnly)
                 }
             }
         } catch (_: Throwable) {
@@ -5641,65 +5209,8 @@ object FinalDecisionGate {
         // repeatedly into a dust probe. Preserve the aggregate direction in a
         // bounded log-space band, then resolve the one executable notional.
         if (shouldTradeFinal && finalSize > 0.0 && proposedSizeSol > 0.0) {
-            val rawShape6552 = (finalSize / proposedSizeSol).takeIf { it.isFinite() && it > 0.0 } ?: 1.0
-            // V5.0.7917 — Cortex v15 grades this shape and, once the stack is measured
-            // without skill, stops it shrinking a proven-STRONG candidate.
-            val boundedShape6552 = if (memeOnly) rawShape6552.coerceIn(0.35, 1.50) else com.lifecyclebot.engine.cortex.Cortex7885.sizeShape(
-                ts, specialistLane?.trim()?.takeIf { it.isNotBlank() } ?: laneName,
-                kotlin.math.exp(kotlin.math.ln(rawShape6552).coerceIn(kotlin.math.ln(0.35), kotlin.math.ln(1.50))), rawShape6552,
-            ).let { shape ->
-                // V5.0.8083 — a LIVE candidate admitted in a lane whose recent live book is proven losing carries the
-                // lane's bounded negative prior as size, not as a refusal (LiveEdgeGate7877.Assessment8083). Bounded at
-                // LiveTruth8064.LOSING_LANE_SIZE_FACTOR_8083, never zero; route-minimum promotion downstream still applies.
-                val prior8083 = if (config.paperMode) 1.0 else try {
-                    com.lifecyclebot.engine.truth.LiveEdgeGate7877.sizeFactor8083(ts.mint, specialistLane?.trim()?.takeIf { it.isNotBlank() } ?: laneName)
-                } catch (_: Throwable) { 1.0 }
-                if (prior8083 < 1.0) {
-                    tags.add("live_lane_negative_prior_size_8083")
-                    try { PipelineHealthCollector.labelInc("FDG_LIVE_LANE_PRIOR_SIZE_8083") } catch (_: Throwable) {}
-                }
-                shape * prior8083
-            }
-            val beforeCanonical6552 = finalSize
-            // V5.0.6827 §CANONICAL_NOTIONAL_OVERRODE_ABSOLUTE_CAPS — this block is
-            // algebraically proposedSizeSol * clamp(finalSize/proposedSizeSol, 0.35, 1.50),
-            // so re-deriving from the proposal discarded every ABSOLUTE size decision
-            // taken above and re-inflated it to at least 0.35x the proposal:
-            //   live cap (4261) 0.5 on a 2.0 proposal  -> 0.70 SOL, 40% OVER the live
-            //   ceiling, while the max_size check still logged as passed
-            //   train-first probe (3512/4529) 0.01 on a 0.40 proposal -> 0.14 SOL, 14x
-            //   the intended micro probe, on a lane BCG flagged as statistically bad
-            // The bounded shape exists to stop *relative* multipliers compounding into
-            // dust, so it may move size up toward the proposal but must never breach an
-            // absolute ceiling, nor re-inflate a size that was pinned deliberately.
-            val absoluteCeiling6827 = if (config.paperMode) 1.0 else 0.5
-            val sizePinnedAbsolute6827 = tags.any {
-                it == "size_capped" ||
-                    it == "train_first_micro_probe" ||
-                    it == "bcg_train_first_micro_probe" ||
-                    it == "bcg_proven_dead_normal_veto"
-            }
-            finalSize = (proposedSizeSol * boundedShape6552)
-                .coerceAtLeast(0.005)
-                .coerceAtMost(absoluteCeiling6827)
-            if (sizePinnedAbsolute6827 && finalSize > beforeCanonical6552) {
-                finalSize = beforeCanonical6552
-                tags.add("canonical_respected_absolute_pin_6827")
-            }
-            // V5.0.8988 — a LIVE meme ticket is not shaped below the doctrine's cost-clearing position (a paying door: 1.25x)
-            finalSize = com.lifecyclebot.engine.truth.LiveConcentrationDoctrine7697.baseFloored8988(finalSize, specialistLane?.trim()?.takeIf { it.isNotBlank() } ?: laneName, ts.mint, config.paperMode, sizePinnedAbsolute6827, absoluteCeiling6827)
-            checks.add(GateCheck("canonical_notional_6552", true,
-                "one bounded composite shape raw=${rawShape6552.format(3)} bounded=${boundedShape6552.format(3)} " +
-                    "size ${beforeCanonical6552.format(4)}→${finalSize.format(4)}"))
-            try {
-                com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CANONICAL_NOTIONAL_RESOLVED_6552")
-                com.lifecyclebot.engine.ForensicLogger.lifecycle(
-                    "CANONICAL_NOTIONAL_RESOLVED_6552",
-                    "mint=${ts.mint.take(10)} lane=$laneName mode=${if (config.paperMode) "PAPER" else "LIVE"} " +
-                        "proposal=${proposedSizeSol.format(5)} rawShape=${rawShape6552.format(4)} " +
-                        "shape=${boundedShape6552.format(4)} final=${finalSize.format(5)}",
-                )
-            } catch (_: Throwable) {}
+            finalSize = shapeNotional9881(finalSize, proposedSizeSol, ts, specialistLane, laneName, config,
+                memeOnly, tags, checks)
         }
 
         try { PipelineHealthCollector.labelInc(if (shouldTradeFinal) "FDG_POLICY_ALLOW_7835" else "FDG_POLICY_BLOCK_7835") } catch (_: Throwable) {}
@@ -5762,6 +5273,556 @@ object FinalDecisionGate {
             candidateVersion7835 = candidateVersion7623,
             canonicalLane7835 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(canonicalPrimaryLane6658),
         ))
+    }
+
+    // 9880 failed Android verification on class load. Keep these branches out of evaluate.
+    private fun learningThresholds9881(
+        brain: BotBrain?, canonicalDecisive: Int, canonicalWr: Double, tradingModeTag: ModeSpecificGates.TradingModeTag?
+    ): AdjustedThresholds {
+        val brainTrades = brain?.getTradeCount() ?: 0
+        val sessionTrades = currentConditions.totalSessionTrades
+        val fluidTrades = try {
+            FluidLearning.getTradeCount()
+        } catch (_: Exception) {
+            0
+        }
+
+        // V5.9.1476 (spec item 6) — canonical learning must be sourced from CLOSED
+        // trade outcomes only, never from raw executed/attempted counts. learning_uses
+        // (effectiveTradeCount) drives the learning-phase ladder; if it is allowed to
+        // exceed the number of CLOSED canonical outcomes, the phase advances on trades
+        // that have not actually produced a labelled win/loss yet (blocked/deferred/
+        // probe/observation events were inflating brain/fluid). Cap learning_uses at
+        // the canonical closed count whenever canonical data exists, so the ladder can
+        // never run ahead of real settled outcomes. Before any canonical settles we
+        // fall back to the learner counters so the bootstrap phase still progresses.
+        val rawLearnerMax = maxOf(brainTrades, fluidTrades, canonicalDecisive)
+        val effectiveTradeCount = if (canonicalDecisive > 0)
+            minOf(rawLearnerMax, canonicalDecisive)
+        else
+            rawLearnerMax
+        val rawExecutedCount = sessionTrades
+        // V5.9.1136 — use canonical settled WR for FDG learning pressure.
+        // BotBrain/Fluid counters can lag or represent only one learner; the journal
+        // stats are what the operator sees and what actually proves/denies edge.
+        val winRate = canonicalWr.takeIf { canonicalDecisive > 0 } ?: (brain?.getRecentWinRate() ?: 50.0)
+        val adjusted = getAdjustedThresholds(effectiveTradeCount, winRate)
+
+        val countersMatch = brainTrades == fluidTrades
+        val executionMismatch = rawExecutedCount > effectiveTradeCount + 2
+        val isPhaseTransition = effectiveTradeCount == 0 || effectiveTradeCount == 10 || effectiveTradeCount == 30 || effectiveTradeCount == 51
+
+        if (isPhaseTransition || !countersMatch || executionMismatch) {
+            // V5.9.1476 (spec item 6) — counters measure DISTINCT stages; a numeric
+            // difference is EXPECTED, not a bug. Annotate each so the difference is
+            // self-explaining instead of a bare LEARNING_MISMATCH alarm:
+            //   executed   = raw buy attempts this session (incl. ones later closed)
+            //   classified = BotBrain labelled outcomes (lags executed until close)
+            //   fluid      = FluidLearning trade count (its own close cadence)
+            //   canonical  = CLOSED journal decisive trades (the ground truth)
+            //   learning_uses = phase-ladder input, now CAPPED at canonical closed
+            // Only flag when learning_uses would EXCEED canonical closed outcomes —
+            // that is the one combination that actually corrupts the ladder. With the
+            // cap above that can no longer happen, so this becomes an explanatory
+            // breakdown rather than a recurring warning.
+            val counterDetail = "executed=$rawExecutedCount(attempts) | classified=$brainTrades(brain) | fluid=$fluidTrades(fluid) | canonical=$canonicalDecisive(closed) | learning_uses=$effectiveTradeCount(<=closed)"
+            val learningOverrun = effectiveTradeCount > canonicalDecisive && canonicalDecisive > 0
+            val mismatchNote = when {
+                learningOverrun -> " ⚠️ LEARNING_OVERRUN ($counterDetail)"  // should be unreachable post-cap
+                executionMismatch -> " ℹ️ EXECUTION_AHEAD: attempts outpace settled closes — normal in bootstrap ($counterDetail)"
+                !countersMatch -> " ℹ️ COUNTER_BREAKDOWN ($counterDetail)"
+                else -> ""
+            }
+            ErrorLogger.info(
+                "FDG",
+                "📊 Learning phase: ${adjusted.learningPhase} | learning_trades=$effectiveTradeCount | progress=${(adjusted.progress * 100).toInt()}% | conf=${adjusted.confidenceBase.toInt()}%" +
+                    (if (tradingModeTag != null) " | mode=${tradingModeTag.name}" else "") +
+                    mismatchNote
+            )
+        }
+        return adjusted
+    }
+
+    private fun observeRich9881(
+        ts: TokenState, tradingModeTag: ModeSpecificGates.TradingModeTag?, config: BotConfig, blocked: Boolean
+    ) {
+        try {
+            val priorVerdict = try {
+                com.lifecyclebot.engine.SymbolicVerdictRegistry.peek(ts.mint) ?: ""
+            } catch (_: Throwable) { "" }
+            val obsSource = when (tradingModeTag?.name) {
+                "SHITCOIN" -> com.lifecyclebot.engine.TradeSource.SHITCOIN
+                "MOONSHOT" -> com.lifecyclebot.engine.TradeSource.MOONSHOT
+                "MANIP" -> com.lifecyclebot.engine.TradeSource.MANIP
+                "EXPRESS" -> com.lifecyclebot.engine.TradeSource.EXPRESS
+                "CYCLIC" -> com.lifecyclebot.engine.TradeSource.CYCLIC
+                "COPY_TRADE", "COPYTRADE" -> com.lifecyclebot.engine.TradeSource.COPYTRADE
+                "TREASURY" -> com.lifecyclebot.engine.TradeSource.TREASURY
+                "BLUECHIP" -> com.lifecyclebot.engine.TradeSource.BLUECHIP
+                "ALTTRADER", "MARKETS" -> com.lifecyclebot.engine.TradeSource.MARKETS
+                else -> com.lifecyclebot.engine.TradeSource.V3
+            }
+            val obsMode = try {
+                com.lifecyclebot.engine.TradeMode.valueOf(tradingModeTag?.name ?: "STANDARD")
+            } catch (_: Throwable) {
+                com.lifecyclebot.engine.TradeMode.STANDARD
+            }
+            val obsEnv = if (config.paperMode)
+                com.lifecyclebot.engine.TradeEnvironment.PAPER
+            else
+                com.lifecyclebot.engine.TradeEnvironment.LIVE
+            val richObs = BehaviorLearning.lookupRichTier(
+                ts = ts,
+                mode = obsMode,
+                source = obsSource,
+                env = obsEnv,
+                symbolicVerdict = priorVerdict,
+            )
+            if (richObs.sampleSize > 0) {
+                ErrorLogger.info(
+                    "FDG",
+                    "🔬 RICH-OBS ${ts.symbol}: n=${richObs.sampleSize} " +
+                    "wr=${richObs.winRate.toInt()}% adj=${richObs.scoreAdjustment} " +
+                    "conf=${(richObs.confidence * 100).toInt()}% " +
+                    "legacy=${if (blocked) "BLOCK" else "OK"} " +
+                    "verdict=${priorVerdict.take(20)}"
+                )
+            } else {
+                // log misses sparsely (1 in 50) to confirm path is firing
+                if ((System.currentTimeMillis() % 50L) == 0L) {
+                    ErrorLogger.debug("FDG", "RICH-OBS ${ts.symbol}: no rich sample yet (sample<3)")
+                }
+            }
+        } catch (t: Throwable) {
+            ErrorLogger.debug("FDG", "rich-obs error: ${t.message?.take(80)}")
+        }
+    }
+
+    private fun otherDeskPressure9881(
+        initialSize: Double, ts: TokenState, candidate: CandidateDecision, laneName: String,
+        laneScoreBanded: Int, effectiveGateScore6025: Double, blockReason: String?,
+        deepLearningDeficit: Boolean, moderateLearningDeficit: Boolean, canonicalWr: Double, canonicalTargetWr: Double,
+        tags: MutableList<String>, checks: MutableList<GateCheck>
+    ): Double {
+        var finalSize = initialSize
+        // V5.0.4588 — LANE AUTO-PAUSE HARD-BLOCK (operator P0 tasks a + b).
+        // Operator on 2026-02: 'EXPRESS needs to find the right strategy and
+        // tokens to trade! ... MANIPULATED can be paused until llm lab proves
+        // a strategy thats profitable and is introduced then unpaused'.
+        // LaneAutoPauseGuard reads LiveProbabilityEngine.laneSnapshots() and
+        // auto-pauses lanes that hit (n>=15 && wins=0) OR (n>=20 && wr<20% &&
+        // ev<=-40%). Paused lanes are quarantined from LIVE admission until
+        // an LLM Lab shadow-proof or operator manualResume(). Paper/sandbox
+        // paths are unaffected. Fail-open on exception.
+        if (blockReason == null) {
+            try {
+                // V5.0.6307 — REVERTED the V5.0.6304 paper-mode bypass.
+                // Operator directive 2026-07: "just revert the lane unchoke.
+                // isnt that the logical step". The V5.0.6304 unchoke opened
+                // paper-mode admissions on toxic lanes (SHITCOIN|S0-10,
+                // MOONSHOT|S26-40) and drove rolling 50-WR from ~70% to 14%
+                // with a -81% paper drawdown. Restore the pre-6304 behaviour:
+                // LaneAutoPauseGuard.statusFor() hard-blocks in BOTH paper
+                // and live once a lane is flagged as toxic. The 6069 in-guard
+                // isPaused() bypass is preserved for OTHER callers that want
+                // paper-only sampling (LLM Lab shadow proof), but the FDG
+                // production admission path returns to strict.
+                val pauseState = LaneAutoPauseGuard.statusFor(laneName)
+                // V5.0.8080 §EXACT_STRATEGY_BEATS_LANE_MIX. The lane's mixed record (every setup it traded) cut every
+                // candidate to 35% and stamped a "pivot" that changed nothing about the trade: the same setup, smaller.
+                // A coin whose OWN setup is proven paying in this lane (LanePlaybook7907.provenSetup8056, graded on that
+                // setup's exits) is not the losing mix and keeps its size; everything else is still damped.
+                // (helper kept outside evaluate(): this method is at the ART verifier's size limit)
+                if (pauseState != null && laneMixExemptProven8080(ts, laneName, pauseState.lane, checks)) {
+                } else if (pauseState != null) {
+                    val pivoted6482 = try { com.lifecyclebot.engine.learning.TacticSwitcher.rotateForLanePressure(pauseState.lane, laneScoreBanded, "lane_auto_pause_${pauseState.reason}").name } catch (_: Throwable) { "UNKNOWN" }
+                    finalSize = (finalSize * 0.35).coerceAtLeast(0.01)
+                    checks.add(GateCheck("lane_auto_pivot", true, "${pauseState.lane} pressure n=${pauseState.sample} wr=${pauseState.wrPct.format(1)}% ev=${pauseState.evPct.format(1)}% tactic=$pivoted6482"))
+                    tags.add("lane_auto_tactic_pivot")
+                    tags.add("pause_reason:${pauseState.reason}")
+                    try { PipelineHealthCollector.labelInc("LANE_AUTO_TACTIC_PIVOT_6482_${pauseState.lane}") } catch (_: Throwable) {}
+                }
+            } catch (_: Throwable) {}
+        }
+
+        // V5.0.4586 — TOXIC-PATTERN HARD ADMISSION GATE (operator P0 "Rule 5").
+        // Operator directive: "Hard block worst patterns, full size for ≥35% WR,
+        // half size for no match". The existing LosingPatternMemory soft-shape
+        // (lines below) covers the graceful-shrink path down to ×0.35, plus a
+        // train-first micro-probe at 0.01 SOL. What was missing is a definitive
+        // hard block for buckets that are proven-toxic beyond any reasonable
+        // doubt (sample ≥ 30 with loss rate ≥ 90% and negative mean PnL).
+        // These patterns have been consulted ≥30 times and lost 27+ of them —
+        // continuing to fire micro-probes there is capital vandalism. Existing
+        // ≥35% WR winners already receive full/enlarged size via
+        // LiveStrategyTuner. Bootstrap-era buckets (n<30) still route through
+        // the softer learning_recovery_shaped and train_first_micro_probe
+        // paths, so scanner volume is preserved.
+        if (blockReason == null) {
+            try {
+                val toxic = LosingPatternMemory.stats(laneName, laneScoreBanded)
+                if (toxic.sample >= 30 && toxic.lossRatePct >= 90.0 && toxic.meanPnl <= -8.0 && !toxicExemptProven8080(ts, laneName)) {
+                    val bucketId = try { LosingPatternMemory.bucketKey(laneName, laneScoreBanded) } catch (_: Throwable) { "$laneName|?" }
+                    val pivoted6482 = try { com.lifecyclebot.engine.learning.TacticSwitcher.rotateForLanePressure(laneName, laneScoreBanded, "toxic_pattern_$bucketId").name } catch (_: Throwable) { "UNKNOWN" }
+                    finalSize = (finalSize * 0.35).coerceAtLeast(0.01)
+                    checks.add(GateCheck("toxic_pattern_tactic_pivot", true, "bucket $bucketId n=${toxic.sample} lossRate=${toxic.lossRatePct.format(1)}% tactic=$pivoted6482"))
+                    tags.add("toxic_pattern_tactic_pivot")
+                    tags.add("bucket:$bucketId")
+                    try { PipelineHealthCollector.labelInc("TOXIC_PATTERN_TACTIC_PIVOT_6482") } catch (_: Throwable) {}
+                }
+            } catch (_: Throwable) {}
+        }
+
+        // V5.9.1136 — make learning bite without choking scanner/lane volume.
+        // When canonical WR is under phase target, learned losing buckets reduce size;
+        // only deep-deficit + weak evidence in a proven danger bucket blocks execution.
+        try {
+            val bucket = LosingPatternMemory.stats(laneName, laneScoreBanded)  // V5.9.1299 lane score
+            if (bucket.sample > 0) {
+                val lossRate = bucket.lossRatePct
+                val genericPressure = when {
+                    bucket.isDangerous && deepLearningDeficit -> 0.35
+                    bucket.isDangerous && moderateLearningDeficit -> 0.55
+                    bucket.isDangerous -> 0.70
+                    bucket.losses >= 5 && lossRate >= 65.0 && moderateLearningDeficit -> 0.75
+                    else -> 1.0
+                }
+                // V5.9.1571 — tuning-only WR recovery. The dashboard shows matured
+                // negative danger buckets (TREASURY|S0-10, SHITCOIN|S61+) still taking
+                // meaningful losses. LosingPatternMemory already computes the loss-count
+                // scaled multiplier (down to ×0.02), but FDG was only applying the weak
+                // generic ×0.35/0.55/0.70 pressure. Compose both and take the stricter
+                // soft-shape. No veto, no lane disable, no live/paper plumbing change.
+                val learnedBucketMult = try { LosingPatternMemory.recommendedSizeMult(laneName, laneScoreBanded) } catch (_: Throwable) { 1.0 }
+                // V5.0.6339 — PAPER↔LIVE DIVERGENCE PENALTY. Composed after
+                // the historical minOf so a bucket that wins big on paper
+                // but bleeds live gets shrunk EVEN WHEN combined stats are
+                // neutral. Directly answers the operator's directive to
+                // "back-test live failures against the paper learning."
+                val divergenceMult = try { LosingPatternMemory.paperLiveDivergenceMult(laneName, laneScoreBanded) } catch (_: Throwable) { 1.0 }
+                val basePressure = minOf(genericPressure, learnedBucketMult)
+                val learnedPressure = minOf(basePressure, divergenceMult)
+                if (learnedPressure < 1.0) {
+                    val originalSize = finalSize
+                    finalSize = (finalSize * learnedPressure).coerceAtLeast(0.01)
+                    tags.add("learning_recovery_shaped")
+                    tags.add("danger_bucket:${LosingPatternMemory.bucketKey(laneName, laneScoreBanded)}")
+                    val divergenceTag = if (divergenceMult < 1.0) " · paperLiveDivMult=${divergenceMult.format(2)}" else ""
+                    checks.add(GateCheck("learned_bucket", true, "bucket n=${bucket.sample} loss=${lossRate.toInt()}% mean=${bucket.meanPnl.format(1)}% wr=${canonicalWr.format(1)} target=${canonicalTargetWr.format(1)} mult=${learnedPressure.format(2)}$divergenceTag size ${originalSize.format(3)}→${finalSize.format(3)}"))
+                    if (divergenceMult < 1.0) {
+                        try {
+                            com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FDG_PAPER_LIVE_DIVERGENCE_SHRINK_6339")
+                        } catch (_: Throwable) {}
+                    }
+                    ErrorLogger.info("FDG", "🧠 LEARNING_RECOVERY_SHAPED ${ts.symbol} lane=$laneName bucket=${LosingPatternMemory.bucketKey(laneName, laneScoreBanded)} n=${bucket.sample} loss=${lossRate.toInt()}% mean=${bucket.meanPnl.format(1)}% wr=${canonicalWr.format(1)}/${canonicalTargetWr.format(1)} size×${learnedPressure.format(2)}$divergenceTag")
+                }
+                val weakEvidence = candidate.setupQuality !in listOf("A+", "A", "B") && candidate.aiConfidence < 35.0 && effectiveGateScore6025 < 25.0
+                if (blockReason == null && bucket.isDangerous && deepLearningDeficit && weakEvidence) {
+                    // V5.9.1321 — Train-First Learning Policy correction (Base44 directive).
+                    // TRAINABILITY ≠ EXECUTABILITY. Danger buckets ROUTE to training;
+                    // they do not hard-block. Only invalid/unsafe data hard-blocks.
+                    val scoreBand = com.lifecyclebot.engine.LosingPatternMemory.bucketKey(laneName, laneScoreBanded).substringAfter('|', "")
+                    val routed = com.lifecyclebot.engine.learning.FdgRouteVerdict.routeLearnedDangerBucket(
+                        lane = laneName,
+                        scoreBand = scoreBand,
+                        evidenceLabel = "n=${bucket.sample} loss=${lossRate.toInt()}% wr=${canonicalWr.format(1)}/${canonicalTargetWr.format(1)}",
+                    )
+                    com.lifecyclebot.engine.learning.LanePolicy.noteRetrainingSample(laneName, scoreBand)
+                    if (routed.proceedToOpen) {
+                        val originalSize2 = finalSize
+                        finalSize = (finalSize * routed.sizeMultiplier).coerceAtLeast(0.01)
+                        tags.add("learning_evidence_required")
+                        tags.add("route:${routed.verdict.tag}")
+                        checks.add(GateCheck("learned_bucket_evidence", true, "${routed.routeReasonForLog} | size ${originalSize2.format(3)}→${finalSize.format(3)}"))
+                    } else {
+                        // V5.9.1325 — TRAIN-FIRST INVARIANT.
+                        // Operator: "FDG is final authority. never stop trading.
+                        // 1000+ quality trades/day. learn the right way."
+                        // Even when the verdict says non-executable, demote to
+                        // a micro paper probe (size 0.01) instead of blocking.
+                        // Hard-safety failures are blocked by other gates above.
+                        val originalSize2 = finalSize
+                        finalSize = 0.01
+                        tags.add("learning_evidence_required")
+                        tags.add("route:${routed.verdict.tag}")
+                        tags.add("train_first_micro_probe")
+                        checks.add(GateCheck("learned_bucket_evidence", true, "${routed.routeReasonForLog} | TRAIN_FIRST_MICRO ${originalSize2.format(3)}→${finalSize.format(3)}"))
+                        // V5.9.1322 — Build B: record this as a NoTradeObservation
+                        // so SHADOW_TRACK / TRAIN_ONLY routes still feed the model.
+                        try {
+                            com.lifecyclebot.engine.learning.NoTradeObservationStore.recordBlock(
+                                mint = ts.mint,
+                                symbol = ts.symbol,
+                                lane = laneName,
+                                scoreBand = scoreBand,
+                                score = effectiveGateScore6025.toInt(),
+                                confidence = candidate.aiConfidence.toInt(),
+                                entryLiqUsd = ts.lastLiquidityUsd,
+                                entryMcapUsd = ts.lastMcap,
+                                entryPrice = ts.lastPrice,
+                                source = ts.source.ifEmpty { "UNKNOWN" },
+                                blockReason = routed.routeReasonForLog,
+                                verdictTag = routed.verdict.tag,
+                            )
+                        } catch (_: Throwable) {}
+                    }
+                }
+            }
+        } catch (_: Throwable) { /* fail-open: learned shaping must not starve execution */ }
+        return finalSize
+    }
+
+    private fun shapeNotional9881(
+        initialSize: Double, proposedSizeSol: Double, ts: TokenState, specialistLane: String?,
+        laneName: String, config: BotConfig, memeOnly: Boolean, tags: MutableList<String>, checks: MutableList<GateCheck>
+    ): Double {
+        var finalSize = initialSize
+        val rawShape6552 = (finalSize / proposedSizeSol).takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+        // V5.0.7917 — Cortex v15 grades this shape and, once the stack is measured
+        // without skill, stops it shrinking a proven-STRONG candidate.
+        val boundedShape6552 = if (memeOnly) rawShape6552.coerceIn(0.35, 1.50) else com.lifecyclebot.engine.cortex.Cortex7885.sizeShape(
+            ts, specialistLane?.trim()?.takeIf { it.isNotBlank() } ?: laneName,
+            kotlin.math.exp(kotlin.math.ln(rawShape6552).coerceIn(kotlin.math.ln(0.35), kotlin.math.ln(1.50))), rawShape6552,
+        ).let { shape ->
+            // V5.0.8083 — a LIVE candidate admitted in a lane whose recent live book is proven losing carries the
+            // lane's bounded negative prior as size, not as a refusal (LiveEdgeGate7877.Assessment8083). Bounded at
+            // LiveTruth8064.LOSING_LANE_SIZE_FACTOR_8083, never zero; route-minimum promotion downstream still applies.
+            val prior8083 = if (config.paperMode) 1.0 else try {
+                com.lifecyclebot.engine.truth.LiveEdgeGate7877.sizeFactor8083(ts.mint, specialistLane?.trim()?.takeIf { it.isNotBlank() } ?: laneName)
+            } catch (_: Throwable) { 1.0 }
+            if (prior8083 < 1.0) {
+                tags.add("live_lane_negative_prior_size_8083")
+                try { PipelineHealthCollector.labelInc("FDG_LIVE_LANE_PRIOR_SIZE_8083") } catch (_: Throwable) {}
+            }
+            shape * prior8083
+        }
+        val beforeCanonical6552 = finalSize
+        // V5.0.6827 §CANONICAL_NOTIONAL_OVERRODE_ABSOLUTE_CAPS — this block is
+        // algebraically proposedSizeSol * clamp(finalSize/proposedSizeSol, 0.35, 1.50),
+        // so re-deriving from the proposal discarded every ABSOLUTE size decision
+        // taken above and re-inflated it to at least 0.35x the proposal:
+        //   live cap (4261) 0.5 on a 2.0 proposal  -> 0.70 SOL, 40% OVER the live
+        //   ceiling, while the max_size check still logged as passed
+        //   train-first probe (3512/4529) 0.01 on a 0.40 proposal -> 0.14 SOL, 14x
+        //   the intended micro probe, on a lane BCG flagged as statistically bad
+        // The bounded shape exists to stop *relative* multipliers compounding into
+        // dust, so it may move size up toward the proposal but must never breach an
+        // absolute ceiling, nor re-inflate a size that was pinned deliberately.
+        val absoluteCeiling6827 = if (config.paperMode) 1.0 else 0.5
+        val sizePinnedAbsolute6827 = tags.any {
+            it == "size_capped" ||
+                it == "train_first_micro_probe" ||
+                it == "bcg_train_first_micro_probe" ||
+                it == "bcg_proven_dead_normal_veto"
+        }
+        finalSize = (proposedSizeSol * boundedShape6552)
+            .coerceAtLeast(0.005)
+            .coerceAtMost(absoluteCeiling6827)
+        if (sizePinnedAbsolute6827 && finalSize > beforeCanonical6552) {
+            finalSize = beforeCanonical6552
+            tags.add("canonical_respected_absolute_pin_6827")
+        }
+        // V5.0.8988 — a LIVE meme ticket is not shaped below the doctrine's cost-clearing position (a paying door: 1.25x)
+        finalSize = com.lifecyclebot.engine.truth.LiveConcentrationDoctrine7697.baseFloored8988(finalSize, specialistLane?.trim()?.takeIf { it.isNotBlank() } ?: laneName, ts.mint, config.paperMode, sizePinnedAbsolute6827, absoluteCeiling6827)
+        checks.add(GateCheck("canonical_notional_6552", true,
+            "one bounded composite shape raw=${rawShape6552.format(3)} bounded=${boundedShape6552.format(3)} " +
+                "size ${beforeCanonical6552.format(4)}→${finalSize.format(4)}"))
+        try {
+            com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CANONICAL_NOTIONAL_RESOLVED_6552")
+            com.lifecyclebot.engine.ForensicLogger.lifecycle(
+                "CANONICAL_NOTIONAL_RESOLVED_6552",
+                "mint=${ts.mint.take(10)} lane=$laneName mode=${if (config.paperMode) "PAPER" else "LIVE"} " +
+                    "proposal=${proposedSizeSol.format(5)} rawShape=${rawShape6552.format(4)} " +
+                    "shape=${boundedShape6552.format(4)} final=${finalSize.format(5)}",
+            )
+        } catch (_: Throwable) {}
+        return finalSize
+    }
+
+    private fun learnedSuggestion9881(
+        initialSize: Double, ts: TokenState, candidate: CandidateDecision,
+        canonicalPrimaryLane6658: String, laneScoreBanded: Int, effectiveGateScore6025: Double,
+        candidateVersion7623: Long, mode: TradeMode,
+        mlPrediction: com.lifecyclebot.ml.OnDeviceMLEngine.MLPrediction?,
+        evResult: EVCalculator.EVResult?, symGreenLight: Double, adjustedConfidence: Double,
+        tags: MutableList<String>, checks: MutableList<GateCheck>,
+        memeOnly: Boolean
+    ): Double {
+        var finalSize = initialSize
+        val researchChecks = if (memeOnly) mutableListOf<GateCheck>() else checks
+        val learnedSuggestion = applyLearnedSizing(finalSize, ts, candidate, canonicalPrimaryLane6658,
+            laneScoreBanded, effectiveGateScore6025, candidateVersion7623, mode,
+            mlPrediction, evResult, symGreenLight, adjustedConfidence,
+            if (memeOnly) mutableListOf() else tags, researchChecks)
+        if (!memeOnly) finalSize = learnedSuggestion
+        else researchChecks.lastOrNull { it.name == "forecast_entry_credit_9553" }?.let { checks.add(it) }
+        return finalSize
+    }
+
+    private fun overlayAndSafety9881(
+        ts: TokenState, candidate: CandidateDecision, laneName: String, mode: TradeMode,
+        effectiveGateScore6025: Double, tags: MutableList<String>
+    ): FinalDecision? {
+        val overlayLane = laneName
+        if (overlayLane != "STANDARD" && RuntimeConfigOverlay.isLaneDisabled(overlayLane)) {
+            return FinalDecision(
+                shouldTrade = false,
+                mode = mode,
+                approvalClass = ApprovalClass.BLOCKED,
+                quality = candidate.setupQuality,
+                confidence = candidate.aiConfidence,
+                edge = EdgeVerdict.SKIP,
+                blockReason = "RUNTIME_OVERLAY_LANE_DISABLED_$overlayLane",
+                blockLevel = BlockLevel.HARD,
+                sizeSol = 0.0,
+                tags = listOf("runtime_overlay", "lane_disabled:$overlayLane"),
+                mint = ts.mint,
+                symbol = ts.symbol,
+                approvalReason = "runtime overlay disabled lane $overlayLane",
+                gateChecks = listOf(GateCheck("RUNTIME_OVERLAY", false, "lane_disabled=$overlayLane")),
+            )
+        }
+
+        // V5.9.805 — operator audit Fix (β): record this candidate's V3
+        // score in the WrRecoveryPartial rolling distribution. We do this
+        // at the top of FDG (after candidate construction) because every
+        // candidate that reaches FDG has already been scored by V3 — so
+        // we're sampling the live regime distribution without pre-score
+        // zeros. The auto-fit logic in WrRecoveryPartial.minScoreFloor()
+        // then drops the floor by ~25 in thin regimes (median<15) so
+        // sub-traders / FDG can collect samples instead of starving.
+        try {
+            val v3Score = effectiveGateScore6025.toInt()
+            if (v3Score >= 0) com.lifecyclebot.engine.WrRecoveryPartial.recordV3Score(v3Score)
+        } catch (_: Throwable) {}
+
+        // V5.9.973 — z DGradeLooperTracker revival (was 0-caller).
+        // TELEMETRY ONLY (no veto, no soft-shape yet). Records every
+        // candidate so operator can see if D-grade looper churn is a
+        // real volume/WR drag. Tag added when a D-grade mint has been
+        // re-proposed >MAX times in the 2-minute window; FDG continues
+        // to evaluate normally — block decision deferred until operator
+        // confirms the signal is worth acting on.
+        try {
+            val q = candidate.setupQuality
+            val cf = candidate.aiConfidence.toInt()
+            com.lifecyclebot.v3.eligibility.DGradeLooperTracker.recordProposal(ts.mint, q, cf)
+            if (com.lifecyclebot.v3.eligibility.DGradeLooperTracker
+                    .shouldBlockDGradeLooper(ts.mint, q, cf)) {
+                tags.add("d_grade_looper")
+            }
+        } catch (_: Throwable) {}
+
+        // V5.9.766 — EMERGENT priority 3: upstream SafetyReady gate.
+        // Operator forensics_20260515_161017 showed 17 BUY_FAILED
+        // LIVE_BUY_BLOCKED_RISK[liveBuy.main] SAFETY_DATA_MISSING events
+        // in a 1.28 s burst — every one fired by the executor's
+        // LiveBuyAdmissionGate AFTER FDG had already approved the trade.
+        // V5.9.765 added a 60 s per-mint dedupe at the executor gate.
+        // V5.9.766 moves the safety-readiness check UPSTREAM so the
+        // candidate is never dispatched to the executor at all when
+        // the safety report is missing or stale — the cleanest fix
+        // per the deferred ticket.
+        //
+        // PAPER mode is intentionally exempt — paper trades treat the
+        // safety report as a scoring input, not a hard gate, so the
+        // bot can keep learning even when rugcheck is slow / down.
+        if (mode == TradeMode.LIVE) {
+            val safetyAgeMs = System.currentTimeMillis() - ts.lastSafetyCheck
+            val safetyMissing = ts.lastSafetyCheck == 0L
+            val safetyStale = !safetyMissing && safetyAgeMs > LiveBuyAdmissionGate.SAFETY_STALE_MS
+            // V5.9.776 — SAFETY_READ canonical-key trace.
+            // Operator forensic spec V5.9.776 §1: every reader of the
+            // safety report must log canonical key + found + ageMs +
+            // reader so a key-mismatch regression is impossible to
+            // hide. Throttled by shouldEmitSafetyReadyBlock dedupe so
+            // we don't spam the forensic store at every tick.
+            if ((safetyMissing || safetyStale) && shouldEmitSafetyReadyBlock(ts.mint)) {
+                try {
+                    val canonicalKey = com.lifecyclebot.data.CanonicalMint.normalize(ts.mint)
+                    ForensicLogger.lifecycle(
+                        "SAFETY_READ",
+                        "key=${canonicalKey.take(10)} symbol=${ts.symbol} found=${!safetyMissing} ageMs=$safetyAgeMs reader=FDG verdict=${if (safetyMissing) "MISSING" else "STALE"}",
+                    )
+                } catch (_: Throwable) {}
+            }
+            if (safetyMissing || safetyStale) {
+                val reason = if (safetyMissing) "SAFETY_NOT_READY_MISSING" else "SAFETY_NOT_READY_STALE"
+                // V5.0.3894 — data-capture defer must schedule data capture.
+                // FDG previously only logged SAFETY_NOT_READY_*; now it also queues
+                // a synchronous BotService safety hydration for the next token pass.
+                try { com.lifecyclebot.engine.SafetyRefreshQueue.request(ts.mint) } catch (_: Throwable) {}
+                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FDG_SAFETY_NOT_READY_REFRESH_REQUESTED") } catch (_: Throwable) {}
+
+                // V5.0.6341 — DEMOTE STALE TO SOFT-SHAPE. The 6308-era
+                // emergency snapshot showed 539 SAFETY_NOT_READY_STALE
+                // hard-blocks in a single session, with safety age up
+                // to 606 seconds because Birdeye rate limits (8823
+                // BIRDEYE_SEED_SKIPPED_BUDGET events) and Helius
+                // degradation stalled the refresh. Hard-blocking every
+                // candidate on stale-but-previously-valid data while
+                // the refresh path is throttled produced 52-204s bot
+                // loop cycles and zero visible trades.
+                //
+                // Doctrine: never hard-block on strategy bleed OR on
+                // provider degradation. STALE means we DID check
+                // safety at least once and it passed — the token
+                // fundamentals rarely change in the intervening 5-10
+                // minutes, and the refresh has been requested in the
+                // background. We proceed at reduced size (0.30× of
+                // normal) so:
+                //   - the candidate keeps flowing through the pipeline
+                //   - the sample keeps growing so learning improves
+                //   - if safety refreshes and reveals a real risk on
+                //     the next cycle, the collapse guard / stop-loss
+                //     catches it
+                //
+                // MISSING (never checked) stays a hard-block — that's
+                // a genuine data-integrity risk, not just staleness.
+                if (safetyStale && !safetyMissing) {
+                    try {
+                        com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FDG_SAFETY_STALE_SOFT_SHAPED_6341")
+                        ForensicLogger.lifecycle(
+                            "FDG_SAFETY_STALE_SOFT_SHAPED_6341",
+                            "mint=${ts.mint.take(10)} symbol=${ts.symbol} ageSec=${safetyAgeMs / 1000} action=soft_shape_030x_and_continue reason=refresh_backlogged_provider_degraded",
+                        )
+                    } catch (_: Throwable) {}
+                    // Fall through — no hard-block return. Downstream
+                    // pipeline continues and the sizing pass shrinks
+                    // via FDG_SAFETY_STALE_SOFT_SHAPE_6341 mult (0.30).
+                } else {
+                    if (shouldEmitSafetyReadyBlock(ts.mint)) {
+                        try {
+                            ForensicLogger.lifecycle(
+                                "FDG_BLOCKED_SAFETY_NOT_READY",
+                                "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=$reason ageSec=${safetyAgeMs / 1000} mode=LIVE",
+                            )
+                        } catch (_: Throwable) {}
+                        ErrorLogger.info(
+                            "FDG",
+                            "🛡 UPSTREAM_SAFETY_GATE: ${ts.symbol} | $reason — candidate held back from executor",
+                        )
+                    }
+                    return FinalDecision(
+                        shouldTrade = false,
+                        mode = mode,
+                        approvalClass = ApprovalClass.BLOCKED,
+                        quality = candidate.setupQuality,
+                        confidence = candidate.aiConfidence,
+                        edge = EdgeVerdict.SKIP,
+                        blockReason = reason,
+                        blockLevel = BlockLevel.HARD,
+                        sizeSol = 0.0,
+                        tags = listOf("upstream_safety_gate", reason.lowercase()),
+                    mint = ts.mint,
+                    symbol = ts.symbol,
+                    approvalReason = "FDG upstream safety gate: $reason (live-mode hard block before executor)",
+                    gateChecks = listOf(GateCheck("safety_ready_upstream", false, reason)),
+                )
+                }
+            }
+        }
+        return null
     }
 
     private data class OrthogonalResult9505(val bonus: Int, val agreement: Double?, val composite: Double?)

@@ -1,7 +1,10 @@
 package com.lifecyclebot.engine.truth
 
 import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.HandoffRoute8180
 import com.lifecyclebot.engine.PipelineHealthCollector
+import com.lifecyclebot.engine.SpecialistMarketInputs8522
+import com.lifecyclebot.engine.market.BuyerFlow8666
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -42,7 +45,21 @@ object StrategyElection8243 {
     internal const val MEMO_MS_8243 = 5_000L
     private const val MAX_MEMO_8243 = 4_000
 
-    private class Memo8243(val atMs: Long, val featureRevision: Long, val verdict: Verdict8243?)
+    internal fun ownMintElection(mint: String, lane: String): Boolean =
+        mint.isNotBlank() && !HandoffRoute8180.deskIdentity8180(mint) && CanonicalLaneIdentity6506.desk8392(lane) in EdgeModel8537.LANES
+
+    // One bounded entry per mint/lane/version/mode/policy. A fresh native score or newly
+    // identified wallet can change a setup without advancing the provider revision.
+    internal class Memo8243(
+        val atMs: Long, val featureRevision: Long, val verdict: Verdict8243?,
+        val laneScore: Double, val v3Score: Int?, val buyers: Long, val tape: Long, val risk: Int,
+    ) {
+        fun matches(nowMs: Long, revision: Long, ownMint: Boolean, score: Double, v3: Int?,
+                    buyerRevision: Long, tapeRevision: Long, riskFingerprint: Int): Boolean =
+            nowMs - atMs in 0L..MEMO_MS_8243 && featureRevision == revision && (!ownMint ||
+                (laneScore.toBits() == score.toBits() && v3Score == v3 && buyers == buyerRevision &&
+                    tape == tapeRevision && risk == riskFingerprint))
+    }
     private val memos8243 = ConcurrentHashMap<String, Memo8243>()
 
     fun invalidateEvidence(mint: String) {
@@ -97,13 +114,24 @@ object StrategyElection8243 {
         val paper = FdgGate8365.paperContext8393() ?: com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()
         val key = "${ts.mint}|$l|$candidateVersion|$paper|${FdgGate8365.policyKey8393()}"
         val revision = FeatureRevision8283.revision8283(ts.mint)
-        memos8243[key]?.takeIf { it.featureRevision == revision && nowMs - it.atMs in 0L..MEMO_MS_8243 }?.let { return it.verdict }
+        val ownMint = ownMintElection(ts.mint, l)
+        val v3 = ts.lastV3Score
+        val buyers = if (ownMint) BuyerFlow8666.revision9302(ts.mint) else 0L
+        val tape = if (ownMint) TradeTape8100.revision9302(ts.mint) else 0L
+        val risk = if (ownMint) SpecialistMarketInputs8522.riskFingerprint8522(ts) else 0
+        memos8243[key]?.takeIf { it.matches(nowMs, revision, ownMint, laneScore, v3, buyers, tape, risk) }
+            ?.let { return it.verdict }
         // V5.0.9727 — on the lane's own score of this coin (superseded: assess8136 with no score, which cannot admit a native setup).
         val d = try { CandidateAdmission8136.assessOnLaneScore9727(ts, l, laneScore, nowMs, candidateVersion) } catch (_: Throwable) { null }
         val v = d?.let { Verdict8243(l, it.terminal, it.specific, it.expectedNetPct, it.chosenSetup, it.reason,
             it.nativePhaseWitness8528 || it.strategyClockWitness8535, it.tokenNetAtSizedCost9553) }
         if (memos8243.size > MAX_MEMO_8243) memos8243.entries.removeIf { nowMs - it.value.atMs > MEMO_MS_8243 }
-        memos8243[key] = Memo8243(nowMs, revision, v)
+        // A lookup spanning a new observation cannot label the previous answer with that observation.
+        if (!ownMint || (v != null && revision == FeatureRevision8283.revision8283(ts.mint) &&
+                v3 == ts.lastV3Score && buyers == BuyerFlow8666.revision9302(ts.mint) &&
+                tape == TradeTape8100.revision9302(ts.mint) && risk == SpecialistMarketInputs8522.riskFingerprint8522(ts))) {
+            memos8243[key] = Memo8243(nowMs, revision, v, laneScore, v3, buyers, tape, risk)
+        }
         if (v?.provenAdmit == true) try { com.lifecyclebot.engine.SpecialistElection8136.noteStrategyAdmit8243(ts.mint, l) } catch (_: Throwable) {}
         return v
     }
