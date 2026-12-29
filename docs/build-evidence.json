@@ -1,82 +1,75 @@
 {
-  "version": "5.0.9873",
-  "baseline": "10119bc18a82581f98ce8503194a31f7c8efdd55",
+  "version": "5.0.9874",
+  "baseline": "642d0e3a5a9999df4cd317a8f428fe6f977ca1c0",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Preserve the 9872 offheap book and protective ticket priority. Retain exact ticket and partial lot identities. Keep accounting projections out of training. Bound stablecoin entry quotes and preserve hard-stop escalation on shared runner dispatch.",
-  "authority": "Owner requested cumulative repair and transfer of successful paper mechanics to live on 29 December. No increased exposure, rehearsal bypass or automatic trading permission.",
+  "hypothesis": "Restore live wallet visibility by separating the wire owner from a bounded waiting caller; direct the existing reserved trade-history turns to independently qualified live candidates whose current buyer observation is unavailable. Preserve all 9873 lot, funding and runner changes.",
+  "authority": "Owner 29 Dec 14:01/14:04 Brisbane requested immediate correction of zero live buys and hard-rule regressions. No new order authority, exposure, gate bypass or later-known inputs.",
   "regression_risks": [
-    "Snapshot must preserve pair identity under concurrent updates.",
-    "Never drop emergency exits or bind a re-entry to an older position.",
-    "Stable quote with missing minimum may remain unavailable.",
-    "Paper accounting must retain repaired cash even when the learner excludes the label."
+    "Wallet proof must not outlive an invalidated observation or allow new buys without real RPC evidence.",
+    "The bounded caller must still return on its own deadline and never cancel a shared wire owner.",
+    "Unknown flow must remain unknown; only same-mint, independently qualified live candidates use existing reserved reads; observed thin demand and PAPER rehearsal do not.",
+    "Preserve original clocks and 9873 protective runner and cost limits."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Preserve main offheap book and bound redundant observation calls",
-      "measure": "Controlled JVM fixtures and per-position matched parent replay required on device.",
-      "acceptance": "Preserve each valid order, protection and receipt. Require exact identity and original clock.",
-      "missing": "Matched phone latency, resource use and after-cost outcomes are unverified."
+      "mechanism": "Use the existing capped priority pool for qualified mints missing their own executed trades.",
+      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
+      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
+      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
     },
     "buys": {
-      "mechanism": "Guard both stable-funded quote and built minimum",
-      "measure": "Controlled JVM fixtures and per-position matched parent replay required on device.",
-      "acceptance": "Preserve each valid order, protection and receipt. Require exact identity and original clock.",
-      "missing": "Matched phone latency, resource use and after-cost outcomes are unverified."
+      "mechanism": "Restore actual token-account proof; no safety or FDG relaxation.",
+      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
+      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
+      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
     },
     "decision_delay": {
-      "mechanism": "Index by sealed version and preserve first ticket",
-      "measure": "Controlled JVM fixtures and per-position matched parent replay required on device.",
-      "acceptance": "Preserve each valid order, protection and receipt. Require exact identity and original clock.",
-      "missing": "Matched phone latency, resource use and after-cost outcomes are unverified."
+      "mechanism": "Avoid repeater starvation and cancellation-induced wallet-blind backoff without changing original clocks.",
+      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
+      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
+      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
     },
     "buy_delay": {
-      "mechanism": "Deduplicate unsigned observations outside trade and exit budgets",
-      "measure": "Controlled JVM fixtures and per-position matched parent replay required on device.",
-      "acceptance": "Preserve each valid order, protection and receipt. Require exact identity and original clock.",
-      "missing": "Matched phone latency, resource use and after-cost outcomes are unverified."
+      "mechanism": "Keep bounded waits and independent asynchronous wire proof; no fresh-proof fabrication.",
+      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
+      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
+      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
     },
     "speed": {
-      "mechanism": "Avoid repeated episode comparator locks",
-      "measure": "Controlled JVM fixtures and per-position matched parent replay required on device.",
-      "acceptance": "Preserve each valid order, protection and receipt. Require exact identity and original clock.",
-      "missing": "Matched phone latency, resource use and after-cost outcomes are unverified."
+      "mechanism": "Two dedicated wire workers, bounded two-slot queue; existing owner lease and provider backoff remain.",
+      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
+      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
+      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
     },
     "profit_capture": {
-      "mechanism": "Protect lot-specific runner dispatch, permit hard escalation",
-      "measure": "Controlled JVM fixtures and per-position matched parent replay required on device.",
-      "acceptance": "Preserve each valid order, protection and receipt. Require exact identity and original clock.",
-      "missing": "Matched phone latency, resource use and after-cost outcomes are unverified."
+      "mechanism": "No exit policy change; preserve exact-lot runner dispatch and hard escalation from 9873.",
+      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
+      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
+      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
     },
     "net_equity": {
-      "mechanism": "Return explicit failed receipts on unpriced partials and preserve correction exclusions",
-      "measure": "Controlled JVM fixtures and per-position matched parent replay required on device.",
-      "acceptance": "Preserve each valid order, protection and receipt. Require exact identity and original clock.",
-      "missing": "Matched phone latency, resource use and after-cost outcomes are unverified."
+      "mechanism": "No fabricated fills, no larger exposure; preserve accounting and learning exclusions from 9873.",
+      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
+      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
+      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDispatch.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/UniversalBridgeEngine.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EpisodeTrace8395.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FundingQuote.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ObservationReads.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/WalletTokenReadWorker9874.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6713CausalLearningCoreTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8331RunnerTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9633ProfitLockFallbackTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863PaperPartialQuoteLotTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AndroidSaleBoundary9741Test.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/FundingAndRepairTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PairAndEpisodeContinuityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6512ExecutionAuthorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RunnerDispatchTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874WalletWireOwnershipTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874QualifiedFlowReadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8074LiveRestartRecoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8307DataTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9757FeedHealthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9771QuietCoinTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
@@ -88,24 +81,17 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PairAndEpisodeContinuityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AndroidSaleBoundary9741Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/FundingAndRepairTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDispatch.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RunnerDispatchTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RunnerDispatchTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/UniversalBridgeEngine.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/RunnerDispatchTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AateDecisionEnvelope6512.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6512ExecutionAuthorityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EpisodeTrace8395.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PairAndEpisodeContinuityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FundingQuote.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/FundingAndRepairTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PairAndEpisodeContinuityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ObservationReads.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/PairAndEpisodeContinuityTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874WalletWireOwnershipTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/WalletTokenReadWorker9874.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874WalletWireOwnershipTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874QualifiedFlowReadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874QualifiedFlowReadTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "5e1b5683d889c9791b88891069bec845111610233fae3866f651dfbcdbc86778",
+    "tested_change": "b763685f39e5346e723236520b7fdadc44caf0d39566305db845c71a3e962181",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Focused host tests with isolated Android dependencies, including concurrent dispatch, partial-lot eviction, funding limits, fallback and projection separation. Full APK and matched device run outstanding. No paper winner promoted to live authority."
+  "controlled_comparison": "9873 PR #125 merge abd074ad5 phone at 14:00:21 Brisbane: 394 wallet-blind and 317 chart-direction refusals; no admitted episodes, no buys. SPL read never succeeded. 878 no-turn history asks, zero reserved buying turns, 37 unanswered of 45 asks. Controlled interrupted-waiter and qualified-flow fixture: separate wire worker continues under owner lease; reserved turn serves eligible missing-flow coin despite ordinary saturation. Real provider availability, exact outcome and profitable live parity remain unverified. Exact changed production Kotlin compiled; 66 focused JVM cases pass, including old wallet, feed, chart and priority controls; 308 locked rules, patch-rot, oversized method and publication checks pass."
 }

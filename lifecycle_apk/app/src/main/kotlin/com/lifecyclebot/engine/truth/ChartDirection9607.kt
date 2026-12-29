@@ -912,6 +912,15 @@ object ChartDirection9607 {
     /** [reason]: what the coin's chart read; [wait]: what a LIVE buy waits on ([bindingWait9762]). */
     internal class Note(val atMs: Long, val compact: String, val reason: String?, val share: Double = Double.NaN, val reclaim: Boolean = false) {
         val wait: String? get() = bindingWait9805(reason, share, reclaim)
+        // Set before publishing the note: unread trade flow is not observed thin demand.
+        internal var needsFlowRead9874 = false
+    }
+
+    /** Only a live, independently qualified candidate can spend the existing reserved buy-read turns.
+     * An observed quiet/weak wave is not missing data, and this request cannot admit a coin. */
+    internal fun prioritizeFlowRead9874(mint: String, note: Note?, live: Boolean, qualified: Boolean): Boolean {
+        if (!live || !qualified || note?.needsFlowRead9874 != true || note.wait != NO_BUYERS_REASON_9735) return false
+        return try { askBuying9769?.invoke(mint) == true } catch (_: Throwable) { false }
     }
 
     // V5.0.9762 §THE_GREEN_CHART_GATE_IS_REMOVED — owner, 27 Dec 22:17, on 5.0.9759: "it no longer trades at all. thete a green
@@ -1047,11 +1056,14 @@ object ChartDirection9607 {
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
             (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
             (if (reason != null) " ${if (bindingWait9805(reason, share, reclaims9816(wave)) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave))
+        note.needsFlowRead9874 = reason == NO_BUYERS_REASON_9735 &&
+            (wave === absentTape || wave === failedTape || unheardMove9760(read))
         notes[ts.mint] = note
         noteAtTop9805(note.wait)
         if (reason != null) {
             if (wave === absentTape) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
             else if (reason == NO_BUYERS_REASON_9735 && unheardMove9760(read)) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
+            else if (wave === failedTape && note.needsFlowRead9874) try { askTrades9757?.invoke(ts.mint) } catch (_: Throwable) {}
             waits.getOrPut(reason) { AtomicLong(0L) }.incrementAndGet()
             if (waited.size >= CAP_9607) waited.clear()
             val w = waited.getOrPut(ts.mint) { Waited(lane.uppercase(), read.compact, ts.lastPrice, nowMs) }

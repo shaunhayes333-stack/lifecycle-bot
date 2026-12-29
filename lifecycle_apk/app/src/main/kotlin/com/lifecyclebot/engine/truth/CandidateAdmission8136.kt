@@ -2899,14 +2899,19 @@ object CandidateAdmission8136 {
         // V5.0.8270 — no invented NATIVE_BOOK sentinel: the setup identity is the playbook pick, else the lane's own
         // READY verdict reason (its actual native setup text); a READY entry with neither names nothing and is not
         // native qualification.
+        val pickedSetup9874 = pick8153?.id
         val nativeSetupBook8217 = when {
             nativeBook8217 == null -> null
-            pick8153?.id != null && pick8153.id.isNotBlank() && !pick8153.id.equals("NONE", true) -> pick8153.id
+            pickedSetup9874 != null && pickedSetup9874.isNotBlank() && !pickedSetup9874.equals("NONE", true) -> pickedSetup9874
             nativeBook8217.reason.isNotBlank() && !nativeBook8217.reason.equals("NONE", true) -> "${com.lifecyclebot.engine.cortex.SetupAuthority8535.NATIVE_READY_PREFIX_8727}${nativeBook8217.reason.take(40)}"
             else -> null
         }
         val nativeIdentity8650 = (nativeOpinionId8650 ?: nativeSetupBook8217 ?: runnerForming8260)
             ?.takeIf { it.isNotBlank() && !it.equals("NONE", true) && triggered8535(it) }
+        // 9873 LIVE: 878 no-turn asks, zero reserved buying turns despite qualified candidates.
+        // This is the current mint and lane's own qualification, not a forecast or paper rehearsal.
+        ChartDirection9607.prioritizeFlowRead9874(ts.mint, chart9607,
+            live8290 && liveOverride9018 == null, nativeIdentity8650 != null)
         if (nativeSetupBook8217 != null) try {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ADMISSION_NATIVE_FROM_BOOK_8217_$lane")
             if (nativeSetupBook8217.startsWith(com.lifecyclebot.engine.cortex.SetupAuthority8535.NATIVE_READY_PREFIX_8727)) com.lifecyclebot.engine.PipelineHealthCollector

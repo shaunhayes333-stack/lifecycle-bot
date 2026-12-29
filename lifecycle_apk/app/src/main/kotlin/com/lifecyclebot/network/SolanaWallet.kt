@@ -1819,17 +1819,30 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                 return it
             }
         }
-        try {
-            val observed8268 = readTokenAccountsOnWire8268()
-            WalletTokenReadGate8268.finish(publicKeyB58, success = true)
-            return observed8268
-        } catch (t: Throwable) {
-            // A transaction that invalidates a pending observation is not provider failure.
-            val superseded8268 = t is IllegalStateException &&
-                t.message.orEmpty().contains("observation superseded", ignoreCase = true)
-            WalletTokenReadGate8268.finish(publicKeyB58, success = false, providerFailure = !superseded8268)
+        // The lease belongs to the wire reader, not the waiting caller.
+        // A 2–5s bounded caller can time out while the two-program ladder needs
+        // longer. Interrupting that caller must never cancel the shared read
+        // or poison provider cooldowns for all live lanes.
+        val wire9874 = try {
+            WalletTokenReadWorker9874.submit {
+                try {
+                    val observed8268 = readTokenAccountsOnWire8268()
+                    WalletTokenReadGate8268.finish(publicKeyB58, success = true)
+                    observed8268
+                } catch (t: Throwable) {
+                    // A transaction that invalidates a pending observation is not provider failure.
+                    val superseded8268 = t is IllegalStateException &&
+                        t.message.orEmpty().contains("observation superseded", ignoreCase = true)
+                    WalletTokenReadGate8268.finish(publicKeyB58, success = false, providerFailure = !superseded8268)
+                    throw t
+                }
+            }
+        } catch (t: java.util.concurrent.RejectedExecutionException) {
+            // Local worker saturation is not a provider failure.
+            WalletTokenReadGate8268.finish(publicKeyB58, success = false, providerFailure = false)
             throw t
         }
+        return wire9874.await()
     }
 
     private fun readTokenAccountsOnWire8268(): Map<String, CanonicalTokenAmount> {
@@ -1843,7 +1856,8 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         //
         // Cache is BUSTED by sell/buy post-broadcast paths via
         // WalletAccountCache.bustNow(), so confirmed trades never stale.
-        com.lifecyclebot.engine.WalletAccountCache.snapshot(ttlMs = 5_000L, owner = publicKeyB58)?.let { return it }
+        // The caller already checked the cache against its own notBeforeMs.
+        // A second TTL-only lookup here could serve a pre-transaction snapshot.
         val walletReadGeneration = com.lifecyclebot.engine.WalletAccountCache.readGeneration()
         val walletReadStartedAtMs = System.currentTimeMillis()
 
