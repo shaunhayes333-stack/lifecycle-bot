@@ -81,7 +81,8 @@ object HeliusSwapCandles7819 {
 
     /** One executed swap: block time, price in SOL per token, SOL size, side. */
     data class SwapPrint7819(val tsMs: Long, val priceSol: Double, val sol: Double, val isBuy: Boolean,
-                             val signature: String = "")   // V5.0.8307 — the transaction (one trade across feeds)
+                             val signature: String = "",
+                             val wallet: String = "")   // V5.0.8307 — the transaction (one trade across feeds)
 
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
     private val nextAllowedMs = ConcurrentHashMap<String, Long>()
@@ -540,7 +541,7 @@ object HeliusSwapCandles7819 {
      * side, SOL, token size, block time) instead of being dropped after the bars: a newly evaluated coin has 30 minutes of
      * tape (bp / change / shape) at once. Signature dedup keeps a swap another feed already taped as one trade.
      */
-    private fun tapeBackfill8307(mint: String, prints: List<SwapPrint7819>, marketAddress: String): Int {
+    internal fun tapeBackfill8307(mint: String, prints: List<SwapPrint7819>, marketAddress: String): Int {
         if (prints.isEmpty()) return 0
         var added = 0
         val curve = try {
@@ -552,7 +553,7 @@ object HeliusSwapCandles7819 {
             if (!(p.priceSol > 0.0 && p.sol > 0.0)) continue
             if (TradeTape8100.note8285(mint, p.priceSol, p.sol, p.sol / p.priceSol, p.isBuy, TradeTape8100.SRC_HELIUS_8169,
                     pool = venue, signature = p.signature, eventMs = p.tsMs, recvMs = now,
-                    backfill9515 = true)) backfillTaped8307.incrementAndGet().also { added++ }   // V5.0.9515 — REST history, never a live (late) print
+                    wallet = p.wallet, backfill9515 = true)) backfillTaped8307.incrementAndGet().also { added++ }   // V5.0.9515 — REST history, never a live (late) print
         } catch (_: Throwable) {}
         return added
     }
@@ -642,6 +643,7 @@ object HeliusSwapCandles7819 {
             val trader = tx.optString("feePayer", "")
             var tokenNet = 0.0
             var solLeg = 0.0
+            var wallet = ""
             val swap = tx.optJSONObject("events")?.optJSONObject("swap")
             if (swap != null) {
                 var tokOut = 0.0
@@ -660,6 +662,22 @@ object HeliusSwapCandles7819 {
                 val nOut = num(swap.optJSONObject("nativeOutput"), "amount") / 1e9
                 if (tokOut > 0.0 && tokIn == 0.0 && nIn > 0.0) { tokenNet = tokOut; solLeg = nIn }
                 else if (tokIn > 0.0 && tokOut == 0.0 && nOut > 0.0) { tokenNet = -tokIn; solLeg = nOut }
+                // A payer can be a relayer. Retain identity only when the parsed token
+                // leg and native leg identify that same wallet, never from payer alone.
+                if (solLeg > 0.0 && tokenNet != 0.0 && com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(trader)) {
+                    val native = swap.optJSONObject(if (tokenNet > 0.0) "nativeInput" else "nativeOutput")
+                    val tokenLeg = if (tokenNet > 0.0) outs else ins
+                    var owned = 0.0
+                    var other = false
+                    if (tokenLeg != null) for (k in 0 until tokenLeg.length()) {
+                        val o = tokenLeg.optJSONObject(k) ?: continue
+                        if (o.optString("mint", "") != mint) continue
+                        val amount = rawUi(o)
+                        if (amount <= 0.0) continue
+                        if (o.optString("userAccount", "") == trader) owned += amount else other = true
+                    }
+                    if (!other && owned > 0.0 && native?.optString("account", "") == trader) wallet = trader
+                }
             }
             if (solLeg <= 0.0 && trader.isNotBlank()) {
                 tokenNet = 0.0
@@ -672,6 +690,10 @@ object HeliusSwapCandles7819 {
                     if (t.optString("fromUserAccount", "") == trader) tokenNet -= amt
                 }
                 if (tokenNet == 0.0) continue
+                // This fallback actually measured the payer's own token transfer, not
+                // merely a payer listed on the transaction. Relayed ambiguous swaps
+                // stay walletless (or are skipped by the existing parser).
+                if (com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(trader)) wallet = trader
                 val buy = tokenNet > 0.0
                 if (tt != null) for (k in 0 until tt.length()) {
                     val t = tt.optJSONObject(k) ?: continue
@@ -706,7 +728,8 @@ object HeliusSwapCandles7819 {
             if (tok <= 0.0 || solLeg < MIN_TRADE_SOL) continue
             val px = solLeg / tok
             if (!px.isFinite() || px <= 0.0) continue
-            out.add(SwapPrint7819(tsMs, px, solLeg, tokenNet > 0.0, tx.optString("signature", "")))
+            val signature = tx.optString("signature", "")
+            out.add(SwapPrint7819(tsMs, px, solLeg, tokenNet > 0.0, signature, if (signature.isNotBlank()) wallet else ""))
         }
         return out
     }

@@ -431,7 +431,7 @@ object LaunchHour8628 {
 
     /** V5.0.9257 — one witnessed print as the tape stored it: chain time, price (SOL per token), side, SOL, receipt, feed, wallet, tx. */
     internal class Hist9257(val t: Long, val price: Double, val buy: Boolean, val sol: Double, val recvMs: Long,
-                            val src: String, val wallet: String, val sig: String)
+                            val src: String, val wallet: String, val sig: String, val venue: String = "")
 
     /**
      * V5.0.9257 — the newest [max] witnessed prints of [mint] from [fromMs] (wall clock), oldest first: everything this phone
@@ -442,10 +442,10 @@ object LaunchHour8628 {
         if (!path.exists() || max <= 0) return null
         val out = ArrayList<Hist9257>()
         SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            db.rawQuery("SELECT t,p,side,v,r,src,w,s FROM trade WHERE m=? AND t >= ? ORDER BY t DESC LIMIT ?",
+            db.rawQuery("SELECT t,p,side,v,r,src,w,s,venue FROM trade WHERE m=? AND t >= ? ORDER BY t DESC LIMIT ?",
                 arrayOf(mint, fromMs.toString(), max.toString())).use { c ->
                 while (c.moveToNext()) out.add(Hist9257(c.getLong(0), c.getDouble(1), c.getInt(2) == 1, c.getDouble(3), c.getLong(4),
-                    c.getString(5).orEmpty(), c.getString(6).orEmpty(), c.getString(7).orEmpty()))
+                    c.getString(5).orEmpty(), c.getString(6).orEmpty(), c.getString(7).orEmpty(), c.getString(8).orEmpty()))
             }
         }
         out.reverse()

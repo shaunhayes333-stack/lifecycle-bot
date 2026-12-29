@@ -981,3 +981,10 @@ The 22:01 Brisbane 9511 capture and the 23:49 Brisbane 9514 capture. Owner 14 De
 | N353 | P2 truePath and follow | noTape counted 703 of 1,038 rows with one number; the vault follow paced a coin from its first decision. | SOURCE 9572. noTape split by cause and venue, quiet-curve entry marked QUIET_CARRY_9515; follow paced from the latest decision. |
 
 Every earlier unresolved obligation remains active. Software acceptance cannot close operational or financial requirements.
+
+## 5.0.9877 · 29 December 2026 · live evidence continuity
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N359 | P0 signed buyer identity | Helius Enhanced swap parser measured the trader's own transfer but emitted walletless rows; the existing independent-wallet demand read could count three signed buys as zero buyers. 9876 phone reports accepted 46 walletless signed rows (not necessarily all from this path). | Source candidate: carry verified wallet association into the tape, retain ambiguous payer-only rows as unknown; paired signed-record, one-wallet and unsigned controls. Remains OPEN until named live candidate and wire receipts corroborate. |
+| N360 | P0 exact pool history | Local trade table persists pool identity; hydration SQL omitted it and skipped all non-curve rows. 9876 2027 and NETCHY show no-tape waits despite older stored histories; no proof of current eligible prints in export. | Source candidate: retain original pool and receipt, bounded local replay on qualified history wait; no invented venue or live mark. OPEN until on-device matched tape and decision proof, device resource measurement and executable after-cost validation. |

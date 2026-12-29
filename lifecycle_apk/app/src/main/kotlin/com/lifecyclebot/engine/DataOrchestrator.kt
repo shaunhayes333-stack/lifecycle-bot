@@ -77,6 +77,8 @@ class DataOrchestrator(
         // V5.0.9769 — a coin at its live buy, or qualified and waiting only on its own trades, has turns of its own
         com.lifecyclebot.engine.truth.ChartDirection9607.askBuying9769 = { mint ->
             val now = System.currentTimeMillis()
+            // Reuse the phone's own witnessed exact-venue history as well as the provider.
+            com.lifecyclebot.network.HeliusCurveTape8354.requestLocalHistory9877(mint, now)
             val inHand = status.tokens[mint]?.let { com.lifecyclebot.engine.truth.HeliusSwapCandles7819.requestTrades9760(it, now, buying9769 = true) } == true
             inHand || (com.lifecyclebot.network.SolanaOhlcvFeed6916.tradesDue9757(mint, now) &&
                 com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint)).also { if (it) geckoTradesFallback8285(mint, buyWaits9757 = true) }

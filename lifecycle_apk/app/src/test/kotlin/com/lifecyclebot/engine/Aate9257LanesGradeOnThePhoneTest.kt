@@ -59,7 +59,7 @@ class Aate9257LanesGradeOnThePhoneTest {
         assertTrue("the whole history first, then the pre-care buffer", replay.contains("hydrate9257(mint, nowMs)"))
         assertTrue(tape.contains("com.lifecyclebot.engine.truth.LaunchHour8628.history9257(mint, nowMs - HYDRATE_WINDOW_MS_9257, HYDRATE_MAX_9257)"))
         assertTrue(tape.contains("witness8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Verdict.WITNESSED, historyOnly8751 = true,"))
-        assertTrue(src("engine/truth/LaunchHour8628.kt").contains("SELECT t,p,side,v,r,src,w,s FROM trade WHERE m=? AND t >= ? ORDER BY t DESC LIMIT ?"))
+        assertTrue(src("engine/truth/LaunchHour8628.kt").contains("SELECT t,p,side,v,r,src,w,s,venue FROM trade WHERE m=? AND t >= ? ORDER BY t DESC LIMIT ?"))
         val gate = src("engine/truth/LiveEdgeGate7877.kt")
         val chase = gate.substringAfter("internal fun chaseRefusal8397(").substringBefore("val offHigh8516 = ")
         assertTrue(chase.contains("if (formingRunPass9257(ts, lane, nowMs)) return null"))

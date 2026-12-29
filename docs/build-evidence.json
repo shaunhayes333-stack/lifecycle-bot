@@ -1,71 +1,73 @@
 {
-  "version": "5.0.9876",
-  "baseline": "17e9045b2f871b236c1d8f8e1ede31bec56c067f",
+  "version": "5.0.9877",
+  "baseline": "b1ed15772d043b42c6d84f360d55422465db9ad6",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Preserve the explicit original socket-identity guard and the new generation/close guards as separate early returns; all predicates remain equivalent. Repair the sole 9875 full-suite rejection without changing tests or weakening either guard.",
-  "authority": "Owner 29 Dec 15:39/15:45 Brisbane supplied 9874 live capture and requested integration failures fixed; no new trade or exposure authority. Preserve mobile and memory caps, all hard safety gates, quote and receipt truth.",
+  "hypothesis": "Preserve verified Helius swap trader identity and replay already-witnessed exact pool history rather than treating retained evidence as no buyers. Neither identity nor venue is inferred from unsigned or ambiguous data.",
+  "authority": "Owner reported live admission regression 29 Dec 20:46 Brisbane; current export at 20:44, user requires per-coin gates read onboard evidence; Helius remains primary. No new trading or exposure authority.",
   "regression_risks": [
-    "Stale messages must be rejected before any mutable state or shared consumer sees them.",
-    "Helius stays primary and the bounded free failover, retry circuits, paid-credit isolation, and all risk controls remain unchanged."
+    "Only exact matched swap wallet identity can enrich the original signed event; no fabricated breadth, no duplicate volume or fresh live mark.",
+    "Historic pool replay is bounded by existing scheduler, requires exact stored venue and nonfuture receipt, never blends distinct pools. Missing data retains existing refusal and safety.",
+    "Current isolated device report is not a matched execution replay; do not assert a new profitable live trade or proven latency improvement."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
-      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
-      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
-      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
+      "mechanism": "Existing witnessed pool data is retrieved from the local store with its actual venue and receipt, only within a bounded per-mint history pass.",
+      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
+      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
+      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
     },
     "buys": {
-      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
-      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
-      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
-      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
+      "mechanism": "Helius signed trader identity reaches the existing per-coin buyer gate without changing the gate, exact receipt, order or risk policy.",
+      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
+      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
+      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
     },
     "decision_delay": {
-      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
-      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
-      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
-      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
+      "mechanism": "Use existing local history worker for qualified candidates; new evidence can re-evaluate existing gate while provider read remains unchanged.",
+      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
+      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
+      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
     },
     "buy_delay": {
-      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
-      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
-      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
-      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
+      "mechanism": "No execution changes; existing buy and signing gates remain.",
+      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
+      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
+      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
     },
     "speed": {
-      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
-      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
-      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
-      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
+      "mechanism": "No new provider calls, bounded existing worker; test duplicate replay, unchanged chart and runtime safety.",
+      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
+      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
+      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
     },
     "profit_capture": {
-      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
-      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
-      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
-      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
+      "mechanism": "No change to runner, exits or protective floor. Preserve the existing policy.",
+      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
+      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
+      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
     },
     "net_equity": {
-      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
-      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
-      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
-      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
+      "mechanism": "Do not fabricate trade or wallet receipts. Restored verifiable identity only; all safety and accounting rules remain.",
+      "measure": "Exact changed-file Kotlin compile, 56 focused existing/new tests and mandatory same-parent release preflight. Current phone report identifies missing tape and history, not complete wallet-level causal comparison.",
+      "acceptance": "Restored three distinct wallets from the same signed trades; one-wallet control still refused; exact pool history read; no duplicate volume, mixed venues, false timestamps or live mark. All historical controls preserved.",
+      "missing": "Matched named-mint decision-time data, real device CPU/heap and latency, confirmed live fills, after-cost wins and equity remain unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7807HeliusLifecycleTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9875LiveFeedRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9757FeedHealthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9877HeliusBuyerIdentityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9877StoredPoolHistoryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7819CandleSourcesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8675EvidencePathTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9826BuyersAreWalletsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9257LanesGradeOnThePhoneTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8179ChainLaunchFeedTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8952QuoteTruthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8954QuoteGuardTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9725FreeTapeTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
@@ -73,18 +75,22 @@
     "tools/build_evidence.py",
     "tools/no_regression.py",
     "tools/paired_evidence.py",
-    "tools/test_no_regression.py"
+    "tools/test_no_regression.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320HistoryHydrationTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7807HeliusLifecycleTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9877StoredPoolHistoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9877HeliusBuyerIdentityTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9257LanesGradeOnThePhoneTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9877StoredPoolHistoryTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "de363323db3286da8fc464a5233768e1f173e66fb8ab87ff6a001cfbd7a7d7d4",
+    "tested_change": "5a999f14f82945653e3e01d191a6facc34129855298417732cfe407eb511ba5d",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "9875 GitHub build 52459367104: 15415 tests, 1 new failure, zero missing and skipped baseline; smoke 52459366821 passed. Failing source assertion Aate7807HeliusLifecycleTest:135 expected the existing explicit socket identity check. 9876 has both original and generation/close checks before frame processing, logical rejection equivalent. Exact candidate Kotlin file compiled and 52 local historical lifecycle/feed tests passed; no test changes. Full release and real phone results unproven."
+  "controlled_comparison": "9876 LIVE: 28 evidence-bearing episodes, zero admissions/tickets. Controlled exact signed-event fixture: parent anonymous three buys caps distinct buyers at zero; repaired delivery enriches same three signatures to three independent wallets, no extra volume. One-wallet control remains refused. Parent pool hydration skipped three exact stored pool trades; repaired tape uses only latest pool and does not update live marks; unknown venue and future receipt refused. 56 focused tests passed. A source assertion in Aate9257LanesGradeOnThePhoneTest is extended to verify venue read, not a changed golden result. Historical 2027 and NETCHY lacked current tape; full current wallet identities absent. No matched PnL assertion."
 }

@@ -547,6 +547,13 @@ object HeliusCurveTape8354 {
 
     private fun hydrate9257(mint: String, nowMs: Long) {
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) return
+        requestLocalHistory9877(mint, nowMs)
+    }
+
+    // Also called for a qualified pool coin waiting for its own signed trades.
+    // Same bounded worker, same per-mint cooldown; no provider requests.
+    internal fun requestLocalHistory9877(mint: String, nowMs: Long) {
+        if (!HeliusSolanaScope7819.isSolanaMint7819(mint)) return
         if (hydratedAt9257.size > 6_000) hydratedAt9257.entries.removeIf { nowMs - it.value > HYDRATE_AGAIN_MS_9257 }
         if (hydration9320.request(mint, nowMs) == HistoryHydrationScheduler9320.Admission.DEFERRED)
             hydrateDeferred9320.incrementAndGet()
@@ -556,20 +563,40 @@ object HeliusCurveTape8354 {
         val rows = com.lifecyclebot.engine.truth.LaunchHour8628.history9257(mint, nowMs - HYDRATE_WINDOW_MS_9257, HYDRATE_MAX_9257)
             ?: throw IllegalStateException("launch history unavailable")
         if (rows.isEmpty()) { hydrateEmpty9257.incrementAndGet(); return }
+        val n = replayStoredTrades9877(mint, rows, nowMs)
+        hydratedMints9257.incrementAndGet(); hydratedPrints9257.addAndGet(n)
+        // Data arrival, not a synthetic price move: re-read every gate on the coin's tape.
+        if (n > 0L) try { com.lifecyclebot.engine.truth.ChartTurn9727.onTrade(mint, System.currentTimeMillis()) } catch (_: Exception) {}
+    }
+
+    /** The DB already stored the original venue. Do not relabel AMM swaps as curve
+     * swaps, or borrow a later pool's identity for an old unknown-venue print. */
+    internal fun replayVenue9877(mint: String, src: String, venue: String): String? =
+        if (curveFeed9257(src)) com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285
+        else venue.takeIf { it != mint && HeliusSolanaScope7819.isSolanaMint7819(it) }
+
+    internal fun replayStoredTrades9877(mint: String, rows: List<com.lifecyclebot.engine.truth.LaunchHour8628.Hist9257>, nowMs: Long): Long {
         var n = 0L
         for (h in rows) {
-            if (!curveFeed9257(h.src) || !(h.price > 0.0 && h.sol > 0.0) || h.sig.isBlank()) continue
+            val venue = replayVenue9877(mint, h.src, h.venue) ?: continue
+            val curve = curveFeed9257(h.src)
+            // Preserve the old curve-record compatibility; a new pool replay
+            // requires its actual persisted receipt clock as well as its venue.
+            val receipt = if (curve) maxOf(h.recvMs, h.t) else h.recvMs
+            if (!(h.price.isFinite() && h.price > 0.0 && h.sol.isFinite() && h.sol > 0.0) ||
+                h.sig.isBlank() || h.t !in 1L..nowMs || receipt !in h.t..nowMs) continue
             try {
                 if (com.lifecyclebot.engine.truth.TradeTape8100.note8285(
                         mint, h.price, h.sol, h.sol / h.price, h.buy, h.src,
-                        pool = com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285, signature = h.sig,
-                        eventMs = h.t, recvMs = maxOf(h.recvMs, h.t), wallet = h.wallet,
-                        priceBasis8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES,
+                        pool = venue, signature = h.sig,
+                        eventMs = h.t, recvMs = receipt, wallet = h.wallet,
+                        priceBasis8750 = if (curve) com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES
+                            else com.lifecyclebot.engine.truth.PrintWitness8750.Basis.TRADE_RATIO,
                         witness8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Verdict.WITNESSED, historyOnly8751 = true,
                     )) n++
             } catch (_: Throwable) { /* one malformed stored print cannot stop the replay */ }
         }
-        hydratedMints9257.incrementAndGet(); hydratedPrints9257.addAndGet(n)
+        return n
     }
 
     /**
