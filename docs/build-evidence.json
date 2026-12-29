@@ -1,65 +1,62 @@
 {
-  "version": "5.0.9875",
-  "baseline": "ed54b8686396309c582d7db86a1c1856b8b24ea6",
+  "version": "5.0.9876",
+  "baseline": "17e9045b2f871b236c1d8f8e1ede31bec56c067f",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Recover the existing free narrow subscription on transport failures as well as key refusal; use independent public provider on repeated failures and existing program relay successor. Never apply paid-credit caps to actual free coin traffic; fence old socket generations.",
+  "hypothesis": "Preserve the explicit original socket-identity guard and the new generation/close guards as separate early returns; all predicates remain equivalent. Repair the sole 9875 full-suite rejection without changing tests or weakening either guard.",
   "authority": "Owner 29 Dec 15:39/15:45 Brisbane supplied 9874 live capture and requested integration failures fixed; no new trade or exposure authority. Preserve mobile and memory caps, all hard safety gates, quote and receipt truth.",
   "regression_risks": [
-    "Repeated Helius transport losses must not strand the same provider; no extra concurrent coin sockets or whole-program streams.",
-    "Free public RPC is still rate limited; no fabricated successful transport or buyer evidence. Auth cooldown, paid caps, mobile allowance, cap and held-first reconnect remain.",
-    "Old socket callbacks must not mutate current membership.",
-    "Rust per-event JNI prototype was measured slower; preserve production Kotlin decoder and Rust batch paths."
+    "Stale messages must be rejected before any mutable state or shared consumer sees them.",
+    "Helius stays primary and the bounded free failover, retry circuits, paid-credit isolation, and all risk controls remain unchanged."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Existing two-link free program relay rotates between independently hosted public endpoints on successor opens; narrow per-coin free trial after repeated Helius failures.",
-      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
-      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
-      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
+      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
+      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
+      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
+      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
     },
     "buys": {
-      "mechanism": "Recover genuine current trade observations before existing admission; no changes to gates or quote-minimums.",
-      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
-      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
-      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
+      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
+      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
+      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
+      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
     },
     "decision_delay": {
-      "mechanism": "Provider-specific retry circuit; old socket callbacks fenced; actual user clock retained.",
-      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
-      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
-      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
+      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
+      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
+      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
+      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
     },
     "buy_delay": {
-      "mechanism": "No execution route alteration; one 9874 ticket failed quote, no fill. Compare actual future confirmed tickets.",
-      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
-      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
-      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
+      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
+      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
+      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
+      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
     },
     "speed": {
-      "mechanism": "Preserve single narrow socket and max existing whole-program relay connections, free transport unaffected by paid limits. Withhold slower Rust single event decoder.",
-      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
-      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
-      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
+      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
+      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
+      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
+      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
     },
     "profit_capture": {
-      "mechanism": "No exit decision or sale change; maintain protective existing lot rules.",
-      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
-      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
-      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
+      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
+      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
+      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
+      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
     },
     "net_equity": {
-      "mechanism": "No new funds used; live profitability remains unproven.",
-      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
-      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
-      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
+      "mechanism": "9875 socket identity and generation predicates unchanged; only split the compound guard into explicit early returns.",
+      "measure": "Exact Kotlin compile and unchanged historical lifecycle/feed controls; full same-tree GitHub checks.",
+      "acceptance": "Both original identity and new generation/close guards preserve the same rejection behavior, 9875 single failing test passes without baseline edits.",
+      "missing": "Matched actual device data coverage, performance and live fills/profits remain unverified."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CoinSocketRecovery9875.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt"
   ],
   "tests": [
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7807HeliusLifecycleTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9875LiveFeedRecoveryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9757FeedHealthTest.kt",
@@ -80,16 +77,14 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CoinSocketRecovery9875.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9875LiveFeedRecoveryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9875LiveFeedRecoveryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9875LiveFeedRecoveryTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7807HeliusLifecycleTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "edbf3a21f08d360aa7d06da0004089840347c86a7643914932c6ce8509cb3a10",
+    "tested_change": "de363323db3286da8fc464a5233768e1f173e66fb8ab87ff6a001cfbd7a7d7d4",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "9874 phone 15:31: 6 FDG admissions, 0 wallet-blind refusals, 1 buy ticket EQCzzA exhausted quotes (no send); 97/102 history reads unanswered, 24 reserved turns, 138 valid tape prints, free coverage 0/30, 11 lost connections, 6 Helius PONG failures and 1 connect failure; paid PumpPortal refused. Both public RPC nodes returned real slot and program logs notifications in bounded read-only cloud probe. Actual Kotlin production files compile; 80 focused tests passed with existing feed, quote, native and wallet semantics unchanged. Matched full event decode prototype JNI was slower: parent CPU median 51.01ms /150k vs native 58.24ms /150k, same checksum, so single-print integration withheld. No live fill or device profitability claim."
+  "controlled_comparison": "9875 GitHub build 52459367104: 15415 tests, 1 new failure, zero missing and skipped baseline; smoke 52459366821 passed. Failing source assertion Aate7807HeliusLifecycleTest:135 expected the existing explicit socket identity check. 9876 has both original and generation/close checks before frame processing, logical rejection equivalent. Exact candidate Kotlin file compiled and 52 local historical lifecycle/feed tests passed; no test changes. Full release and real phone results unproven."
 }

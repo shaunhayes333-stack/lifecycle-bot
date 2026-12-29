@@ -753,8 +753,9 @@ class HeliusWebSocket(
                 // V5.0.7807 — a late frame from a replaced socket carries that socket's
                 // ids; never let it touch the current socket's maps.
                 val current = ws
+                if (current != null && current !== webSocket) return
                 if (!running || socketGeneration9875.get() != generation9875 || closing7819 ||
-                    webSocket === clientClosedSocket7819 || (current != null && current !== webSocket)) return
+                    webSocket === clientClosedSocket7819) return
                 val nowMs9515 = System.currentTimeMillis()
                 lastInboundMs7819 = nowMs9515
                 // V5.0.9515 — a frame a shared consumer claims (the curve tape, the chain launch feed) is metered under that
