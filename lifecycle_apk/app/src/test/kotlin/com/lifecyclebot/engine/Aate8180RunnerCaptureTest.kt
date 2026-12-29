@@ -226,7 +226,7 @@ class Aate8180RunnerCaptureTest {
         assertEquals(0.0, a.promote8180(true, 0.0, 0.05, 0.10), 1e-9)                 // a zero request is not a request
         assertTrue(a.carriesEdge8180(edge))
         assertFalse(a.carriesEdge8180(prior))
-        assertTrue(src("engine/truth/OrderSizeResolver6441.kt").contains("!(!paperMode && AdmissionEdge8180.admittedNow8198(paperMode, mint, laneName))"))
+        assertTrue(src("engine/truth/OrderSizeResolver6441.kt").contains("AdmissionEdge8180.admittedNow8198(false, mint, laneName)"))
         assertTrue(src("v3/sizing/SmartSizerV3.kt").contains("AdmissionEdge8180.promote8180(admitted8180, cappedSize, liveFloorEff7697, minOf(safeShareCap7142, tradeable))"))
     }
 

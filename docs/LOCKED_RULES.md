@@ -1445,3 +1445,9 @@ A coin's PumpSwap BoostBuyAndBurnEvent / InitBoostEvent, decoded from its own tr
 
 ## R403. A coin past its peak that built a new base with its own buyers is a new leg (5.0.9862, amends R174)
 A coin R174 stages PAST_PEAK is not refused LIFE_SPENT_9603 when its own trades show a new base after the highest price its tape holds (pulled back below that window's close, low held 4 closed windows, closing above it) and its own buyers are arriving now (R276's read). Source: 6n4ev4Eu, refused at x9 to x13 after a x37.8 peak, then x187. Owner 28 Dec 2026: "any locked rule that is in conflict needs to be changed"; "fix everything you find along the way". Test: Aate9862PastPeakNewLegTest.
+
+### 5.0.9879 clarification of R265, R276 and R284
+
+Owner 30 December requested per-coin decisions and preservation of the winning runner. A red read requires the wallet-adjusted wave to show positive net buying and no fresh reversal. Keep a live launch's distinct signed wallet proof separate from its volume. A later receipt cannot establish earlier breadth. The opportunity can return through ordinary review. See DATA_MAP 5.0.9879 and Aate9879CoinRepairTest.
+
+R251 sizing clarification for 5.0.9879. Owner on 30 December explicitly prohibits pooled outcomes. Supersede the old source expectations for lane feedback, sample ramps, global Kelly, cold streak, tactic and paper bridge sizing in SmartSizer, buySizeSol, ExecutableEntryAuthority and OrderSizeResolver. The request can change in either direction, including removing protective soft reductions. Account limits, balance stake, liquidity, quote, and finality remain binding. Never transfer a gate reduction on thread reuse. Both modes keep the pooled cost comparison advisory. At the minimum only the current admission or existing exploration slot can proceed to repricing. Never use a pooled result to excuse a moved entry.

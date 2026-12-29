@@ -34,6 +34,15 @@ def count():
                 n = len(re.findall(rx, text))
                 if n:
                     out[f"{k}|{p}"] = n
+            # R251. These sizing paths must not read pooled outcomes, even on the first call.
+            forbidden = {
+                "engine/SmartSizer.kt": r"FluidLearning\.getTotalPnl|TreasuryManager\.lifetimeLocked|LiveProbabilityEngine\.forecast|regimeBullMult|getLaneWinRate|ColdStreakDamper\.sizeMultiplier|MemeCausalLearning6568\.sizeMultiplier|perf\.(lossStreak|winStreak|recentWinRate)",
+                "engine/truth/OrderSizeResolver6441.kt": r"laneSnapshots\(|sizeMultiplierForLane\(|PaperLiveIntelligenceBridge\.|LiveEdgeGate7877\.|LivePivotAuthority7876\.|ColdStreakDamper\.",
+                "engine/Executor.kt": r"kellyCapFromGlobalStats\(|MemeWREmergencyBrake\.sizingMultiplier\(",
+                "engine/LiveSizingProfile.kt": r"consumeThreadLocal\(",
+            }
+            if p in forbidden and re.search(forbidden[p], text):
+                raise SystemExit("Pooled or unbound input returned to sizing in " + p)
     return out
 
 

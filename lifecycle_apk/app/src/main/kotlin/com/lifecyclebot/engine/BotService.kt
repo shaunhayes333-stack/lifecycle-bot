@@ -26343,6 +26343,8 @@ if (hotExitHandledSweep) {
                         // V5.0.9134 — a rung sale that is not applied names the door that refused it (RungRefusal9134)
                         try { RungRefusal9134.begin9134() } catch (_: Throwable) {}
                         val receipt9134 = executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal)
+                        if (!receipt9134.applied && !paper && reason.startsWith("RUNNER_GREEN_FLOOR_8363_"))
+                            receipt9134.refusal9510?.let { ExitTruthArbiterLive8144.refuted9879(it) }
                         if (RunnerBank9499.bank(reason)) RunnerBank9499.result(reason, receipt9134.applied)
                         if (!receipt9134.applied && !paper && LiveProfitLock9499.isLock(reason)) LiveProfitLock9499.refused9724(
                             ts.mint, reason, receipt9134.authorityResult, signedOpen = try { TradeVerifier.activeSellSig(ts.mint) != null ||

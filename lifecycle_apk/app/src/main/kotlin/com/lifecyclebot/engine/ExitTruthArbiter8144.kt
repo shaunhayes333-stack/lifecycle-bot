@@ -183,7 +183,7 @@ object ExitTruthArbiter8144 {
         private val cap: Int = 4_096,
     ) {
         private data class Ticket(val entryTime: Long, val tranche: String, val rank: Int, val tick: Long,
-                                  val atMs: Long, val soldPctAtClaim: Double)
+                                  val atMs: Long, val soldPctAtClaim: Double, var venueRefuted: Boolean = false)
         private val tickets = ConcurrentHashMap<String, Ticket>()
 
         private fun live(mint: String, t: Ticket?, entryTime: Long, soldPctNow: Double, nowMs: Long): Boolean {
@@ -229,6 +229,15 @@ object ExitTruthArbiter8144 {
             return true
         }
 
+        // A completed venue refusal belongs to the exact legacy claim. Keep its
+        // throttle for the stream, but let the independent verified floor compete.
+        @Synchronized
+        internal fun refuted9879(mint: String, entry: Long, reason: String, started: Long) {
+            val t = tickets[mint] ?: return
+            if (reason.startsWith("RUNNER_GREEN_FLOOR_8363_") && t.entryTime == entry &&
+                t.atMs <= started && t.tick == -1L && t.tranche == trancheKey8144(reason)) t.venueRefuted = true
+        }
+
         /** The tick's one decision: false when this tick already dispatched, or another chosen exit holds the ticket. */
         @Synchronized
         fun consumeTick8144(mint: String, entryTime: Long, tick: Long, reason: String, soldPctNow: Double, nowMs: Long): Boolean {
@@ -238,7 +247,10 @@ object ExitTruthArbiter8144 {
             val rank = ExitTruthArbiter8144.rankOf8144(reason).rank
             val tranche = ExitTruthArbiter8144.trancheKey8144(reason)
             if (live(mint, t, entryTime, soldPctNow, nowMs)) {
-                if (t!!.tranche != tranche && (rank > Rank8144.RUNNER_BREAKDOWN.rank || rank >= t.rank)) return false
+                val handoff = t!!.venueRefuted && reason.startsWith("COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363_9499_") &&
+                    rank == Rank8144.RUNNER_BREAKDOWN.rank && t.rank == rank &&
+                    try { !inFlight(mint) } catch (_: Throwable) { false }
+                if (!handoff && t.tranche != tranche && (rank > Rank8144.RUNNER_BREAKDOWN.rank || rank >= t.rank)) return false
                 // A protective tick already dispatched its chosen same-intent exit. Same execution reentry is allowed
                 // by admit8144; a later mark is not a new dispatch while the intent/actual sale is still in flight.
                 if (rank <= Rank8144.RUNNER_BREAKDOWN.rank && t.tranche == tranche && t.tick >= 0L) return false

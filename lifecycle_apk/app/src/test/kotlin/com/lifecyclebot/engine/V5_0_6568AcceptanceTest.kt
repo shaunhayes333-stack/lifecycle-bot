@@ -84,7 +84,7 @@ class V5_0_6568AcceptanceTest {
         assertTrue(journal.contains("JOURNAL_STRATEGY_LEARNING_QUARANTINED_6568"))
         assertTrue(bridge.contains("MemeCausalLearning6568") && bridge.contains("DamageControlGate.noteOutcome"))
         assertTrue(snap.contains("MEME_WINNER_LOSER_CAUSAL_REPORT_6568") && snap.contains("entryPolicySnapshotId") && snap.contains("brainConsensusVerdict") && snap.contains("specialistContributions"))
-        assertTrue(sizer.contains("MEME_CAUSAL_PERFORMANCE_SHAPED_6568") && sizer.contains("causalMult6568"))
+        assertFalse(sizer.contains("MemeCausalLearning6568.sizeMultiplier"))
     }
 
 }

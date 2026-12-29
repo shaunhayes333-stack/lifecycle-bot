@@ -216,6 +216,7 @@ object ExecTrace9087 {
             return
         }
         val trig = triggers.remove(mint)?.takeIf { nowMs - it.first in 0L..LEG_MAX_MS_9087 }
+            ?: SellLane9511.floorClock9879(reason, nowMs)?.let { it to reason }
         open[key] = Leg9087("SELL", mint, symbol, trig?.second ?: reason, nowMs, px, if (pxAtMs > 0L) nowMs - pxAtMs else -1L,
             decidedMs = trig?.first ?: nowMs, heardMs = 0L).also {
                 it.observedTrigger9497 = trig != null

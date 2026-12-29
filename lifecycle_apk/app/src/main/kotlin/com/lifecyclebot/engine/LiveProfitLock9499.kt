@@ -168,7 +168,7 @@ internal object LiveProfitLock9499 {
             return
         }
         // V5.0.9807 (R270) — a running coin whose own buyers are still arriving is held past the floor
-        if (com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, lot.positionId, p.pnlPct, now)) return
+        if (com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, lot.positionId, p.pnlPct, now)) return book.held9879(key, trigger, now)
         offers.incrementAndGet()
         if (p.pnlPct < 0.0) redSales9513.incrementAndGet() else greenSales9513.incrementAndGet()
         if (prevFresh9513 != null) keep9513(blindMs9513, p.markAtMs - prevFresh9513)

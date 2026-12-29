@@ -76,6 +76,16 @@ class SellLane9511(private val threads: Int = THREADS_9511, name: String = "AATE
             return if (nowMs - trigger in 0L..TRIGGER_MAX_AGE_MS_9511) trigger else nowMs
         }
 
+        // Only the validated full-lock reason carries its own first crossing.
+        // A fallback call timestamp is never evidence of an observed trigger.
+        internal fun floorClock9879(reason: String, nowMs: Long): Long? {
+            if (!reason.startsWith(PROFIT_FLOOR_PREFIX_9511)) return null
+            val suffix = reason.removePrefix(PROFIT_FLOOR_PREFIX_9511).removeSuffix("_RED_9513")
+            val epoch = suffix.substringAfter('_', "").toLongOrNull() ?: return null
+            val at = suffix.substringBefore('_').toLongOrNull() ?: return null
+            return at.takeIf { epoch > 0L && it > 0L && nowMs - it in 0L..TRIGGER_MAX_AGE_MS_9511 }
+        }
+
         /** Pure: the p-th quantile (nearest rank) of [values], or null when empty. */
         fun quantile9511(values: List<Long>, p: Double): Long? {
             if (values.isEmpty()) return null

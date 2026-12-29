@@ -61,14 +61,9 @@ class MemeProfitabilityRestore6574Test {
 
     @Test
     fun paper_perf_multiplier_never_death_spirals() {
-        assertTrue(
-            "Paper perfMult on WR<40% must be ≥0.90 (was 0.70 — compounded with other mults it dust-sized every meme entry)",
-            sizerSrc.contains("fluidWinRate < 40 && fluidTrades >= 10  -> 0.90")
-        )
-        assertTrue(
-            "Paper perfMult on WR<50% must be ≥0.95",
-            sizerSrc.contains("fluidWinRate < 50 && fluidTrades >= 10  -> 0.95")
-        )
+        assertTrue(sizerSrc.contains("val perfMult = 1.0"))
+        assertTrue(sizerSrc.contains("val houseMoneyBonus = 1.0"))
+        assertTrue(!sizerSrc.contains("fluidWinRate"))
     }
 
     @Test

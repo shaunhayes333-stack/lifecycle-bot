@@ -769,10 +769,11 @@ object LiveEntrySafetyHold {
                     TradeHistoryStore.getRecentValidTrades(limit)
                 } catch (_: Throwable) { return emptyList() }
                 val out = ArrayList<Pair<String, Double>>()
+                val lots = WholeGovernor9879()
                 var preHotfixSkipped = 0
 
                 for (t in trades) {
-                    if (!t.side.equals("SELL", true) && !t.side.equals("PARTIAL_SELL", true)) continue
+                    if (!t.side.equals("SELL", true) || t.positionId.isBlank() || t.economicEventId.isBlank()) continue
                     if (!t.mode.equals("live", true)) continue
                     val proof = t.proofState
                     if (!(proof.equals("LIVE_FINALIZED", true) || proof.equals("LIVE_RECONCILED", true))) {
@@ -855,9 +856,14 @@ object LiveEntrySafetyHold {
                         continue
                     }
 
-                    val pnl = if (t.netPnlSol != 0.0) t.netPnlSol else t.pnlSol
-                    val lane = try { com.lifecyclebot.engine.StrategyTruthLedger.strategyLaneFor(t) } catch (_: Throwable) { t.tradingMode.ifBlank { "STANDARD" }.uppercase() }
-                    out += lane to pnl
+                    // The journal is a bounded index. The terminal owns all slices and costs,
+                    // even when its durable event key differs from the signed sale key.
+                    val terminal = try {
+                        com.lifecyclebot.engine.truth.CanonicalFinalityPersistence6486.durableEventForPosition7459(t.positionId)
+                    } catch (_: Exception) { null } ?: continue
+                    lots.accept(t.side, t.positionId, t.mint, terminal.positionId, terminal.mint,
+                        terminal.mode, terminal.economicFinality, terminal.economicEventId,
+                        terminal.settledAtMs, windowStart, terminal.entryLane, terminal.netRealizedPnlSol)?.let { out.add(it) }
                 }
                 if (preHotfixSkipped > 0) {
                     try {

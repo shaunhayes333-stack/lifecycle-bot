@@ -30,6 +30,8 @@ object ChartTurn9727 {
         @Volatile var readAtMs = 0L
         var pending: Wake? = null
         var needsBuyers = false
+        var needsLaunchProof = false
+        var recovery = false
         var nativePressure = false
         /** V5.0.9751 — an early launch in probation: the trade that completes its money trigger wakes it. */
         var needsMoney = false
@@ -63,6 +65,8 @@ object ChartTurn9727 {
                 wait.atMs = nowMs
                 wait.needsMoney = true
                 wait.needsBuyers = false
+                wait.needsLaunchProof = false
+                wait.recovery = false
                 wait.nativePressure = false
                 wait.returningFromProbation = true
                 wait.armed = true
@@ -120,15 +124,17 @@ object ChartTurn9727 {
     fun refused(mint: String, reason: String?, nowMs: Long) {
         if (mint.isBlank() || reason == null || !answerable(reason)) return
         val nativePressure = reason == NATIVE_PRESSURE
+        val launchProof = LAUNCH_BUYER_REASONS_9773.any { reason.contains(it, ignoreCase = true) }
+        val recovery = reason.contains(ChartDirection9607.RED_REASON_9607, ignoreCase = true)
         val needsBuyers = nativePressure || reason.contains(ChartDirection9607.NO_BUYERS_REASON_9735, ignoreCase = true) ||
             reason.contains(ChartDirection9607.SELLERS_REASON_9735, ignoreCase = true) ||
-            LAUNCH_BUYER_REASONS_9773.any { reason.startsWith(it) }
+            launchProof
         val needsMoney = reason.contains(ChartDirection9607.EARLY_REASON_9751, ignoreCase = true)
         waits.compute(mint) { _, old ->
             // V5.0.9751 — the launch hour is one wait; the refusal after the money came starts the coin's own window and wakes.
             if (old == null || nowMs - old.windowAtMs !in 0L..window(old) || old.needsMoney && !needsMoney) {
                 parked.incrementAndGet()
-                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.nativePressure = nativePressure; it.needsMoney = needsMoney }
+                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.needsLaunchProof = launchProof; it.recovery = recovery; it.nativePressure = nativePressure; it.needsMoney = needsMoney }
             } else old.also { synchronized(it) {
                 // A native deferral must not narrow a pending chart review.
                 if (nativePressure && it.armed && !it.nativePressure) return@synchronized
@@ -137,6 +143,8 @@ object ChartTurn9727 {
                     it.armed = true
                 }
                 it.needsBuyers = needsBuyers
+                it.needsLaunchProof = launchProof
+                it.recovery = recovery
                 it.nativePressure = nativePressure
                 it.needsMoney = needsMoney
                 if (!needsMoney) it.returningFromProbation = false
@@ -198,7 +206,7 @@ object ChartTurn9727 {
      * Keep the normal settle time for chart reads and re-arming after an intake refusal. */
     internal fun due(w: Wait, nowMs: Long): Boolean {
         if (!w.armed || w.pending != null || w.wakes >= MAX_WAKES) return false
-        val settle = if (w.needsMoney && w.wakes == 0) 0L else SETTLE_MS
+        val settle = if ((w.needsMoney || w.needsLaunchProof) && w.wakes == 0) 0L else SETTLE_MS
         return nowMs - w.atMs in settle..(if (w.nativePressure) InputLanded9411.MEMORY_MS_9411 else window(w)) &&
             nowMs - w.readAtMs >= READ_GAP_MS
     }
@@ -245,10 +253,13 @@ object ChartTurn9727 {
                 else {
                     // An incomplete demand sample cannot spend the direction read. The next
                     // execution may be the third buy or the last print to overtake selling.
+                    // Do not spend a bounded launch wake on anonymous prints or a
+                    // backfill. The third signed live buyer can wake this same mint.
+                    if (w.needsLaunchProof && com.lifecyclebot.engine.market.BuyerFlow8666.signedBreadth9879(mint, nowMs) != 3) return false
                     if (w.needsBuyers && !buyersPossible(mint, nowMs)) return false
                     w.readAtMs = nowMs
                     greenNow(mint, nowMs) ||
-                        (w.needsBuyers && !w.nativePressure && demandRecovered9878(mint, nowMs))
+                        ((w.needsBuyers || w.recovery) && !w.nativePressure && demandRecovered9878(mint, nowMs))
                 }
             } catch (_: Throwable) { false }
             if (!ready) return false

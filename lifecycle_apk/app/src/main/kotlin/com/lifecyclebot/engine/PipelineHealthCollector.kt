@@ -1798,7 +1798,7 @@ object PipelineHealthCollector {
         sb.append("\n===== COIN LIFE (§9603) — a live buy is refused when the coin is well under its own older peak; each refused coin is graded by what it did next =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.CoinLife9603.section()) }
         catch (t: Throwable) { sb.append("  COIN LIFE FAILED ").append(t.javaClass.simpleName).append('\n') }
-        sb.append("\n===== CHART DIRECTION (§9607) — read from the coin's own trade history; recorded for every live buy and refusing none (9762); each coin that read weak is graded by its price since =====\n")
+        sb.append("\n===== CHART DIRECTION (§9607) — read from the coin's own trade history; RED waits for buyer-led recovery (9879); each coin that read weak is graded by its price since =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.ChartDirection9607.section()) }
         catch (t: Throwable) { sb.append("  CHART DIRECTION FAILED ").append(t.javaClass.simpleName).append('\n') }
         sb.append("\n===== EARLY DESK (§9600) — each engine's signal per coin; coins counted by target reached before a 15% stop; print prices, not fills =====\n")
@@ -2600,9 +2600,10 @@ object PipelineHealthCollector {
             sb.append("  Governor: baseline / tight / hold: ${c6312("LIVE_CONFIDENCE_GOVERNOR_BASELINE")} / ${c6312("LIVE_CONFIDENCE_GOVERNOR_TIGHTENED")} / ${c6312("LIVE_CONFIDENCE_GOVERNOR_HOLD")}\n")
 
             sb.append('\n')
-            sb.append("===== CANONICAL LIVE PERFORMANCE (finalised/reconciled only) =====\n")
+            sb.append("===== CANONICAL LIVE PERFORMANCE (durable whole positions, governor window) =====\n")
             val stats6312 = try { com.lifecyclebot.engine.LiveEntrySafetyHold.LiveConfidenceStats.load() } catch (_: Throwable) { null }
             if (stats6312 != null) {
+                sb.append("  Governor window start ms:   ${LiveEntrySafetyHold.governorWindowStart()} (latest 200 valid journal rows, partials excluded)\n")
                 sb.append("  Canonical N:                ${stats6312.canonicalN}\n")
                 sb.append("  Wins / Losses:              ${stats6312.wins} / ${stats6312.losses}\n")
                 sb.append("  Win rate:                   ${"%.1f".format(stats6312.winRatePct)}%\n")

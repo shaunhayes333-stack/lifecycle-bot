@@ -174,7 +174,7 @@ class Aate8366AlignTest {
         val sizer = src("engine/SmartSizer.kt")
         assertFalse(sizer.contains("useFluidFallback"))
         assertFalse(sizer.contains("LIVE perfMult using paper-trained fallback"))
-        assertTrue(sizer.contains("if (LivePerf8366.thinLive8366(perf.totalTrades)) {"))
+        assertTrue(sizer.contains("val perfMult = 1.0") && !sizer.contains("perf.recentWinRate"))
     }
 
     // ── alignment ──

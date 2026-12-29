@@ -303,52 +303,11 @@ object OrderSizeResolver6441 {
         }
 
         // 1. requested -> adaptive strategy/risk -> hard caps.
-        // V5.0.6684 restores the severed SSI sizing hand and exact Lab-proven
-        // replacement at the ONE mandatory size authority.
-        val ssiMult6684 = try {
-            com.lifecyclebot.engine.SsiPilotCouncil.sizeMultiplierForLane(laneName, paperMode)
+        // 9879. Account pressure is a capital constraint. No lane forecast, SSI or Lab verdict.
+        val adaptiveMult6684 = if (alreadyShaped7925) 1.0 else try {
+            InventoryPressureGovernor6829.intakeMultiplier(if (paperMode) "PAPER" else "LIVE").coerceIn(0.20, 1.0)
         } catch (_: Throwable) { 1.0 }
-        val labMult6684 = try {
-            com.lifecyclebot.engine.AdaptiveLaneReproof6684.sizeMultiplierForLane(laneName)
-        } catch (_: Throwable) { 1.0 }
-        // V5.0.6830 §INVENTORY_PRESSURE_DAMPER — operator directive: consume
-        //   InventoryPressureGovernor6829.intakeMultiplier(if (paperMode) "PAPER" else "LIVE") so 25+/40+/55+
-        //   open positions actually shrink new intake sizes (1.00/0.75/0.50/
-        //   0.20). At the base NONE pressure the multiplier is 1.0 and this
-        //   term is neutral.
-        val pressureMult6830 = try {
-            com.lifecyclebot.engine.truth.InventoryPressureGovernor6829.intakeMultiplier(if (paperMode) "PAPER" else "LIVE")
-        } catch (_: Throwable) { 1.0 }
-        // V5.0.6833 §EDGE_CAPACITY_REDISTRIBUTION — per-lane multiplier that
-        // historically shifted capital toward QUALITY/CORE/PROJECT_SNIPER while damping Moonshot;
-        // RuntimeTune6833 now returns 1.0 for every lane (7403), so this remains neutral. Hard
-        // risk/cash/lane clamps below still bound the output, so this can
-        // never manufacture an oversized order.
-        val laneRedistMult6833 = try {
-            com.lifecyclebot.engine.truth.RuntimeTune6833.laneCapacityMultiplier(laneName)
-        } catch (_: Throwable) { 1.0 }
-        // V5.0.8365 — one shrink (the deepest of SSI / lab / inventory pressure / lane redistribution), boosts kept.
-        val adaptiveMult6684 = if (alreadyShaped7925) 1.0 else Kelly8365.shrinkThenBoost8365(ssiMult6684, labMult6684, pressureMult6830, laneRedistMult6833).coerceIn(0.20, 2.50)
-        // V5.0.6833 §EXPRESS_ADMISSION_BLEED — operator directive Feb 2026:
-        //   "liveP<0.30 => PROBE_ONLY; expectedPnl<0 AND liveP<0.30 => NO_BUY;
-        //    raw score MUST NOT override strongly negative learned edge."
-        // Applied AFTER coerceIn so PROBE_ONLY (x0.25) and NO_BUY (x0.0) can
-        // reach through the 0.20 adaptive floor for EXPRESS only. All other
-        // lanes carry a 1.0 admission multiplier and are unaffected.
-        val expressAdmissionMult6833 = try {
-            val laneKey = laneName.trim().uppercase()
-            if (laneKey == "EXPRESS" && !alreadyShaped7925) {
-                val snap = com.lifecyclebot.engine.LiveProbabilityEngine
-                    .laneSnapshots().firstOrNull { it.lane == "EXPRESS" }
-                if (snap != null && snap.sample >= 20) {
-                    val liveP = (snap.wrPct / 100.0).coerceIn(0.0, 1.0)
-                    val ev = (snap.evPct / 100.0).coerceIn(-1.0, 1.0)
-                    com.lifecyclebot.engine.truth.RuntimeTune6833
-                        .expressAdmissionMultiplier(liveP, ev, rawScore = 0)
-                } else 1.0
-            } else 1.0
-        } catch (_: Throwable) { 1.0 }
-        val requested = (requestedSol.coerceAtLeast(0.0) * adaptiveMult6684 * expressAdmissionMult6833).coerceAtLeast(0.0)
+        val requested = (requestedSol.coerceAtLeast(0.0) * adaptiveMult6684).coerceAtLeast(0.0)
         val risk = requested.coerceAtMost(laneRiskCapSol)
         if (kotlin.math.abs(adaptiveMult6684 - 1.0) > 0.001) {
             try {
@@ -539,28 +498,22 @@ object OrderSizeResolver6441 {
         // sub-minimum for capacity reasons is promoted exactly as before.
         // Callers that do not supply conviction are unaffected (default 1.0).
         // Explicit evidence wins, otherwise use this invocation's evidence.
-        // Never cache/read another approval's conviction for the same mint.
-        val localConviction7863 = (ssiMult6684 * labMult6684 * expressAdmissionMult6833).coerceIn(0.0, 1.0)
+        // An explicit decision input survives. A missing one has no lane fallback.
+        val localConviction7863 = 1.0
         val conviction6909 = EntryConvictionRegistry6909.resolveLocal9866(
             convictionMultiplier6909, localConviction7863, mint.isNotBlank(), paperMode)
         val convictionKnown6909 = conviction6909.isFinite() &&
             conviction6909 >= 0.0 && conviction6909 < 1.0
         val convictionCollapsed6909 = convictionKnown6909 &&
             conviction6909 < CONVICTION_PROMOTION_FLOOR_6909
-        // V5.0.7877 — one sizing rule. A live request whose risk-sized amount is
-        // below the route minimum is promoted to that minimum ONLY when the bot
-        // measurably predicts the trade pays (LiveEdgeGate7877); otherwise it is
-        // refused, not inflated. 5.0.7876 promoted 2,730 sub-minimum requests
-        // at conviction 0.54 into 3-4x their risk-sized bet with no edge behind them.
-        // V5.0.8316 — or the lane's exploration slot is free (MinPromotion8188.explorationSlotFree8316): a cold lane's one
-        // unproven order is how its edge gets measured; MinPromotion8188.runtimeRefusal8188 below still re-proves the
-        // loss budget at the minimum, and every later gate (FDG, LiveRiskPolicy7807) still decides.
-        val edgeRefusesPromotion7877 = !paperMode &&
-            requestedLamports6491 < minExecLamports6491 &&
-            !liveEdgeAllows7877(mint, laneName) && !MinPromotion8188.explorationSlotFree8316(laneName)
-        val refuseMinPromotion6909 = (convictionCollapsed6909 || edgeRefusesPromotion7877) &&
-            requestedLamports6491 < minExecLamports6491 &&
-            !(!paperMode && AdmissionEdge8180.admittedNow8198(paperMode, mint, laneName))  // V5.0.8180 / 8198 — THIS lane's specific proven-edge ADMIT, current generation
+        // Read the exact proof once. SmartSizerV3 permits only this candidate or the
+        // existing exploration slot. No second cell vote, stale mint flag or other lane.
+        val promotion9879 = Promotion9879.review(paperMode, requestedLamports6491, minExecLamports6491,
+            canFundMinimum6600, convictionCollapsed6909,
+            { AdmissionEdge8180.admittedNow8198(false, mint, laneName) },
+            { MinPromotion8188.explorationSlotFree8316(laneName) })
+        val edgeRefusesPromotion7877 = promotion9879 == Promotion9879.NO_EDGE
+        val refuseMinPromotion6909 = promotion9879 != Promotion9879.CONTINUE
         // V5.0.8188 — a live promotion is re-evaluated AT the minimum (MinPromotion8188): loss budget, edge after cost, drawdown tier.
         val promotionRefusal8188 = if (!paperMode && !refuseMinPromotion6909 && canFundMinimum6600 && requestedLamports6491 > 0L && requestedLamports6491 < minExecLamports6491)
             MinPromotion8188.runtimeRefusal8188(mint, laneName, fromLamports6491(requestedLamports6491), fromLamports6491(minExecLamports6491), liquidityUsd6992) else null
@@ -631,125 +584,8 @@ object OrderSizeResolver6441 {
         val authorityCapLamports6498 = minOf(shapedOrMinimumLamports6600, availableLamports6491, laneCapLamports6491)
         @Suppress("UNUSED_VARIABLE")
         val effectiveShapedLamports6506 = laneClampedLamports6491
-        // V5.0.6992 — platform-wide live-awareness, applied once for every
-        // trader that sizes an order. Two soft multipliers, both bounded:
-        //
-        //   streak  ColdStreakDamper, which since 6991 seeds its LOSS streak
-        //           from paper at full strength, so a lane that bled in paper
-        //           opens guarded on its first real trade.
-        //   bridge  PaperLiveIntelligenceBridge's paper→live alignment, passed
-        //           through PaperSeededPrior6991.assess so paper's OPTIMISM is
-        //           shrunk (and shrunk further on a thin pool, where a real
-        //           fill least resembles its simulation) while paper's CAUTION
-        //           passes whole.
-        //
-        // V5.0.7010 §I_APPLIED_A_DAMPER_AFTER_THE_FLOOR_AND_CALLED_IT_FLOORED.
-        //
-        // The two paragraphs above used to end: "Neither can zero a size: the
-        // damper floors at 0.25 and the bridge is clamped to [0.94, 1.08], and
-        // the result is floored at the minimum executable notional below
-        // exactly as before."
-        //
-        // Every clause of that was wrong, and it is mine.
-        //
-        //   - the combined clamp is [0.20, 1.10], not [0.94, 1.08] — I widened
-        //     it in the same commit and never updated the sentence;
-        //   - there is NO re-floor below. Line ~544 is `minOf(...)`, which can
-        //     only lower a value. I asserted an invariant I had not written.
-        //
-        // What that produced, operator 5.0.7006: "meme trader is barely buying
-        // or selling."
-        //
-        //   Order size resolver: resolves=2569 exec=1283 skip=1286
-        //     last=[req=0.00555 ... final=0.00000 exec=false
-        //           reason=BELOW_MIN_EXECUTABLE]
-        //   QUALITY  markReady=175 sizedExecutable=0 sizeReject=174  SIZING_CHOKED
-        //   MOONSHOT markReady=22  sizedExecutable=0 sizeReject=22   SIZING_CHOKED
-        //   CYCLIC   markReady=13  sizedExecutable=0 sizeReject=13   SIZING_CHOKED
-        //   EXEC_PAPER_BUY_OK = 4
-        //
-        // Exactly half of every sizing decision in the session was refused, and
-        // the lanes that had a mark and wanted to trade were refused hardest.
-        //
-        // THE SEQUENCE. shapedOrMinimumLamports6600 is the value AFTER
-        // V5.0.6600/6896 promoted a sub-minimum shaped size back up to the
-        // minimum executable notional — the whole point of that fix being that
-        // stacked soft multipliers must not silently cancel an entry. This
-        // block then multiplied that promoted value by up to 0.20x and handed
-        // it to a `>= minExec` test. It walked the size straight back under the
-        // floor 6600 had just lifted it over, and the entry was dropped.
-        //
-        // A SOFT SHAPER SIZES DOWN. IT DOES NOT VETO. That is the rule 6600 and
-        // 6896 established and the rule my own comment claimed to be honouring.
-        // So the floor the comment described now actually exists: if the
-        // account and the lane can still fund the minimum, a live-aware shrink
-        // that lands under it is floored back to it rather than cancelling the
-        // trade. The shaper keeps every bit of its authority to make an order
-        // smaller; it loses the authority it never should have had, which is to
-        // turn "trade smaller" into "do not trade".
-        var liveAwareLamports6992 = shapedOrMinimumLamports6600
-        if (shapedOrMinimumLamports6600 > 0L) {
-            // V5.0.7883 — Cortex v2 §C.6: each piece of loss evidence counts once.
-            // The Executor.doBuy path (bridgeAlreadyApplied6992) already ran
-            // SmartSizer, which applies ColdStreakDamper; applying it here too
-            // squared the streak penalty (0.75 → 0.56, 0.50 → 0.25).
-            val streakMult6992 = if (bridgeAlreadyApplied6992 || alreadyShaped7925 || streakAlreadyApplied7925) 1.0 else try {
-                com.lifecyclebot.engine.runtime.ColdStreakDamper.sizeMultiplier(laneName, paperMode)
-            } catch (_: Throwable) { 1.0 }
-            val bridgeMult6992 = if (bridgeAlreadyApplied6992 || alreadyShaped7925 || paperMode) 1.0 else try {
-                val sig = com.lifecyclebot.engine.PaperLiveIntelligenceBridge.liveSizeMultiplier(laneName)
-                PaperSeededPrior6991.assess(
-                    paperValue = sig.multiplier,
-                    neutral = 1.0,
-                    liveSamples = sig.liveTrades.toLong(),
-                    label = "PaperLiveIntelligenceBridge[$laneName]",
-                    positionSol = fromLamports6491(shapedOrMinimumLamports6600),
-                    liquidityUsd = liquidityUsd6992,
-                    solPriceUsd = try {
-                        com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
-                    } catch (_: Throwable) { Double.NaN },
-                )
-            } catch (_: Throwable) { 1.0 }
-            val combined6992 = Kelly8365.shrinkThenBoost8365(streakMult6992, bridgeMult6992).coerceIn(0.20, 1.10)  // V5.0.8365 — one shrink
-            if (combined6992 < 0.999 || combined6992 > 1.001) {
-                liveAwareLamports6992 =
-                    (shapedOrMinimumLamports6600.toDouble() * combined6992).toLong().coerceAtLeast(0L)
-
-                // V5.0.7010 — the floor my 6992 comment promised and never wrote.
-                // The shrink stands unless it would push the order under the
-                // minimum executable notional while both hard caps can still
-                // fund that minimum; then it is floored, because the only other
-                // outcome is silently dropping an entry the rest of the stack
-                // already approved. Both caps are re-checked here, so this can
-                // never manufacture an order the account cannot pay for.
-                if (liveAwareLamports6992 < minExecLamports6491 && canFundMinimum6600) {
-                    // V5.0.7841 — 7840 promoted the route minimum correctly, then
-                    // this later SOFT live-aware multiplier zeroed it again. A soft
-                    // shaper cannot revoke an executable decision. Restore the same
-                    // minimum here; LIVE re-proves hard stop/cost risk in
-                    // LiveRiskPolicy7807 before a ticket can execute.
-                    liveAwareLamports6992 = minExecLamports6491
-                    try {
-                        PipelineHealthCollector.labelInc(
-                            if (paperMode) "LIVE_AWARE_SIZE_FLOORED_TO_MIN_7010"
-                            else "LIVE_AWARE_ROUTE_MIN_RESTORED_7841"
-                        )
-                        PipelineHealthCollector.labelInc(
-                            (if (paperMode) "LIVE_AWARE_SIZE_FLOORED_TO_MIN_7010_"
-                             else "LIVE_AWARE_ROUTE_MIN_RESTORED_7841_") +
-                                laneName.uppercase().take(20),
-                        )
-                    } catch (_: Throwable) {}
-                }
-
-                try {
-                    PipelineHealthCollector.labelInc("LIVE_AWARE_SIZE_SHAPED_6992")
-                    PipelineHealthCollector.labelInc("LIVE_AWARE_SIZE_SHAPED_6992_${laneName.uppercase().take(20)}")
-                } catch (_: Throwable) {}
-            }
-        }
-
-        val boundedExecutableLamports6498 = minOf(liveAwareLamports6992, availableLamports6491, laneCapLamports6491)
+        // No late lane streak or paper-to-live multiplier after proving the amount.
+        val boundedExecutableLamports6498 = minOf(shapedOrMinimumLamports6600, availableLamports6491, laneCapLamports6491)
         val executable = boundedExecutableLamports6498 >= minExecLamports6491
         val finalSize = if (executable) fromLamports6491(boundedExecutableLamports6498) else 0.0
         val reason = when {
@@ -760,6 +596,7 @@ object OrderSizeResolver6441 {
             // V5.0.6909 — must precede the generic BELOW_MIN codes so the
             // operator can tell "the evidence said no" apart from "the account
             // could not fund it", which are opposite problems.
+            edgeRefusesPromotion7877 -> "NO_EDGE_REFUSED_MIN_PROMOTION_7877"
             refuseMinPromotion6909 -> "CONVICTION_REFUSED_MIN_PROMOTION_6909"
             promotionRefusal8188 != null -> promotionRefusal8188  // V5.0.8188
             // V5.0.7819 — paper never has a "wallet": an empty paper ledger is
@@ -924,21 +761,4 @@ object OrderSizeResolver6441 {
             "read=a_LIVE_resolve_showing_the_paper_bankroll_is_the_7211_latch_in_a_third_consumer"
     }
 
-    /** V5.0.7877 — side-effect-free predicted-edge read for the route-minimum promotion. */
-    private fun liveEdgeAllows7877(mint: String, laneName: String): Boolean = try {
-        val ts = if (mint.isBlank()) null else com.lifecyclebot.engine.BotService.status.tokens[mint]
-        // V5.0.8047 — the edge gate just admitted this mint on POSITIVE evidence (a specialist, a proven runner cell,
-        // a runner re-entry ticket, a tail ticket, a Cortex STRONG read, a cell paying +5%). Re-asking only the
-        // coarse cell verdict here refused those buys at the minimum size: 5.0.8046 ORDER_SIZE_CONVICTION_REFUSED=708,
-        // with three 4x+ runners admitted and never bought. Collapsed conviction still refuses.
-        if (mint.isNotBlank() && (LiveEdgeGate7877.positiveAdmit7975(mint) || AdmissionEdge8180.admittedNow8198(false, mint, laneName))) {  // V5.0.8326 — the 8114 decision admitted it
-            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ORDER_SIZE_POSITIVE_ADMIT_PROMOTED_8047") } catch (_: Throwable) {}
-            true
-        } else if (ts != null) {
-            LiveEdgeGate7877.verdictFor(ts, laneName).allow
-        } else {
-            val l = CanonicalLaneIdentity6506.canonical(laneName).uppercase()
-            LiveEdgeGate7877.judge(null, LivePivotAuthority7876.laneVerdict(l) == LivePivotAuthority7876.Evidence.PROVEN).allow
-        }
-    } catch (_: Throwable) { false }
 }

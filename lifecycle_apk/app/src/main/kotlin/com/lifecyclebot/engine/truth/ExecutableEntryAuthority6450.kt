@@ -106,112 +106,14 @@ object ExecutableEntryAuthority6450 {
         val streak = cohortLosses[key]?.get() ?: 0L
         val coolUntil7035 = cohortCooldownMs[key] ?: 0L
         val cooling = coolUntil7035 > System.currentTimeMillis()
-        // V5.0.7181 §A_COUNTER_WAS_OUTVOTING_THE_BRAIN.
-        //
-        // Operator: "the whole thing is meant to be fluid adaptive predictive
-        // and brain driven" — and the dominant term in entry sizing was
-        // `if (streak >= 2) 0.35`.
-        //
-        // This ladder and LaneExpectancyDamper measure THE SAME THING: is this
-        // lane currently bleeding. They are applied in different places —
-        // the damper at Executor:12826 and SmartSizer:813, this at
-        // ExecutableOpenGate — so neither knows the other ran, and the same
-        // evidence is counted twice. From the operator's 5.0.7176 run:
-        //
-        //   PROJECT_SNIPER  damper 0.91 x streak 0.35 = 0.32x
-        //   QUALITY         damper 0.59 x streak 0.35 = 0.21x
-        //   MOONSHOT        damper 0.54 x streak 0.35 = 0.19x
-        //   EXPRESS         damper 1.11 x streak 0.35 = 0.39x
-        //
-        // The EXPRESS line is the one that matters. That lane is the only
-        // profitable meme lane in the book — 1W/2L at +258.6% per trade, and
-        // its single winner (+871%) is most of the meme P&L. The learned organ
-        // agrees: it returns 1.11, the highest weight of any lane, which is
-        // why LaneCapitalFairness6732 hands EXPRESS the largest budget in the
-        // book at targetSol=1.8901. And then this counter sizes its entries at
-        // 0.35 because it had two losses.
-        //
-        // Two losses is not evidence in a lane that wins one trade in three
-        // and pays 800% when it does. A positive-skew lane spends most of its
-        // life on a losing streak; that is the shape, not a fault. Shrinking on
-        // a raw loss count is structurally guaranteed to make the position
-        // small exactly when the payoff arrives, which is the whole game.
-        //
-        // LaneExpectancyDamper already knows all of this. It is evidence
-        // weighted (trades/(trades+3)), sample gated (MIN_TRADES=8), floored
-        // (MIN_MULT=0.18) and explicitly runner aware — isRunnerLane plus
-        // RUNNER_MEAN_PCT and WR_RUNNER_MIN_PCT let a low-win-rate lane with a
-        // positive mean be BOOSTED rather than damped, which is exactly how
-        // EXPRESS earned its 1.11. This ladder has none of that. It counts to
-        // two and multiplies by a constant.
-        //
-        // So the counter hands lane-expectancy authority to the learner and
-        // keeps only the job the learner cannot do: covering the cold start.
-        // sizeMultiplier returns exactly 1.0 when it has no opinion, so that
-        // is the handover test — no new accessor, no second source of truth.
-        //
-        //   * learner has an opinion -> this organ returns 1.0 and the damper's
-        //     verdict stands alone, applied once, downstream.
-        //   * learner is neutral (too few closes) -> the streak prior applies
-        //     as before, so a brand-new bleeding lane is still protected.
-        //
-        // `cooling` is deliberately left as an override. That is a separate,
-        // time-bounded protective authority (LosingStreakReflex 6439), not a
-        // second reading of lane expectancy, and it expires on its own.
-        //
-        // Nothing is disabled, no lane is throttled, and no threshold moves.
-        // One duplicated measurement is removed, and the organ that measures
-        // it properly is the one left holding the vote.
-        val learnedMult7181 = try {
-            com.lifecyclebot.engine.LaneExpectancyDamper.sizeMultiplier(lane)
-        } catch (_: Throwable) { 1.0 }
-        val learnedHasOpinion7181 = learnedMult7181.isFinite() &&
-            kotlin.math.abs(learnedMult7181 - 1.0) > 1e-6
-        // V5.0.7719 — the cold-start prior is the same evidence-gated ladder
-        // as sizeMultiplierFor6488: silent until the lane has a sample.
-        val streakPrior7181 = sizeMultiplierFor6488(lane, mode)
-        // V5.0.7807 — B9: one live loss no longer cuts a lane to 0.35x for 60 s
-        // until it has LiveRiskPolicy7807.MIN_LIVE_SAMPLE_DEEP_SHRINK_7807 live
-        // closes; below that the post-loss cool-down shrinks to 0.7x (Field Manual L357).
-        val coolingMult7807 = if (mode == "LIVE" &&
-            (try { com.lifecyclebot.engine.LaneExpectancyDamper.sameModeCloses7265(lane) } catch (_: Throwable) { 0 }) <
-            LiveRiskPolicy7807.MIN_LIVE_SAMPLE_DEEP_SHRINK_7807
-        ) LiveRiskPolicy7807.SHALLOW_LOSS_FLOOR_7807 else 0.35
-        val mult = when {
-            cooling -> coolingMult7807
-            learnedHasOpinion7181 -> 1.0
-            else -> streakPrior7181
-        }
-        if (learnedHasOpinion7181 && !cooling && streakPrior7181 < 1.0) {
-            try {
-                PipelineHealthCollector.labelInc("ENTRY_STREAK_DEFERRED_TO_LEARNER_7181")
-                PipelineHealthCollector.labelInc(
-                    "ENTRY_STREAK_DEFERRED_TO_LEARNER_7181_${normalizedLane(lane)}",
-                )
-                ForensicLogger.lifecycle(
-                    "ENTRY_STREAK_DEFERRED_TO_LEARNER_7181",
-                    "lane=${normalizedLane(lane)} streak=$streak " +
-                        "streakPrior=${"%.2f".format(streakPrior7181)} " +
-                        "learnedMult=${"%.2f".format(learnedMult7181)} " +
-                        "action=lane_expectancy_is_the_learners_vote_counter_is_cold_start_only",
-                )
-            } catch (_: Throwable) {}
-        }
-        val shaped = (requestedSizeSol * mult).coerceAtLeast(0.0)
+        // The lane streak remains available for diagnostics. It never prices this mint.
+        val shaped = requestedSizeSol.coerceAtLeast(0.0)
         allows.incrementAndGet()
-        try {
-            PipelineHealthCollector.labelInc(
-                if (mult < 1.0) "EXECUTABLE_ENTRY_COHORT_SHAPED_6488" else "EXECUTABLE_ENTRY_COHORT_CLEAR_6488"
-            )
-            if (mult < 1.0) ForensicLogger.lifecycle(
-                "EXECUTABLE_ENTRY_COHORT_SHAPED_6488",
-                "mode=$mode lane=${normalizedLane(lane)} mint=${mint.take(10)} streak=$streak cooling=$cooling sizeMult=$mult",
-            )
-        } catch (_: Throwable) {}
+        try { PipelineHealthCollector.labelInc("EXECUTABLE_ENTRY_COHORT_CLEAR_6488") } catch (_: Throwable) {}
         return Decision(
             Verdict.ALLOW,
             shaped,
-            "mode=$mode lane=${normalizedLane(lane)} streak=$streak cooling=$cooling sizeMult=${"%.2f".format(mult)}",
+            "mode=$mode lane=${normalizedLane(lane)} streak=$streak cooling=$cooling sizeMult=1.0",
         )
     }
 

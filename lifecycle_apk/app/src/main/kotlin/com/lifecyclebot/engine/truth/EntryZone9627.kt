@@ -77,7 +77,7 @@ object EntryZone9627 {
     // Re-read on each live attempt. Three transactions by one wallet are still one buyer.
     internal fun launchWait(mint: String, cap: Double, nowMs: Long): String? {
         if (cap >= 10_000.0 || !com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) return null
-        val observed = com.lifecyclebot.engine.market.BuyerFlow8666.launchBreadth(mint, nowMs)
+        val observed = com.lifecyclebot.engine.market.BuyerFlow8666.signedBreadth9879(mint, nowMs)
             ?: return "ENTRY_ZONE_BUYER_EVIDENCE_UNAVAILABLE"
         return if (observed < 3) "ENTRY_ZONE_WAIT_FOR_DISTINCT_BUYERS:$observed" else null
     }

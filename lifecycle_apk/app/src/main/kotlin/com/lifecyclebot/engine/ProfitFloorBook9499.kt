@@ -66,6 +66,13 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
         return true
     }
 
+    // A deliberate hold sent nothing. Re-evaluate on the next mark, preserving
+    // the original crossing clock and the throttle for actual dispatches.
+    @Synchronized fun held9879(key: String, trigger: Long, offered: Long) {
+        val w = windows[key] ?: return
+        if (w.trigger == trigger && w.lastOffer == offered) w.lastOffer = 0L
+    }
+
     @Synchronized fun stillDue(key: String, trigger: Long, at: Long, now: Long, current: Double, heldQuote: Boolean = false): Boolean {
         val w = windows[key] ?: return false
         return trigger > 0L && w.trigger == trigger && (if (heldQuote) markFresh9843(at, now) else fresh(at, now)) && at >= w.at &&   // V5.0.9847 (R309)

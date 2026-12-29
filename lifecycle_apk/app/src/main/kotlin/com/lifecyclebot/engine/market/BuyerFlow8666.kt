@@ -53,6 +53,7 @@ object BuyerFlow8666 {
     private const val CAP = MAX_PRINTS_PER_MINT + 1   // one over: an insert lands before the oldest is trimmed, as it always did
 
     private class MintWindow {
+        var available = LongArray(16)
         var at = LongArray(16); var sol = DoubleArray(16); var wid = IntArray(16); var flags = ByteArray(16)
         var wallet = arrayOfNulls<String>(16); var missingSig = arrayOfNulls<String>(16)
         var size = 0
@@ -85,21 +86,24 @@ object BuyerFlow8666 {
         private fun fit(n: Int) {
             if (at.size >= n) return
             val c = minOf(CAP, maxOf(n, at.size * 2))
+            available = available.copyOf(c)
             at = at.copyOf(c); sol = sol.copyOf(c); wid = wid.copyOf(c); flags = flags.copyOf(c)
             wallet = wallet.copyOf(c); missingSig = missingSig.copyOf(c)
         }
 
         /** After every equal or earlier row: the same place the ordered insert always gave it. */
-        fun insert(a: Long, w: String, s: Double, f: Int, miss: String?) {
+        fun insert(a: Long, w: String, s: Double, f: Int, miss: String?, received: Long) {
             fit(size + 1)
             var idx = size
             if (size > 0 && at[size - 1] > a) { idx = 0; while (idx < size && at[idx] <= a) idx++ }
             val move = size - idx
             if (move > 0) {
+                System.arraycopy(available, idx, available, idx + 1, move)
                 System.arraycopy(at, idx, at, idx + 1, move); System.arraycopy(sol, idx, sol, idx + 1, move)
                 System.arraycopy(wid, idx, wid, idx + 1, move); System.arraycopy(flags, idx, flags, idx + 1, move)
                 System.arraycopy(wallet, idx, wallet, idx + 1, move); System.arraycopy(missingSig, idx, missingSig, idx + 1, move)
             }
+            available[idx] = received
             at[idx] = a; sol[idx] = s; wid[idx] = idOf(w); flags[idx] = f.toByte(); wallet[idx] = w; missingSig[idx] = miss
             size++
         }
@@ -107,6 +111,7 @@ object BuyerFlow8666 {
         fun dropFirst(k: Int) {
             if (k <= 0) return
             val rest = size - k
+            System.arraycopy(available, k, available, 0, rest)
             System.arraycopy(at, k, at, 0, rest); System.arraycopy(sol, k, sol, 0, rest)
             System.arraycopy(wid, k, wid, 0, rest); System.arraycopy(flags, k, flags, 0, rest)
             System.arraycopy(wallet, k, wallet, 0, rest); System.arraycopy(missingSig, k, missingSig, 0, rest)
@@ -252,7 +257,7 @@ object BuyerFlow8666 {
             q.latestMutationReceipt9056 = maxOf(q.latestMutationReceipt9056, availableAtMs9058)
             accepted8790.incrementAndGet()
             if (wallet.isBlank()) signedWalletless8790.incrementAndGet()
-            q.insert(nowMs, wallet, sol, f, if (wallet.isBlank()) signature else null)
+            q.insert(nowMs, wallet, sol, f, if (wallet.isBlank()) signature else null, availableAtMs9058)
             var drop = 0
             while (drop < q.size && (q.size - drop > MAX_PRINTS_PER_MINT || receivedAtMs - q.at[drop] > WINDOW_MS)) drop++
             q.dropFirst(drop)
@@ -295,6 +300,7 @@ object BuyerFlow8666 {
         val of = q.flags[older].toInt()
         val keepLive = (of and F_LIVE) != 0 && live && timed && olderAt == nowMs
         q.flags[older] = ((of and (F_FIRST or F_LIVE).inv()) or (if (firstSeen) F_FIRST else 0) or (if (keepLive) F_LIVE else 0)).toByte()
+        q.available[older] = maxOf(q.available[older], available)
         q.wallet[older] = wallet; q.wid[older] = q.idOf(wallet); q.missingSig[older] = null
         q.latestMutationReceipt9056 = maxOf(q.latestMutationReceipt9056, available)
         q.revision9302 = revisionSequence9302.incrementAndGet()
@@ -333,10 +339,16 @@ object BuyerFlow8666 {
 
     // At the live execution door only. Keep volume-only and historical observations
     // available to their existing readers. Wallet count is a lower bound, capped at three.
-    internal fun launchBreadth(mint: String, at: Long): Int? {
+    internal fun launchBreadth(mint: String, at: Long): Int? = breadth9879(mint, at, false)
+
+    // A receipt that raced the decision cannot certify a buyer or erase three
+    // already proven wallets. Keep the conservative whole-window diagnostic.
+    internal fun signedBreadth9879(mint: String, at: Long): Int? = breadth9879(mint, at, true)
+
+    private fun breadth9879(mint: String, at: Long, asOf: Boolean): Int? {
         val q = prints[mint] ?: return null
         return synchronized(q) {
-            if (q.latestMutationReceipt9056 !in 1L..at) return@synchronized null
+            if (!asOf && q.latestMutationReceipt9056 !in 1L..at) return@synchronized null
             var first: String? = null
             var second: String? = null
             var count = 0
@@ -344,6 +356,7 @@ object BuyerFlow8666 {
             var latest = 0L
             for (i in 0 until q.size) {
                 val f = q.flags[i].toInt(); val atMs = q.at[i]; val s = q.sol[i]
+                if (asOf && q.available[i] !in 1L..at) continue
                 val age = at - atMs
                 if ((f and F_BUY) == 0 || (f and F_LIVE) == 0 || (f and F_SIGNED) == 0 || (f and F_TIMED) == 0 ||
                     age !in 0L..WINDOW_MS || !s.isFinite() || s <= 0.0) continue

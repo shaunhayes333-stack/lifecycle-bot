@@ -228,7 +228,6 @@ object LiveSizingProfile {
         val mult = gateSizeMult(blockReason)
         if (mult >= 0.999) return
         pendingShapes[mint] = PendingShape(mult, System.currentTimeMillis())
-        threadLocalMult.set(mult)
         try {
             ErrorLogger.info(
                 "LiveSizingProfile",
@@ -239,18 +238,10 @@ object LiveSizingProfile {
     }
 
     fun consumeGateSoftShape(mint: String): Double {
-        if (mint.isBlank()) return consumeThreadLocal()
-        val p = pendingShapes.remove(mint) ?: return consumeThreadLocal()
+        if (mint.isBlank()) return 1.0
+        val p = pendingShapes.remove(mint) ?: return 1.0
         val age = System.currentTimeMillis() - p.whenMs
-        threadLocalMult.remove()
-        return if (age < PENDING_TTL_MS) p.mult else 1.0
-    }
-
-    private val threadLocalMult = ThreadLocal<Double?>()
-    private fun consumeThreadLocal(): Double {
-        val v = threadLocalMult.get() ?: return 1.0
-        threadLocalMult.remove()
-        return v
+        return if (age in 0L until PENDING_TTL_MS) p.mult else 1.0
     }
 
     // ─────────────────────────────────────────────────────────────────

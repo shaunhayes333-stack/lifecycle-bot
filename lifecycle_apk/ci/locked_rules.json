@@ -9223,7 +9223,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "return early ?: bindingWait9805(wait, share, reclaim = true).also { noteAtTop9805(it) }"
+          "contains": "return early ?: bindingWait9805(wait, share, reclaim).also { noteAtTop9805(it) }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -9242,6 +9242,12 @@
           "change": "Amended by R276.",
           "datamap": "## 5.0.9816. A buy needs the coin's own buyers in its current wave, on every door (R276, amends R237 and R265)",
           "approval": "Owner 29 Dec 2026 01:21 (Brisbane), on 5.0.9812 LIVE: \"still blocking everything and buys are in the wrong wave. how hard is too literally just get back to behaviour that was already shown to be working??? ... trading blind still trades better than this\"."
+        },
+        {
+          "version": "5.0.9879",
+          "change": "Bind reclaim at admission and signing to this wallet-capped wave, including net buying. Retain launch completeness and high checks.",
+          "datamap": "## 5.0.9879 — A falling coin needs a buyer-led recovery",
+          "approval": "Owner 30 Dec 2026 requested individual coin recovery, preservation of helphelp and trade replay before one main build."
         }
       ]
     },
@@ -9596,7 +9602,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "wave != null && wave !== absentTape && wave !== failedTape && wave.buys >= MIN_BUYS_9735 && !wave.freshSelling"
+          "contains": "wave != null && wave !== absentTape && wave !== failedTape && liveDemandWait(wave) == null"
         }
       ],
       "history": [
@@ -9605,6 +9611,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9816. A buy needs the coin's own buyers in its current wave, on every door (R276, amends R237 and R265)",
           "approval": "Owner 29 Dec 2026 01:21 (Brisbane), on 5.0.9812 LIVE: \"still blocking everything and buys are in the wrong wave. how hard is too literally just get back to behaviour that was already shown to be working??? ... trading blind still trades better than this\"."
+        },
+        {
+          "version": "5.0.9879",
+          "change": "Bind reclaim at admission and signing to this wallet-capped wave, including net buying. Retain launch completeness and high checks.",
+          "datamap": "## 5.0.9879 — A falling coin needs a buyer-led recovery",
+          "approval": "Owner 30 Dec 2026 requested individual coin recovery, preservation of helphelp and trade replay before one main build."
         }
       ]
     },
@@ -9834,7 +9846,11 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "completeLaunchHistory = !partHistory9769.containsKey(ts.mint)) { w -> ownBuyers9826(w, ts.mint, nowMs) }"
+          "contains": "ownBuyers9826(w, ts.mint, nowMs).also { reclaim = reclaims9816(it) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "completeLaunchHistory = !partHistory9769.containsKey(ts.mint)) { w ->"
         }
       ],
       "history": [
@@ -9849,6 +9865,12 @@
           "change": "Source pin follows added history-completeness argument; distinct-wallet source and decision are unchanged.",
           "datamap": "## 5.0.9863 — Correct the held quote floor clock, native JNI discipline, source parity and signing history scope",
           "approval": "Owner 29 Dec 2026: \"just push it dude f8x it if it fails github\"; earlier directive to remove defunct gates, fix scoring and retain per-coin evidence. Existing R9769 partial-history behavior preserved."
+        },
+        {
+          "version": "5.0.9879",
+          "change": "Bind reclaim at admission and signing to this wallet-capped wave, including net buying. Retain launch completeness and high checks.",
+          "datamap": "## 5.0.9879 — A falling coin needs a buyer-led recovery",
+          "approval": "Owner 30 Dec 2026 requested individual coin recovery, preservation of helphelp and trade replay before one main build."
         }
       ]
     },

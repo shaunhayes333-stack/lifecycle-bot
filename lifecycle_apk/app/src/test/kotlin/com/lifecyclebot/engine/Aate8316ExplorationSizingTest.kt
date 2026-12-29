@@ -51,7 +51,7 @@ class Aate8316ExplorationSizingTest {
 
     @Test fun theUpstreamSizersMakeTheSameExceptionAndTheFunnelNamesTheRefusalAtSize() {
         val osr = src("engine/truth/OrderSizeResolver6441.kt")
-        assertTrue(osr.contains("!liveEdgeAllows7877(mint, laneName) && !MinPromotion8188.explorationSlotFree8316(laneName)"))
+        assertTrue(osr.contains("MinPromotion8188.explorationSlotFree8316(laneName)"))
         assertTrue(osr.contains("promotionRefusal8188 != null -> promotionRefusal8188"))   // the 8188 re-proof still refuses
         val ssv3 = src("v3/sizing/SmartSizerV3.kt")
         // V5.0.8392 — two promotion grounds only: the proven specific edge or the lane's free exploration slot (the 8114 mode's third is gone)

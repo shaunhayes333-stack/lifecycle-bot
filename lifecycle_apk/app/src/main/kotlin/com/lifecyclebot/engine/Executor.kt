@@ -3394,208 +3394,9 @@ class Executor(
     ): Double {
         val isPaperMode = isPaperRT()
 
-        // V5.9.69: PatternClassifier boost — additive on aiConfidence plus a
-        // sizing multiplier. Paper-only gate enforced inside the classifier
-        // (returns 0 / 1.0 in live until it has 50 live samples @ 55% wr).
-        var adjustedConfidence = aiConfidence
-        var patternSizeMult = 1.0
-        if (ts != null) {
-            try {
-                val feats = PatternClassifier.extract(ts)
-                val boost = PatternClassifier.getConfidenceBoost(feats, isPaperMode)
-                if (boost != 0) {
-                    adjustedConfidence = (aiConfidence + boost).coerceIn(0.0, 100.0)
-                }
-                patternSizeMult = PatternClassifier.getSizeMultiplier(feats, isPaperMode)
-            } catch (_: Exception) {}
-        }
-
-        // ── V5.9.817 — BehaviorAI MEME path wire-up (AGI campaign push 6) ──
-        // CryptoAltTrader already consumes BehaviorAI.getSizingMultiplier (see
-        // CryptoAltTrader.hiveEntryModifier, V5.9.x). Meme path had three dark
-        // consumers per audit_v5.9.811_dormant_agi.md TIER 1.1:
-        //   getSizingMultiplier  — dark on meme until now
-        //   getEntryThresholdMod — dark everywhere until now
-        //   getMinQualityGrade   — dark everywhere until now
-        //
-        // V5.9.816 closed BehaviorAI's internal autoDeescalation loop. This
-        // commit finally lets that loop steer the meme execution path. When
-        // BehaviorAI auto-deescalates aggression 5→2 after a loss streak:
-        //   - confidence is shaved by 5 points (harder bar)
-        //   - size is multiplied by 0.7 (smaller bets)
-        //   - if grade < min, size further multiplied by 0.7
-        //
-        // Doctrine compliance (memory #86): no new veto. Every output stays
-        // in the soft-shape range [0.5, 1.5]× and bounded confidence delta.
-        // The candidate still trades — just smaller and pickier when the bot
-        // is on tilt. Aggression band 1 (the auto-floor) still yields a
-        // non-zero size; only manual setAggressionLevel(0) clamps to 0.5×.
-        var behaviorSizeMult = 1.0
-        var behaviorGradeMult = 1.0
-        try {
-            val rawSize = com.lifecyclebot.v3.scoring.BehaviorAI.getSizingMultiplier()
-            behaviorSizeMult = rawSize.coerceIn(0.5, 1.5)
-
-            // Confidence shave: BehaviorAI returns positive = harder threshold
-            // (i.e. SHAVE confidence). Negative = looser (BOOST confidence).
-            val confShave = com.lifecyclebot.v3.scoring.BehaviorAI.getEntryThresholdMod()
-            if (confShave != 0.0) {
-                adjustedConfidence = (adjustedConfidence - confShave).coerceIn(0.0, 100.0)
-            }
-
-            // Quality-grade soft penalty: if candidate's setupQuality is below
-            // BehaviorAI's current min-required grade, ×0.7 size (NOT reject).
-            val minGrade = com.lifecyclebot.v3.scoring.BehaviorAI.getMinQualityGrade()
-            val gradeOrder = mapOf("A" to 5, "B" to 4, "C" to 3, "D" to 2, "F" to 1)
-            val candidateRank = gradeOrder[setupQuality.uppercase()] ?: 3
-            val minRank = gradeOrder[minGrade.uppercase()] ?: 3
-            if (candidateRank < minRank) {
-                behaviorGradeMult = 0.7
-            }
-        } catch (_: Throwable) { /* fail-open per FDG doctrine */ }
-
-        // ── V5.9.818 — MarketRegimeAI policy wire-up (AGI campaign push 7) ──
-        // Audit ref: audit_v5.9.811_dormant_agi.md TIER 1.2. Five MarketRegimeAI
-        // policy methods were architecturally orphaned: getPositionSizeMultiplier,
-        // getMinEntryScore, isFavorableForEntry, shouldReduceExposure,
-        // getHoldTimeMultiplier. The Regime enum DATA was being consulted via
-        // direct field reads in LifecycleStrategy (exit timing only) — never
-        // through the policy methods on the entry path. So STRONG_BEAR would
-        // populate, but the meme path would still size 1.0× through it.
-        //
-        // This commit consumes all 4 entry-side methods into a single bounded
-        // regimeSizeMult composed alongside behaviorSizeMult. holdTimeMultiplier
-        // is exit-side and deferred to a future commit that touches the
-        // timeout path.
-        //
-        // Bounds: regimeSizeMult ∈ [0.5×, 1.5×] per Regime enum (STRONG_BEAR
-        // floor → STRONG_BULL ceiling). Composed multipliers cannot push the
-        // size below 0.5 * 0.5 * 0.5 = 0.125× (auto-deesc + regime bear + grade
-        // penalty all stacked), which still trades — just very small. No veto.
+        // 9879. No cross-coin confidence adjustment or lane win-rate multiplier.
+        val adjustedConfidence = aiConfidence
         val regimeSizeMult = 1.0
-        val regimeMinScoreBoost = 0.0
-        // V5.0.7761 — removed. The regime already shapes this buy through
-        // RegimeDetector.sizeMultiplier (doBuy) and scoreFloorDelta (CanonicalEntryFloor7266);
-        // this second copy (x0.5-1.5 and a -10..+20 confidence shave from MarketRegimeAI)
-        // counted the same market twice. regimeSizeMult / regimeMinScoreBoost stay neutral.
-
-        // ── V5.9.819 — SymbolicContext booleans wire-up (AGI campaign push 8) ──
-        // Audit ref: audit_v5.9.811_dormant_agi.md TIER 1.3 — "biggest meme
-        // volume unlock per audit". SymbolicContext maintains 24+ symbolic
-        // signals via refresh() (called from BotBrain regime update). Until
-        // now ONLY getSignal(name, default) was consumed (by SymbolicExitReasoner
-        // on the exit side). Every boolean shortcut on the entry side was dark.
-        //
-        // Five soft-shape consumers wired here:
-        //   isHighRisk()           → size × 0.80   (overall risk > 60%)
-        //   isExecutionDegraded()  → size × 0.70   (slippage / RPC degraded)
-        //   isMarketHealthy()      → size × 1.10   (healthy → size up modestly)
-        //   isConfident()          → confShave -3  (looser bar when sure of edge)
-        //   !isFresh()             → size × 0.85   (stale symbolic state → caution)
-        //
-        // Skipping isFundingUnfavourable — perps-only signal, not meme-relevant.
-        //
-        // WR/profit thesis: every multiplier here was designed by the audit to
-        // SHRINK when conditions are bad (cuts losses) and modestly EXPAND when
-        // conditions are good (more $ on winners). Net effect on WR: more
-        // selective sizing → fewer dollar-weighted losses → higher dollar WR.
-        // Net effect on profit: size scales with quality of conditions.
-        var symbolicSizeMult = 1.0
-        var symbolicConfShave = 0.0
-        try {
-            val sym = com.lifecyclebot.engine.SymbolicContext
-
-            // Fresh-data guard: if symbolic state is stale (>30s old), the
-            // booleans below are reading stale signals. Apply a small all-
-            // round size cut so the bot doesn't size up on dead data.
-            if (!sym.isFresh()) {
-                symbolicSizeMult *= 0.85
-            }
-
-            // Risk / execution degraded — these are the strongest signals
-            // for "shrink this bet". Compose multiplicatively so when BOTH
-            // fire, size drops to 0.80 * 0.70 = 0.56× (still trades).
-            if (sym.isHighRisk()) {
-                symbolicSizeMult *= 0.80
-            }
-            if (sym.isExecutionDegraded()) {
-                symbolicSizeMult *= 0.70
-            }
-
-            // Positive signal — modest upsize when market is healthy.
-            // Capped: cant push above 1.15× even when ALL good signals fire.
-            if (sym.isMarketHealthy()) {
-                symbolicSizeMult *= 1.10
-            }
-
-            // Confidence shave: -3 (LOOSER bar) when bot is internally
-            // confident in its edge. Small magnitude on purpose — symbolic
-            // confidence is a soft hint, not the dominant signal.
-            if (sym.isConfident()) {
-                symbolicConfShave = -3.0
-                adjustedConfidence = (adjustedConfidence - symbolicConfShave).coerceIn(0.0, 100.0)
-            }
-
-            // Final clamp on size — even with all positive signals firing,
-            // bound at [0.5, 1.15]. Worst case isHighRisk + isExecDegraded +
-            // !isFresh stacks to 0.85 * 0.80 * 0.70 = 0.476 → clamp to 0.5.
-            symbolicSizeMult = symbolicSizeMult.coerceIn(0.5, 1.15)
-        } catch (_: Throwable) { /* fail-open per FDG doctrine */ }
-
-        // ── V5.9.821 — TimeOptimizationAI wire-up on MEME buy size ──
-        // Audit ref: TIER 3 — tracker AIs dormant on meme decision path.
-        // TimeOptimizationAI has been measuring per-hour / per-day / per-session
-        // outcomes via recordOutcome() (wired from Executor.kt lines 9092 + 11278)
-        // for months. Stats populate. Then on the BUY side:
-        //   LifecycleStrategy → consumes for ENTRY SCORE adjustment
-        //   FinalDecisionGate → deprecated (V3 migration)
-        //   buy size envelope → NEVER CONSUMED (this commit)
-        //
-        // WR/profit thesis: golden hours (top-quartile WR windows historically)
-        // get +15% size, danger zones (bottom-quartile WR windows) get -25%.
-        // Direct dollar-WR lever: bigger bets when conditions historically
-        // produce winners; smaller bets when they historically produce losers.
-        //
-        // Bounds: timeSizeMult ∈ [0.7, 1.2]. Combined with everything else in
-        // the envelope, the bot now adapts size to:
-        //   personality state (BehaviorAI)
-        //   market regime (MarketRegimeAI)
-        //   symbolic mood (SymbolicContext)
-        //   time-of-day edge (TimeOptimizationAI) ← NEW
-        var timeSizeMult = 1.0
-        try {
-            val tao = com.lifecyclebot.engine.TimeOptimizationAI
-            // isGoldenHour requires sample size (per its internal threshold);
-            // returns false until enough trades observed at this hour. Same
-            // for isDangerZone — both gate themselves on maturity.
-            if (tao.isGoldenHour()) {
-                timeSizeMult *= 1.15
-            }
-            if (tao.isDangerZone()) {
-                timeSizeMult *= 0.75
-            }
-            // Final clamp — even if both somehow fire (shouldnt — hourly slot
-            // is either golden, danger, or neutral), bound at [0.7, 1.2].
-            timeSizeMult = timeSizeMult.coerceIn(0.7, 1.2)
-        } catch (_: Throwable) { /* fail-open per FDG doctrine */ }
-
-        // ── V5.9.823 — MomentumPredictorAI wire-up on MEME buy size ──
-        // Audit ref: TIER 3 tracker AIs. recordPricePoint called from
-        // BotService:9886 continuously; recordOutcome called from Executor at
-        // close. Data populates. hasStrongMomentum + shouldAvoid + getMomentumScore
-        // — ALL READ-SIDE METHODS DARK on entry path until this commit.
-        //
-        // Per-mint signal: needs ts (TokenState) in scope. ts is already an
-        // optional param on buySizeSol (used by PatternClassifier wire), so
-        // the guard pattern matches.
-        //
-        // WR/profit thesis: MomentumPredictor has been classifying tokens as
-        // STRONG_PUMP / PUMP_BUILDING / NEUTRAL / WEAK / DISTRIBUTION for months.
-        // Sizing up on momentum-positive predictions + down on distribution-
-        // detected = direct dollar concentration on statistically winning
-        // patterns. Same volume, more $ on the right ones.
-        //
-        // Bounds: momentumSizeMult ∈ [0.7, 1.2]. No new veto.
         var momentumSizeMult = 1.0
         if (ts != null) {
             try {
@@ -3610,45 +3411,6 @@ class Executor(
                     // else: neutral (NEUTRAL or no data yet) → 1.0
                 }
                 momentumSizeMult = momentumSizeMult.coerceIn(0.7, 1.2)
-            } catch (_: Throwable) { /* fail-open per FDG doctrine */ }
-        }
-
-        // ── V5.9.824 — NarrativeDetectorAI hot/cold consumed on MEME size ──
-        // Audit ref: TIER 3 tracker AIs. Producer side has been fully wired
-        // for months:
-        //   Executor:9189, 11375          → recordOutcome (paper + live close)
-        //   EducationSubLayerAI:819       → recordOutcome (cross-learning)
-        //   BotService:7981               → refreshHeat (periodic)
-        //
-        // Consumer side until V5.9.824:
-        //   AICrossTalk → getEntryScoreAdjustment (score boost only)
-        //   isHotNarrative / isColdNarrative — DARK on size path
-        //
-        // Both methods self-gate on outcomes.size >= 3 internally, so during
-        // bootstrap (< 3 samples for a narrative) they return false →
-        // sizeMult stays at 1.0 → fully bootstrap-safe.
-        //
-        // WR/profit thesis: when a narrative (e.g. AI, DOG, CAT, GAMING) is
-        // running HOT (3+ historical trades averaging > 20% PnL), tokens
-        // matching that narrative get +10% size — concentration on the
-        // currently-paying narrative. When narrative is COLD (avg < -10% over
-        // 3+ samples), -15% — less $ on losing narratives.
-        //
-        // Bounded [0.85, 1.10], no new veto.
-        var narrativeSizeMult = 1.0
-        if (ts != null) {
-            try {
-                val nd = com.lifecyclebot.engine.NarrativeDetectorAI
-                when {
-                    nd.isHotNarrative(ts.symbol, ts.name) -> {
-                        narrativeSizeMult = 1.10
-                    }
-                    nd.isColdNarrative(ts.symbol, ts.name) -> {
-                        narrativeSizeMult = 0.85
-                    }
-                    // else: neutral narrative or insufficient data → 1.0
-                }
-                narrativeSizeMult = narrativeSizeMult.coerceIn(0.85, 1.10)
             } catch (_: Throwable) { /* fail-open per FDG doctrine */ }
         }
 
@@ -3735,44 +3497,14 @@ class Executor(
             brain                = brain,
             setupQuality         = setupQuality,
             laneMode             = laneMode,
-            entryTactic8077       = ts?.let {
-                com.lifecyclebot.engine.learning.TacticSwitcher.tacticForToken8050(it, laneMode, entryScore.toInt()).name
-            },
+            candidateMint9879 = ts?.mint.orEmpty(),
         )
 
         if (result.solAmount <= 0.0) {
             onLog("📊 AI Sizer blocked: ${result.explanation}", "sizing")
         } else {
-            // V5.9.446 — meme WR emergency brake halves sizing when engaged
-            // (meme WR < 30% after 500+ trades). Releases automatically at 35%.
-            val brakeMult = try {
-                com.lifecyclebot.engine.MemeWREmergencyBrake.sizingMultiplier()
-            } catch (_: Throwable) { 1.0 }
-            // V5.9.817 — compose BehaviorAI multipliers into the same
-            // multiplicative envelope as patternSizeMult and brakeMult.
-            // Both already clamped: behaviorSizeMult ∈ [0.5, 1.5],
-            // behaviorGradeMult ∈ {0.7, 1.0}.
-            // V5.9.824 — also compose narrativeSizeMult into the envelope.
-            //
-            // V5.9.867 — COMPOSED-PRODUCT FLOOR.
-            // Audit showed worst-case product across 10 multipliers can reach
-            // 0.0141 (1.4% of base). In a bad regime that pushes a 0.05 SOL
-            // base buy to ~0.0007 SOL, well below the 0.001 dust floor at
-            // line 5108/5456 — which silently rejects the trade.
-            //
-            // Doctrine #20: bot must keep training at 500+ trades/day.
-            // Doctrine #86: every soft-shaper must HELP, not effectively veto.
-            // Soft-shape spirit: composed product floored at 0.25 so the
-            // bot still trades at ~25% of base size in the absolute worst
-            // case (enough to clear dust + produce learning signal) but
-            // still feels the full directional pressure of the stack.
-            // Upper end stays unclamped — best-case ~4.7x is fine because
-            // SmartSizer already caps absolute SOL exposure upstream.
-            val rawMultProduct = patternSizeMult * brakeMult *
-                                 behaviorSizeMult * behaviorGradeMult * regimeSizeMult *
-                                 symbolicSizeMult * timeSizeMult * momentumSizeMult *
-                                 narrativeSizeMult * sellPressureSizeMult * trend1hSizeMult *
-                                 rateLimitSizeMult
+            val rawMultProduct = regimeSizeMult * momentumSizeMult * sellPressureSizeMult *
+                trend1hSizeMult * rateLimitSizeMult
             val composedMult = rawMultProduct.coerceAtLeast(0.25)
             if (rawMultProduct < 0.25) {
                 onLog("🪂 Composed mult floor: raw=${"%.4f".format(rawMultProduct)}x → 0.25x " +
@@ -3814,49 +3546,6 @@ class Executor(
                     }
                 }
             } catch (_: Throwable) { /* fail-open — tier cap is advisory */ }
-            if (patternSizeMult != 1.0) {
-                onLog("🧠 Pattern mult: ${"%.2f".format(patternSizeMult)}x " +
-                      "(${result.solAmount.fmt(4)} → ${finalSol.fmt(4)} SOL)", "sizing")
-            }
-            if (brakeMult != 1.0) {
-                onLog("🚨 WR-brake mult: ${"%.2f".format(brakeMult)}x (meme WR low — halving risk)", "sizing")
-            }
-            if (behaviorSizeMult != 1.0 || behaviorGradeMult != 1.0) {
-                val aggrLvl = try {
-                    com.lifecyclebot.v3.scoring.BehaviorAI.getAggressionLevel()
-                } catch (_: Throwable) { 5 }
-                onLog("🎚️ BehaviorAI: aggr=$aggrLvl size×${"%.2f".format(behaviorSizeMult)} " +
-                      "grade×${"%.2f".format(behaviorGradeMult)} confShave→${adjustedConfidence.toInt()}", "sizing")
-            }
-            if (regimeSizeMult != 1.0 || regimeMinScoreBoost != 0.0) {
-                val regimeLabel = try {
-                    com.lifecyclebot.engine.MarketRegimeAI.getCurrentRegime().label
-                } catch (_: Throwable) { "?" }
-                onLog("🌐 MarketRegime: $regimeLabel size×${"%.2f".format(regimeSizeMult)} " +
-                      "scoreShave=${regimeMinScoreBoost.toInt()}", "sizing")
-            }
-            if (symbolicSizeMult != 1.0 || symbolicConfShave != 0.0) {
-                val sym = com.lifecyclebot.engine.SymbolicContext
-                val flags = buildString {
-                    if (sym.isHighRisk())          append("RISK ")
-                    if (sym.isExecutionDegraded()) append("EXEC- ")
-                    if (sym.isMarketHealthy())     append("HEALTH+ ")
-                    if (sym.isConfident())         append("CONF+ ")
-                    if (!sym.isFresh())            append("STALE ")
-                }.trim().ifBlank { "neutral" }
-                onLog("🧬 Symbolic: [$flags] size×${"%.2f".format(symbolicSizeMult)} " +
-                      "confShave=${symbolicConfShave.toInt()}", "sizing")
-            }
-            if (timeSizeMult != 1.0) {
-                val tao = com.lifecyclebot.engine.TimeOptimizationAI
-                val tag = when {
-                    tao.isGoldenHour() -> "GOLDEN"
-                    tao.isDangerZone() -> "DANGER"
-                    else               -> "neutral"
-                }
-                onLog("🕐 TimeOpt: [$tag] hour=${tao.getCurrentHourUtc()}utc " +
-                      "size×${"%.2f".format(timeSizeMult)}", "sizing")
-            }
             if (momentumSizeMult != 1.0 && ts != null) {
                 val mom = com.lifecyclebot.engine.MomentumPredictorAI
                 val tag = when {
@@ -3865,18 +3554,6 @@ class Executor(
                     else                            -> "neutral"
                 }
                 onLog("📈 Momentum: [$tag] size×${"%.2f".format(momentumSizeMult)}", "sizing")
-            }
-            if (narrativeSizeMult != 1.0 && ts != null) {
-                val nd = com.lifecyclebot.engine.NarrativeDetectorAI
-                val tag = when {
-                    nd.isHotNarrative(ts.symbol, ts.name)  -> "HOT"
-                    nd.isColdNarrative(ts.symbol, ts.name) -> "COLD"
-                    else                                    -> "neutral"
-                }
-                val narrative = try {
-                    nd.detectNarrative(ts.symbol, ts.name).name
-                } catch (_: Throwable) { "?" }
-                onLog("📖 Narrative: [$tag $narrative] size×${"%.2f".format(narrativeSizeMult)}", "sizing")
             }
             if (sellPressureSizeMult != 1.0 && ts != null) {
                 val sp = ts.lastSellPressurePct
@@ -3899,21 +3576,12 @@ class Executor(
             onLog("📊 AI Sizer: conf=${adjustedConfidence.toInt()} → ${result.explanation}", "sizing")
             // V5.9.972 — Kelly soft-cap from global lifetime stats.
             // Only ever shrinks. Skipped when <200 settled trades.
-            val finalSolCapped = applyLedgerDriftCap(applyKellyCap(finalSol, walletSol, adjustedConfidence))
-            return finalSolCapped
+            return applyLedgerDriftCap(finalSol)
         }
 
-        // V5.9.972 — same Kelly cap on the non-logging path.
-        val resultSolCapped = applyLedgerDriftCap(applyKellyCap(result.solAmount, walletSol, adjustedConfidence))
-        return resultSolCapped
+        return applyLedgerDriftCap(result.solAmount)
     }
 
-    /**
-     * V5.9.972 — z PositionSizing.kellyCapFromGlobalStats revival.
-     * Reads lifetime win/loss stats from TradeDatabase and applies a
-     * Kelly-from-history clamp. NEVER enlarges. Allows 1.5× headroom
-     * above raw Kelly so high-conviction AI sizing isn't crippled.
-     */
     /** V5.9.1518 — PATCH ITEM 5: hard ceiling on LIVE buy size while the ledger
      *  is drifting / reconciler is stalled. 0.05 SOL per operator spec. */
     private val LEDGER_DRIFT_MAX_LIVE_SOL: Double = 0.05
@@ -4542,21 +4210,6 @@ class Executor(
         return outWithFloor
     }
 
-    private fun applyKellyCap(size: Double, walletSol: Double, confidence: Double): Double {
-        return try {
-            val kellyCap = com.lifecyclebot.engine.PositionSizing.kellyCapFromGlobalStats(
-                walletSol = walletSol,
-                config = cfg(),
-                modeMultiplier = 1.0,
-                confidence = confidence,
-            ) ?: return size  // null = stats too thin → no-op
-            val cap = kellyCap * 1.5
-            if (size > cap) {
-                onLog("📐 KellyCap: ${"%.4f".format(size)} → ${"%.4f".format(cap)} SOL (lifetime Kelly+50% headroom)", "sizing")
-                cap
-            } else size
-        } catch (_: Throwable) { size }
-    }
 
     /**
      * V5.0.7162 §COST WAS EATING 72% OF THE LOSS AND NOTHING WAS LOOKING AT IT.
@@ -4689,8 +4342,7 @@ class Executor(
         sealedMode9563: String,
     ): Boolean {
         if (sizeSol <= 0.0) return false
-        if (RuntimeModeAuthority.isLive() && movedSinceDecisionRefused8094(ts, lane) &&
-            !(try { com.lifecyclebot.engine.truth.LiveEdgeGate7877.cellOrKindProven8094(ts, lane) } catch (_: Throwable) { false })) return true
+        if (RuntimeModeAuthority.isLive() && movedSinceDecisionRefused8094(ts, lane)) return true
         return try {
             val laneKey = lane.ifBlank { "STANDARD" }
             val required = com.lifecyclebot.engine.LiveBreakEvenGuard.requiredEdgePct(
@@ -4811,25 +4463,8 @@ class Executor(
                 } catch (_: Throwable) {}
                 return false
             }
-            if (blocked) {
-                try {
-                    PipelineHealthCollector.labelInc("COST_EXCEEDS_EDGE_REFUSED_7162")
-                    PipelineHealthCollector.labelInc(
-                        "COST_EXCEEDS_EDGE_REFUSED_7162_${laneKey.uppercase().take(20)}",
-                    )
-                    ForensicLogger.lifecycle(
-                        "COST_EXCEEDS_EDGE_REFUSED_7162",
-                        "mint=${ts.mint.take(10)} symbol=${ts.symbol} lane=$laneKey " +
-                            "sizeSol=${"%.4f".format(sizeSol)} score=${"%.1f".format(score)} " +
-                            "expectedEdgePct=${"%.2f".format(expected)} requiredEdgePct=${"%.2f".format(required)} " +
-                            "margin=$COST_EDGE_MARGIN_7162 liqUsd=${ts.lastLiquidityUsd.toInt()} " +
-                            "action=refuse_not_shrink_a_trade_smaller_than_its_fee_is_a_donation",
-                    )
-                } catch (_: Throwable) {}
-            } else {
-                try { PipelineHealthCollector.labelInc("COST_EDGE_CLEARED_7162") } catch (_: Throwable) {}
-            }
-            blocked
+            if (blocked) PipelineHealthCollector.labelInc("POOLED_COST_EDGE_PAPER_ADVISORY_9879")
+            false
         } catch (_: Throwable) { false }
     }
 

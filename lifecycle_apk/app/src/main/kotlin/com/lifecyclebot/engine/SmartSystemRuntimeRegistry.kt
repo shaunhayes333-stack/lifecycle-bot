@@ -58,7 +58,7 @@ object SmartSystemRuntimeRegistry {
         SmartSystem("HotfixRules", RuntimeClass.FUTURE, "repair_brain", "operator-only/future bounded repair classification"),
         SmartSystem("TelegramBot", RuntimeClass.SIDECAR, "operator_channel", "Not auto-wired: external-message side effects require explicit operator config/approval; Base44/Discord channels are canonical runtime alerts"),
         SmartSystem("ProviderHealthGate", RuntimeClass.DEPRECATED, "provider_health", "Superseded by ApiHealthMonitor + HealthAwareHttp + ExecutionHealthGuard; do not wire duplicate breaker"),
-        SmartSystem("ColdStreakDamper", RuntimeClass.ACTIVE, "runtime_health", "SmartSizer consumes sizeMultiplier; eligible CanonicalFinalizedTradeBus consumer feeds outcomes; LearningPersistence saves state"),
+        SmartSystem("ColdStreakDamper", RuntimeClass.REPORT_ONLY, "runtime_health", "No sizing authority; eligible CanonicalFinalizedTradeBus consumer feeds outcomes; LearningPersistence saves state"),
     )
 
     val sentinels: List<SmartSystem> = listOf(
@@ -70,7 +70,7 @@ object SmartSystemRuntimeRegistry {
 
     fun status(): String {
         val byClass = allSystems().groupingBy { it.runtimeClass.name }.eachCount().toSortedMap()
-        return "SMART_SYSTEM_RUNTIME_REGISTRY_4348 total=${allSystems().size} routeProviders=${routeProviders.size} dormantCandidates=${dormantCandidates.size} sentinels=${sentinels.size} classes=$byClass arb_deck_reclassified=true arb_learning_active=true cloud_sync_active=true cloud_pattern_score=false cold_streak_active=true provider_gate_deprecated=true telegram_sidecar_no_auto_send=true report_only=true no_execution_authority=true"
+        return "SMART_SYSTEM_RUNTIME_REGISTRY_4348 total=${allSystems().size} routeProviders=${routeProviders.size} dormantCandidates=${dormantCandidates.size} sentinels=${sentinels.size} classes=$byClass arb_deck_reclassified=true arb_learning_active=true cloud_sync_active=true cloud_pattern_score=false cold_streak_active=false provider_gate_deprecated=true telegram_sidecar_no_auto_send=true report_only=true no_execution_authority=true"
     }
 
     fun emitStartupProof() {

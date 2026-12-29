@@ -41,14 +41,7 @@ import java.util.ArrayDeque
  *   Score 65–79:  1.50× (very high conviction)
  *   Score 80+:    1.75× (exceptional — rare, requires multiple signals)
  *
- * PERFORMANCE MULTIPLIER (recent win rate):
- * ──────────────────────────────────────────
- *   Win rate ≥70% last 10 trades: +20% size (hot streak — press the edge)
- *   Win rate ≥55%:                 no change
- *   Win rate 40–54%:              −20% size (cooling off)
- *   Win rate <40%:                −40% size (struggling — cut size)
- *   Win streak ≥3:                +10% (momentum bonus)
- *   Loss streak ≥3:               −30% (danger signal — pull back hard)
+ * Performance and house-money fields are neutral. Only the current coin provides conviction.
  *
  * DRAWDOWN PROTECTION:
  * ─────────────────────
@@ -112,6 +105,7 @@ object SmartSizer {
         brain: BotBrain? = null,
         setupQuality: String = "C",       // A+ / B / C from strategy
         laneMode: String = "",            // V5.9.718 — trading lane for phase-aware size scaling
+        candidateMint9879: String = "",
         entryTactic8077: String? = null, // Candidate tactic; absent identity must not borrow a lane-wide cohort.
     ): SizeResult {
 
@@ -268,43 +262,10 @@ object SmartSizer {
             entryScore >= 20 -> 0.92
             else             -> 0.85
         }
-        // Proven-expectancy gate: ask the learned outcome surface whether THIS
-        // signature has actually been winning. If proven-negative, cancel the
-        // conviction boost down toward a floor; if proven-positive, restore it.
-        val probabilityEdge = try {
-            val regimeLbl = try { com.lifecyclebot.engine.RegimeDetector.currentRegime().name } catch (_: Throwable) { "NORMAL" }
-            com.lifecyclebot.engine.LiveProbabilityEngine.forecast(
-                rawLane = laneMode.ifBlank { "STANDARD" },
-                score = entryScore.toInt().coerceIn(0, 100),
-                quality = setupQuality.take(1).uppercase(),
-                regime = regimeLbl,
-                edgePhase = "SMART_SIZER",
-                candidateConfidence = (entryScore / 100.0).coerceIn(0.0, 1.0),
-            )
-        } catch (_: Throwable) { com.lifecyclebot.engine.LiveProbabilityEngine.Edge(laneMode.ifBlank { "STANDARD" }, 0.5, 0.0, 0.0, 0.0, 0L, "failopen", 1.0, "") }
-        val expectancyGate: Double = if (probabilityEdge.samples >= 8L) probabilityEdge.sizeMult else 1.0
-
-        // Apply flattened raw curve, then bend it by proven expectancy. When the
-        // signature is proven-bad, expectancyGate (<1) pulls the boost back out.
-        val aiScoreMult = if (rawScoreMult > 1.0) {
-            1.0 + (rawScoreMult - 1.0) * expectancyGate   // only the BOOST portion is gated
-        } else {
-            rawScoreMult * (0.5 + 0.5 * expectancyGate)   // penalty portion eased if proven-good
-        }
+        // 9879. The score supplied for this candidate stands without a second lane vote.
+        val aiScoreMult = rawScoreMult
         size *= aiScoreMult
-        try {
-            ErrorLogger.info("SmartSizer",
-                "📐 PROBABILITY-GATED size: rawMult=${"%.2f".format(rawScoreMult)} probGate=${"%.2f".format(expectancyGate)} → mult=${"%.2f".format(aiScoreMult)} ${probabilityEdge.compact} score=${entryScore.toInt()}")
-        } catch (_: Throwable) {}
-
-        // ── BotBrain Source/Phase Adjustment ─────────────────────────
-        var brainMult = 1.0
-        brain?.let { b ->
-            // V5.0.9728 (R214) — the source's and the phase's pooled records no longer size a coin
-            // Overall regime adjustment
-            brainMult *= b.regimeBullMult
-        }
-        size *= brainMult
+        val brainMult = 1.0
 
         // ══════════════════════════════════════════════════════════════
         // IMPROVEMENT #3: SETUP QUALITY MULTIPLIER
@@ -384,85 +345,13 @@ object SmartSizer {
         size *= treasuryMult
         
         // ══════════════════════════════════════════════════════════════
-        // HOUSE MONEY BONUS
-        // If we have positions that recovered capital, we can be more aggressive
-        // with new entries since existing positions are "free"
-        // ══════════════════════════════════════════════════════════════
-        val houseMoneyBonus = if (isPaperMode && !cfg.fluidLearningEnabled) {
-            1.0  // No house money bonus in legacy paper mode
-        } else if (isPaperMode && cfg.fluidLearningEnabled) {
-            // FLUID PAPER: Learn house money mechanics using simulated balance
-            val fluidPnl = FluidLearning.getTotalPnl()
-            when {
-                fluidPnl >= 2.0 -> 1.25  // 2+ SOL profit - aggressive
-                fluidPnl >= 1.0 -> 1.15  // 1+ SOL profit
-                fluidPnl >= 0.5 -> 1.10  // 0.5+ SOL profit
-                fluidPnl > 0    -> 1.05  // Some profit
-                else            -> 1.00  // No profit yet
-            }
-        } else {
-            // Check if we have house money positions
-            val hasHouseMoneyPositions = TreasuryManager.lifetimeLocked > 0
-            val lockedProfitRatio = if (TreasuryManager.treasurySol > 0) {
-                TreasuryManager.lifetimeLocked / TreasuryManager.treasurySol
-            } else 0.0
-            
-            when {
-                lockedProfitRatio >= 0.5 -> 1.25  // 50%+ of treasury is locked profit - aggressive
-                lockedProfitRatio >= 0.3 -> 1.15  // 30%+ locked profit
-                lockedProfitRatio >= 0.1 -> 1.10  // 10%+ locked profit
-                hasHouseMoneyPositions   -> 1.05  // Some locked profits
-                else                     -> 1.00  // No locked profits yet
-            }
-        }
-        size *= houseMoneyBonus
+        // Past gains on unrelated positions cannot boost a new order.
+        val houseMoneyBonus = 1.0
         
         ErrorLogger.info("SmartSizer", "📏 Mults: score=${aiScoreMult} brain=${brainMult.fmt1} liq=${liquidityMult} conf=${confidenceMult} treasury=${treasuryMult.fmt1} house=${houseMoneyBonus.fmt1}")
 
-        // ── Performance multiplier ────────────────────────────────────
-        // V5.9.737 — paper-trained wisdom transfers to live. When live mode
-        // hasn't accumulated its own statistical mass (totalTrades < 10), read
-        // FluidLearning's paper-trained win rate so the bot doesn't act like
-        // a brand-new agent the moment the operator flips the switch. Once
-        // live has ≥10 trades of its own, the live perf context wins.
-        val perfMult = if (isPaperMode && !cfg.fluidLearningEnabled) {
-            1.0  // No streak penalty in legacy paper mode
-        } else if (isPaperMode && cfg.fluidLearningEnabled) {
-            // V5.0.6574 — paper perfMult softened. Operator directive: the
-            // bot's job in paper is to LEARN, not to shrink. The old 0.70×
-            // on WR<40% + 0.85× on WR<50% compounded with all the other
-            // multipliers to guarantee dust-sized meme entries during a
-            // bad window — starving the exact learning volume needed to
-            // escape it. Winners still get their 1.20× / 1.15× boosts.
-            val fluidWinRate = FluidLearning.getWinRate()
-            val fluidTrades = FluidLearning.getTradeCount()
-            when {
-                fluidWinRate >= 70 && fluidTrades >= 10 -> 1.30
-                fluidWinRate >= 60 && fluidTrades >= 10 -> 1.15
-                fluidWinRate < 40 && fluidTrades >= 10  -> 0.90  // V5.0.6574: was 0.70
-                fluidWinRate < 50 && fluidTrades >= 10  -> 0.95  // V5.0.6574: was 0.85
-                else -> 1.0
-            }
-        } else {
-            // superseded by V5.0.8366 — under 10 live trades the live multiplier read FluidLearning's PAPER-trained win rate
-            // (through LiveConfidenceSizing8296's shrink-only cap): paper results still sized live orders down. Paper never sizes
-            // live: until LivePerf8366.MIN_LIVE_CLOSES_8366 live closes the multiplier is neutral 1.0; live's own context after.
-            if (LivePerf8366.thinLive8366(perf.totalTrades)) {
-                LivePerf8366.thinLiveMult8366(perf.totalTrades)
-            } else {
-                when {
-                    perf.lossStreak >= 4                       -> 0.50
-                    perf.lossStreak >= 3                       -> 0.70
-                    perf.recentWinRate >= 70 && perf.totalTrades >= 5 -> 1.30
-                    perf.recentWinRate >= 60 && perf.totalTrades >= 5 -> 1.15
-                    perf.recentWinRate < 40  && perf.totalTrades >= 5 -> 0.60
-                    perf.recentWinRate < 50  && perf.totalTrades >= 5 -> 0.80
-                    perf.winStreak >= 3                        -> 1.20
-                    else                                       -> 1.0
-                }
-            }
-        }
-        size *= perfMult
+        // Report the neutral legacy field. Wallet drawdown remains independent.
+        val perfMult = 1.0
 
         // ── Drawdown protection ───────────────────────────────────────
         // FLUID PAPER: Learn drawdown protection using simulated balance
@@ -604,27 +493,13 @@ object SmartSizer {
             }
         }
 
-        // V5.9.1131 — paper cold-streak clamp.
-        // 3098 showed 7.4% WR, 11-loss cold streak, and 4-12 SOL paper buys.
-        // Paper must keep learning volume, but giant losing entries poison P&L,
-        // distort expectancy, and amplify feed glitches. Clamp only during proven
-        // cold regimes; do not zero size or choke the scanner.
-        if (isPaperMode && perf.totalTrades >= 25) {
-            val coldCapPct = when {
-                perf.lossStreak >= 10 || perf.recentWinRate < 10.0 -> 0.02
-                perf.lossStreak >= 6  || perf.recentWinRate < 20.0 -> 0.035
-                perf.lossStreak >= 4  || perf.recentWinRate < 30.0 -> 0.05
-                else -> 0.0
-            }
-            if (coldCapPct > 0.0) {
-                val coldCap = maxOf(0.01, tradeable * coldCapPct).coerceAtMost(1.0)
-                if (size > coldCap) {
-                    ErrorLogger.warn("SmartSizer",
-                        "🧯 PAPER_COLD_STREAK_CAP: size=${size.fmt(3)} → ${coldCap.fmt(3)} SOL " +
-                        "(wr=${perf.recentWinRate.toInt()}% lossStreak=${perf.lossStreak} trades=${perf.totalTrades})")
-                    size = coldCap
-                    cappedBy = "paper_cold_streak_${(coldCapPct * 100).toInt()}pct"
-                }
+        // Keep the paper capital brake during drawdown without consulting win rates.
+        if (isPaperMode && !cfg.fluidLearningEnabled && perf.sessionPeakSol > 0.0 &&
+            com.lifecyclebot.engine.truth.MinPromotion8188.defensiveDrawdown8188(1.0 - (effectiveWallet + currentTotalExposure) / perf.sessionPeakSol)) {
+            val cap = maxOf(0.01, tradeable * 0.02).coerceAtMost(1.0)
+            if (size > cap) {
+                size = cap
+                cappedBy = "paper_drawdown"
             }
         }
 
@@ -713,129 +588,6 @@ object SmartSizer {
         size = (size * 10000).toLong() / 10000.0
         ErrorLogger.info("SmartSizer", "✅ SIZE OK: $size SOL | tier=$tier | paper=$isPaperMode")
 
-        // ── V5.9.718 PHASE-AWARE LANE SIZE MULTIPLIER ────────────────────
-        // During Phase 1+ (> 500 trades) underperforming lanes get gradually
-        // smaller positions (floor 0.50×). Performing lanes stay at 1.0×.
-        // This is the ONLY place laneSizeMultiplier() is applied so there is
-        // one source of truth for the WR-sensitive size sift.
-        // V5.0.7159 §WIN RATE WAS A PROXY FOR EXPECTANCY. USE EXPECTANCY.
-        //
-        // Operator: "the winrate target was set early to ensure the bot was
-        // returning positive ev." That is exactly what it was — a stand-in,
-        // chosen when the bot could not yet measure expectancy per lane. It
-        // can now, and a self-improving system should retire a hand-set
-        // proxy the moment the thing it proxies for becomes measurable.
-        //
-        // The proxy has gone wrong in the way proxies do. Operator's
-        // 5.0.7155 book:
-        //
-        //   CYCLIC          n=11 WR=27.3% EV=+48.92%/trade PnL=+0.9348 SOL
-        //   MOONSHOT        n=19 WR=21.1% EV=+14.63%       PnL=+0.1452
-        //   PROJECT_SNIPER  n=42 WR= 9.5% EV= +3.75%       PnL=+0.2551
-        //   ---- every other lane negative ----
-        //
-        // All three profitable lanes are far below the 45% doctrine floor,
-        // because runner capture pays through a fat tail, not through
-        // frequency. The WR sift shrinks precisely them.
-        //
-        // And the bot ALREADY runs the expectancy version of this same job.
-        // LaneExpectancyDamper produced, on that same snapshot:
-        //
-        //   EXPRESS x0.39 · QUALITY x0.52 · TREASURY x0.64 · CORE x0.73
-        //   BLUECHIP x0.73 · CYCLIC x1.00 · PROJECT_SNIPER x1.00
-        //
-        // Correct on every lane: the bleeders damped, the earners untouched.
-        // It is applied in the Executor multiplier stack, and THIS WR sift is
-        // then multiplied on top of it — so a profitable lane is penalised by
-        // the proxy after the real measurement already cleared it. Two
-        // dampers, one job, and the worse one gets the last word.
-        //
-        // So the proxy stands down once the measurement exists. When
-        // LaneExpectancyDamper has a verdict for this lane, its multiplier is
-        // the authority and the WR sift returns 1.0 rather than stacking a
-        // second penalty on the same evidence. When there is no expectancy
-        // yet — a new lane, a cold book — the WR proxy is unchanged and still
-        // does its bootstrap job, which is what it was written for.
-        //
-        // Nothing is loosened: the expectancy damper's own floors (MIN_MULT
-        // 0.18, CATASTROPHIC 0.08) are far harsher than LANE_SIZE_FLOOR, so a
-        // genuinely bleeding lane is damped MORE by this change, not less.
-        // What stops is punishing a lane for winning rarely while making
-        // money.
-        val lanePhaseMult = if (laneMode.isNotBlank()) {
-            try {
-                val evMult7159 = try {
-                    com.lifecyclebot.engine.LaneExpectancyDamper.sizeMultiplier(laneMode)
-                } catch (_: Throwable) { 1.0 }
-                // A damper verdict that is not the neutral 1.0 means real
-                // expectancy evidence exists for this lane.
-                val evMeasured7159 = evMult7159.isFinite() && kotlin.math.abs(evMult7159 - 1.0) > 1e-9
-                if (evMeasured7159) {
-                    try {
-                        PipelineHealthCollector.labelInc("LANE_WR_SIFT_DEFERRED_TO_EXPECTANCY_7159")
-                        PipelineHealthCollector.labelInc(
-                            "LANE_WR_SIFT_DEFERRED_TO_EXPECTANCY_7159_${laneMode.uppercase().take(20)}",
-                        )
-                    } catch (_: Throwable) {}
-                    1.0
-                } else {
-                    val laneWr = TradeHistoryStore.getLaneWinRate(laneMode, minTrades = 1)
-                    try { PipelineHealthCollector.labelInc("LANE_WR_SIFT_BOOTSTRAP_PROXY_7159") } catch (_: Throwable) {}
-                    FreeRangeMode.laneSizeMultiplier(laneWr)
-                }
-            } catch (_: Throwable) { 1.0 }
-        } else 1.0
-        if (lanePhaseMult < 1.0) {
-            size *= lanePhaseMult
-            // Re-apply dust floor after reduction
-            val dustFloor2 = 0.05
-            if (size < dustFloor2) size = dustFloor2
-            ErrorLogger.info("SmartSizer", "📉 Lane phase mult: $laneMode → ${lanePhaseMult.fmt1}x (size now ${size.fmt(4)} SOL)")
-        }
-
-        // ── V5.0.4021 LIVE-ADAPTIVE SIZE DOCTRINE ────────────────────────
-        // No live bootstrap/exploration size ramp. Live size is sample-weighted
-        // from lane feedback from trade 1 plus wallet, confidence, regime, and
-        // liquidity. This avoids silently dust-sizing real entries under a global
-        // learning-progress multiplier.
-        val exploreMult = 1.0
-        if (exploreMult < 1.0) {
-            size *= exploreMult
-            val dustFloor3 = 0.05
-            if (size < dustFloor3) size = dustFloor3
-            ErrorLogger.info("SmartSizer", "🔬 Paper exploration size ramp: ${exploreMult.fmt1}x (size now ${size.fmt(4)} SOL)")
-        }
-
-        // ── V5.9.1381 COLD-STREAK DAMPER (audit fix: dead-edge revival) ──
-        // ColdStreakDamper has tracked per-lane consecutive-loss streaks for many
-        // builds and exposed sizeMultiplier() (>=3 losses → 0.75×, 6 → 0.50×,
-        // 10 → 0.35×, 20 → 0.25×) — but NOTHING ever consumed it. A lane on a cold
-        // streak kept betting full size straight into the losing run. Wiring it here
-        // (single composition point, after exploration ramp) makes the bot bet less
-        // when a specific lane is actively bleeding, then auto-restore as it recovers.
-        // Soft-shape, per-lane, fail-open → 1.0; throughput unchanged (same trades,
-        // smaller stake); -15% SL and scanner pool untouched.
-        val coldMult = try {
-            com.lifecyclebot.engine.runtime.ColdStreakDamper.sizeMultiplier(laneMode, isPaperMode)
-        } catch (_: Throwable) { 1.0 }
-        if (coldMult < 1.0) {
-            size *= coldMult
-            val dustFloor4 = 0.05
-            if (size < dustFloor4) size = dustFloor4
-            ErrorLogger.info("SmartSizer", "🥶 Cold-streak damp: ${coldMult.fmt1}x [$laneMode] (size now ${size.fmt(4)} SOL)")
-        }
-
-        val causalMult6568 = try {
-            entryTactic8077?.takeIf { it.isNotBlank() && it != "UNKNOWN" }?.let {
-                com.lifecyclebot.engine.truth.MemeCausalLearning6568.sizeMultiplier(laneMode, it)
-            } ?: 1.0
-        } catch (_: Throwable) { 1.0 }
-        if (causalMult6568 < 1.0) {
-            size *= causalMult6568
-            if (size < 0.05) size = 0.05
-            try { PipelineHealthCollector.labelInc("MEME_CAUSAL_PERFORMANCE_SHAPED_6568") } catch (_: Throwable) {}
-        }
-
         val explanation = buildString {
             append("AI conf=${aiConfidence.toInt()} ")
             append("base=${(basePct*100).toInt()}% ")
@@ -845,8 +597,6 @@ object SmartSizer {
             if (houseMoneyBonus != 1.0) append("×house=${houseMoneyBonus.fmt1} ")
             if (perfMult != 1.0) append("×perf=${perfMult.fmt1} ")
             if (drawdownMult != 1.0) append("×dd=${drawdownMult.fmt1} ")
-            if (lanePhaseMult != 1.0) append("×lane=${lanePhaseMult.fmt1}[$laneMode] ")
-            if (causalMult6568 != 1.0) append("×causal6568=${causalMult6568.fmt1} ")
             append("→${size.fmt()}◎")
             if (cappedBy != "none") append(" [cap:$cappedBy]")
         }
@@ -876,7 +626,7 @@ object SmartSizer {
             try {
                 val conviction = LiveSizingProfile.convictionFromScore(entryScore, setupQuality)
                 var v = size
-                val gateMult = LiveSizingProfile.consumeGateSoftShape("")
+                val gateMult = LiveSizingProfile.consumeGateSoftShape(candidateMint9879)
                 if (gateMult < 0.999) v *= gateMult
                 // V5.0.8094 — live sizing has ONE authority: LiveRiskPolicy7807 at the FDG, under the candidate's
                 // LiveSizeTarget8094 ceiling. The conviction compound floor (12/18/25% tiers) stays a PAPER floor; on

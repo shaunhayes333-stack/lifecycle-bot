@@ -83,6 +83,12 @@ object ExitTruthArbiterLive8144 {
         return ok
     }
 
+    internal fun refuted9879(r: FullExitRefusal9510.Receipt) {
+        if (!r.paper && r.door == "STOP_REFUTED_BY_VENUE_8489" && r.authorityResult == "FAILED_RETRYABLE" &&
+            r.workerState9644 == "COMPLETED_NO_EXACT_RECEIPT" && r.canonicalOperationId9644.isBlank())
+            tickets8144.refuted9879(r.mint, r.entryMs, r.reason, r.startedMs)
+    }
+
     /** SpikeCapture7943.onMark: does a chosen exit other than [reason]'s tranche hold [ts]'s ticket right now? */
     fun ticketHeldByOther8144(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): Boolean =
         ts.position.isOpen && tickets8144.heldByOther8144(ts.mint, ts.position.entryTime, reason, ts.position.partialSoldPct, nowMs)

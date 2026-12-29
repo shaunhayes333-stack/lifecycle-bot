@@ -2689,7 +2689,7 @@ class GoldenTapeRegressionTest {
         assertTrue("Pending-proof state must not force a fixed micro stake", exec.contains("livePendingProofPenalty") && !exec.contains("LIVE_PENDING_PROOF_MICRO_CAP"))
         assertTrue("Live buy path keeps explicit below-floor telemetry while allowing configured micro probes", exec.contains("LIVE_ENTRY_REJECTED_SIZE_TOO_THIN_FOR_NON_MICRO_TRADE") && !exec.contains("LIVE_BUY_SIZE_RAISED_TO_MIN_EXECUTABLE"))
         assertTrue("TradingCopilot must not relax live confidence/size under bootstrap", copilot.contains("no live bootstrap thresholds") && copilot.contains("TradeMood.EMERGENCY_BRAKE -> 25.0") && copilot.contains("TradeMood.EMERGENCY_BRAKE -> 0.25") && !copilot.contains("bootstrapProg") && !copilot.contains("tradesObserved < 50"))
-        assertTrue("SmartSizer must consume lane feedback from trade 1 without exploration bootstrap ramp", sizer.contains("minTrades = 1") && sizer.contains("sample-weighted") && sizer.contains("No live bootstrap/exploration size ramp") && !sizer.contains("FreeRangeMode.explorationSizeMultiplier()"))
+        assertFalse(sizer.contains("getLaneWinRate(") || sizer.contains("FreeRangeMode.explorationSizeMultiplier()"))
         assertTrue("FDG bootstrap confidence bypass must be paper-only; live uses adaptive state from trade 1", fdg.contains("isBootstrapPhase = isPaperMode") && fdg.contains("(isPaperMode && (isBootstrapPhase || totalTradesForBypass < 500") && fdg.contains("liveAdaptiveFromTrade1"))
         assertTrue("BotService bootstrap force/score/size gates must be paper-only for live layers", bot.contains("RuntimeModeAuthority.isPaper() && forceBootstrapEntry") && bot.contains("PAPER_BOOTSTRAP_BLOCKED") && bot.contains("getBootstrapSizeMultiplier() else 1.0") && !bot.contains("SHITCOIN_BOOTSTRAP_FORCE_SUPPRESSED"))
         assertTrue("V3 scorer/orchestrator bootstrap bypass must exclude LIVE mode", unifiedScorer.contains("ctx.mode != com.lifecyclebot.v3.core.V3BotMode.LIVE && learningProgress < 0.40") && botOrch.contains("ctx.mode != V3BotMode.LIVE && learningProgress < 0.40"))
@@ -4043,7 +4043,7 @@ class GoldenTapeRegressionTest {
         assertTrue("Probability facade must expose pWin/pRug/E/uncertainty/samples/soft size", prob.contains("pWin") && prob.contains("pRug") && prob.contains("expectedPnlPct") && prob.contains("uncertaintyPct") && prob.contains("sizeMult"))
         assertTrue("Probability facade must blend ForwardOutcomeModel + UnifiedPolicyHead + clean live terminal lane priors", prob.contains("ForwardOutcomeModel.forecast") && prob.contains("UnifiedPolicyHead.predictWinProb") && prob.contains("StrategyTelemetry.computeCleanLiveTerminalLeaderboard"))
         assertTrue("Probability facade must be soft-shape only, no veto or zero sizing", prob.contains("Soft-shape only") && !prob.contains("return false") && !prob.contains("sizeMult = 0.0"))
-        assertTrue("SmartSizer must consume LiveProbabilityEngine instead of raw scattered probability", sizer.contains("LiveProbabilityEngine.forecast") && sizer.contains("PROBABILITY-GATED size"))
+        assertTrue(sizer.contains("val aiScoreMult = rawScoreMult") && !sizer.contains("LiveProbabilityEngine.forecast"))
         assertTrue("Reports must surface the unified probability edge", reporting.contains("LiveProbabilityEngine.statusLine"))
     }
 
@@ -4835,7 +4835,7 @@ class GoldenTapeRegressionTest {
         assertTrue("V5.0.4262: paper learning may only shape live softly and must fade as live samples grow", bridge.contains("liveFade") && bridge.contains("coerceIn(0.94, 1.08)") && bridge.contains("insufficient_paper"))
         // V5.0.6992: the paper/live bridge moved out of the Executor size stack into the single OrderSizeResolver6441 authority.
         val resolver = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt").readText()
-        assertTrue("V5.0.4262/6992: live sizing must consume paper/live bridge without affecting paper mode", exec.contains("RuntimeModeAuthority.isLive()") && resolver.contains("PaperLiveIntelligenceBridge.liveSizeMultiplier(laneName)") && resolver.contains("val bridgeMult6992 = if (bridgeAlreadyApplied6992 || alreadyShaped7925 || paperMode) 1.0 else try {") && resolver.contains("LIVE_AWARE_SIZE_SHAPED_6992"))
+        assertTrue(exec.contains("RuntimeModeAuthority.isLive()") && !resolver.contains("PaperLiveIntelligenceBridge.liveSizeMultiplier") && resolver.contains("minOf(shapedOrMinimumLamports6600, availableLamports6491, laneCapLamports6491)"))
         assertTrue("V5.0.4262: full meme audit sweeper must track paper/live intelligence alignment", sweeper.contains("PAPER_LIVE_INTELLIGENCE_ALIGNMENT_4262"))
     }
 
@@ -5508,7 +5508,7 @@ class GoldenTapeRegressionTest {
             adaptive.contains("AdaptiveWeightTransfer8527.communityBlend8527(current, compatible8527, getTradeCount())"))
         assertFalse("A community multiplier cannot supply this mint's score",
             scorer.contains("CloudLearningSync") || scorer.contains("getCommunityPatternMultiplier") || scorer.contains("community_weight"))
-        assertTrue("V5.0.6568: ColdStreakDamper must be classified active only if sizing and eligible canonical outcomes consume it", registry.contains("SmartSystem(\"ColdStreakDamper\", RuntimeClass.ACTIVE") && registry.contains("cold_streak_active=true") && sizer.contains("ColdStreakDamper.sizeMultiplier") && finalizedBridge.contains("ColdStreakDamper.noteOutcome") && finalizedBridge.contains("!env.learningEligible"))
+        assertTrue(registry.contains("SmartSystem(\"ColdStreakDamper\", RuntimeClass.REPORT_ONLY") && registry.contains("cold_streak_active=false") && !sizer.contains("ColdStreakDamper.sizeMultiplier") && finalizedBridge.contains("ColdStreakDamper.noteOutcome") && finalizedBridge.contains("!env.learningEligible"))
     }
 
 
@@ -8082,7 +8082,7 @@ class GoldenTapeRegressionTest {
             bot.contains("signal = " + '"' + "WAIT" + '"') && bot.contains("shouldTrade = false"))
         assertTrue("6488 streak shaping is mode-lane scoped and bounded above zero",
             entry.contains("cohortKey(e.mode, e.entryLane)") && entry.contains("sizeMultiplierFor6488") &&
-                entry.contains("val streakPrior7181 = sizeMultiplierFor6488(lane, mode)") &&
+                entry.contains("val shaped = requestedSizeSol.coerceAtLeast(0.0)") &&
                 !entry.contains("streak >= STREAK_HARD_LIMIT -> 0.0"))
         assertTrue("6488 global regime no longer consumes streak state while executors retain final lane sizing",
             !regime.contains("scoreFloorDelta6487()") && !regime.contains("sizeMultiplier6487()") &&
@@ -8174,7 +8174,7 @@ class GoldenTapeRegressionTest {
                 bot.contains("project_sniper_sweep_6488") && bot.contains("markets_engine_watchdog_6488") &&
                 bot.contains("MaintenanceWorker6448.submit"))
         assertTrue("6488 streak authority uses event-local mode and lane and never hard-denies strategy history",
-            entry.contains("cohortKey(e.mode, e.entryLane)") && entry.contains("EXECUTABLE_ENTRY_COHORT_SHAPED_6488") &&
+            entry.contains("cohortKey(e.mode, e.entryLane)") && entry.contains("EXECUTABLE_ENTRY_COHORT_CLEAR_6488") &&
                 entry.contains("Verdict.ALLOW") && !entry.contains("Decision(Verdict.DENY_LOSING_STREAK, 0.0"))
         val reflex = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/LosingStreakReflex6439.kt").readText()
         val permit = java.io.File("src/main/kotlin/com/lifecyclebot/engine/FinalExecutionPermit.kt").readText()
@@ -9271,7 +9271,7 @@ class GoldenTapeRegressionTest {
         assertTrue("6568 integrity diagnostics cannot mutate strategy", advisor.contains("ADVISOR_INTEGRITY_DIAGNOSTIC_ONLY_6568") && !advisor.contains("""Candidate("entryCooldownSec", +3.0""") && !advisor.contains("PENDING_ENTRY_LEAKED_INTO_OPEN_6461=$" + "pendingLeaks — throttle entries"))
         assertTrue("6568 invalid terminals forensic only", eligibility.contains("FORENSIC_ONLY_$" + "invalid") && journal.contains("JOURNAL_STRATEGY_LEARNING_QUARANTINED_6568"))
         assertTrue("6568 one canonical causal consumer", bridge.contains("deliverToMemeCausalLearning6568") && bridge.contains("DamageControlGate.noteOutcome") && !journal.contains("TacticSwitcher.onTradeClosed(layer, band, pnlPctLearn)"))
-        assertTrue("6568 WR/PF shapes not disables", snapshot.contains("if (wr>=0.15 && pf>=0.5)") && snapshot.contains("0.70 else 0.20") && sizer.contains("MEME_CAUSAL_PERFORMANCE_SHAPED_6568"))
+        assertTrue("6568 WR/PF remains in research only", snapshot.contains("if (wr>=0.15 && pf>=0.5)") && snapshot.contains("0.70 else 0.20") && !sizer.contains("MemeCausalLearning6568.sizeMultiplier"))
     }
 
 
@@ -13959,7 +13959,7 @@ class GoldenTapeRegressionTest {
         assertTrue(mult.contains("!streakShapingActive7719(lane, mode) -> 1.0"))
         assertTrue(mult.contains("STREAK_SHAPE_TWO_7719 -> 0.5"))
         assertTrue(mult.contains("else -> 0.75"))
-        assertTrue(ea.contains("val streakPrior7181 = sizeMultiplierFor6488(lane, mode)"))
+        assertTrue(!ea.contains("val streakPrior7181 = sizeMultiplierFor6488(lane, mode)"))
         assertFalse(ea.contains("fun defensiveSuppressWait7377("))   // V5.0.9727 — superseded: a lane's streak suppresses no coin
 
         // Pre-buy risk/reward is fluid for launch lanes: cold-start prior and $500 to the mature bars.
