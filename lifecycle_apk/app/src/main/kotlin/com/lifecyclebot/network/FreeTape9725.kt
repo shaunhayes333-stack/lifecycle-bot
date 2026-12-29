@@ -276,6 +276,7 @@ object FreeTape9725 {
     }
 
     private val sockets = ConcurrentHashMap<Long, WebSocket>()
+    private val alternateOpens9875 = AtomicLong()
     private val client: OkHttpClient by lazy {
         SharedHttpClient.builder().socketFactory(WireSockets9391.named9725(WIRE_ROW))
             .connectTimeout(10, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).callTimeout(0, TimeUnit.MILLISECONDS)
@@ -385,7 +386,9 @@ object FreeTape9725 {
 
     private fun connect(id: Long) {
         try {
-            sockets[id] = client.newWebSocket(Request.Builder().url(OwnFeed9723.SOCKET_URL).build(), Listener(id))
+            val endpoint9875 = CoinSocketRecovery9875.programEndpoint(id, OwnFeed9723.SOCKET_URL)
+            if (endpoint9875 == CoinSocketRecovery9875.PUBLICNODE) alternateOpens9875.incrementAndGet()
+            sockets[id] = client.newWebSocket(Request.Builder().url(endpoint9875).build(), Listener(id))
         } catch (t: Throwable) { lost(id, "OPEN_" + t.javaClass.simpleName) }
     }
 
@@ -437,7 +440,7 @@ object FreeTape9725 {
     fun statusLine(nowMs: Long = System.currentTimeMillis()): String =
         "freeTape9725[carries=${carries(nowMs)} overloaded9757=${overloaded(nowMs)} onTime30s=${relay.coverage.read(nowMs).let { "${it.first}/${it.second}" }} renewed9760=${relay.renewals.get()} frames=${frames.get()} trades=${trades.get()} wireMB=${WireSockets9391.inBytes9725(WIRE_ROW) / 1_048_576L} " +
             "opened=${relay.opened.get()} handovers=${relay.handovers.get()} lost=${relay.lost.get()} quiet=${relay.quiet.get()} gaps=${relay.gaps.get()} " +
-            "lastEnd=${relay.lastEnd} arrival{free: ${line(arrivalFree)} | helius: ${line(arrivalHelius)}} " +
+            "lastEnd=${relay.lastEnd} alternateOpens9875=${alternateOpens9875.get()} arrival{free: ${line(arrivalFree)} | helius: ${line(arrivalHelius)}} " +
             "rule=every pump.fun trade from the free node, compressed; a slipping connection gets a successor and ends when it has " +
             "caught up with it; gaps = times trades were missed; it carries only while the last half minute came on time without holes; while late its trades are still filed, " +
             "per-coin streams run beside it and a fresh connection drops the backlog (9760); Helius carries it while the node does not answer; " +

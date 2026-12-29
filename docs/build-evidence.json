@@ -1,75 +1,74 @@
 {
-  "version": "5.0.9874",
-  "baseline": "642d0e3a5a9999df4cd317a8f428fe6f977ca1c0",
+  "version": "5.0.9875",
+  "baseline": "ed54b8686396309c582d7db86a1c1856b8b24ea6",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Restore live wallet visibility by separating the wire owner from a bounded waiting caller; direct the existing reserved trade-history turns to independently qualified live candidates whose current buyer observation is unavailable. Preserve all 9873 lot, funding and runner changes.",
-  "authority": "Owner 29 Dec 14:01/14:04 Brisbane requested immediate correction of zero live buys and hard-rule regressions. No new order authority, exposure, gate bypass or later-known inputs.",
+  "hypothesis": "Recover the existing free narrow subscription on transport failures as well as key refusal; use independent public provider on repeated failures and existing program relay successor. Never apply paid-credit caps to actual free coin traffic; fence old socket generations.",
+  "authority": "Owner 29 Dec 15:39/15:45 Brisbane supplied 9874 live capture and requested integration failures fixed; no new trade or exposure authority. Preserve mobile and memory caps, all hard safety gates, quote and receipt truth.",
   "regression_risks": [
-    "Wallet proof must not outlive an invalidated observation or allow new buys without real RPC evidence.",
-    "The bounded caller must still return on its own deadline and never cancel a shared wire owner.",
-    "Unknown flow must remain unknown; only same-mint, independently qualified live candidates use existing reserved reads; observed thin demand and PAPER rehearsal do not.",
-    "Preserve original clocks and 9873 protective runner and cost limits."
+    "Repeated Helius transport losses must not strand the same provider; no extra concurrent coin sockets or whole-program streams.",
+    "Free public RPC is still rate limited; no fabricated successful transport or buyer evidence. Auth cooldown, paid caps, mobile allowance, cap and held-first reconnect remain.",
+    "Old socket callbacks must not mutate current membership.",
+    "Rust per-event JNI prototype was measured slower; preserve production Kotlin decoder and Rust batch paths."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Use the existing capped priority pool for qualified mints missing their own executed trades.",
-      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
-      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
-      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
+      "mechanism": "Existing two-link free program relay rotates between independently hosted public endpoints on successor opens; narrow per-coin free trial after repeated Helius failures.",
+      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
+      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
+      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
     },
     "buys": {
-      "mechanism": "Restore actual token-account proof; no safety or FDG relaxation.",
-      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
-      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
-      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
+      "mechanism": "Recover genuine current trade observations before existing admission; no changes to gates or quote-minimums.",
+      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
+      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
+      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
     },
     "decision_delay": {
-      "mechanism": "Avoid repeater starvation and cancellation-induced wallet-blind backoff without changing original clocks.",
-      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
-      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
-      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
+      "mechanism": "Provider-specific retry circuit; old socket callbacks fenced; actual user clock retained.",
+      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
+      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
+      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
     },
     "buy_delay": {
-      "mechanism": "Keep bounded waits and independent asynchronous wire proof; no fresh-proof fabrication.",
-      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
-      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
-      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
+      "mechanism": "No execution route alteration; one 9874 ticket failed quote, no fill. Compare actual future confirmed tickets.",
+      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
+      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
+      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
     },
     "speed": {
-      "mechanism": "Two dedicated wire workers, bounded two-slot queue; existing owner lease and provider backoff remain.",
-      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
-      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
-      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
+      "mechanism": "Preserve single narrow socket and max existing whole-program relay connections, free transport unaffected by paid limits. Withhold slower Rust single event decoder.",
+      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
+      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
+      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
     },
     "profit_capture": {
-      "mechanism": "No exit policy change; preserve exact-lot runner dispatch and hard escalation from 9873.",
-      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
-      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
-      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
+      "mechanism": "No exit decision or sale change; maintain protective existing lot rules.",
+      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
+      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
+      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
     },
     "net_equity": {
-      "mechanism": "No fabricated fills, no larger exposure; preserve accounting and learning exclusions from 9873.",
-      "measure": "Exact changed-source Kotlin compile and focused fixed-input wallet/flow tests; compare 9873 phone report to a new capture on equivalent live load.",
-      "acceptance": "No waiter-induced wire interrupt, one owner lease until completion, true failure remains indeterminate, only qualified missing-demand reads get their reserved turn. All historic controls remain.",
-      "missing": "Actual live buy, matched phone latency/CPU/RSS/mobile data, automatic profit capture and realized net equity remain unverified."
+      "mechanism": "No new funds used; live profitability remains unproven.",
+      "measure": "Exact source Kotlin compile and controlled 9874 failure-mode replay, old feed/quote/native controls, real read-only public-node subscription probe. Compare same phone load before/after.",
+      "acceptance": "Two timed Helius transport failures move existing narrow socket to independent provider; rotate only after real free socket loss; paid credit rules persist on paid transports, data limits persist on all; existing native and chart truth unchanged.",
+      "missing": "Actual matched device live throughput, buy latency, resource and net-profit proof unavailable."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/WalletTokenReadWorker9874.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CoinSocketRecovery9875.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874WalletWireOwnershipTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874QualifiedFlowReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8074LiveRestartRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8307DataTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9761TapeReceiptTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9875LiveFeedRecoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9723OwnFeedTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9757FeedHealthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9771QuietCoinTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9760HeardAgainTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863NativeDataTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8179ChainLaunchFeedTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8952QuoteTruthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8954QuoteGuardTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9725FreeTapeTest.kt",
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/ci/entry_guard_9529.py",
@@ -81,17 +80,16 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874WalletWireOwnershipTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/WalletTokenReadWorker9874.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874WalletWireOwnershipTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874QualifiedFlowReadTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874QualifiedFlowReadTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CoinSocketRecovery9875.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9875LiveFeedRecoveryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9875LiveFeedRecoveryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9875LiveFeedRecoveryTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b763685f39e5346e723236520b7fdadc44caf0d39566305db845c71a3e962181",
+    "tested_change": "edbf3a21f08d360aa7d06da0004089840347c86a7643914932c6ce8509cb3a10",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "9873 PR #125 merge abd074ad5 phone at 14:00:21 Brisbane: 394 wallet-blind and 317 chart-direction refusals; no admitted episodes, no buys. SPL read never succeeded. 878 no-turn history asks, zero reserved buying turns, 37 unanswered of 45 asks. Controlled interrupted-waiter and qualified-flow fixture: separate wire worker continues under owner lease; reserved turn serves eligible missing-flow coin despite ordinary saturation. Real provider availability, exact outcome and profitable live parity remain unverified. Exact changed production Kotlin compiled; 66 focused JVM cases pass, including old wallet, feed, chart and priority controls; 308 locked rules, patch-rot, oversized method and publication checks pass."
+  "controlled_comparison": "9874 phone 15:31: 6 FDG admissions, 0 wallet-blind refusals, 1 buy ticket EQCzzA exhausted quotes (no send); 97/102 history reads unanswered, 24 reserved turns, 138 valid tape prints, free coverage 0/30, 11 lost connections, 6 Helius PONG failures and 1 connect failure; paid PumpPortal refused. Both public RPC nodes returned real slot and program logs notifications in bounded read-only cloud probe. Actual Kotlin production files compile; 80 focused tests passed with existing feed, quote, native and wallet semantics unchanged. Matched full event decode prototype JNI was slower: parent CPU median 51.01ms /150k vs native 58.24ms /150k, same checksum, so single-print integration withheld. No live fill or device profitability claim."
 }

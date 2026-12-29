@@ -172,7 +172,7 @@ class HeliusWebSocket(
             val heap = liveHeapFraction8681(minuteMinHeap8681, heapNow)
             minuteMinHeap8681 = 1.0
             val oldCap = adaptiveTokenCap8666
-            val overBudget = try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.exhaustedLatched8094(nowMs) } catch (_: Throwable) { false }
+            val overBudget = !onFree9723 && try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.exhaustedLatched8094(nowMs) } catch (_: Throwable) { false }
             val next = if (overBudget) MIN_TOKEN_SUBSCRIPTIONS_8666 else capForLoad8666(oldCap, bytesPerMin, heap, nowMs >= noGrowthUntil8666)
             adaptiveTokenCap8666 = next
             HeliusSubscriptionTelemetry7807.cap8666 = next
@@ -319,6 +319,16 @@ class HeliusWebSocket(
     @Volatile private var clientClosedSocket7819: WebSocket? = null
     private var reconnectDelay = 2_000L
     private val networkRetry = NetworkRetry("HeliusWS", maxRetries = 5, baseDelayMs = 2_000L, maxDelayMs = 30_000L, failureThreshold = 3, openDurationMs = 120_000L)
+    private val freeRetry9875 = NetworkRetry("FreeCoinWS", failureThreshold = 3, openDurationMs = 120_000L)
+    private val alternateRetry9875 = NetworkRetry("PublicCoinWS", failureThreshold = 3, openDurationMs = 120_000L)
+    private val recovery9875 = CoinSocketRecovery9875()
+    private val socketGeneration9875 = java.util.concurrent.atomic.AtomicLong()
+    private fun useFree9875(nowMs: Long) = OwnFeed9723.useFree(apiKey, nowMs) || recovery9875.trial(nowMs)
+    private fun retryFor9875(free: Boolean, url: String): NetworkRetry =
+        if (!free) networkRetry else if (url == CoinSocketRecovery9875.PUBLICNODE) alternateRetry9875 else freeRetry9875
+    private fun selectedRetry9875(nowMs: Long): NetworkRetry =
+        retryFor9875(useFree9875(nowMs), recovery9875.freeEndpoint(nowMs, OwnFeed9723.SOCKET_URL))
+
     // An HTTP 429 on the WebSocket handshake is a provider credit/quota refusal, not a
     // dropped mobile connection. Keep this deadline across network-change reconnects;
     // otherwise reconnectIfStale7819 tears down the wait and hammers the same quota.
@@ -335,7 +345,7 @@ class HeliusWebSocket(
 
     // V5.0.9723 — a Helius quota wait holds Helius, not the free node that carries this socket meanwhile.
     private fun quotaRemainingMs8790(nowMs: Long = System.currentTimeMillis()): Long =
-        if (OwnFeed9723.useFree(apiKey, nowMs)) 0L else (quotaRetryAfterMs8790 - nowMs).coerceAtLeast(0L)
+        if (useFree9875(nowMs)) 0L else (quotaRetryAfterMs8790 - nowMs).coerceAtLeast(0L)
 
     /** V5.0.9723 — is the socket opened (or being opened) by [doConnect] on the free node? */
     @Volatile private var onFree9723 = false
@@ -353,7 +363,7 @@ class HeliusWebSocket(
             scheduleReconnect()
             return
         }
-        if (networkRetry.isOpen) {
+        if (selectedRetry9875(System.currentTimeMillis()).isOpen) {
             onLog("Helius: circuit open — backing off after repeated failures")
             // V5.0.7807 — back off, don't die: running=true with no socket and no
             // scheduled retry left every desired subscription unserved until restart.
@@ -364,6 +374,7 @@ class HeliusWebSocket(
     }
 
     fun disconnect() {
+        socketGeneration9875.incrementAndGet()
         running = false
         decisionTape8397.clear()
         callbacks7863.queue.clear()
@@ -446,7 +457,7 @@ class HeliusWebSocket(
     fun ensurePinnedSubscriptions7807() {
         val now8397 = System.currentTimeMillis()
         // V5.0.9723 — Helius's hold is over: move back to it (a refusal returns the socket to the free node within seconds).
-        if (onFree9723 && isConnected && !OwnFeed9723.useFree(apiKey, now8397)) {
+        if (onFree9723 && isConnected && !useFree9875(now8397)) {
             HeliusSubscriptionTelemetry7807.noteReconnect7819("BACK_TO_HELIUS_9723")
             disconnect()
             connect()
@@ -544,10 +555,10 @@ class HeliusWebSocket(
         expireStaleRequests7807(System.currentTimeMillis())
         val pinned = pinnedMints7807()
         val now8397 = System.currentTimeMillis()
-        if (mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.exhaustedLatched8094(now8397)) return
+        if (!onFree9723 && mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.exhaustedLatched8094(now8397)) return
         // Explicit setup/near-decision asks may use six expiring leases from the protected allowance. The paid
         // PumpPortal policy is untouched, and incoming logs still have to decode into an actual executed trade.
-        if (mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overBudget8066(now8397) &&
+        if (!onFree9723 && mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overBudget8066(now8397) &&
             !decisionTape8397.active(mint, now8397) &&
             (!decisionEvidence8397 || !decisionTape8397.admit(mint, now8397))) return
         var evictedMint: String? = null
@@ -652,13 +663,17 @@ class HeliusWebSocket(
 
     private fun doConnect() {
         if (!running) return
-        if (!networkRetry.allowManualAttempt8077()) {
+        val now9875 = System.currentTimeMillis()
+        val free = useFree9875(now9875)
+        val baseUrl = if (free) OwnFeed9723.SOCKET_URL else "wss://mainnet.helius-rpc.com/?api-key=$apiKey"
+        val url = if (free) recovery9875.freeEndpoint(now9875, baseUrl) else baseUrl
+        val retry9875 = retryFor9875(free, url)
+        if (!retry9875.allowManualAttempt8077()) {
             scheduleReconnect()
             return
         }
-        val free = OwnFeed9723.useFree(apiKey, System.currentTimeMillis())   // V5.0.9723 — refused / out of quota / no key
         onFree9723 = free
-        val url = if (free) OwnFeed9723.SOCKET_URL else "wss://mainnet.helius-rpc.com/?api-key=$apiKey"
+        val generation9875 = socketGeneration9875.incrementAndGet()
         val req = Request.Builder().url(url).build()
 
         // V5.0.7807 — the previous socket's server ids and in-flight requests die with
@@ -683,6 +698,9 @@ class HeliusWebSocket(
             @Volatile var closing7819 = false
 
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (!running || socketGeneration9875.get() != generation9875) {
+                    closing7819 = true; dead7819 = true; webSocket.cancel(); return
+                }
                 ws = webSocket
                 openSocket7819 = webSocket
                 lastInboundMs7819 = System.currentTimeMillis()
@@ -694,9 +712,9 @@ class HeliusWebSocket(
                     if (response.header("Sec-WebSocket-Extensions").orEmpty().contains("permessage-deflate", true)) "on" else "off"
                 OwnFeed9723.coinSocketFree = free
                 if (!free) OwnFeed9723.heliusOpened()
-                onLog(if (free) "coin streams connected on the free Solana node" else "Helius WebSocket connected")
+                onLog(if (free) "coin streams connected on ${if (url == CoinSocketRecovery9875.PUBLICNODE) "PublicNode" else "the free Solana node"}" else "Helius WebSocket connected")
                 HeliusSocketShare8191.attach8191(webSocket)   // V5.0.8191 — ChainLaunchFeed8179's program streams share this socket
-                networkRetry.recordSuccess()
+                retry9875.recordSuccess()
                 consecutiveQuota4298790 = 0
                 quotaRetryAfterMs8790 = 0L
                 reconnectDelay = 2_000L
@@ -735,7 +753,8 @@ class HeliusWebSocket(
                 // V5.0.7807 — a late frame from a replaced socket carries that socket's
                 // ids; never let it touch the current socket's maps.
                 val current = ws
-                if (current != null && current !== webSocket) return
+                if (!running || socketGeneration9875.get() != generation9875 || closing7819 ||
+                    webSocket === clientClosedSocket7819 || (current != null && current !== webSocket)) return
                 val nowMs9515 = System.currentTimeMillis()
                 lastInboundMs7819 = nowMs9515
                 // V5.0.9515 — a frame a shared consumer claims (the curve tape, the chain launch feed) is metered under that
@@ -755,7 +774,7 @@ class HeliusWebSocket(
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 dead7819 = true
                 HeliusSocketShare8191.detach8191(webSocket)
-                if (closing7819 || webSocket === clientClosedSocket7819) return // already handled / closed by us
+                if (socketGeneration9875.get() != generation9875 || closing7819 || webSocket === clientClosedSocket7819) return // already handled / closed by us
                 // V5.0.7819 — a superseded socket (closed by disconnect/reconnect) failing
                 // late is not a failure of the current connection: it must not trip the
                 // circuit breaker or be counted as a reconnect cause.
@@ -790,7 +809,17 @@ class HeliusWebSocket(
                 } else {
                     onLog("Helius WS error: ${t.message?.take(60)} — reconnecting in ${reconnectDelay/1000}s")
                 }
-                networkRetry.recordFailure()
+                retry9875.recordFailure()
+                val nowLoss9875 = System.currentTimeMillis()
+                val transportFailure9875 = httpCode8790 >= 500 || (httpCode8790 == 0 &&
+                    (t is java.io.IOException || t is java.net.SocketException))
+                val switched9875 = transportFailure9875 && if (free)
+                    recovery9875.freeLost(nowLoss9875, url, OwnFeed9723.SOCKET_URL)
+                else recovery9875.heliusLost(nowLoss9875)
+                if (switched9875) {
+                    reconnectDelay = 2_000L
+                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("COIN_SOCKET_TRANSPORT_FAILOVER_9875") } catch (_: Throwable) {}
+                }
                 scheduleReconnect()
             }
 
@@ -802,7 +831,7 @@ class HeliusWebSocket(
                 closing7819 = true
                 dead7819 = true
                 HeliusSocketShare8191.detach8191(webSocket)
-                if (webSocket === clientClosedSocket7819) return // reply to our own close
+                if (socketGeneration9875.get() != generation9875 || webSocket === clientClosedSocket7819) return // reply to our own close
                 val current7819 = ws
                 if (current7819 != null && current7819 !== webSocket) return
                 ws = null
@@ -817,7 +846,7 @@ class HeliusWebSocket(
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 dead7819 = true
                 HeliusSocketShare8191.detach8191(webSocket)
-                if (closing7819 || webSocket === clientClosedSocket7819) return // already handled / closed by us
+                if (socketGeneration9875.get() != generation9875 || closing7819 || webSocket === clientClosedSocket7819) return // already handled / closed by us
                 val current7819 = ws
                 if (current7819 != null && current7819 !== webSocket) return
                 ws = null
@@ -829,6 +858,9 @@ class HeliusWebSocket(
             }
         }
         val socket7819 = client.newWebSocket(req, listener7819)
+        if (socketGeneration9875.get() != generation9875 || !running) {
+            socket7819.cancel(); return
+        }
         ws = socket7819
         if (listener7819.dead7819 && ws === socket7819) {
             ws = null
@@ -846,7 +878,7 @@ class HeliusWebSocket(
 
     private fun sendSubscribe(id: Int, mints: List<String>) {
         val mint = mints.firstOrNull()?.takeIf { it.isNotBlank() } ?: return
-        if (mint !in pinnedMints7807() && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overBudget8066() &&
+        if (!onFree9723 && mint !in pinnedMints7807() && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overBudget8066() &&
             !decisionTape8397.active(mint, System.currentTimeMillis())) return
         if (id < 0) return
         // V5.0.7807 — no socket: register nothing; onOpen re-subscribes every
@@ -977,9 +1009,9 @@ class HeliusWebSocket(
                     if (!subscriptionToMint7765.containsKey(params.optInt("subscription", -1))) unsubscribeOrphan7807("logsUnsubscribe", params.optInt("subscription", -1))
                     val mint8397 = subscriptionToMint7765[params.optInt("subscription", -1)].orEmpty()
                     parseLogsNotification(value, mint8397, result.optJSONObject("context")?.optLong("slot") ?: 0L)
-                    if ((decisionTape8397.tracked(mint8397) &&
+                    if (!onFree9723 && ((decisionTape8397.tracked(mint8397) &&
                         !decisionTape8397.noteBytes(mint8397, text.length, System.currentTimeMillis())) ||
-                        !com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.dailyRoom8397())
+                        !com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.dailyRoom8397()))
                         releaseTokens7948 { it != mint8397 }
                 }
                 "accountNotification" -> {
