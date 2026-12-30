@@ -440,6 +440,35 @@ object MoonshotTraderAI {
 
     internal fun rugcheckPenalty8528(score: Int): Int = com.lifecyclebot.engine.truth.RugCheckContract8535.penalty8535(score)
 
+    /*
+     * V5.0.9944 §A_COIN_IS_SCORED_AGAINST_ITS_OWN_STAGE (R938) — owner 31 Dec 05:57: "you don't treat a 2k market cap fresh
+     * launch like you treat a coin at 2 million. and everything in between". The cap points read where a coin sits inside its
+     * own size stage, early in the stage scoring best, and the depth points read its liquidity against its own cap.
+     * Superseded: fixed dollar bands. A sub-$10k launch scored 18 below its own stage's 25 (V5.9.1307 called the earliest the
+     * most upside); LUNAR's sweet spot ($700k-$1.5M) and MARS's ($2.5M-$4M) lay outside their own stages ($100k-$500k,
+     * $500k-$2M), so neither was ever reached; depth scored 3 under $3k whatever the coin's size. 5.0.9902: 15 runners scored
+     * 21 = 18 + 3 at their first look, their depth 9 % to 26 % of their own cap (FpC2Ng $1,094 / $4,379, mimbo $937 / $3,924,
+     * 1M $801 / $3,512, Eve $1,181 / $4,613, HbRcia $173 / $1,983).
+     */
+    internal fun capPoints9944(capUsd: Double): Int = when (detectSpaceMode(capUsd)) {
+        SpaceMode.ORBITAL -> 25                                   // launch to $100k: the stage's whole range is early
+        SpaceMode.LUNAR -> if (capUsd < 250_000.0) 22 else 15      // early in $100k-$500k
+        SpaceMode.MARS -> if (capUsd < 1_000_000.0) 20 else 12     // early in $500k-$2M
+        SpaceMode.JUPITER -> 25
+    }
+
+    /** Pure (V5.0.9944): depth against the coin's own cap. A pump curve holds 13 % to 26 % of its cap from 5 SOL real. */
+    internal fun depthPoints9944(liquidityUsd: Double, capUsd: Double): Int {
+        if (!liquidityUsd.isFinite() || liquidityUsd <= 0.0 || !capUsd.isFinite() || capUsd <= 0.0) return 3
+        val ratio = liquidityUsd / capUsd
+        return when {
+            ratio >= 0.15 -> 20
+            ratio >= 0.08 -> 14
+            ratio >= 0.03 -> 8
+            else -> 3
+        }
+    }
+
     private fun detectSpaceMode(marketCapUsd: Double): SpaceMode {
         return when {
             marketCapUsd >= 2_000_000.0 -> SpaceMode.JUPITER
@@ -621,12 +650,7 @@ object MoonshotTraderAI {
         
         // Market cap bonus - sweet spots by mode
         val mode = detectSpaceMode(marketCapUsd)
-        val mcapScore = when (mode) {
-            SpaceMode.ORBITAL -> if (marketCapUsd in 10_000.0..400_000.0) 25 else 18  // V5.9.1307: extend sweet spot DOWN to $10K (earliest gems = most upside)
-            SpaceMode.LUNAR -> if (marketCapUsd in 700_000.0..1_500_000.0) 22 else 15
-            SpaceMode.MARS -> if (marketCapUsd in 2_500_000.0..4_000_000.0) 20 else 12
-            SpaceMode.JUPITER -> 25  // Always good if collective
-        }
+        val mcapScore = capPoints9944(marketCapUsd)
         score += mcapScore
         
         // V5.9.1307 — LIQUIDITY SCORING RE-AIMED AT THE MOONSHOT THESIS.
@@ -638,13 +662,7 @@ object MoonshotTraderAI {
         // where asymmetric upside lives, while still giving a small floor to the
         // thinnest (rug-risk) and the deepest (late) ends. Rug protection stays
         // with the dedicated holder/RC gates — this is upside targeting, not safety.
-        val liqScore = when {
-            liquidityObserved7389 in 8_000.0..80_000.0  -> 20   // early-gem sweet spot — pre-liftoff
-            liquidityObserved7389 in 80_000.0..200_000.0 -> 14  // building momentum
-            liquidityObserved7389 in 3_000.0..8_000.0   -> 12   // very early (higher risk, real upside)
-            liquidityObserved7389 > 200_000             -> 8    // already liquid = less moonshot left
-            else -> 3                                   // sub-$3K = mostly noise
-        }
+        val liqScore = depthPoints9944(liquidityObserved7389, marketCapUsd)
         score += liqScore
         
         // Volume momentum - CRITICAL for moonshots

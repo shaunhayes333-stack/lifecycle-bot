@@ -13597,6 +13597,31 @@
           "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (coordinator: a curve coin's momentum from its own trades the moment it has a few)."
         }
       ]
+    },
+    {
+      "id": "R938_MOONSHOT_SCORES_A_COIN_AGAINST_ITS_OWN_STAGE_9944",
+      "owner": "Owner 31 Dec 2026 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+      "rule": "MOONSHOT's cap points read where a coin sits inside its own size stage (to $100k: 25; $100k-$250k: 22, to $500k: 15; $500k-$1M: 20, to $2M: 12; $2M+: 25) and its depth points read liquidity against its own cap (15 %+: 20; 8 %+: 14; 3 %+: 8; else 3). No fixed dollar band scores a coin.",
+      "evidence": "5.0.9902: 15 MOONSHOT runners refused score_21_below_30 at 18 (cap under $10k) + 3 (depth under $3k); their depth was 1 % to 110 % of their own cap, 13 of them 9 % or more.",
+      "datamap": "## 5.0.9944. MOONSHOT scores a coin against its own stage: cap by where it sits in its stage, depth against its own cap (R938)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+          "contains": "val mcapScore = capPoints9944(marketCapUsd)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+          "contains": "val liqScore = depthPoints9944(liquidityObserved7389, marketCapUsd)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9944",
+          "change": "Added.",
+          "datamap": "## 5.0.9944. MOONSHOT scores a coin against its own stage: cap by where it sits in its stage, depth against its own cap (R938)",
+          "approval": "Owner 31 Dec 2026 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\"."
+        }
+      ]
     }
   ]
 }

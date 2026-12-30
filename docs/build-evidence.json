@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9943",
-  "baseline": "906380ad0d33d16cfc7854ab4a87a1d31230479f",
+  "version": "5.0.9944",
+  "baseline": "c7f41cf9e56a7d92111265034292c8ac59f4ba5d",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin with a few of its own trades on record is never deferred on unobserved momentum or buy pressure.",
+  "hypothesis": "MOONSHOT scored cap and depth on fixed dollar bands: every sub-$10k launch got 18 + 3 = 21 before any buying (15 runners of 5.0.9902 refused at exactly 21), and LUNAR / MARS sweet spots lay outside their own stages. Cap is now read inside the coin's own stage and depth against its own cap.",
   "authority": {
-    "entry": "No gate changes; the lanes read observed momentum and buy pressure for coins the tape window missed.",
+    "entry": "MoonshotTraderAI score components only; admission and the chart wait decide buys as before.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A lane that refused on a low move now refuses on the coin's own move instead of deferring"
+    "More MOONSHOT lane yeses on fresh launches with healthy depth (the chart wait still holds a coin with no buyers of its own)",
+    "Losers' cap and depth at decision are not in the report, so the change on losers is not measured"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One record read on the lanes' path when the tape has nothing fresh; the move is computed in the Cortex's existing Rust read.",
-      "measure": "NATIVE_MOMENTUM_UNOBSERVED_DEFER per runner on the next report.",
-      "acceptance": "No runner with 3+ own trades in 5 minutes defers on unobserved momentum.",
-      "missing": "No phone run of 5.0.9943 exists. No measured operational or financial gain."
+      "mechanism": "Two pure functions in place of two when-blocks.",
+      "measure": "heliusCredits byMethod getTransactionsForAddress on the phone's report against the Helius dashboard.",
+      "acceptance": "The meter's getTransactionsForAddress credits match Helius' own count for the same day.",
+      "missing": "No phone run of 5.0.9944 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,10 +57,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneInputTruth8236.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
-    "lifecycle_apk/native/aate_core/src/coin_read.rs"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -72,20 +70,15 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9943OwnFlowTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9944MoonshotStageTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9943OwnFlowTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9943OwnFlowTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9943OwnFlowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneInputTruth8236.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9943OwnFlowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9943OwnFlowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9943OwnFlowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9943OwnFlowTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9944MoonshotStageTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "25e6e9b52106bc20a934ff5ee87bd20295027aa79cf71c31b161f21c1422b1d5",
+    "tested_change": "c909255204bcc3358f598fe48c8e7b5807a7ee961c68ba5713791e42fd0c30d7",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
