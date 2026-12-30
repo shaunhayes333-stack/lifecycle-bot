@@ -43,7 +43,7 @@ class Aate9724FlatHourAndLockRetryTest {
         try {
             var at = t0
             fun see(mint: String, px: Double, t: Long, priceAt: Long = t) {
-                CoinLife9603.observe9603(mint, px, t, null, 400.0); CoinLife9603.noteHour9724(mint, px, priceAt, t, null)
+                CoinLife9603.observe9603(mint, t); CoinLife9603.noteHour9724(mint, px, priceAt, t, null)
             }
             for (m in 0..60 step 2) { at = t0 + m * min; see("flat-9724", if (m % 4 == 0) 1.0 else 1.02, at) }
             assertNotNull(CoinLife9603.flatHour9724("flat-9724", at))

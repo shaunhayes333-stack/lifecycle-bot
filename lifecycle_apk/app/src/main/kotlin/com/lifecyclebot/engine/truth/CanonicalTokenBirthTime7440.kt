@@ -133,6 +133,9 @@ object CanonicalTokenBirthTime7440 {
             return null
         }
         try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_RESOLVED_7440_${resolved.source.name}") } catch (_: Throwable) {}
+        // V5.0.9909 (R603) — a birth read off the chain (the create transaction, the curve's create, the first pool's mint init)
+        // goes into the coin's own record; a meta row or a signature floor does not.
+        if (resolved.source != Source.TOKEN_META_CREATION) try { CoinRecord9909.birth9909(m, resolved.birthMs, resolved.source.ordinal) } catch (_: Throwable) {}
 
         if (resolved.source == Source.PUMP_CREATE_EVENT || resolved.source == Source.PROGRAM_CREATE_TIME_9465) {
             try {

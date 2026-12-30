@@ -276,10 +276,11 @@ object TokenMetricStageRouter {
         // above measures the last 24 prices, so a coin that had fallen for longer than that read peakPos 0.9-1.0 on its
         // flat tail and was staged a base or a breakout: DMR bought at 0.32 of a peak 10 h 39 min old, TwEp1d at 0.44
         // of a peak 3 h 45 min old, BCP7KB at 0.80 of a peak 3 h 22 min old, 7JmUG1, jHT5o1, EQ4DWJ, BRZ5ae, Matrioshka
-        // (17 Dec 19:38 report; all eight lost). The coin's own life (every price it holds, every mark heard since, the
-        // 48 h executed tape) now names the stage first. An established asset has its own lanes and is not a meme life.
+        // (17 Dec 19:38 report; all eight lost). The coin's own life now names the stage first. V5.0.9909 (R603): that life is
+        // the coin's own executed trades on the chain's clock (CoinRecord9909), never the mark read here or a stored candle.
+        // An established asset has its own lanes and is not a meme life.
         val life9603 = if (current > 0.0 && !isEstablished7306(ts, mcap, liq, ageMin))
-            try { com.lifecyclebot.engine.truth.CoinLife9603.observe9603(ts.mint, current, now, history9311.life, ageMin) } catch (_: Throwable) { null }
+            try { com.lifecyclebot.engine.truth.CoinLife9603.observe9603(ts.mint, now) } catch (_: Throwable) { null }
             else null
         // V5.0.9724 — the same coin's last hour, by each price's own clock (CoinLife9603.flatHour9724)
         if (life9603 != null) try { com.lifecyclebot.engine.truth.CoinLife9603.noteHour9724(ts.mint, current,

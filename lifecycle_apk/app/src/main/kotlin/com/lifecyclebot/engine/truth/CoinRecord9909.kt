@@ -1,0 +1,160 @@
+package com.lifecyclebot.engine.truth
+
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9909 (R603) §ONE_RECORD_PER_COIN — owner, 30 Dec: "all that data is in the bot. we were meant to have built a smart rust
+ * data processor"; "its making up the tokrn lifecycles again"; "literally can get launch time stamp from the block chain".
+ *
+ * The coin's record: one row of plain numbers per coin, written by the coin's own executed trades (TradeTape8100's witnessed
+ * route, the same prints LaunchHour8628 files) and its chain birth, folded and read in Rust (native aate_core, life.rs). It
+ * holds the coin's corroborated peak with the chain time it printed, its first and newest trade, and its birth. Nothing else
+ * writes it: no USD mark from another source, no candle (synthetic or not) and no time the phone heard something.
+ *
+ * Why: 9902's COIN LIFE rows refused 9pzDNj at 0.88 of a peak "0 min old" x14 and named peaks 2,820 and 2,288 min old
+ * (EPdynH, 2is7Hz). CoinLife9603 marked its peak from USD marks stamped with the phone's clock when it read them, from every
+ * stored candle (synthetic rows included), and from a tape seed converted to USD whose second slot could be invented (a burst
+ * read as top + 5 s). A mark from one feed beside a mark from another became a "peak" seconds old; a stored candle row became a
+ * peak days old. The record has none of those inputs.
+ *
+ * Memory: two fixed arrays, [CAP_9909] coins x 96 bytes (786 KB), no object per trade or per read.
+ */
+object CoinRecord9909 {
+    const val ND_9909 = 4
+    const val NL_9909 = 8
+    const val CAP_9909 = 8_192
+    /** Two of the coin's own trades in different slots of this length make a peak (life.rs SLOT_MS; CoinLife9603's rule). */
+    const val SLOT_MS_9909 = 5_000L
+    /** A coin whose newest trade is older than this gives its slot up first when the record is full. */
+    const val IDLE_MS_9909 = 48L * 3_600_000L
+    private const val STRIPES = 64
+
+    private val d = DoubleArray(CAP_9909 * ND_9909)
+    private val l = LongArray(CAP_9909 * NL_9909)
+    private val owner = arrayOfNulls<String>(CAP_9909)
+    private val slots = ConcurrentHashMap<String, Int>()
+    private val stripes = Array(STRIPES) { Any() }
+    private val alloc = Any()
+    private var next = 0
+    private val out = ThreadLocal.withInitial { DoubleArray(8) }
+
+    private val trades = AtomicLong()
+    private val ignored = AtomicLong()
+    private val nativeAbsent = AtomicLong()
+    private val seeds = AtomicLong()
+    private val evicted = AtomicLong()
+    private val births = AtomicLong()
+
+    /** One read of a coin's life. Times in minutes or seconds as named; NaN where unread. */
+    class Life9909(
+        val state: Int, val share: Double, val peakAgeMin: Double, val birthAgeMin: Double, val sinceTradeSec: Double,
+        val peakPx: Double, val lastPx: Double, val sinceFirstMin: Double, val trades: Int, val seeded: Boolean,
+    ) {
+        /** A corroborated peak: two 5 s slots of the coin's own trades. */
+        val hasPeak: Boolean get() = state == 1
+    }
+
+    private fun stripe(slot: Int) = stripes[slot and (STRIPES - 1)]
+
+    private fun slotFor(mint: String): Int {
+        slots[mint]?.let { return it }
+        synchronized(alloc) {
+            slots[mint]?.let { return it }
+            val s = if (next < CAP_9909) next++ else victim()
+            synchronized(stripe(s)) {
+                owner[s]?.let { slots.remove(it); evicted.incrementAndGet() }
+                java.util.Arrays.fill(d, s * ND_9909, (s + 1) * ND_9909, 0.0)
+                java.util.Arrays.fill(l, s * NL_9909, (s + 1) * NL_9909, 0L)
+                owner[s] = mint
+                slots[mint] = s
+            }
+            return s
+        }
+    }
+
+    /** The slot whose newest trade is oldest (an untraded slot first). Runs only when the record is full. */
+    private fun victim(): Int {
+        var best = 0
+        var bestAt = Long.MAX_VALUE
+        for (s in 0 until CAP_9909) {
+            val at = maxOf(l[s * NL_9909 + 2], l[s * NL_9909 + 7])
+            if (at < bestAt) { bestAt = at; best = s }
+        }
+        return best
+    }
+
+    /** One executed trade of [mint]: price in the coin's own quote per token, the chain's time. */
+    fun trade9909(mint: String, px: Double, atMs: Long) {
+        if (mint.isBlank() || !px.isFinite() || px <= 0.0 || atMs <= 0L) { ignored.incrementAndGet(); return }
+        if (!NativeCore9765.loaded()) { nativeAbsent.incrementAndGet(); return }
+        val s = slotFor(mint)
+        val r = synchronized(stripe(s)) { if (owner[s] == mint) NativeCore9765.lifeMark(d, l, s, px, atMs) else 0 }
+        if (r == 1) trades.incrementAndGet() else ignored.incrementAndGet()
+        CoinLife9603.afterTrade9909(mint, px, atMs)
+    }
+
+    /** True once the coin's stored trades were folded in (or found empty) since its slot was given to it. */
+    fun seeded9909(mint: String): Boolean {
+        val s = slots[mint] ?: return false
+        return synchronized(stripe(s)) { owner[s] == mint && l[s * NL_9909 + 7] > 0L }
+    }
+
+    /** The coin's stored trades (any order) folded in once. [n] of [prices] / [times]. */
+    fun seed9909(mint: String, prices: DoubleArray, times: LongArray, n: Int, nowMs: Long): Int {
+        if (mint.isBlank() || n < 0 || n > prices.size || n > times.size) return -1
+        if (!NativeCore9765.loaded()) { nativeAbsent.incrementAndGet(); return -1 }
+        val s = slotFor(mint)
+        return synchronized(stripe(s)) {
+            if (owner[s] != mint) return@synchronized -1
+            val k = if (n > 0) NativeCore9765.lifeFold(prices, times, n, d, l, s) else 0
+            l[s * NL_9909 + 7] = nowMs.coerceAtLeast(1L)
+            seeds.incrementAndGet()
+            k
+        }
+    }
+
+    /** The coin's birth, from the chain only (its create transaction or first pool), with its source's ordinal. */
+    fun birth9909(mint: String, birthMs: Long, source: Int) {
+        if (mint.isBlank() || birthMs <= 0L) return
+        val s = slotFor(mint)
+        synchronized(stripe(s)) {
+            if (owner[s] != mint) return
+            val i = s * NL_9909 + 4
+            if (l[i] <= 0L || birthMs < l[i]) { l[i] = birthMs; l[i + 1] = source.toLong(); births.incrementAndGet() }
+        }
+    }
+
+    /** The coin's life at [nowMs], or null when it has no record (never seen trading or born on chain). */
+    fun life9909(mint: String, nowMs: Long): Life9909? {
+        val s = slots[mint] ?: return null
+        if (!NativeCore9765.loaded()) return null
+        val o = out.get()
+        val (r, seeded) = synchronized(stripe(s)) {
+            if (owner[s] != mint) return null
+            NativeCore9765.lifeRead(d, l, s, nowMs, o) to (l[s * NL_9909 + 7] > 0L)
+        }
+        if (r < -1) return null
+        return Life9909(r, o[0], o[1], o[2], o[3], o[4], o[5], o[6], if (o[7].isFinite()) o[7].toInt() else 0, seeded)
+    }
+
+    /** When the coin's corroborated peak printed (chain ms, the later of its two slots), or 0 without one. */
+    fun peakAt9909(mint: String): Long {
+        val s = slots[mint] ?: return 0L
+        return synchronized(stripe(s)) {
+            if (owner[s] != mint || d[s * ND_9909 + 1] <= 0.0) 0L else maxOf(l[s * NL_9909], l[s * NL_9909 + 1])
+        }
+    }
+
+    fun statusLine9909(): String =
+        "coinRecord9909{coins=${slots.size}/$CAP_9909 trades=${trades.get()} ignored=${ignored.get()} seeds=${seeds.get()} " +
+            "births=${births.get()} evicted=${evicted.get()} nativeAbsent=${nativeAbsent.get()}}"
+
+    internal fun resetForTest9909() {
+        synchronized(alloc) {
+            slots.clear(); java.util.Arrays.fill(owner, null); next = 0
+            java.util.Arrays.fill(d, 0.0); java.util.Arrays.fill(l, 0L)
+        }
+        trades.set(0); ignored.set(0); nativeAbsent.set(0); seeds.set(0); evicted.set(0); births.set(0)
+    }
+}

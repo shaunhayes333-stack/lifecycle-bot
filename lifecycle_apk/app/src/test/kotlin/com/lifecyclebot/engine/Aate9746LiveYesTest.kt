@@ -65,14 +65,14 @@ class Aate9746LiveYesTest {
     }
 
     @Test fun aCoinThatWaitedForItsHistoryIsJudgedWhenItLandsOnce() {
-        CoinLife9603.resetForTest9603()
-        val source = CoinLife9603.tapeSource9603; val background = CoinLife9603.background9603; val rerun = ChartTurn9727.rerun
+        CoinLife9603.resetForTest9603(); com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909()
+        val source = CoinLife9603.seedSource9909; val background = CoinLife9603.background9603; val rerun = ChartTurn9727.rerun
         val judged = ArrayList<String>()
         try {
-            CoinLife9603.background9603 = false; CoinLife9603.tapeSource9603 = { _, _ -> null }
+            CoinLife9603.background9603 = false; CoinLife9603.seedSource9909 = { _ -> null }
             ChartTurn9727.rerun = { mint, _ -> judged.add(mint) }
             val now = 1_798_295_109_000L
-            for (m in listOf("hodl9746", "other9746")) { CoinLife9603.observe9603(m, 1.0, now, null, ageMin = 300.0); assertTrue(CoinLife9603.pending9603(m, 300.0, now)) }
+            for (m in listOf("hodl9746", "other9746")) { CoinLife9603.observe9603(m, now); assertTrue(CoinLife9603.pending9603(m, 300.0, now)) }
             CoinLife9603.notePending9603("hodl9746")
             assertEquals("nothing to judge before the answer", emptyList<String>(), judged)
             CoinLife9603.drain9603(now + 700L)
@@ -82,7 +82,8 @@ class Aate9746LiveYesTest {
             CoinLife9603.notePending9603("other9746")   // its answer landed while the decision was being made
             assertEquals(listOf("hodl9746", "other9746"), judged)
         } finally {
-            CoinLife9603.tapeSource9603 = source; CoinLife9603.background9603 = background; ChartTurn9727.rerun = rerun; CoinLife9603.resetForTest9603()
+            CoinLife9603.seedSource9909 = source; CoinLife9603.background9603 = background; ChartTurn9727.rerun = rerun; CoinLife9603.resetForTest9603()
+            com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909()
         }
     }
 

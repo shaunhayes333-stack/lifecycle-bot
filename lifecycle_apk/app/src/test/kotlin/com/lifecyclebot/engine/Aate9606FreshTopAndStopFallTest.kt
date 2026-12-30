@@ -38,13 +38,15 @@ class Aate9606FreshTopAndStopFallTest {
     }
 
     @Test fun theReadUsesTheCoinsOwnPeakAndItsOwnTape() {
-        CoinLife9603.resetForTest9603()
+        CoinLife9603.resetForTest9603(); com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909()
         val background = CoinLife9603.background9603
         CoinLife9603.background9603 = false
         try {
+            // V5.0.9909: the coin's own trades write its record; the stage read only asks where it stands
+            fun trade(mint: String, px: Double, at: Long) { com.lifecyclebot.engine.truth.CoinRecord9909.trade9909(mint, px, at); CoinLife9603.observe9603(mint, at) }
             // ON1's tape in the bot's own multiples of its first print: up to x1.50, back to x0.84
             var at = t0
-            for (px in listOf(1.0, 1.2, 1.5, 1.5, 1.3, 1.1, 0.95, 0.84)) { CoinLife9603.observe9603("on1-9606", px, at, null, ageMin = 360.0); at += 30_000L }
+            for (px in listOf(1.0, 1.2, 1.5, 1.5, 1.3, 1.1, 0.95, 0.84)) { trade("on1-9606", px, at); at += 30_000L }
             val now = at - 30_000L
             CoinLife9603.flowSource9606 = { _, n -> CoinLife9603.Flow9606(20.0, 20.0, n - 2_000L) }
             val fade = CoinLife9603.fading9606("on1-9606", now)
@@ -60,9 +62,9 @@ class Aate9606FreshTopAndStopFallTest {
             assertNull("a coin the bot has never priced has no life to read", CoinLife9603.fading9606("never-seen-9606", now))
             // a coin still printing its high, same selling minute: not under a top
             var at2 = t0
-            for (px in listOf(1.0, 1.4, 2.0, 2.82, 2.82)) { CoinLife9603.observe9603("23FGSW-9606", px, at2, null, ageMin = 1200.0); at2 += 5_000L }
+            for (px in listOf(1.0, 1.4, 2.0, 2.82, 2.82)) { trade("23FGSW-9606", px, at2); at2 += 5_000L }
             assertNull(CoinLife9603.fading9606("23FGSW-9606", at2 - 5_000L))
-        } finally { CoinLife9603.background9603 = background; CoinLife9603.resetForTest9603() }
+        } finally { CoinLife9603.background9603 = background; CoinLife9603.resetForTest9603(); com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909() }
     }
 
     @Test fun aLiveBuyWaitsAndPaperDoesNotAndEveryNeverListCoversIt() {

@@ -4,7 +4,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.math.abs
 
 /**
  * V5.0.9603 §THE_COINS_WHOLE_LIFE_TIMES_THE_BUY — owner, 17 Dec: "this is another stupid fucking regression. it has the
@@ -27,14 +26,14 @@ import kotlin.math.abs
  * The winners were bought on the way up (DCzzug at 0.83 of a peak under 11 minutes old, +43.3 %). Matrioshka's earlier
  * high has no time in the report, so the rule's verdict on it is not claimed.
  *
- * This object is the coin's life: its highest held price since the bot first heard it, seeded once from the 48 h
- * executed tape (LaunchHour8628) so a restart or a late discovery cannot forget the run that already happened. The
- * stage read asks it on every read and stages a coin PAST_PEAK from it; the single admission refuses a LIVE buy of a
- * PAST_PEAK coin with [REASON_9603], and no advisory list, pick, role, launch edge or mirror may pass that reason.
- * A dip lane still buys the confirmed reclaim (the sheet's own reclaim rule), and the coin is an ordinary candidate
- * again the moment it trades back above the band.
+ * This object is the coin's life, read from the coin's own record (CoinRecord9909, V5.0.9909): its corroborated peak over
+ * its own executed trades with the chain time it printed, seeded once from the stored executed tape (LaunchHour8628) so a
+ * restart or a late discovery cannot forget the run that already happened. The stage read asks it on every read and stages
+ * a coin PAST_PEAK from it; the single admission refuses a LIVE buy of a PAST_PEAK coin with [REASON_9603], and no advisory
+ * list, pick, role, launch edge or mirror may pass that reason. A dip lane still buys the confirmed reclaim (the sheet's own
+ * reclaim rule), and the coin is an ordinary candidate again the moment it trades back above the band.
  *
- * Hot path: one map lookup and a few compares under the coin's own lock. The tape read runs on one thread just under
+ * Hot path: one map lookup and one native read under the coin's stripe lock. The tape read runs on one thread just under
  * normal priority (a starved read would let a buy through unread), one coin at a time, read-only on a WAL database.
  */
 object CoinLife9603 {
@@ -53,12 +52,6 @@ object CoinLife9603 {
     const val CORROBORATE_MS_9603 = 5_000L
     /** A live buy waits at most this long for the tape's answer on a coin the bot has not read yet. */
     const val SEED_WAIT_MS_9603 = 5_000L
-    /** The tape's last print anchors its prices to the current mark when the two are this close in time. */
-    private const val ANCHOR_MS_9603 = 120_000L
-    /** A coin unread for this long is seeded again: its peak may have printed while the bot was not looking. */
-    private const val REGAP_MS_9603 = 600_000L
-    /** A coin's life is the 48 h the tape keeps. A peak older than that is forgotten and the coin is read again. */
-    private const val HORIZON_MS_9603 = 48L * 3_600_000L
     private const val CAP_9603 = 3_000
     private const val QUEUE_9603 = 96
     private const val RING_9603 = 40
@@ -197,71 +190,11 @@ object CoinLife9603 {
     }
 
     /**
-     * V5.0.9896 (R950) §A_MARK_IN_ANOTHER_UNIT_IS_NOT_THE_COINS_PRICE — 29 Dec 04:46 report (5.0.9842): FUeQC7 (+385 % runner)
-     * was refused LIFE_SPENT_9603 "at 0.01 of a peak 976 min old" and then marked "+600 %" above that refusal, while its own tape
-     * held it at x0.63 of its first print against a x6.53 peak (0.096 of the peak): the refusal mark was about ten times below
-     * the coin's own trades. A USD mark that disagrees with the coin's own newest trade (inside [ANCHOR_MS_9603], at the fresh
-     * SOL rate) by more than [MARK_TAPE_SPREAD_9896] either way is in another unit or stale; the coin's own trade is its price.
-     * Pure: without a fresh print or a fresh rate the mark stands as it is.
+     * V5.0.9909 (R603) — a coin's stored trades for its seed: the exact rows that decide its life (the highest trade of its two
+     * best 5 s slots, its first and its newest trade), price in the coin's own quote per token, chain time. Folding these four
+     * gives the same life as folding every stored trade (life.rs is order-free and keeps only those slots).
      */
-    internal fun markOnTape9896(markUsd: Double, lastPrint: Pair<Double, Long>?, nowMs: Long, solUsd: Double): Double {
-        val (sol, at) = lastPrint ?: return markUsd
-        if (!sol.isFinite() || sol <= 0.0 || !solUsd.isFinite() || solUsd <= 0.0 || nowMs - at !in 0L..ANCHOR_MS_9603) return markUsd
-        val tapeUsd = sol * solUsd
-        val ratio = markUsd / tapeUsd
-        return if (ratio in (1.0 / MARK_TAPE_SPREAD_9896)..MARK_TAPE_SPREAD_9896) markUsd else tapeUsd
-    }
-    internal const val MARK_TAPE_SPREAD_9896 = 2.0
-    /** The coin's own newest trade (SOL per token, event time). A test replaces it. */
-    @Volatile internal var lastPrintSource9896: (String) -> Pair<Double, Long>? = { TradeTape8100.lastPrint8360(it) }
-    @Volatile internal var solUsdSource9896: (Long) -> Double = { now -> com.lifecyclebot.engine.WalletManager.freshSolPrice8163(now) }
-    private val marksMended9896 = AtomicLong(0L)
-
-    /**
-     * A tape price (SOL per token) in the unit of the current mark (USD per token). With a fresh last print no rate is
-     * crossed: the peak is the current mark scaled by the tape's own peak / last ratio. With a quiet tape the SOL rate is
-     * used only when it agrees with the mark inside 5x either way; otherwise the peak stays unread (NaN), never guessed.
-     */
-    fun tapePeakUsd9603(currentUsd: Double, currentAtMs: Long, peakSol: Double, lastSol: Double, lastAtMs: Long, solUsd: Double): Double {
-        if (!peakSol.isFinite() || peakSol <= 0.0 || !currentUsd.isFinite() || currentUsd <= 0.0) return Double.NaN
-        if (!lastSol.isFinite() || lastSol <= 0.0) return Double.NaN
-        if (abs(currentAtMs - lastAtMs) <= ANCHOR_MS_9603) return currentUsd * peakSol / lastSol
-        if (!solUsd.isFinite() || solUsd <= 0.0) return Double.NaN
-        val agree = currentUsd / (lastSol * solUsd)
-        return if (agree in 0.2..5.0) peakSol * solUsd else Double.NaN
-    }
-
-    /**
-     * The highest mark of the best two [CORROBORATE_MS_9603] slots of a coin's life. The lower of the two is the peak the
-     * rule measures from, so a climb is read from the slot before its top and a single spike is not a peak at all.
-     * Marks may arrive in any order (history, tape, live): the answer depends on the marks, not on their order.
-     */
-    class Peak9603 {
-        var topPx = 0.0; private set
-        var topAt = 0L; private set
-        var runPx = 0.0; private set
-        var runAt = 0L; private set
-
-        fun mark(px: Double, atMs: Long) {
-            if (!px.isFinite() || px <= 0.0 || atMs <= 0L) return
-            val slot = atMs / CORROBORATE_MS_9603
-            when {
-                topPx > 0.0 && slot == topAt / CORROBORATE_MS_9603 -> if (px > topPx) { topPx = px; topAt = atMs }
-                px > topPx -> { if (topPx > 0.0) { runPx = topPx; runAt = topAt }; topPx = px; topAt = atMs }
-                runPx > 0.0 && slot == runAt / CORROBORATE_MS_9603 -> if (px > runPx) { runPx = px; runAt = atMs }
-                px > runPx -> { runPx = px; runAt = atMs }
-            }
-        }
-
-        fun clear() { topPx = 0.0; topAt = 0L; runPx = 0.0; runAt = 0L }
-
-        val peakPx: Double get() = if (runPx > 0.0) runPx else Double.NaN
-        val peakAt: Long get() = if (runPx > 0.0) maxOf(topAt, runAt) else 0L
-    }
-
-    /** What the tape holds for one coin, in the tape's own unit (SOL per token). */
-    data class TapeLife9603(val topSol: Double, val topAt: Long, val runSol: Double, val runAt: Long,
-                            val lastSol: Double, val lastAt: Long, val solUsd: Double)
+    class Seed9909(val prices: DoubleArray, val times: LongArray, val n: Int)
 
     data class Position9603(val share: Double, val peakAgeMin: Double, val seeded: Boolean) {
         val read: Boolean get() = share.isFinite() && peakAgeMin.isFinite()
@@ -282,20 +215,21 @@ object CoinLife9603 {
 
     private class Rec {
         @Volatile var historyRevision = 0L
-        val peak = Peak9603()
         val hour = Hour9724()   // V5.0.9724
-        var lastPx = 0.0
+        /** When the stage read last asked about this coin (the phone's clock: only for forgetting idle coins). */
         var lastAt = 0L
         var seed = SEED_NONE
         var askedAt = 0L
         // Synchronized on this record. All lanes share the same history answer.
         var waiting9746 = false
         var claim9746: String? = null
-        fun position(current: Double, nowMs: Long): Position9603 {
-            val p = peak.peakPx
-            if (!p.isFinite() || p <= 0.0 || current <= 0.0) return Position9603(Double.NaN, Double.NaN, seed == SEED_DONE)
-            return Position9603(current / p, (nowMs - peak.peakAt).coerceAtLeast(0L) / 60_000.0, seed == SEED_DONE)
-        }
+    }
+
+    /** V5.0.9909 — the coin's life from its own record: newest own trade over its corroborated peak, that peak's chain age. */
+    private fun positionOf9909(mint: String, nowMs: Long, seeded: Boolean): Position9603 {
+        val life = try { CoinRecord9909.life9909(mint, nowMs) } catch (_: Throwable) { null }
+        if (life == null || !life.hasPeak) return Position9603(Double.NaN, Double.NaN, seeded)
+        return Position9603(life.share, life.peakAgeMin, seeded)
     }
 
     private class Refusal(val mint: String, val lane: String, val share: Double, val peakAgeMin: Double, val px: Double, val at: Long) {
@@ -318,62 +252,39 @@ object CoinLife9603 {
     private val pendings = AtomicLong(0L)
     private val seedsDone = AtomicLong(0L)
     private val seedsEmpty = AtomicLong(0L)
-    private val seedsUnanchored = AtomicLong(0L)
     private val seedsDropped = AtomicLong(0L)
     private val seedsFailed = AtomicLong(0L)
 
-    /** Where a coin's tape life comes from. A test replaces it; the app reads the 48 h tape. */
-    @Volatile internal var tapeSource9603: (String, Long) -> TapeLife9603? = { mint, now -> CoinLifeTape9603.read(mint, now) }
+    /** Where a coin's stored trades come from (V5.0.9909). A test replaces it; the app reads the executed tape LaunchHour8628 files. */
+    @Volatile internal var seedSource9909: (String) -> Seed9909? = { mint -> CoinLifeTape9603.read(mint) }
     /** False in a test that drains the queue itself. */
     @Volatile internal var background9603 = true
 
     /**
-     * The stage read's call, on every read: remember this mark and the history's own two highest, ask the tape once for a
-     * coin old enough to have a past, and answer where the coin stands against its life peak.
+     * The stage read's call, on every read (V5.0.9909): ask once for the coin's stored trades if its record has not been seeded,
+     * and answer where the coin's newest own trade stands against its own corroborated peak. Nothing the caller saw is marked.
      */
-    fun observe9603(mint: String, mark: Double, nowMs: Long, history: Peak9603?, ageMin: Double): Position9603 {
-        if (mint.isBlank() || !mark.isFinite() || mark <= 0.0 || nowMs <= 0L) return UNREAD
-        // V5.0.9896 (R950) — the mark is checked against the coin's own newest trade before it is read against its peak.
-        val current = try {
-            markOnTape9896(mark, lastPrintSource9896(mint), nowMs, solUsdSource9896(nowMs))
-        } catch (_: Throwable) { mark }
-        if (current != mark) marksMended9896.incrementAndGet()
+    fun observe9603(mint: String, nowMs: Long): Position9603 {
+        if (mint.isBlank() || nowMs <= 0L) return UNREAD
         val rec = recs[mint] ?: run {
             if (recs.size >= CAP_9603) evict(nowMs)
             recs.computeIfAbsent(mint) { Rec() }
         }
-        val pos = synchronized(rec) {
-            // A clock that ran backwards by a minute, or a peak older than the tape keeps: the life is read afresh.
-            if (nowMs + 60_000L < rec.lastAt || (rec.peak.peakAt > 0L && nowMs - rec.peak.peakAt > HORIZON_MS_9603)) {
-                rec.peak.clear()
-                if (rec.seed != SEED_ASKED) rec.seed = SEED_NONE
-            }
-            if (rec.lastAt > 0L && nowMs - rec.lastAt > REGAP_MS_9603 && rec.seed != SEED_ASKED) rec.seed = SEED_NONE
-            if (history != null && history.topAt > 0L && nowMs - minOf(history.topAt, history.runAt.takeIf { it > 0L } ?: history.topAt) <= HORIZON_MS_9603) {
-                rec.peak.mark(history.topPx, history.topAt); rec.peak.mark(history.runPx, history.runAt)
-            }
-            rec.peak.mark(current, nowMs)
-            rec.lastPx = current; rec.lastAt = nowMs
-            val young = ageMin.isFinite() && ageMin < DEEP_PEAK_AGE_MIN_9603
-            if (!young && rec.seed == SEED_NONE) ask(mint, rec, nowMs, urgent = false)
-            rec.position(current, nowMs)
+        val seeded = synchronized(rec) {
+            rec.lastAt = nowMs
+            if (rec.seed != SEED_ASKED && !CoinRecord9909.seeded9909(mint) && NativeCore9765.loaded()) ask(mint, rec, nowMs, urgent = false)
+            rec.seed == SEED_DONE
         }
-        if (refusedCount > 0) synchronized(refused) {
-            refused[mint]?.let { r -> if (current > r.highPx) r.highPx = current; r.lastPx = current; r.lastAt = nowMs }
-        }
-        return pos
+        return positionOf9909(mint, nowMs, seeded)
     }
 
-    /** V5.0.9897 (R174/R403): when this coin's own corroborated life peak was printed (ms), or 0 when it has none. */
-    fun peakAt9897(mint: String): Long {
-        val rec = recs[mint] ?: return 0L
-        return synchronized(rec) { rec.peak.peakAt }
-    }
+    /** V5.0.9897 (R174/R403): when this coin's own corroborated life peak was printed (chain ms), or 0 when it has none. */
+    fun peakAt9897(mint: String): Long = CoinRecord9909.peakAt9909(mint)
 
     /** The last answer for a coin without a new mark (the admission's own read of what the stage read just saw). */
     fun position9603(mint: String, nowMs: Long): Position9603 {
         val rec = recs[mint] ?: return UNREAD
-        return synchronized(rec) { rec.position(rec.lastPx, nowMs) }
+        return positionOf9909(mint, nowMs, synchronized(rec) { rec.seed == SEED_DONE })
     }
 
     /**
@@ -384,7 +295,7 @@ object CoinLife9603 {
         if (ageMin.isFinite() && ageMin < DEEP_PEAK_AGE_MIN_9603) return false
         val rec = recs[mint] ?: return false
         return synchronized(rec) {
-            if (rec.seed == SEED_NONE) { ask(mint, rec, nowMs, urgent = true); rec.seed == SEED_ASKED }
+            if (rec.seed == SEED_NONE && !CoinRecord9909.seeded9909(mint) && NativeCore9765.loaded()) { ask(mint, rec, nowMs, urgent = true); rec.seed == SEED_ASKED }
             else rec.seed == SEED_ASKED && nowMs - rec.askedAt in 0L until SEED_WAIT_MS_9603
         }
     }
@@ -419,16 +330,14 @@ object CoinLife9603 {
         try { t.join(2_000L) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
     }
 
-    /** One coin's tape read applied to its life. Internal so a test can drain the queue on its own thread. */
+    /** One coin's stored trades folded into its record. Internal so a test can drain the queue on its own thread. */
     internal fun seedOne9603(mint: String, nowMs: Long) {
         val rec = recs[mint] ?: return
-        val tape = try { tapeSource9603(mint, nowMs) } catch (_: Throwable) { seedsFailed.incrementAndGet(); null }
+        val seed = try { seedSource9909(mint) } catch (_: Throwable) { seedsFailed.incrementAndGet(); null }
+        val folded = if (seed != null && seed.n > 0) CoinRecord9909.seed9909(mint, seed.prices, seed.times, seed.n, nowMs)
+            else CoinRecord9909.seed9909(mint, DoubleArray(0), LongArray(0), 0, nowMs)
         synchronized(rec) {
-            if (tape == null || tape.topSol <= 0.0) { rec.seed = SEED_EMPTY; seedsEmpty.incrementAndGet(); return }
-            val top = tapePeakUsd9603(rec.lastPx, rec.lastAt, tape.topSol, tape.lastSol, tape.lastAt, tape.solUsd)
-            val run = tapePeakUsd9603(rec.lastPx, rec.lastAt, tape.runSol, tape.lastSol, tape.lastAt, tape.solUsd)
-            if (!top.isFinite() || !run.isFinite()) { rec.seed = SEED_EMPTY; seedsUnanchored.incrementAndGet(); return }
-            rec.peak.mark(top, tape.topAt); rec.peak.mark(run, tape.runAt)
+            if (folded <= 0) { rec.seed = SEED_EMPTY; seedsEmpty.incrementAndGet(); return }
             rec.seed = SEED_DONE; rec.historyRevision = seedSequence9878.incrementAndGet(); seedsDone.incrementAndGet()
         }
     }
@@ -446,16 +355,23 @@ object CoinLife9603 {
     /** The admission refused a live buy of this coin as past its peak: keep the coin so the report can grade the refusal. */
     fun noteRefusal9603(mint: String, lane: String, nowMs: Long) {
         refusals.incrementAndGet()
-        val rec = recs[mint] ?: return
-        val read = synchronized(rec) { rec.position(rec.lastPx, nowMs) to rec.lastPx }
-        val px = read.second
-        if (px <= 0.0) return
+        val life = try { CoinRecord9909.life9909(mint, nowMs) } catch (_: Throwable) { null } ?: return
+        val px = life.lastPx
+        if (!px.isFinite() || px <= 0.0) return
         synchronized(refused) {
             val had = refused[mint]
             if (had != null) { had.times++; return }
             if (refused.size >= RING_9603) refused.remove(refused.keys.first())
-            refused[mint] = Refusal(mint, lane, read.first.share, read.first.peakAgeMin, px, nowMs)
+            refused[mint] = Refusal(mint, lane, life.share, life.peakAgeMin, px, nowMs)
             refusedCount = refused.size
+        }
+    }
+
+    /** V5.0.9909 — every executed trade of a refused coin grades its refusal (the coin's own price, its own unit). */
+    internal fun afterTrade9909(mint: String, px: Double, atMs: Long) {
+        if (refusedCount == 0) return
+        synchronized(refused) {
+            refused[mint]?.let { r -> if (atMs >= r.lastAt) { if (px > r.highPx) r.highPx = px; r.lastPx = px; r.lastAt = atMs } }
         }
     }
 
@@ -523,11 +439,11 @@ object CoinLife9603 {
         appendLine("  fresh top (9606): a LIVE buy also waits while the coin is under ${FADE_SHARE_9606} of a peak ${(FADE_PEAK_AGE_MIN_9606 * 60).toInt()}+ s old and its own last-minute prints are ${FADE_SELL_SHARE_PCT_9606.toInt()}%+ sells by SOL (${FADE_MIN_PRINTS_9606.toInt()}+ prints); waits=${fades.get()} (each is graded in the rows below)")
         appendLine("  flat hour (9724): a LIVE buy also waits while the coin's own prices of the last hour (4+ five-minute slots over 20+ min, by the price's own clock) stay inside $FLAT_RANGE_PCT_9724 %; the first move out of it ends the wait; waits=${flats.get()} (each is graded in the rows below)")
         appendLine("  coinsRead=${recs.size} refusals=${refusals.get()} waitedForTape=${pendings.get()} tapeSeeds: read=${seedsDone.get()} " +
-            "noPrints=${seedsEmpty.get()} unanchored=${seedsUnanchored.get()} failed=${seedsFailed.get()} queueFull=${seedsDropped.get()} waiting=${queue.size} " +
-            "marksOnOwnTrade9896=${marksMended9896.get()}")
+            "noPrints=${seedsEmpty.get()} failed=${seedsFailed.get()} queueFull=${seedsDropped.get()} waiting=${queue.size} " +
+            "record=${CoinRecord9909.statusLine9909()}")
         val rows = synchronized(refused) { refused.values.map { r -> gradeLine9603(r, nowMs) } }
         if (rows.isEmpty()) { appendLine("  no live buy refused as past its peak in this session"); return@buildString }
-        appendLine("  coins refused as past their peak, and what each did after the refusal (highest and latest mark the bot heard):")
+        appendLine("  coins refused as past their peak, and what each did after the refusal (highest and latest of its own trades):")
         for (row in rows.asReversed()) appendLine(row)
     }
 
@@ -536,7 +452,7 @@ object CoinLife9603 {
         val last = (r.lastPx / r.px - 1.0) * 100.0
         val agoMin = (nowMs - r.at) / 60_000L
         val markAgeS = (nowMs - r.lastAt) / 1000L
-        return "    ${r.mint.take(6)} ${r.lane.padEnd(14)} at %.2f of a peak %d min old, %d min ago, refused x%d: high after %+.1f%%, now %+.1f%% (mark %d s old)".format(
+        return "    ${r.mint.take(6)} ${r.lane.padEnd(14)} at %.2f of a peak %d min old, %d min ago, refused x%d: high after %+.1f%%, now %+.1f%% (trade %d s old)".format(
             java.util.Locale.US, r.share, r.peakAgeMin.toInt(), agoMin, r.times, high, last, markAgeS)
     }
 
@@ -544,6 +460,6 @@ object CoinLife9603 {
         stopSeeder()
         recs.clear(); admits.clear(); queue.clear(); synchronized(refused) { refused.clear(); refusedCount = 0 }
         fades.set(0L); flats.set(0L); flowSource9606 = { mint, now -> com.lifecyclebot.engine.market.BuyerFlow8666.read(mint, now)?.let { Flow9606(it.buySharePct, it.txPerMin, it.atMs) } }
-        refusals.set(0L); pendings.set(0L); seedsDone.set(0L); seedsEmpty.set(0L); seedsUnanchored.set(0L); seedsDropped.set(0L); seedsFailed.set(0L)
+        refusals.set(0L); pendings.set(0L); seedsDone.set(0L); seedsEmpty.set(0L); seedsDropped.set(0L); seedsFailed.set(0L)
     }
 }

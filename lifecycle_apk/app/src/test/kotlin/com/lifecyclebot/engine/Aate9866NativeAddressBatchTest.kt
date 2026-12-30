@@ -16,7 +16,7 @@ class Aate9866NativeAddressBatchTest {
         }
         val out=ByteArray(512*45)
         assertTrue("packaged JNI required", NativeCore9765.loaded())
-        assertEquals(9866,NativeCore9765.abi())
+        assertEquals(NativeCore9765.ABI,NativeCore9765.abi())   // V5.0.9909: the ABI moves with each native addition
         var offset=0
         while(offset<n) {
             val count=minOf(n-offset,1+r.nextInt(512))

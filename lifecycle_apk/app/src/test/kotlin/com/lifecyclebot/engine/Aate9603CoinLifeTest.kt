@@ -3,7 +3,7 @@ package com.lifecyclebot.engine
 import com.lifecyclebot.data.Candle
 import com.lifecyclebot.engine.truth.CandidateAdmission8136
 import com.lifecyclebot.engine.truth.CoinLife9603
-import com.lifecyclebot.engine.truth.CoinLifeTape9603
+import com.lifecyclebot.engine.truth.CoinRecord9909
 import com.lifecyclebot.engine.truth.ExecTrace9087
 import com.lifecyclebot.engine.truth.LaneAuthority8577
 import org.junit.Assert.assertEquals
@@ -21,12 +21,12 @@ class Aate9603CoinLifeTest {
     private val t0 = 1_797_400_000_000L
     private val min = 60_000L
     private fun fresh(block: () -> Unit) {
-        CoinLife9603.resetForTest9603()
-        val source = CoinLife9603.tapeSource9603
+        CoinLife9603.resetForTest9603(); CoinRecord9909.resetForTest9909()
+        val source = CoinLife9603.seedSource9909
         val background = CoinLife9603.background9603
         CoinLife9603.background9603 = false
         try { block() } finally {
-            CoinLife9603.tapeSource9603 = source; CoinLife9603.background9603 = background; CoinLife9603.resetForTest9603()
+            CoinLife9603.seedSource9909 = source; CoinLife9603.background9603 = background; CoinLife9603.resetForTest9603(); CoinRecord9909.resetForTest9909()
         }
     }
 
@@ -48,115 +48,105 @@ class Aate9603CoinLifeTest {
         assertFalse(CoinLife9603.pastPeak9603(CoinLife9603.STALE_SHARE_9603, CoinLife9603.STALE_PEAK_AGE_MIN_9603))
     }
 
-    @Test fun aSingleSpikeIsNotAPeakAndAClimbIsReadFromTheSlotBeforeItsTop() {
-        val spike = CoinLife9603.Peak9603()
-        for (k in 0 until 20) spike.mark(10.0, t0 + k * 10_000L)
-        spike.mark(100.0, t0 + 95_000L)                                  // one print, one slot
-        assertEquals(10.0, spike.peakPx, 1e-9)
-
-        val climb = CoinLife9603.Peak9603()
-        for (k in 1..100) climb.mark(k.toDouble(), t0 + k * 1_000L)      // 1 -> 100 over 100 s, then it collapses
-        for (k in 1..30) climb.mark(10.0, t0 + 100_000L + k * 10_000L)
-        assertTrue("the peak is the slot under the top, not the flat tail (${climb.peakPx})", climb.peakPx >= 94.0)
-
-        // the same marks in the opposite order give the same peak: history, tape and live marks arrive in any order
-        val reversed = CoinLife9603.Peak9603()
-        for (k in 30 downTo 1) reversed.mark(10.0, t0 + 100_000L + k * 10_000L)
-        for (k in 100 downTo 1) reversed.mark(k.toDouble(), t0 + k * 1_000L)
-        assertEquals(climb.peakPx, reversed.peakPx, 1e-9)
-        assertTrue("no peak before a second slot", CoinLife9603.Peak9603().also { it.mark(5.0, t0) }.peakPx.isNaN())
-    }
-
-    @Test fun aCoinHoursPastItsPeakIsReadFromItsWholeHistoryNotItsLast24Prices() = fresh {
-        // TwEp1d's shape: a run to 23x, then hours flat at 0.44 of it. The last 24 prices are all the flat tail.
-        val history = ArrayList<Candle>()
-        fun candle(px: Double, at: Long) = Candle(ts = at, priceUsd = px, marketCap = px * 1e9, volumeH1 = 0.0, volume24h = 0.0)
-        for (k in 0 until 20) history.add(candle(1.0 + k, t0 + k * min))               // the run, peak 20 at t0+19 min
-        for (k in 0 until 60) history.add(candle(8.8, t0 + (20 + k * 3) * min))        // three hours at 0.44
+    @Test fun aCoinHoursPastItsPeakIsReadFromItsOwnTradesAndNoCandleOrMarkWritesIt() = fresh {
+        // TwEp1d's shape: a run to 20 over twenty minutes, then three hours of trades at 8.8 (0.46 of the slot under the top).
+        for (k in 0 until 20) CoinRecord9909.trade9909("TwEp1d9603", 1.0 + k, t0 + k * min)
+        for (k in 0 until 60) CoinRecord9909.trade9909("TwEp1d9603", 8.8, t0 + (20 + k * 3) * min)
         val now = t0 + 200 * min
+        // the stage read's own candles (a stored row days old, a mark from another feed) no longer reach the life at all
+        val history = ArrayList<Candle>()
+        history.add(Candle(ts = t0 - 2_800 * min, priceUsd = 9_999.0, marketCap = 1e12, volumeH1 = 0.0, volume24h = 0.0))
         val read = StageHistory9311.read(history, now, 30 * min)
-        assertEquals(24, read.trailing.size)
-        assertTrue("the trailing window never saw the peak", read.trailing.all { it.priceUsd == 8.8 })
-        val life = CoinLife9603.observe9603("TwEp1d9603", 8.8, now, read.life, ageMin = 200.0)
+        assertEquals(1, read.validCount)
+        val life = CoinLife9603.observe9603("TwEp1d9603", now)
         assertTrue(life.read)
-        assertTrue("share ${life.share}", life.share in 0.44..0.47)
-        assertTrue("peak age ${life.peakAgeMin}", life.peakAgeMin >= 170.0)
+        assertEquals(8.8 / 19.0, life.share, 1e-12)
+        assertEquals(181.0, life.peakAgeMin, 1e-9)
         assertTrue(life.pastPeak)
         // the coin trades back to its peak zone: it is an ordinary candidate again on the very next read
-        assertFalse(CoinLife9603.observe9603("TwEp1d9603", 18.0, now + min, read.life, ageMin = 201.0).pastPeak)
+        CoinRecord9909.trade9909("TwEp1d9603", 18.0, now + 30_000L)
+        assertFalse(CoinLife9603.observe9603("TwEp1d9603", now + min).pastPeak)
     }
 
-    @Test fun aCoinTheBotHasJustMetIsSeededFromTheTapeAndALiveBuyWaitsForThatOnce() = fresh {
-        // DMR's shape: the bot holds two minutes of flat prices; the 48 h tape holds the x361 run that ended hours ago.
+    @Test fun twoFeedsAtOnceCannotMakeAPeakSecondsOld() = fresh {
+        // 9pzDNj (9902 report): refused x14 "at 0.88 of a peak 0 min old". The read marked every USD mark it was handed at the
+        // phone's clock, so two feeds a few seconds apart made a corroborated "peak". Now only the coin's trades count: one
+        // trade high and nothing else in another slot is no peak; the coin is read only once it has traded in two slots.
+        val now = t0 + 30 * min
+        CoinRecord9909.trade9909("9pzDNj9909", 1.0, now - 4_000L)
+        CoinRecord9909.trade9909("9pzDNj9909", 0.88, now - 3_000L)
+        assertFalse(CoinLife9603.observe9603("9pzDNj9909", now).read)
+        CoinRecord9909.trade9909("9pzDNj9909", 0.88, now + 2_000L)
+        val life = CoinLife9603.observe9603("9pzDNj9909", now + 2_500L)
+        assertTrue("two slots of its own trades: a peak", life.read)
+        assertFalse("a peak seconds old is never a spent life", life.pastPeak)
+    }
+
+    @Test fun aCoinTheBotHasJustMetIsSeededFromItsStoredTradesAndALiveBuyWaitsForThatOnce() = fresh {
+        // DMR's shape: the bot holds nothing live; the stored tape holds the run that ended hours ago.
         val now = t0 + 700 * min
         var asked = 0
-        CoinLife9603.tapeSource9603 = { _, _ ->
+        CoinLife9603.seedSource9909 = { _ ->
             asked++
-            CoinLife9603.TapeLife9603(topSol = 3.2e-6, topAt = t0 + 60 * min, runSol = 3.1e-6, runAt = t0 + 61 * min,
-                lastSol = 1.0e-6, lastAt = now - 10_000L, solUsd = 150.0)
+            CoinLife9603.Seed9909(doubleArrayOf(3.2e-6, 3.1e-6, 2.0e-7, 1.0e-6), longArrayOf(t0 + 60 * min, t0 + 61 * min, t0, now - 10_000L), 4)
         }
-        val first = CoinLife9603.observe9603("DMR9603", 0.00015, now, null, ageMin = 700.0)
-        assertFalse("nothing known yet", first.read && first.pastPeak)
-        assertTrue("a live buy waits for the tape's answer", CoinLife9603.pending9603("DMR9603", 700.0, now + 500L))
+        val first = CoinLife9603.observe9603("DMR9603", now)
+        assertFalse("nothing known yet", first.read)
+        assertTrue("a live buy waits for the stored trades", CoinLife9603.pending9603("DMR9603", 700.0, now + 500L))
         CoinLife9603.drain9603(now + 1_000L)
         assertEquals(1, asked)
         assertFalse(CoinLife9603.pending9603("DMR9603", 700.0, now + 1_500L))
-        val seeded = CoinLife9603.observe9603("DMR9603", 0.00015, now + 2_000L, null, ageMin = 700.0)
-        assertTrue("share ${seeded.share}", seeded.share in 0.30..0.34)                 // 1.0 / 3.1 of the tape's corroborated peak
+        val seeded = CoinLife9603.observe9603("DMR9603", now + 2_000L)
+        assertEquals(1.0 / 3.1, seeded.share, 1e-9)                 // its newest trade over its corroborated peak, its own unit
         assertTrue(seeded.peakAgeMin >= 600.0)
-        assertTrue(seeded.pastPeak)
-        // a tape that never answers holds a buy for 5 s and no longer
-        CoinLife9603.observe9603("slow9603", 1.0, now, null, ageMin = 300.0)
+        assertTrue(seeded.pastPeak && seeded.seeded)
+        CoinLife9603.observe9603("DMR9603", now + 3_000L); CoinLife9603.drain9603(now + 3_000L)
+        assertEquals("seeded once", 1, asked)
+        // stored trades that never answer hold a buy for 5 s and no longer
+        CoinLife9603.seedSource9909 = { _ -> null }
+        CoinLife9603.observe9603("slow9603", now)
         assertTrue(CoinLife9603.pending9603("slow9603", 300.0, now + 4_000L))
         assertFalse(CoinLife9603.pending9603("slow9603", 300.0, now + CoinLife9603.SEED_WAIT_MS_9603))
         // a coin under ten minutes old has no past to wait for
-        CoinLife9603.observe9603("young9603", 1.0, now, null, ageMin = 0.8)
+        CoinLife9603.observe9603("young9603", now)
         assertFalse(CoinLife9603.pending9603("young9603", 0.8, now))
     }
 
     @Test fun aTapeReaderLeftRunningIsStoppedByAResetSoTheNextCallerIsAloneWithTheQueue() {
         // 9603's full test run: a reader started by an earlier test took the coin the test above queues for itself.
-        CoinLife9603.resetForTest9603()
-        val source = CoinLife9603.tapeSource9603
+        CoinLife9603.resetForTest9603(); CoinRecord9909.resetForTest9909()
+        val source = CoinLife9603.seedSource9909
         val background = CoinLife9603.background9603
         try {
             val now = t0 + 700 * min
             val read = java.util.concurrent.CountDownLatch(1)
             val reads = java.util.concurrent.atomic.AtomicInteger(0)
-            CoinLife9603.tapeSource9603 = { _, _ -> reads.incrementAndGet(); read.countDown(); null }
+            CoinLife9603.seedSource9909 = { _ -> reads.incrementAndGet(); read.countDown(); null }
             CoinLife9603.background9603 = true
-            CoinLife9603.observe9603("first9604", 1.0, now, null, ageMin = 300.0)
+            CoinLife9603.observe9603("first9604", now)
             assertTrue("the background reader reads the tape", read.await(5, java.util.concurrent.TimeUnit.SECONDS))
-            CoinLife9603.resetForTest9603()
+            CoinLife9603.resetForTest9603(); CoinRecord9909.resetForTest9909()
             CoinLife9603.background9603 = false
             val before = reads.get()
-            CoinLife9603.observe9603("second9604", 1.0, now, null, ageMin = 300.0)
+            CoinLife9603.observe9603("second9604", now)
             assertTrue(CoinLife9603.pending9603("second9604", 300.0, now + 500L))
             Thread.sleep(200L)
             assertEquals("no stopped reader takes the coin", before, reads.get())
             CoinLife9603.drain9603(now + 1_000L)
             assertEquals("the caller's own drain reads it once", before + 1, reads.get())
         } finally {
-            CoinLife9603.tapeSource9603 = source; CoinLife9603.background9603 = background; CoinLife9603.resetForTest9603()
+            CoinLife9603.seedSource9909 = source; CoinLife9603.background9603 = background; CoinLife9603.resetForTest9603(); CoinRecord9909.resetForTest9909()
         }
     }
 
-    @Test fun theTapePeakCrossesNoRateWhenItsLastPrintIsFreshAndIsNeverGuessedWhenItIsNot() {
-        // fresh last print: the mark scaled by the tape's own peak / last
-        assertEquals(0.0003, CoinLife9603.tapePeakUsd9603(0.0001, t0, 3.0e-6, 1.0e-6, t0 - 30_000L, 0.0), 1e-12)
-        // quiet tape, a SOL rate that agrees with the mark: the rate is used
-        assertEquals(3.0e-6 * 150.0, CoinLife9603.tapePeakUsd9603(0.00016, t0, 3.0e-6, 1.0e-6, t0 - 10 * min, 150.0), 1e-12)
-        // quiet tape, a rate that disagrees with the mark 100x (another pool, another unit): unread, never guessed
-        assertTrue(CoinLife9603.tapePeakUsd9603(0.016, t0, 3.0e-6, 1.0e-6, t0 - 10 * min, 150.0).isNaN())
-        assertTrue(CoinLife9603.tapePeakUsd9603(0.00016, t0, 3.0e-6, 1.0e-6, t0 - 10 * min, 0.0).isNaN())
-    }
-
-    @Test fun theTapeFoldWantsTwoPrintsApartOrALevelManyPrintsReached() {
-        val spread = CoinLifeTape9603.fold(listOf(9.0, 8.5, 8.0), listOf(t0, t0 + 1_000L, t0 + 60_000L), 2.0, t0 + 90_000L, 150.0)!!
-        assertEquals(9.0, spread.topSol, 0.0); assertEquals(8.0, spread.runSol, 0.0); assertEquals(t0 + 60_000L, spread.runAt)
-        val burst = CoinLifeTape9603.fold(listOf(9.0, 8.5, 8.0), listOf(t0, t0 + 1_000L, t0 + 2_000L), 2.0, t0 + 90_000L, 150.0)!!
-        assertEquals("one burst: the lowest of its highest prints stands in", 8.0, burst.runSol, 0.0)
-        assertNull("one print is not a peak", CoinLifeTape9603.fold(listOf(9.0), listOf(t0), 2.0, t0, 150.0))
+    @Test fun theSeedReadTakesTheTwoBestSlotsAndInventsNone() {
+        assertTrue(com.lifecyclebot.engine.truth.CoinLifeTape9603.TOP_SLOTS_SQL_9909.contains("GROUP BY t/5000 ORDER BY MAX(p) DESC LIMIT 2"))
+        // one burst of trades: no second slot, so no peak (9603 stood the lowest of the burst in 5 s after the top)
+        CoinRecord9909.resetForTest9909()
+        try {
+            assertEquals(3, CoinRecord9909.seed9909("burst9603", doubleArrayOf(9.0, 8.5, 8.0), longArrayOf(t0, t0 + 1_000L, t0 + 2_000L), 3, t0))
+            assertFalse(CoinRecord9909.life9909("burst9603", t0 + min)!!.hasPeak)
+        } finally { CoinRecord9909.resetForTest9909() }
     }
 
     @Test fun aLiveBuyOfACoinPastItsPeakIsRefusedAtStepOneAndPaperKeepsItsRecord() {
@@ -182,7 +172,7 @@ class Aate9603CoinLifeTest {
         fun src(p: String) = sequenceOf("src/main/kotlin/com/lifecyclebot/$p", "app/src/main/kotlin/com/lifecyclebot/$p").map(::File).first { it.exists() }.readText()
         val router = src("engine/TokenMetricStageRouter.kt")
         assertTrue(router.contains("pastPeak9603 -> Stage.PAST_PEAK"))
-        assertTrue(router.contains("CoinLife9603.observe9603(ts.mint, current, now, history9311.life, ageMin)"))
+        assertTrue(router.contains("CoinLife9603.observe9603(ts.mint, now)"))
         assertTrue(router.contains("Stage.PAST_PEAK -> reclaimConfirmed7425 && lane == \"DIP_HUNTER\""))
         assertTrue(router.indexOf("pastPeak9603 -> Stage.PAST_PEAK") < router.indexOf("lifecycleFade7401 && dd >= 18.0 -> Stage.DUMPING"))
         val admission = src("engine/truth/CandidateAdmission8136.kt")

@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 /** V5.0.9765 — native/aate_core (Rust, about 6 KB, no libc): the entry points. It makes no Java object: every buffer is the caller's and is reused where it can be. */
 object NativeCore9765 {
-    const val ABI = 9866   // V5.0.9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
+    const val ABI = 9909   // V5.0.9909: lifeMark, lifeFold, lifeRead (CoinRecord9909); 9866: addressBatch; 9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
     external fun abi(): Int
     /** ABI 9866: encode at most 512 public addresses, 4 BE words per address. The output
      * stride is 45 bytes: length 32..44 and ASCII base58. No private keys, price or trading decisions. */
@@ -37,6 +37,13 @@ object NativeCore9765 {
     external fun pumpTradeFields(input: ByteArray, out: LongArray): Int
     external fun walletBumps(wallet: IntArray, sol: DoubleArray, buy: BooleanArray, n: Int,
                              keys: IntArray, counts: IntArray, totals: DoubleArray, out: IntArray): Int
+    /** V5.0.9909 — one executed trade (SOL per token, chain time) folded into the coin at [slot] of CoinRecord9909's arrays (life.rs). */
+    external fun lifeMark(d: DoubleArray, l: LongArray, slot: Int, px: Double, at: Long): Int
+    /** V5.0.9909 — [n] of the coin's own stored trades folded into its life at once (life.rs): the count folded, or negative. */
+    external fun lifeFold(prices: DoubleArray, times: LongArray, n: Int, d: DoubleArray, l: LongArray, slot: Int): Int
+    /** V5.0.9909 — the coin's life at [now] (life.rs): share, peak age min, birth age min, s since newest trade, peak, newest,
+     *  min since first trade, trades; 1 with a corroborated peak, 0 traded without one, -1 untraded, negative on bad input. */
+    external fun lifeRead(d: DoubleArray, l: LongArray, slot: Int, now: Long, out: DoubleArray): Int
     /** Exact V3 coin window. Input rows: clock offset, price bits, SOL bits, side. Caller-owned scratch/output. */
     external fun coinWindow(input: LongArray, n: Int, sizes: DoubleArray, out: DoubleArray): Int
     /** One tree of TreeRanker8737, grown in the caller's buffers; the node count, or -1. */

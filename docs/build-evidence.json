@@ -1,16 +1,17 @@
 {
-  "version": "5.0.9908",
-  "baseline": "cf40d4eb23fe88fb51dd1dafc4407612f74b02ce",
+  "version": "5.0.9909",
+  "baseline": "361ac477f6ff061698a5903a0587ba8e9d689dfa",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9880 cut every meme buy in the decision gate by the wallet's drawdown, a figure over every coin. Live buys are R200's balance stake, so only paper was cut and paper stopped sizing as live after a losing run. Sizing each meme buy without the wallet-wide scale makes paper match live and removes an aggregate input.",
+  "hypothesis": "A coin's life read from anything but its own trades makes up peaks: two feeds seconds apart read as a corroborated top, and a stored row reads as a peak days old. Reading the life only from the coin's own executed trades on the chain's clock, folded in Rust in one fixed record per coin, removes those refusals and their per-read objects.",
   "authority": {
-    "entry": "No change to what is bought.",
+    "entry": "The LIFE_SPENT_9603 and fresh-top refusals now read the coin's own trades only; a coin without two slots of its own trades has no life and is refused by neither.",
     "exit": "No change.",
-    "accounting": "No change.",
-    "sizing": "FinalDecisionGate.symbolicSizeForEntry: 1.0 for meme lanes (was DrawdownCircuitAgg, 0.2x to 1.0x); live stays the R200 balance stake."
+    "accounting": "No change."
   },
   "regression_risks": [
-    "Paper meme positions after a losing run are larger than before (the same size live would take); paper loss per losing trade rises by up to 5x versus 5.0.9907 paper."
+    "A coin the bot priced but never heard trade has no life read and is not refused as past its peak (before, a USD mark could stand in)",
+    "A coin whose peak traded before the bot's stored tape began is read from what the tape holds",
+    "With the native library missing, the life is unread and nothing is refused by it (counted as nativeAbsent in the COIN LIFE section)"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +39,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One fewer map read per meme decision.",
-      "measure": "chartTurn9727 woken counts and cycleClock9238 ENTRY_CHECKS p90, same device and mode, before and after.",
-      "acceptance": "No rise in ENTRY_CHECKS p90 or tapeReader9208 readerBusy against the 5.0.9891 report.",
-      "missing": "No phone run of 5.0.9908 exists. No measured operational or financial gain."
+      "mechanism": "Each trade is one native fold into a fixed array; each read is one native call into a reused buffer; no Peak9603 or Rec per read, no USD conversion.",
+      "measure": "COIN LIFE section: refusals and their peak ages, and coinRecord9909 counts; allocMeter TAIL_LANES and LANE_ELECTION per pass, same device and mode.",
+      "acceptance": "No LIFE_SPENT_9603 refusal with a peak under 10 minutes old outside the fresh-top rule; no peak older than the coin's stored tape; record trades match executed prints filed.",
+      "missing": "No phone run of 5.0.9909 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,7 +58,15 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+    "lifecycle_apk/native/aate_core/src/life.rs",
+    "lifecycle_apk/native/aate_core/src/lib.rs",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StageHistory9311.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,21 +77,34 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9908PaperMemeSizeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9606FreshTopAndStopFallTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9908PaperMemeSizeTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StageHistory9311.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b116ed98565795cf31adfaaa67b18cf8a1625011123d4fea69886ebc52474c06",
+    "tested_change": "54d29594537704d375df11674be1f1a5319f3988bb2b0fb8207dbcaaac825346",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902 live: Genie, 20267 and PLAY bought on the watch verdict, sold within 39 to 140 s at -3.4, -4.9 and -1.6 %.",
-    "No phone run of 5.0.9906 exists."
+    "5.0.9902 report: 9pzDNj x14 at 0.88 of a 0 min peak, EPdynH 2,820 min, 2is7Hz 2,288 min.",
+    "Aate9909CoinRecordTest: the native fold matches the rule written out on 200 random coins, in both orders.",
+    "No phone run of 5.0.9909 exists."
   ]
 }

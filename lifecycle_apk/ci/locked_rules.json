@@ -6234,7 +6234,7 @@
     },
     {
       "id": "R174_COINS_WHOLE_LIFE_TIMES_THE_BUY_9603",
-      "rule": "The stage read measures a coin against its own life peak (every price held, every mark heard since, the 48 h executed tape read once), not its last 24 prices; a peak needs marks in two 5 s slots. At 0.60 or less of that peak with the peak 10+ min old, or under 0.85 of a peak 60+ min old, the coin is staged PAST_PEAK ahead of every other stage and a LIVE buy is refused at step 1 of the single admission (LIFE_SPENT_9603); DIP_HUNTER on a confirmed reclaim is the one lane that buys it. A coin 10+ min old whose tape is unread waits once, at most 5 s (LIFE_LOOKUP_9603). No advisory list, pick, fire, rank, launch edge or mirror passes either reason and no record retires them; paper is not refused. The report grades each refused coin, and each LIVE BUY row prints its decision, call, quote and fill price and its admitting door.",
+      "rule": "The stage read measures a coin against its own life peak (its own executed trades on the chain's clock, kept in its record CoinRecord9909 and seeded once from the stored tape; no USD mark, stored row or phone-clock stamp), not its last 24 prices; a peak needs trades in two 5 s slots. At 0.60 or less of that peak with the peak 10+ min old, or under 0.85 of a peak 60+ min old, the coin is staged PAST_PEAK ahead of every other stage and a LIVE buy is refused at step 1 of the single admission (LIFE_SPENT_9603); DIP_HUNTER on a confirmed reclaim is the one lane that buys it. A coin 10+ min old whose tape is unread waits once, at most 5 s (LIFE_LOOKUP_9603). No advisory list, pick, fire, rank, launch edge or mirror passes either reason and no record retires them; paper is not refused. The report grades each refused coin, and each LIVE BUY row prints its decision, call, quote and fill price and its admitting door.",
       "owner": "Owner, 17 December: \"this is another stupid fucking regression. it has the ability to read the tokens way fucking better than that and has bought at the right time in the token life cycles successfully before\"; \"I want it all fixed and on main\"",
       "evidence": "17 Dec 19:38 report (5.0.9601), the bot's own live buys, share of the coin's own peak before the buy and the peak's age: DMR 0.32 / 10 h 39 min / -3.7 %; TwEp1d 0.44 / 3 h 45 min / -13.4 %; BCP7KB 0.80 / 3 h 22 min / -16.0 %; 7JmUG1 0.58 / 99 min / -21.4 %; jHT5o1 0.58 / 50 min / -15.1 %; EQ4DWJ 0.42 / 40 min / -1.5 %; BRZ5ae 0.34 / 27 min / -9.3 %. No buy inside either band won; every winner was bought at 0.83 or more of its peak. Aate9603CoinLifeTest.",
       "datamap": "## 5.0.9603. The coin's whole life times the buy, and every live buy shows its prices (report 19:38, 5.0.9601, LIVE)",
@@ -6258,18 +6258,6 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
           "contains": "(peakAgeMin >= STALE_PEAK_AGE_MIN_9603 && share < STALE_SHARE_9603)"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
-          "contains": "val peakPx: Double get() = if (runPx > 0.0) runPx else Double.NaN"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StageHistory9311.kt",
-          "contains": "life.mark(candle.priceUsd, candle.ts)"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
-          "contains": "CoinLife9603.observe9603(ts.mint, current, now, history9311.life, ageMin)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
@@ -6310,6 +6298,18 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
           "contains": "sb.append(com.lifecyclebot.engine.truth.CoinLife9603.section())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+          "contains": "CoinLife9603.observe9603(ts.mint, now)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "return Position9603(life.share, life.peakAgeMin, seeded)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StageHistory9311.kt",
+          "absent": "life.mark(candle.priceUsd, candle.ts)"
         }
       ],
       "history": [
@@ -6330,6 +6330,12 @@
           "change": "Amended through R403: the life read and its bands (0.60 / 10 min, 0.85 / 60 min) are unchanged; a coin past its life peak that built a base from its own lowest trade since that peak, with its own buyers arriving now, is a new leg and is not refused. Before: only a base after the tape's high counted. Coins: 67Wboo +1252 %, 2TLmZs +917 %, PERC +810 %, 8swZnH +497 %, dINU +383 % were refused while they ran.",
           "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
           "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
+        },
+        {
+          "version": "5.0.9909",
+          "change": "Before: the life peak was marked from USD marks at the phone's clock, every stored price row and a USD-converted tape seed with an invented second slot. After: the coin's own trades on the chain's clock, in its record (R603). Coins: 9pzDNj (0.88 of a peak 0 min old, x14), EPdynH and 2is7Hz (peaks 2,820 and 2,288 min old) in the 5.0.9902 report.",
+          "datamap": "## 5.0.9909. A coin's life is its own trades, kept in its own record and read in Rust (R603)",
+          "approval": "Owner 31 Dec 2026: \"its making up the tokrn lifecycles again\"; \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\"; \"literally can get launch time stamp from the block chain\"; \"we literally have an on board token manager thats supposed to database all that shit. if its not there make it in rust\" (relayed by the coordinator: the coin's lifecycle built only from its own trades and chain reads, in a Rust per-coin record)."
         }
       ]
     },
@@ -12235,7 +12241,7 @@
     },
     {
       "id": "R952_DATA_SUPPLY_REPAIRED_9896",
-      "rule": "The free pump.fun program tape opens on the free node and moves to PublicNode only after its own link there was lost; a joiner of a shared provider read that does not answer in time makes its own read; a signed, chain-timed trade the buyer book missed is added once; a landed proof re-runs its coin whatever mode the streams were wired in; a USD mark more than 2x off the coin's own newest trade is read at that trade; a full quote book keeps what fits and a bad line is skipped; a regrade keeps the coin's own proven buys.",
+      "rule": "The free pump.fun program tape opens on the free node and moves to PublicNode only after its own link there was lost; a joiner of a shared provider read that does not answer in time makes its own read; a signed, chain-timed trade the buyer book missed is added once; a landed proof re-runs its coin whatever mode the streams were wired in; a USD mark more than 2x off the coin's own newest trade was read at that trade (superseded by R603: no mark is read); a full quote book keeps what fits and a bad line is skipped; a regrade keeps the coin's own proven buys.",
       "owner": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\"",
       "evidence": "5.0.9875 sent every even program-tape link to PublicNode; 5.0.9866 returned null to a late joiner and threw on a full quote book; 5.0.9877/9878 dropped missed signed trades (walletlessSigned=725, walletRecovered=2 on 9842); 5.0.9885 skipped proof re-runs after a hot PAPER/LIVE switch while spending the coin's 3 re-runs; FUeQC7 (+385 %) refused at 0.01 of its peak against 0.096 on its own tape; 5.0.9863 cleared each coin's proven buys every 30 min.",
       "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
@@ -12253,16 +12259,16 @@
           "contains": "internal fun noteMissedSigned9896("
         },
         {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
-          "contains": "markOnTape9896(mark, lastPrintSource9896(mint), nowMs, solUsdSource9896(nowMs))"
-        },
-        {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt",
           "contains": "if(end+extra.size>=MAX){left++;continue}"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt",
           "contains": "if (s.grade !== grade) carry9896(s, grade)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "absent": "markOnTape9896("
         }
       ],
       "history": [
@@ -12271,6 +12277,12 @@
           "change": "added",
           "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
           "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
+        },
+        {
+          "version": "5.0.9909",
+          "change": "The mark mend is removed with the mark: the life read takes no USD mark at all (R603). FUeQC7's case is kept in Aate9896RegressionsTest, read on its own trades.",
+          "datamap": "## 5.0.9909. A coin's life is its own trades, kept in its own record and read in Rust (R603)",
+          "approval": "Owner 31 Dec 2026: \"its making up the tokrn lifecycles again\"; \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\"; \"literally can get launch time stamp from the block chain\"; \"we literally have an on board token manager thats supposed to database all that shit. if its not there make it in rust\" (relayed by the coordinator: the coin's lifecycle built only from its own trades and chain reads, in a Rust per-coin record)."
         }
       ]
     },
@@ -12518,6 +12530,59 @@
           "change": "Added.",
           "datamap": "## 5.0.9908. A meme buy's size is not cut by the wallet's drawdown; paper sizes as live (R405)",
           "approval": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\"; 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data\"; 24 Dec 2026 (R200): \"17% of balance\"."
+        }
+      ]
+    },
+    {
+      "id": "R603_A_COINS_LIFE_IS_ITS_OWN_TRADES_9909",
+      "rule": "Each coin's record (CoinRecord9909) is written only by its own witnessed executed trades at the chain's time and its chain birth, folded and read in Rust (life.rs); the life peak is the higher trade of its two best 5 s slots, ties to the later trade; CoinLife9603 and every check reading it take the life from the record. No USD mark, stored candle row, phone-clock stamp, invented slot or SOL-rate crossing reaches it.",
+      "owner": "Owner 31 Dec 2026: \"its making up the tokrn lifecycles again\"; \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\"",
+      "evidence": "5.0.9902 report (31 Dec 05:12): 9pzDNj refused x14 at 0.88 of a peak 0 min old; 4MNYxf 0.88 of 1 min; EoVeHc 0.84 of 8 min; EPdynH and 2is7Hz peaks 2,820 and 2,288 min old.",
+      "datamap": "## 5.0.9909. A coin's life is its own trades, kept in its own record and read in Rust (R603)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "CoinRecord9909.trade9909(mint, priceSol, eventMs)   // V5.0.9909 (R603) — the coin's own record: the same trade, the chain's time"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "CoinRecord9909.trade9909(mint, priceSol, eventMs)   // V5.0.9909 (R603)\n"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+          "contains": "NativeCore9765.lifeMark(d, l, s, px, atMs)"
+        },
+        {
+          "file": "native/aate_core/src/life.rs",
+          "contains": "let beats = |p: f64, t: i64, q: f64, u: i64| p > q || (p == q && t > u);"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt",
+          "contains": "GROUP BY t/${CoinRecord9909.SLOT_MS_9909} ORDER BY MAX(p) DESC LIMIT 2"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt",
+          "absent": "topAt + CoinLife9603.CORROBORATE_MS_9603"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "absent": "class Peak9603"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "absent": "fun tapePeakUsd9603("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "absent": "rec.peak.mark("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9909",
+          "change": "Added.",
+          "datamap": "## 5.0.9909. A coin's life is its own trades, kept in its own record and read in Rust (R603)",
+          "approval": "Owner 31 Dec 2026: \"its making up the tokrn lifecycles again\"; \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\"; \"literally can get launch time stamp from the block chain\"; \"we literally have an on board token manager thats supposed to database all that shit. if its not there make it in rust\" (relayed by the coordinator: the coin's lifecycle built only from its own trades and chain reads, in a Rust per-coin record)."
         }
       ]
     }

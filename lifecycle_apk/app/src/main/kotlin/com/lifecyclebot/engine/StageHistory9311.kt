@@ -9,15 +9,14 @@ internal object StageHistory9311 {
 
     /**
      * [trailing] is the last 24 valid rows: the local shape (run-up, pullback, wick) the stage tests read.
-     * [life] is the corroborated peak over EVERY valid row the coin holds (V5.0.9603): where the coin's own
-     * peak is, however long ago it printed. Before 9603 the peak was the highest of [trailing] only, so a coin that had
-     * fallen for longer than 24 rows read as sitting at its high.
+     * V5.0.9909 (R603): the coin's life peak is no longer marked here. It was marked from every stored row, synthetic rows and
+     * USD marks of any source included, and a stored row named peaks days old (EPdynH 2,820 min, 2is7Hz 2,288 min in the 9902
+     * report). The coin's own trades write its life in CoinRecord9909.
      */
     data class Read(
         val trailing: List<Candle>,
         val validCount: Int,
         val recentRealCount: Int,
-        val life: CoinLife9603.Peak9603,
         /** V5.0.9724 — the last hour's observed prices by five-minute slot, from the same rows; synthetic rows are not prices. */
         val hour: CoinLife9603.Hour9724 = CoinLife9603.Hour9724(),
     )
@@ -41,12 +40,11 @@ internal object StageHistory9311 {
     /**
      * One walk of the history, newest to oldest. Price and corroborated-wick calculations consume the last 24 valid
      * rows in insertion order. Stage eligibility counts ALL valid/recent real rows, including rows before that window,
-     * and the life peak is marked from all of them. Keep those populations separate; an out-of-order timestamp cannot
+     * and the last hour is marked from the real rows. Keep those populations separate; an out-of-order timestamp cannot
      * stop the scan early. This is a fresh read, with no cache, pruning or change to the stored candles.
      */
     fun read(history: List<Candle>, nowMs: Long, realWindowMs: Long): Read {
         val trailing = ArrayList<Candle>(PRICE_WINDOW)
-        val life = CoinLife9603.Peak9603()
         val hour = CoinLife9603.Hour9724()
         var validCount = 0
         var recentRealCount = 0
@@ -57,11 +55,10 @@ internal object StageHistory9311 {
                 validCount++
                 if (!candle.synthetic && nowMs - candle.ts in 0L..realWindowMs) recentRealCount++
                 if (trailing.size < PRICE_WINDOW) trailing.add(candle)
-                life.mark(candle.priceUsd, candle.ts)
                 if (!candle.synthetic && nowMs - candle.ts in 0L..3_600_000L) hour.mark(candle.priceUsd, candle.ts)
             }
         }
         trailing.reverse()
-        return Read(trailing, validCount, recentRealCount, life, hour)
+        return Read(trailing, validCount, recentRealCount, hour)
     }
 }

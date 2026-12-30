@@ -19,22 +19,22 @@ class AateLifeReviewOwnershipTest {
     private val keys = mutableListOf<String>()
 
     private fun withHistory(test: () -> Unit) {
-        val oldTape = life.tapeSource9603
+        val oldTape = life.seedSource9909
         val oldBackground = life.background9603
         val oldRerun = ChartTurn9727.rerun
-        life.resetForTest9603()
+        life.resetForTest9603(); com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909()
         try {
             life.background9603 = false
-            life.tapeSource9603 = { _, _ -> null }
+            life.seedSource9909 = { _ -> null }
             ChartTurn9727.rerun = { _, key -> keys += key }
-            life.observe9603(mint, 1.0, t, null, 300.0)
+            life.observe9603(mint, t)
             repeat(4) { assertTrue(life.pending9603(mint, 300.0, t)) }
             test()
         } finally {
-            life.tapeSource9603 = oldTape
+            life.seedSource9909 = oldTape
             life.background9603 = oldBackground
             ChartTurn9727.rerun = oldRerun
-            life.resetForTest9603()
+            life.resetForTest9603(); com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909()
         }
     }
 
@@ -45,7 +45,9 @@ class AateLifeReviewOwnershipTest {
         assertEquals(1, keys.size)
         val old = keys.single()
         val later = t + 610_000
-        life.observe9603(mint, 1.0, later, null, 310.0)
+        // V5.0.9909: a seeded coin is asked again only when its record gave its slot up (its live trades keep it current otherwise)
+        com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909()
+        life.observe9603(mint, later)
         assertTrue(life.pending9603(mint, 310.0, later))
         assertFalse(life.currentHistory9746(mint, old))
         life.drain9603(later + 1)

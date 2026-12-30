@@ -12,6 +12,7 @@ mod coin_window;
 mod curve;
 mod flow;
 mod fuel;
+mod life;
 mod mem;
 mod rows;
 mod slim;
@@ -212,7 +213,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9866 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9909 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -357,4 +358,46 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_address
     let o=match Pinned::<u8>::open(env,out,lengths[1]){Some(v)=>v,None=>return -2};
     packed_addr::encode_many(i.all(),offset as usize,n as usize,o.all())
  }
+}
+
+/// V5.0.9909 — one executed trade folded into a coin's own life in CoinRecord9909's arrays (life.rs): 1 folded, 0 ignored, negative on bad input.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_lifeMark(
+    env: Env, _c: *mut c_void, d: *mut c_void, l: *mut c_void, slot: i32, px: f64, at: i64) -> i32 {
+    if slot < 0 { return -1; }
+    unsafe {
+        let lengths = match array_lengths(env, [d, l]) { Some(v) => v, None => return -2 };
+        let dd = match Pinned::<f64>::open(env, d, lengths[0]) { Some(v) => v, None => return -2 };
+        let ll = match Pinned::<i64>::open(env, l, lengths[1]) { Some(v) => v, None => return -2 };
+        life::mark(dd.all(), ll.all(), slot as usize, px, at)
+    }
+}
+
+/// V5.0.9909 — the coin's own stored trades folded into its life at once (life.rs): the trades folded, negative on bad input.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_lifeFold(
+    env: Env, _c: *mut c_void, prices: *mut c_void, times: *mut c_void, n: i32, d: *mut c_void, l: *mut c_void, slot: i32) -> i32 {
+    if n < 0 || slot < 0 { return -1; }
+    unsafe {
+        let lengths = match array_lengths(env, [prices, times, d, l]) { Some(v) => v, None => return -2 };
+        let p = match Pinned::<f64>::open(env, prices, lengths[0]) { Some(v) => v, None => return -2 };
+        let t = match Pinned::<i64>::open(env, times, lengths[1]) { Some(v) => v, None => return -2 };
+        let dd = match Pinned::<f64>::open(env, d, lengths[2]) { Some(v) => v, None => return -2 };
+        let ll = match Pinned::<i64>::open(env, l, lengths[3]) { Some(v) => v, None => return -2 };
+        life::fold(p.all(), t.all(), n as usize, dd.all(), ll.all(), slot as usize)
+    }
+}
+
+/// V5.0.9909 — the coin's life at `now` into `out` (life.rs): 1 with a corroborated peak, 0 traded without one, -1 untraded.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_lifeRead(
+    env: Env, _c: *mut c_void, d: *mut c_void, l: *mut c_void, slot: i32, now: i64, out: *mut c_void) -> i32 {
+    if slot < 0 { return -3; }
+    unsafe {
+        let lengths = match array_lengths(env, [d, l, out]) { Some(v) => v, None => return -4 };
+        let dd = match Pinned::<f64>::open(env, d, lengths[0]) { Some(v) => v, None => return -4 };
+        let ll = match Pinned::<i64>::open(env, l, lengths[1]) { Some(v) => v, None => return -4 };
+        let o = match Pinned::<f64>::open(env, out, lengths[2]) { Some(v) => v, None => return -4 };
+        life::read(dd.all(), ll.all(), slot as usize, now, o.all())
+    }
 }

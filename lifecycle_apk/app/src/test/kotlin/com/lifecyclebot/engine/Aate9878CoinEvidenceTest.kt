@@ -69,15 +69,14 @@ class Aate9878CoinEvidenceTest {
     }
 
     @Test fun historyAnswerChangesOnlyItsCoinsRefusalKey() {
-        val source = Life.tapeSource9603
+        val source = Life.seedSource9909
         val background = Life.background9603
-        Life.resetForTest9603()
+        Life.resetForTest9603(); com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909()
         try {
             Life.background9603 = false
             val now = System.currentTimeMillis()
-            Life.tapeSource9603 = { _, _ -> Life.TapeLife9603(topSol=3.2e-6,topAt=now-3600000L,runSol=3.1e-6,
-                runAt=now-3500000L,lastSol=1e-6,lastAt=now-10000L,solUsd=150.0) }
-            Life.observe9603(mint,0.00015,now,null,700.0)
+            Life.seedSource9909 = { _ -> Life.Seed9909(doubleArrayOf(3.2e-6,3.1e-6,1e-6),longArrayOf(now-3600000L,now-3500000L,now-10000L),3) }
+            Life.observe9603(mint,now)
             val before = Life.historyRevision9878(mint)
             Life.drain9603(now+100L)
             assertTrue(Life.historyRevision9878(mint)>before)
@@ -86,9 +85,9 @@ class Aate9878CoinEvidenceTest {
             assertTrue(s.contains("Ask9729(CoinLife9603.historyRevision9878(ts.mint)"))
             assertTrue(s.indexOf("val entry = if (memeLane)") in 1 until s.indexOf("val chart9607 = if (live8290)"))
         } finally {
-            Life.tapeSource9603 = source
+            Life.seedSource9909 = source
             Life.background9603 = background
-            Life.resetForTest9603()
+            Life.resetForTest9603(); com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909()
         }
     }
 

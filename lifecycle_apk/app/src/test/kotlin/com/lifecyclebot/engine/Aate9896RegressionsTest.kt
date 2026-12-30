@@ -115,16 +115,21 @@ class Aate9896RegressionsTest {
         assertTrue(bs.contains("private fun cycleCfg8779(fallback: BotConfig): BotConfig"))
     }
 
-    @Test fun fUeQC7sMarkIsReadOnItsOwnTrade() {
+    @Test fun fUeQC7sLifeIsReadOnItsOwnTrades() {
+        // FUeQC7 (+385 % runner): refused at "0.01 of a peak 976 min old" from a USD mark ten times under its own trades.
+        // V5.0.9909 (R603) supersedes the 9896 mark mend: the life read takes no mark at all, only the coin's own trades.
         val now = 1_798_480_000_000L
-        val solUsd = 150.0
-        // FUeQC7: its own tape at x0.63 of its first print (about 3.0e-6 USD) while the refusal mark read ten times lower
-        val ownTrade = (3.0e-6 / solUsd) to (now - 10_000L)
-        assertEquals(3.0e-6, CoinLife9603.markOnTape9896(3.1e-7, ownTrade, now, solUsd), 1e-12)
-        assertEquals("inside 2x the mark stands", 2.0e-6, CoinLife9603.markOnTape9896(2.0e-6, ownTrade, now, solUsd), 0.0)
-        assertEquals("an old trade does not decide", 3.1e-7, CoinLife9603.markOnTape9896(3.1e-7, ownTrade.first to (now - 600_000L), now, solUsd), 0.0)
-        assertEquals("no rate, no change", 3.1e-7, CoinLife9603.markOnTape9896(3.1e-7, ownTrade, now, 0.0), 0.0)
-        assertEquals("no trade, no change", 3.1e-7, CoinLife9603.markOnTape9896(3.1e-7, null, now, solUsd), 0.0)
+        com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909(); CoinLife9603.resetForTest9603()
+        val bg = CoinLife9603.background9603; CoinLife9603.background9603 = false
+        try {
+            val m = "FUeQC7-9909"
+            com.lifecyclebot.engine.truth.CoinRecord9909.trade9909(m, 1.0e-7, now - 1_000 * 60_000L)   // first print
+            com.lifecyclebot.engine.truth.CoinRecord9909.trade9909(m, 6.53e-7, now - 976 * 60_000L)    // its peak
+            com.lifecyclebot.engine.truth.CoinRecord9909.trade9909(m, 6.4e-7, now - 975 * 60_000L)
+            com.lifecyclebot.engine.truth.CoinRecord9909.trade9909(m, 0.63e-7, now - 10_000L)          // its own newest trade
+            val life = CoinLife9603.observe9603(m, now)
+            assertEquals(0.63 / 6.4, life.share, 1e-9)
+        } finally { CoinLife9603.background9603 = bg; CoinLife9603.resetForTest9603(); com.lifecyclebot.engine.truth.CoinRecord9909.resetForTest9909() }
     }
 
     @Test fun aFullQuoteBookKeepsWhatFitsInsteadOfFailing() {
