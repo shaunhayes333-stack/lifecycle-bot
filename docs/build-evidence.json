@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9944",
-  "baseline": "c7f41cf9e56a7d92111265034292c8ac59f4ba5d",
+  "version": "5.0.9945",
+  "baseline": "a009e3b24ae24d498253f9c1160fb713d30a3281",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "MOONSHOT scored cap and depth on fixed dollar bands: every sub-$10k launch got 18 + 3 = 21 before any buying (15 runners of 5.0.9902 refused at exactly 21), and LUNAR / MARS sweet spots lay outside their own stages. Cap is now read inside the coin's own stage and depth against its own cap.",
+  "hypothesis": "MANIPULATED voted yes on none of 33 runners in 5.0.9902 (19 'no known manipulation evidence'): its first-block share was read from the safety row only and an unread share was passed as 0 %. The coin's own first-block analysis is now read at the lane, and an unread share waits on the tape.",
   "authority": {
-    "entry": "MoonshotTraderAI score components only; admission and the chart wait decide buys as before.",
+    "entry": "MANIPULATED's input only; its 40 % proof, the admission and the chart wait are unchanged.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "More MOONSHOT lane yeses on fresh launches with healthy depth (the chart wait still holds a coin with no buyers of its own)",
-    "Losers' cap and depth at decision are not in the report, so the change on losers is not measured"
+    "MANIPULATED may now vote yes on bundled launches it never saw as bundled; the admission and chart wait still decide buys"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Two pure functions in place of two when-blocks.",
+      "mechanism": "One cached analysis read per MANIPULATED evaluation.",
       "measure": "heliusCredits byMethod getTransactionsForAddress on the phone's report against the Helius dashboard.",
       "acceptance": "The meter's getTransactionsForAddress credits match Helius' own count for the same day.",
-      "missing": "No phone run of 5.0.9944 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9945 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,7 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,14 +71,16 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9943OwnFlowTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9944MoonshotStageTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9944MoonshotStageTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9945ManipulatedFirstBlockTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9944MoonshotStageTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9945ManipulatedFirstBlockTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9945ManipulatedFirstBlockTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c909255204bcc3358f598fe48c8e7b5807a7ee961c68ba5713791e42fd0c30d7",
+    "tested_change": "55f864662d56ae439841787a120ea1991155315a60d7669dac5dfe4aa82cd4e8",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

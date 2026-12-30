@@ -313,6 +313,8 @@ object ManipulatedTraderAI {
         // V5.0.8555 §LANE_SWEEP — superseded the second route `bp >= 70 && momentum >= 10` (literally buying the spike:
         // MANIPULATED BREAKOUT -12.4 %, PEAK -13.0 %, forward -13.1 % while its BASE was +28.4 %). Coordination is the
         // bundle; the entry is the coordinated coin before it spikes.
+        // V5.0.9945 (R939) — an unread first block is a wait on the coin's own tape, never "no manipulation" (it was read as 0 %)
+        if (bundlePct.isNaN()) return noEnter(com.lifecyclebot.engine.truth.OwnTape9893.waitReason9893("MANIPULATED", "first_block_unread_9945"))
         val knownManipulation7425 = manipulationEntry8555(bundlePct, momentum)
         if (!knownManipulation7425) {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MANIPULATED_NO_KNOWN_DANGER_PROOF_7425") } catch (_: Throwable) {}

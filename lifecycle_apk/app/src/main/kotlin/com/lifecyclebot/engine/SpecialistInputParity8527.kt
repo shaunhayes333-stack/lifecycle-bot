@@ -169,10 +169,24 @@ internal object SpecialistInputParity8527 {
         return raw.copy(shouldRide = eligible, reason = observedReason8527(ts, "EXPRESS", eligible, reason, read))
     }
 
+    /**
+     * V5.0.9945 §MANIPULATED_READS_THE_COINS_OWN_FIRST_BLOCK (R939) — 5.0.9902: MANIPULATED voted yes on none of the 33 runners
+     * it saw, 19 "no known manipulation evidence". Its one proof is the launch's first-block share of supply; the coin's safety
+     * row carried it only once a safety check ran after the first block settled, and an unread share (-1) was passed as 0 %, a
+     * reading of "no bundle". The coin's own first block (BundleDetector.cachedFresh7763: a measured scan, else the launch's
+     * own decoded trades, LaunchFacts8840, 9826) is now read at the lane itself; still unread, the lane waits on the tape.
+     */
+    internal fun firstBlock9945(ts: TokenState): Double {
+        ts.safety.firstBlockSupplyPct.takeIf { it >= 0.0 }?.let { return it }
+        val own = try { com.lifecyclebot.engine.BundleDetector.cachedFresh7763(ts.mint) } catch (_: Throwable) { null }
+        return own?.takeIf { it.bundleRisk != com.lifecyclebot.engine.BundleDetector.BundleRisk.UNKNOWN }?.firstBlockSupplyPct
+            ?.takeIf { it.isFinite() && it >= 0.0 } ?: Double.NaN
+    }
+
     fun manipulated8527(ts: TokenState, read: SpecialistMarketInputs8522.Read, paper: Boolean): ManipulatedTraderAI.ManipSignal {
         val raw = ManipulatedTraderAI.evaluate(ts.mint, ts.symbol, read.price, ts.lastMcap, ts.lastLiquidityUsd,
             read.momentumPct ?: 0.0, read.buyPressurePct ?: 50.0,
-            ts.safety.firstBlockSupplyPct.takeIf { it >= 0.0 } ?: 0.0, ts.source, read.age.inputMinutes,
+            firstBlock9945(ts), ts.source, read.age.inputMinutes,
             ts.safety.rugcheckScore.takeIf { it >= 0 } ?: 1, paper)
         val (eligible, reason) = ageDecision8527("MANIPULATED", raw.shouldEnter, raw.reason, read.age)
         return raw.copy(shouldEnter = eligible, reason = observedReason8527(ts, "MANIPULATED", eligible, reason, read))

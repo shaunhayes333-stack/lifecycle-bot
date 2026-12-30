@@ -13622,6 +13622,31 @@
           "approval": "Owner 31 Dec 2026 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\"."
         }
       ]
+    },
+    {
+      "id": "R939_MANIPULATED_READS_THE_COINS_OWN_FIRST_BLOCK_9945",
+      "owner": "Owner 28 Dec 2026: \"ensure the already built trading tools are actually put to use\"; 31 Dec 2026: \"build anything thats common sense as you come across it\".",
+      "rule": "MANIPULATED's first-block share is the safety row's when read, else the coin's own current bundle analysis (BundleDetector.cachedFresh7763). An unread share is a wait on the coin's own tape, never a 0 % reading.",
+      "evidence": "5.0.9902: MANIPULATED voted yes on none of 33 runners; 19 answered no known manipulation evidence while the unread share was passed as 0 %.",
+      "datamap": "## 5.0.9945. MANIPULATED reads the coin's own first block; an unread one waits instead of reading as 0 % (R939)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt",
+          "contains": "firstBlock9945(ts), ts.source, read.age.inputMinutes,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt",
+          "contains": "if (bundlePct.isNaN()) return noEnter("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9945",
+          "change": "Added.",
+          "datamap": "## 5.0.9945. MANIPULATED reads the coin's own first block; an unread one waits instead of reading as 0 % (R939)",
+          "approval": "Owner 28 Dec 2026: \"ensure the already built trading tools are actually put to use\"; 31 Dec 2026: \"build anything thats common sense as you come across it\"."
+        }
+      ]
     }
   ]
 }
