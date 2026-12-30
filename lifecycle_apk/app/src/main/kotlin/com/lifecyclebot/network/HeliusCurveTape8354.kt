@@ -796,6 +796,8 @@ object HeliusCurveTape8354 {
             // V5.0.9726 — a Mayhem coin is banned from its launch message on: nothing about it is recorded
             ev.mayhem9726?.let { MayhemMark9726.note(ev.mint, it, nowMs) }
             if (ev.mayhem9726 == true) continue
+            // V5.0.9940 (R615) — the supply the program stated at birth: the coin's cap is readable from its first trade
+            try { com.lifecyclebot.engine.truth.MintSupply8418.fromCreateEvent9940(ev.mint, ev.supply9723, nowMs)?.let { com.lifecyclebot.engine.truth.MintSupply8418.accept8418(it) } } catch (_: Throwable) {}
             LaunchTraded9726.launched(ev.mint, tradedAtBirth = tx.trades.any { it.mint == ev.mint }, nowMs = nowMs)
             // V5.0.8952 — a coin born on a USDC or pump.fun-coin quote is never read on the 30-SOL curve
             QuoteTruth8952.kind8952(ev.quoteMint8952).let { k -> if (k != QuoteTruth8952.SOL) QuoteTruth8952.noteNonSol8952(ev.mint, k, Double.NaN, nowMs) }

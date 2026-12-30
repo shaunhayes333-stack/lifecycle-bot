@@ -13549,3 +13549,15 @@ Changed code: new engine/truth/DrainGuard9938 (per held coin: wallet bags from C
 ## 5.0.9939. The drain exit follows what the sale signals; a liquidity pull is a drain (R509)
 
 Changed code: engine/truth/DrainGuard9938 (exitShare9939, lpRemoved9939, lpExitShare9939 pure; a gun's bag before its first sale and its sales since; check9939 compares the venue's product of SOL and tokens between reads of the same venue; pending9939 / sent9939 hold each signal until CoinExit9452 sends it; the all-or-nothing alarm9938 is replaced). CoinExit9452 (check9939 each mark; sells the signalled share; clears it once sent). No phone run exists.
+
+## 5.0.9940. A pump.fun coin's supply is on record from the program's own create event, so its cap is read from its first trade (R615)
+
+Owner, 31 December 2026 (Brisbane): "build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer" (coordinator, from the lanes setup review: read a curve coin's cap from its own create record).
+
+What was wrong. On 5.0.9902, 9 runners waited NATIVE_MCAP_UNHYDRATED_DEFER (MCAP_UNHYDRATED_DEFER_8190 at MANIPULATED): 2G7Yn5, zuzqTt, 2VbLWt, NOVALUE, 8w3PDT, 7KXBFA, TCARP, 2p3mLg, A3aVsz. Their rows held a fresh price and a curve reading seconds old (read9577 px@0-4 s, reserveAgeMs 3 to 15 s) and mcap=unread: the cap is price x the mint's supply, and the supply waited on its mint-account read (inputLanded9411 MCAP landedOnDeferred=521, waitMs p50 3.6 s, p90 55.8 s). The pump.fun program states the coin's supply in its own CreateEvent (token_total_supply, decoded since 5.0.9723 as CreateEvent8840.supply9723) in the transaction that minted it; it was used only for a frame's marketCapSol.
+
+New code. MintSupply8418.fromCreateEvent9940 files that stated supply as a record (base units at the 6 decimals the pump.fun program gives every mint, the scale every pump.fun trade's tokens are decoded at), source CREATE_EVENT_9940, the weakest rank (1): the mint account's own read (3) or DAS (2) replaces it, and wholeOrRequest8418 still asks for the account read while only the event is held. HeliusCurveTape8354.creates9728 (the program tape and the free feed, OwnFeed9723, both reach it) accepts it for every program-emitted create, after the Mayhem ban. The row is stamped and a cap deferred on it runs again (R86) as for any supply.
+
+Not in this build: the lanes' liquidity, age and momentum waits on curve coins (reserves in the coin's record since 5.0.9918, the buy floor since 5.0.9912, chain births since 5.0.9909); a report on 5.0.9918 or later is needed to name which still wait.
+
+Checked: Aate9940CreateSupplyTest. No phone run of 5.0.9940 exists.

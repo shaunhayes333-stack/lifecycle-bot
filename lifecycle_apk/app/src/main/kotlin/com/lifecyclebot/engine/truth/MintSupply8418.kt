@@ -28,7 +28,8 @@ import java.util.concurrent.atomic.AtomicLong
 object MintSupply8418 {
 
     /** Where a record came from. [rank]: a higher rank is stronger evidence of the mint account's state. */
-    enum class Source8418(val rank: Int) { MINT_ACCOUNT(3), TOKEN_SUPPLY(3), DAS(2) }
+    /** V5.0.9940 (R615) — CREATE_EVENT_9940: the pump.fun program's own CreateEvent; the weakest, any account or DAS read replaces it. */
+    enum class Source8418(val rank: Int) { MINT_ACCOUNT(3), TOKEN_SUPPLY(3), DAS(2), CREATE_EVENT_9940(1) }
 
     /** What the mint account said. [slot] 0 = the read carried no slot (DAS). [rawAmount] is base units. */
     data class Supply8418(
@@ -82,6 +83,21 @@ object MintSupply8418 {
         if (prior.slot > 0L) return false
         if (offered.slot > 0L) return true
         return offered.observedAtMs > prior.observedAtMs
+    }
+
+    /**
+     * V5.0.9940 (R615) §THE_SUPPLY_THE_PROGRAM_STATED_AT_BIRTH — Pure: the supply a pump.fun CreateEvent states (its
+     * token_total_supply, ChainLaunchFeed8179.CreateEvent8840.supply9723, whole tokens at the 6 decimals the pump.fun program
+     * initialises every mint with, the same scale the app decodes every pump.fun trade's tokens at) as a record, or null.
+     * The program emitted it in the transaction that minted the coin, so the coin's cap is readable from its first trade on;
+     * on 5.0.9902, 9 runners (2G7Yn5, zuzqTt, 2VbLWt, NOVALUE, 8w3PDT, 7KXBFA, TCARP, 2p3mLg, A3aVsz) waited NATIVE_MCAP_UNHYDRATED
+     * with a fresh price and curve reading while their supply read was asked (MCAP landedOnDeferred=521, p90 56 s). It is the
+     * weakest source: the mint account's own read replaces it, and a disagreeing decimals count is counted as before.
+     */
+    fun fromCreateEvent9940(mint: String, supplyWhole: Double, observedAtMs: Long): Supply8418? {
+        if (mint.isBlank() || !supplyWhole.isFinite() || supplyWhole <= 0.0 || observedAtMs <= 0L) return null
+        val raw = try { BigDecimal(supplyWhole).movePointRight(6).setScale(0, java.math.RoundingMode.HALF_UP).toBigIntegerExact() } catch (_: Throwable) { return null }
+        return Supply8418(mint, raw, 6, 0L, observedAtMs, Source8418.CREATE_EVENT_9940).takeIf { valid8418(it) }
     }
 
     /** Pure: base units from a JSON value that may be a string or a number; null when it is not a whole integer. */
@@ -278,7 +294,8 @@ object MintSupply8418 {
      */
     fun wholeOrRequest8418(mint: String): Double {
         val w = wholeOrZero8418(mint)
-        if (w <= 0.0 && mint.isNotBlank()) try { OnChainSupplyAuthority7075.requestAsync7075(mint) } catch (_: Throwable) {}
+        // V5.0.9940 (R615) — a supply known only from the program's create event still asks for the mint account's own read
+        if ((w <= 0.0 || held[mint]?.source == Source8418.CREATE_EVENT_9940) && mint.isNotBlank()) try { OnChainSupplyAuthority7075.requestAsync7075(mint) } catch (_: Throwable) {}
         return w
     }
 

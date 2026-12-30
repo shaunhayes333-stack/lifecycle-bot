@@ -13492,6 +13492,35 @@
           "change": "Added."
         }
       ]
+    },
+    {
+      "id": "R615_SUPPLY_FROM_THE_PROGRAMS_CREATE_EVENT_9940",
+      "rule": "Every program-emitted pump.fun CreateEvent's token_total_supply is filed as the coin's supply record (6 decimals, source CREATE_EVENT_9940, the weakest rank); the mint account's own read or DAS replaces it, and the account read is still asked while only the event is held.",
+      "owner": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\"",
+      "evidence": "5.0.9902: 2G7Yn5, zuzqTt, 2VbLWt, NOVALUE, 8w3PDT, 7KXBFA, TCARP, 2p3mLg, A3aVsz waited NATIVE_MCAP_UNHYDRATED with a fresh price and curve reading; MCAP waits p90 55.8 s.",
+      "datamap": "## 5.0.9940. A pump.fun coin's supply is on record from the program's own create event, so its cap is read from its first trade (R615)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "try { com.lifecyclebot.engine.truth.MintSupply8418.fromCreateEvent9940(ev.mint, ev.supply9723, nowMs)?.let { com.lifecyclebot.engine.truth.MintSupply8418.accept8418(it) } } catch (_: Throwable) {}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/MintSupply8418.kt",
+          "contains": "enum class Source8418(val rank: Int) { MINT_ACCOUNT(3), TOKEN_SUPPLY(3), DAS(2), CREATE_EVENT_9940(1) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/MintSupply8418.kt",
+          "contains": "if ((w <= 0.0 || held[mint]?.source == Source8418.CREATE_EVENT_9940) && mint.isNotBlank()) try { OnChainSupplyAuthority7075.requestAsync7075(mint) } catch (_: Throwable) {}"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9940",
+          "change": "Added.",
+          "datamap": "## 5.0.9940. A pump.fun coin's supply is on record from the program's own create event, so its cap is read from its first trade (R615)",
+          "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (coordinator: a curve coin's cap from its own create record)."
+        }
+      ]
     }
   ]
 }
