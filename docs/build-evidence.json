@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9923",
-  "baseline": "00599d1f46d955935ff8b8b275c13c8cad2862d0",
+  "version": "5.0.9924",
+  "baseline": "541d5aa13ad6fe872c8342722941d3cef5e085b2",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The Cortex's remaining doors all read lanes' pooled STRONG records; removing them leaves every buy decided by per-coin reads and changes no decision seen on 5.0.9902 (all six authorities fired 0 times).",
+  "hypothesis": "Record correction only: R506's UXK6kw account was wrong.",
   "authority": {
-    "entry": "The Cortex clears no refusal, offers no admission evidence and picks no paper coin.",
+    "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin a STRONG lane record would have cleared is refused by the gate's own read (none on 5.0.9902)",
-    "The first-block scan is asked for every young unblocked coin its own tape has not answered (data cost: BUNDLE_SCAN credits)"
+    "None: comments and records only."
   ],
   "metrics": {
     "discovery": {
@@ -57,12 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TraderSizingBridge6444.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -73,32 +67,20 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8200CortexCarryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7885CortexTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9920FilledCurveTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexAudit8169.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVoters7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerAdmission8180.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TraderSizingBridge6444.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9923CortexPooledDoorsGoneTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9920FilledCurveTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "8defc825dd67835b6eaa23705f813bbd589bc2c94556b79ef4ff462a957ed048",
+    "tested_change": "814c087a018c4b8ddd9a74d594f022cf24148019678c539f584b5fb314504866",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902 Cortex audit: overrule=0 fullAuth=0 paperChoice=0 sizedUp=0.",
-    "No phone run of 5.0.9923 exists."
+    "Comment and record change only; no phone run needed."
   ]
 }

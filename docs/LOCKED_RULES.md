@@ -1722,3 +1722,7 @@ Before: the tape stage stopped at 20 minutes and the move read only stored price
 
 ## R609. The Cortex has no say that comes from pooled records (5.0.9923)
 The Cortex clears no refusal, offers no admission evidence, picks no paper coin, gates no data fetch and sizes no stake. Each of those read a lane's pooled STRONG record, never the coin. Owner, 31 December 2026: "the Cortex is garbage"; owner, 23 December 2026: "stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule". Evidence: 5.0.9902 audit overrule=0 fullAuth=0 paperChoice=0 sizedUp=0, authority 0.00 on every lane. Amends R272 (convictionMult is removed, not kept at 1.0). Test: Aate9923CortexPooledDoorsGoneTest.
+
+## R506 correction (5.0.9924)
+
+The UXK6kw account under R506 was wrong: read again on chain, its curve still held about 655 M tokens at its sale (slot 487907938). The sale was a local multi_hop_swap through its curve that landed once at +1,077 s, about 15 s after the coin fell from about +14 % to +4 % gross between +1,058 s and +1,063 s. R506 stays as a guard for a coin whose curve fills while held; no behaviour change.

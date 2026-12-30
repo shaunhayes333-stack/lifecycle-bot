@@ -428,12 +428,13 @@ object PumpRoute9118 {
     }
 
     /**
-     * V5.0.9920 §R506_A_FILLED_CURVE_IS_NOT_SOLD_ON_ITS_KEPT_ROUTE — 5.0.9902 live, UXK6kw (bought on its curve): the curve
-     * filled about 1,047 s after the buy and the coin moved to its PumpSwap pool; the floor's sell landed through the pool
-     * (multi_hop_swap, slot 487907839) at 1,077 s, about 20 s after the coin fell, -2.1 %. With its curve no longer trading, the
-     * stream's last curve row stays "unchanged" and so fresh (CurveReserves7951.knownAt9729), and [fromFile9730] built the sale
-     * on the kept curve hop, which the program refuses once the curve is complete; only a fresh read names the pool. A curve's
-     * virtual less real tokens is fixed for its life, so a row at or under that floor is a filled curve. Pure.
+     * V5.0.9920 §R506_A_FILLED_CURVE_IS_NOT_SOLD_ON_ITS_KEPT_ROUTE — a guard: once a held coin's curve has filled and stopped
+     * trading, the stream's last curve row stays "unchanged" and so fresh (CurveReserves7951.knownAt9729), and [fromFile9730]
+     * would build the sale on the kept curve hop, which the program refuses on a complete curve; only a fresh read names the
+     * pool. A curve's virtual less real tokens is fixed for its life, so a row at or under that floor is a filled curve. Pure.
+     * Corrected 5.0.9924: UXK6kw (5.0.9902 live) was not such a coin. Its curve read on chain still held about 655 M tokens at
+     * its sale (slot 487907938); the sale was a local multi_hop_swap through its curve, landed once at +1,077 s, about 15 s
+     * after the coin fell from about +14 % to +4 % gross between +1,058 s and +1,063 s.
      */
     internal fun curveFilled9920(kept: PumpLocalTx9117.Curve9117, virtualTokensUi: Double): Boolean {
         val floorRaw = kept.virtualTokens - kept.realTokens

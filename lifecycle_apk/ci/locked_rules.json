@@ -12977,7 +12977,7 @@
       "id": "R506_A_FILLED_CURVE_IS_NOT_SOLD_ON_ITS_KEPT_ROUTE_9920",
       "rule": "A held pump.fun coin's sale built from its kept route (PumpRoute9118.fromFile9730, R226) is not built on a kept bonding-curve hop once the streamed curve row shows the curve filled (virtual tokens at or under the curve's fixed virtual-less-real floor, PumpRoute9118.curveFilled9920): the sale waits for the fresh chain read, which names the PumpSwap pool. The kept curve's tokens left follow its streamed reserves (was: the buy's read).",
       "owner": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; the coordinator relayed the UXK6kw slow sale for a fix.",
-      "evidence": "UXK6kw (5.0.9902 live): bought on its curve (slot 487902896); its curve's last trades at about +1,047 s; the floor's sale landed through the PumpSwap pool as a local multi_hop_swap at +1,077 s (slot 487907839, 0.04682 SOL back on 0.04783 paid, -2.1 %), about 20 s after the coin fell. The stream's unchanged last curve row reads as fresh after the curve stops trading (CurveReserves7951.knownAt9729), so the kept curve hop was a route the program refuses on a complete curve.",
+      "evidence": "Corrected 5.0.9924: UXK6kw's curve did not fill (on chain about 655 M tokens left at its sale, slot 487907938); its sale was a local multi_hop_swap through its curve that landed once at +1,077 s, about 15 s after the coin fell from about +14 % to +4 % gross (+1,058 s to +1,063 s). This rule is a guard for a coin whose curve fills while it is held: the stream's unchanged last curve row reads as fresh after the curve stops trading (CurveReserves7951.knownAt9729), so the kept curve hop would be a route the program refuses.",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt",
@@ -12999,6 +12999,12 @@
           "change": "Added.",
           "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\".",
           "datamap": "## 5.0.9920. A filled curve is not sold on its kept route (R506)"
+        },
+        {
+          "version": "5.0.9924",
+          "change": "Evidence corrected: UXK6kw's curve did not fill; the rule stands as a guard. No behaviour change.",
+          "approval": "Correction of the record (no behaviour change).",
+          "datamap": "## 5.0.9924. R506's record corrected: UXK6kw's curve did not fill"
         }
       ]
     },
