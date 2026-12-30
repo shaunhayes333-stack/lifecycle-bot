@@ -13647,6 +13647,35 @@
           "approval": "Owner 28 Dec 2026: \"ensure the already built trading tools are actually put to use\"; 31 Dec 2026: \"build anything thats common sense as you come across it\"."
         }
       ]
+    },
+    {
+      "id": "R940_A_LAUNCH_STARTS_WHERE_ITS_FIRST_BLOCK_CLOSES_9946",
+      "owner": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it\"; \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\".",
+      "rule": "Every multiple of a launch's price (chase refusal, lifecycle multiples, chase ticket size, MOONSHOT curve progress, move since launch) is measured from LaunchFacts8840.launchBaseSol9946: the curve price at the close of the creation second from the coin's own first block, never below the create frame's price.",
+      "evidence": "DRIPNODE (+1660 % on 5.0.9902): three wallets bought 37.3 SOL in the create slot, closing it at 5.28x the frame price; refused STRUCTURAL_RISK_8136 (3x from create) at 9 s.",
+      "datamap": "## 5.0.9946. A launch's move is measured from its first block's close, not the create frame (R940)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPhaseAuthority7401.kt",
+          "contains": "val createSol = LaunchFacts8840.launchBaseSol9946(ts.mint) ?: return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "val createPx7280 = com.lifecyclebot.engine.truth.LaunchFacts8840.launchBaseSol9946(ts.mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
+          "contains": "return CURVE_VIRTUAL_SOL_9946 * CURVE_VIRTUAL_TOKENS_9946 / (left * left)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9946",
+          "change": "Added.",
+          "datamap": "## 5.0.9946. A launch's move is measured from its first block's close, not the create frame (R940)",
+          "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it\"; \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\"."
+        }
+      ]
     }
   ]
 }

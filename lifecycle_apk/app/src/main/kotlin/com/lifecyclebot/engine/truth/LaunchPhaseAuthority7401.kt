@@ -91,7 +91,8 @@ object LaunchPhaseAuthority7401 {
     // logic/behavior unchanged from the 7401 version.
     private fun createMultiple(ts: TokenState): Double? {
         return try {
-            val createSol = PumpCurveKeys7269.createPriceSol7280(ts.mint) ?: return null
+            // V5.0.9946 (R940) — the launch starts where its first block closes (a create-slot bundle is not a later chase)
+            val createSol = LaunchFacts8840.launchBaseSol9946(ts.mint) ?: return null
             val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
             val px = ts.lastPrice
             if (!createSol.isFinite() || createSol <= 0.0 || !solUsd.isFinite() || solUsd <= 0.0 ||

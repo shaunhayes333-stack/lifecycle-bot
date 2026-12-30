@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9945",
-  "baseline": "a009e3b24ae24d498253f9c1160fb713d30a3281",
+  "version": "5.0.9946",
+  "baseline": "525a09b9d7d8095bafd055ce06b5727b838168aa",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "MANIPULATED voted yes on none of 33 runners in 5.0.9902 (19 'no known manipulation evidence'): its first-block share was read from the safety row only and an unread share was passed as 0 %. The coin's own first-block analysis is now read at the lane, and an unread share waits on the tape.",
+  "hypothesis": "STRUCTURAL_RISK_8136 refused bundled launches at seconds old as CHASING_3X_FROM_CREATE because the launch price was the create frame's (creator's buy only), while the create slot's own bundle had already closed the curve at 5x (DRIPNODE 5.28x on chain, ran +1660 %). The move is now measured from the first block's close, from the coin's own decoded trades.",
   "authority": {
-    "entry": "MANIPULATED's input only; its 40 % proof, the admission and the chart wait are unchanged.",
+    "entry": "The launch chase refusal and lifecycle multiples read the first-block close; the chase ticket floor reads the same base.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "MANIPULATED may now vote yes on bundled launches it never saw as bundled; the admission and chart wait still decide buys"
+    "A coin whose first block bought heavily is no longer floored or refused as a chase until it runs 3x past that close",
+    "Assumes pump.fun's standard 30 SOL / 1.073e9 virtual reserves for the close; never below the frame price"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One cached analysis read per MANIPULATED evaluation.",
+      "mechanism": "One synchronized fold read per launch-multiple read.",
       "measure": "heliusCredits byMethod getTransactionsForAddress on the phone's report against the Helius dashboard.",
       "acceptance": "The meter's getTransactionsForAddress credits match Helius' own count for the same day.",
-      "missing": "No phone run of 5.0.9945 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9946 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,8 +57,11 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPhaseAuthority7401.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HandoffThroughput8190.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MoonshotFreshLaunchAdmission7044.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -72,15 +76,19 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9944MoonshotStageTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9945ManipulatedFirstBlockTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9945ManipulatedFirstBlockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9945ManipulatedFirstBlockTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9945ManipulatedFirstBlockTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPhaseAuthority7401.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HandoffThroughput8190.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MoonshotFreshLaunchAdmission7044.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "55f864662d56ae439841787a120ea1991155315a60d7669dac5dfe4aa82cd4e8",
+    "tested_change": "7b7024b9e4944ca1093043dac279a5b7baba637d0719dab23aa7d8526e5bfb8e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

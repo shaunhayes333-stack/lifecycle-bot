@@ -1787,3 +1787,5 @@ When the lanes' trade tape has no fresh 5 minute change or buy pressure for a co
 R938 (5.0.9944): MOONSHOT's cap points read where a coin sits inside its own size stage, and its depth points read liquidity against its own cap, not fixed dollar bands. Coins: the 15 runners at "score_21_below_30" on 5.0.9902 (18 + 3 each), 13 of them 39 to 45 after.
 
 R939 (5.0.9945): MANIPULATED reads the coin's own first-block share (the safety row's, else the coin's own analysis); an unread share is a wait on the coin's tape, never 0 %. Coins: 19 runners of 5.0.9902 refused "no known manipulation evidence".
+
+R940 (5.0.9946): a launch's move (chase test, lifecycle multiples, chase ticket size, MOONSHOT curve progress, move since launch) is measured from the curve price at the close of its creation second (its own decoded first block), never below the create frame's price. Coins: DRIPNODE (bundle of 37.3 SOL in the create slot, closed 5.28x; refused STRUCTURAL_RISK_8136 at 9 s, ran +1660 %), Dittmann, 22M.

@@ -16962,7 +16962,7 @@ class Executor(
         // every bonding-curve buy; a chase inside the fresh window is sized at
         // the executable minimum. See LaunchChase7280.
         val launchChaseCapSol7280: Double? = try {
-            val createPx7280 = com.lifecyclebot.network.PumpCurveKeys7269.createPriceSol7280(ts.mint)
+            val createPx7280 = com.lifecyclebot.engine.truth.LaunchFacts8840.launchBaseSol9946(ts.mint)   // V5.0.9946 (R940) — from the first block's close
             val createdAt7280 = com.lifecyclebot.network.PumpCurveKeys7269.createdAtMs7280(ts.mint)
             val solUsd7280 = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
             if (createPx7280 != null && createdAt7280 != null && solUsd7280.isFinite() && solUsd7280 > 0.0 && price > 0.0) {

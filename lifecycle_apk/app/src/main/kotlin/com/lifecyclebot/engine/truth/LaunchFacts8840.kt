@@ -596,6 +596,46 @@ object LaunchFacts8840 {
         return synchronized(l.fold) { l.fold.firstBlock9826(nowMs, FIRST_BLOCK_SETTLE_MS_9826) }
     }
 
+    /**
+     * V5.0.9946 §A_LAUNCH_STARTS_WHERE_ITS_FIRST_BLOCK_CLOSES (R940) — the curve price (SOL per token) at the close of [mint]'s
+     * creation second, from its own decoded first block, or null when the tape did not see that second whole. Nobody outside the
+     * create slot could buy below it, so a launch's move is measured from here, not from the create frame (which carries only
+     * the creator's own buy). 5.0.9902 DRIPNODE (4sjyRZ..pump, +1660 %): three wallets bought 37.3 SOL in the create slot
+     * (chain, slot 487651338), the curve closed that second at 5.3x the create frame's price, and every later read was "3x from
+     * create", refused STRUCTURAL_RISK_8136 as a chase at 9 s old.
+     */
+    private fun firstBlockCloseSol9946(mint: String, nowMs: Long): Double? {
+        val fb = firstBlock9826(mint, nowMs) ?: return null
+        return firstBlockClose9946(fb.walletTokens.sum())
+    }
+
+    /**
+     * V5.0.9946 (R940) — the one launch price every "multiple of the launch" reads (the launch chase test, the chase ticket
+     * size, MOONSHOT's curve progress, the handoff's move since launch): the first block's close when the tape saw it whole,
+     * never below the create frame's price; the frame alone otherwise. Null with neither.
+     */
+    fun launchBaseSol9946(mint: String, nowMs: Long = System.currentTimeMillis()): Double? {
+        val frame = try { com.lifecyclebot.network.PumpCurveKeys7269.createPriceSol7280(mint) } catch (_: Throwable) { null }
+        val close = try { firstBlockCloseSol9946(mint, nowMs) } catch (_: Throwable) { null }
+        return launchBase9946(frame, close)
+    }
+
+    /** Pure (V5.0.9946): the price a launch's move is measured from: its first block's close when read, never below the create frame. */
+    internal fun launchBase9946(frameSol: Double?, closeSol: Double?): Double? {
+        val f = frameSol?.takeIf { it.isFinite() && it > 0.0 }
+        val c = closeSol?.takeIf { it.isFinite() && it > 0.0 }
+        return when { f == null -> c; c == null -> f; else -> maxOf(f, c) }
+    }
+
+    /** Pure (V5.0.9946): a pump.fun curve's price after [tokensBought] tokens left it from its initial virtual reserves, or null. */
+    internal fun firstBlockClose9946(tokensBought: Double): Double? {
+        if (!tokensBought.isFinite() || tokensBought <= 0.0 || tokensBought >= CURVE_VIRTUAL_TOKENS_9946) return null
+        val left = CURVE_VIRTUAL_TOKENS_9946 - tokensBought
+        return CURVE_VIRTUAL_SOL_9946 * CURVE_VIRTUAL_TOKENS_9946 / (left * left)
+    }
+    internal const val CURVE_VIRTUAL_SOL_9946 = 30.0
+    internal const val CURVE_VIRTUAL_TOKENS_9946 = 1_073_000_000.0
+
     fun snapshot8840(mint: String): Pair<Facts, Triple<Int, Int, Int>>? {
         val l = live[mint] ?: return null
         return synchronized(l.fold) { l.fold.snapshot() } to l.prior

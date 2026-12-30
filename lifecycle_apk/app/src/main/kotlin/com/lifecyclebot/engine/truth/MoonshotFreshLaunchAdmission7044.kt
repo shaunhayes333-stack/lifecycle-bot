@@ -149,7 +149,7 @@ object MoonshotFreshLaunchAdmission7044 {
      * counts; 3x+ is LaunchChase7280's chase band and stays excluded.
      */
     private fun curveProgressMultiple(ts: TokenState): Double? = try {
-        val create = com.lifecyclebot.network.PumpCurveKeys7269.createPriceSol7280(ts.mint)
+        val create = LaunchFacts8840.launchBaseSol9946(ts.mint)   // V5.0.9946 (R940) — from the first block's close
         val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
         if (create == null || create <= 0.0 || !solUsd.isFinite() || solUsd <= 0.0 || ts.lastPrice <= 0.0) null
         else EconomicUnitInvariant7061.usdToSol(ts.lastPrice, solUsd) / create

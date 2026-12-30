@@ -250,7 +250,7 @@ object ExpressMomentum8190 {
 
     /** The % move since the pump.fun create price for a token under an hour old, or null. */
     fun sinceLaunchPct8190(ts: TokenState, ageMin: Double?): Double? = try {
-        val createSol = com.lifecyclebot.network.PumpCurveKeys7269.createPriceSol7280(ts.mint)
+        val createSol = com.lifecyclebot.engine.truth.LaunchFacts8840.launchBaseSol9946(ts.mint)   // V5.0.9946 (R940)
         val solUsd = WalletManager.lastKnownSolPrice
         val px = ts.lastPrice
         if (ageMin == null || !(ageMin in 0.0..60.0) || createSol == null || !createSol.isFinite() || createSol <= 0.0 ||
