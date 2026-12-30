@@ -16003,7 +16003,7 @@ class GoldenTapeRegressionTest {
         assertTrue(cortex.contains("authorityRows8392(lane, setup)"))
         assertTrue(cortex.contains("gradeBook8144.markLost(target)"))
         assertTrue(cortex.contains("refuseCoverage8392(lane)"))
-        assertTrue(cortex.contains("shadowInvertedRefusal8310(ts, a)"))
+        assertFalse(cortex.contains("shadowInvertedRefusal8310(ts, a)"))   // V5.0.9917 (R606): no Cortex refusal at the gate
         assertTrue(cortex.contains("LearningEntryTruth8153.decisionRow8269(gradeBook8144, lane, scoreVersion = CortexForwardEpoch8521.SCORE_VERSION)"))
         assertTrue(cortex.contains("gradeBook8144.rankRowsByLane8325(scoreVersion = CortexForwardEpoch8521.SCORE_VERSION)"))
     }

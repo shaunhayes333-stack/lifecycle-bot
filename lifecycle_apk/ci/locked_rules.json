@@ -12860,6 +12860,39 @@
           "approval": "Owner 31 Dec 2026 (Brisbane): \"if you see old out dated modules, coding, script that be upgraded so a newer better faster version do it\"; \"build anything thats common sense as you come across it mate\"; \"id rather it miss a little than keep buying losers\"; 23 Dec 2026: no code built on aggregate data."
         }
       ]
+    },
+    {
+      "id": "R606_THE_CORTEX_HOLDS_NO_VETO_9917",
+      "rule": "Cortex7885.entryRefusal answers null in every mode; no Cortex rule refuses an entry and no assess runs on the decision path; the rule it would have applied is counted as ADVISORY_WOULD_REFUSE_*; until its rebuild on the coin's own record replays better on named coins.",
+      "owner": "Owner 31 Dec 2026: \"the Cortex is garbage\"",
+      "evidence": "5.0.9902: entryRefusal called 361 times, refusedLive=0 refusedPaper=0; assess on the decision path 166 ms average, 354 ms p90 (n=312).",
+      "datamap": "## 5.0.9917. The Cortex holds no veto at the decision gate (R606)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "contains": "if (rule != null) inc(\"ADVISORY_WOULD_REFUSE_${if (paper) \"PAPER\" else \"LIVE\"}_$rule\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "absent": "\"CORTEX_7885_${rule}_${a.lane}\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "absent": "(if (!paper) assess(ts, laneRaw) else null)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "absent": "\"CORTEX_8522_OPERATOR_INVERSE_OPPORTUNITY_${canon(laneRaw)}\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9917",
+          "change": "Added. Before: paper refusals on the pooled scoreboard and timing; live refusals once proven over the stack; a synchronous assess on a cache miss. After: no refusal, no wait, read off the path. Coins: none of 5.0.9902's runners was refused by it (refusedLive=0); the change is the owner's rule for an unproven module, and removes up to 354 ms from the decision path.",
+          "datamap": "## 5.0.9917. The Cortex holds no veto at the decision gate (R606)",
+          "approval": "Owner 31 Dec 2026: \"the Cortex is garbage\" (relayed by the coordinator: until the rebuild replays better on named coins, the Cortex has no veto at the decision gate)."
+        }
+      ]
     }
   ]
 }

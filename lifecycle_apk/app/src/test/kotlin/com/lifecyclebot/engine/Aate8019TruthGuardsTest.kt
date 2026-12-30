@@ -59,7 +59,8 @@ class Aate8019TruthGuardsTest {
         assertFalse(CortexScoreboard7885.relativeRefuseProven8019(few, rest, 0.84, false))
         val positive = CortexLedger7885.Stat(); repeat(19) { positive.add(1.0, false) }
         assertFalse(CortexScoreboard7885.relativeRefuseProven8019(positive, rest, 0.84, false))
-        assertTrue(src("engine/cortex/Cortex7885.kt").contains("\"C3_RELATIVE_REFUSE_8019\""))
+        // V5.0.9917 (R606): the relative bar no longer refuses at the gate; the Cortex counts what it would have refused
+        assertTrue(src("engine/cortex/Cortex7885.kt").contains("ADVISORY_WOULD_REFUSE_"))
     }
 
     @Test fun aBrokenBasisNeverSellsAndAPhantomPeakNeverCuts() {

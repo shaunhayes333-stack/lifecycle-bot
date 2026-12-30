@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9916",
-  "baseline": "25ecefda2c69001618e7a4b6a013019f80ad0a6b",
+  "version": "5.0.9917",
+  "baseline": "bf63b18bb1221bd630b7dc5e56278ec397fbe3cf",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "FinalDecisionGate's score floor still let non-meme coins past on other coins' records. Answering it in every lane from the coin's own admission and own setup removes five pooled reads from a live gate; in the three reports read, the admission answered every floor read, so no coin changes verdict there.",
+  "hypothesis": "A module with no proven per-coin edge should not veto entries or delay them; taking the Cortex's refusal and its synchronous assess off the decision gate removes up to 354 ms per cache miss and any pooled-record refusal, while its read keeps being filed to grade its rebuild.",
   "authority": {
-    "entry": "FinalDecisionGate.playbookClearsFloor7937: admission answer, then fdgOwnSetupClears, in every lane.",
+    "entry": "The Cortex refuses no entry in any mode; its read is advisory.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A non-meme coin with no admission answer and no own setup at a positive sized net is now held by the floor where a pooled record could have passed it (none did in the 5.0.9842 and 5.0.9902 reports)."
+    "A paper entry the Cortex's pooled scoreboard or timing would have refused now goes on to the other doors",
+    "A first-seen candidate is judged without a Cortex read until its scheduled assess lands"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Up to five pooled reads fewer per floor read.",
-      "measure": "coinTrades9914 reads and rows per run.",
-      "acceptance": "No read on the trading thread; rows per read at or under the caller's capacity.",
-      "missing": "No phone run of 5.0.9916 exists. No measured operational or financial gain."
+      "mechanism": "No assess on the decision path; one cached read and counters per call.",
+      "measure": "assessMs8187 on the decision path and heardToDecision9075, same device and mode; ADVISORY_WOULD_REFUSE counts by coin for the rebuild's replay.",
+      "acceptance": "No Cortex refusal at the gate; no synchronous assess on a cache miss.",
+      "missing": "No phone run of 5.0.9917 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +57,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,24 +68,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9916ScoreFloorOwnSetupTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeFdgIsolationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8136AdmissionRecordTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094ClosedPositionAndPretradeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9917CortexNoVetoTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8310SelectionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8019TruthGuardsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9916ScoreFloorOwnSetupTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9917CortexNoVetoTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "e3de62972f5f26426d3fc37c36bd22f34635ccc2af5bb2e34bdd5d70720910cb",
+    "tested_change": "8f4c648185b0717e9993792f567bb93052d9062269c06f273c12996bd4f35b05",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902 live: UXK6kw sold -2.1 % after +13.8 % held 6 min; under 5.0.9915 its part banks at +10 % net and its rest's floor sits at its round trip plus one own move.",
-    "No phone run of 5.0.9915 exists."
+    "5.0.9902: 361 calls, 0 refusals, assess p90 354 ms.",
+    "No phone run of 5.0.9917 exists."
   ]
 }

@@ -4613,80 +4613,37 @@ object Cortex7885 {
         )
     }
 
-    /** V5.0.8310 — LIVE: a REFUSE-column refusal on an inverted lane / setup is counted and kept in shadow (true). */
-    private fun shadowInvertedRefusal8310(ts: TokenState, a: Assessment): Boolean = try {
-        val setup = try { LanePlaybook7907.selectedSetup8094(ts, a.lane, System.currentTimeMillis()) } catch (_: Throwable) { null }
-        val why = synchronized(this) { refuseShadow8310(a.lane, setup) }
-        if (why != null) { inc("SHADOW_REFUSE_INVERTED_8310"); CortexInversion8310.noteShadowed8310(a.lane, why) }
-        why != null
-    } catch (_: Throwable) { false }
-
     /**
-     * Called first by LiveEdgeGate7877.liveRefusal (both modes). Non-null means
-     * the Cortex refuses this entry under a named rule.
+     * Called first by LiveEdgeGate7877.liveRefusal (both modes) and MultiChainMemeLane7962.
+     *
+     * V5.0.9917 (R606) §THE_CORTEX_HOLDS_NO_VETO — owner, 31 Dec: "the Cortex is garbage". It answers null in every mode: the
+     * Cortex refuses nothing at the decision gate until its rebuild on the coin's own record (CoinRecord9909, its own trades,
+     * buyers, stage and size) replays better than what it replaces on named coins. Superseded here: the hard-safety refusal
+     * (the single admission refuses hard safety first, SAFETY_REFUSED_8136), the operator-inverse refusal, the proven and
+     * relative scoreboard vetoes (8279, 8019) and the timing wait (C4) as refusals, and the synchronous assess on a cache miss
+     * (166 ms average, 354 ms p90 on the decision path in the 5.0.9902 report). Its read is still scheduled off the decision
+     * path, filed for learning, and the rule it would have applied is counted as advisory (ADVISORY_WOULD_REFUSE_*), so the
+     * rebuild is graded against exactly what the old Cortex would have said, coin by coin.
      */
     fun entryRefusal(ts: TokenState, laneRaw: String, paper: Boolean): String? {
-        return try {
+        try {
             CortexAudit8169.call("ENTRY_REFUSAL")
-            val operator8522 = operatorDecision8522(ts.mint, laneRaw, ts)
-            if (operator8522?.action == com.lifecyclebot.engine.NativeOpportunityPolicy8522.Action.REFUSE) {
-                return if (!paper && ts.safety.tier == com.lifecyclebot.engine.SafetyTier.HARD_BLOCK)
-                    "CORTEX_7885_C1_HARD_SAFETY_${canon(laneRaw)}"
-                else "CORTEX_8522_OPERATOR_INVERSE_OPPORTUNITY_${canon(laneRaw)}"
-            }
-            val operatorTake8522 = operator8522?.action == com.lifecyclebot.engine.NativeOpportunityPolicy8522.Action.TAKE_CANDIDATE
-            // V5.0.8539 — LIVE: no Cortex refusal (hard safety excepted) until it beats the main stack (CortexVsStack8539).
-            if (nativeOwnsSelection8506(laneRaw) || (!paper && !provenOverStack8539(laneRaw))) {
-                cachedOrSchedule(ts, laneRaw)
-                return if (!paper && ts.safety.tier == com.lifecyclebot.engine.SafetyTier.HARD_BLOCK)
-                    "CORTEX_7885_C1_HARD_SAFETY_${canon(laneRaw)}" else null
-            }
-            // V5.0.7930 — LIVE never proceeds without a read: a first-seen live candidate
-            // (fast lane, launch-heat promotion) used to be admitted on a cache miss.
-            val a = cachedOrSchedule(ts, laneRaw) ?: (if (!paper) assess(ts, laneRaw) else null) ?: run {
+            val a = cachedOrSchedule(ts, laneRaw) ?: run {
                 CortexAudit8169.noteGate(canon(laneRaw), read = false, refuseBucket = false, authority = false, refused = false)
                 return null
             }
-            // V5.0.8279 §SELECT_LIKE_8114 — the 8085–8114 builds vetoed on the scoreboard's own REFUSE record (n >= 40 live,
-            // mean + SE below zero, below the lane's other reads, no runner tail). 8269 replaced that with the held-out
-            // proof alone and the live veto went silent (8261: shadow refuse=1557, refusedLive=0, live WR 18 %). A
-            // refusal protects capital: EITHER proof now carries it. The held-out proof stays for the scoreboard columns.
+            val operatorTake8522 = operatorDecision8522(ts.mint, laneRaw, ts)?.action == com.lifecyclebot.engine.NativeOpportunityPolicy8522.Action.TAKE_CANDIDATE
             val proven = synchronized(this) {
                 (refusalCurrent8372(a.lane, a.runnerLane, paper) || refusalAuthority8269(a.lane, a.runnerLane, paper)) && consistent(a.lane)
             }
-            // V5.0.8019 — or the relative bar: this lane's REFUSE reads sit measurably below its other reads while
-            // its STRONG reads hold authority. Live only (paper already refuses at 20).
-            val relative8019 = !paper && !proven && synchronized(this) {
-                (relativeRefusalCurrent8372(a.lane, a.runnerLane) ||
-                    // A shadowed STRONG side cannot authorize an early relative veto.
-                    (heldFraction8153(a.lane) >= OVERRULE_FRACTION_7955 &&
-                        refusalAuthority8269(a.lane, a.runnerLane, paper = false, relative = true))) && consistent(a.lane)
-            }
-            val rule0 = constitutionRefusal(a, ts, paper, (proven || relative8019) && !operatorTake8522, operatorTake8522)?.let { if (it == "C3_PROVEN_NEGATIVE_EDGE" && relative8019) "C3_RELATIVE_REFUSE_8019" else it }
+            val rule = constitutionRefusal(a, ts, paper, proven && !operatorTake8522, operatorTake8522)
                 ?: try { CortexTiming7900.waitRefusal(a) } catch (_: Throwable) { null }
-            val rule = if (!paper && CortexInversion8310.refuseColumnRule8310(rule0) && shadowInvertedRefusal8310(ts, a)) null else rule0  // V5.0.8310
-            // V5.0.8169 — per-lane gate reach: 8168 showed Rp/Rl on most lanes and did refused=0; this proves which lanes'
-            // REFUSE reads ever meet the gate and whether the power held there.
-            CortexAudit8169.noteGate(a.lane, true, a.bucket == CortexScoreboard7885.Bucket.REFUSE, proven || relative8019, rule != null)
-            if (rule == null) {
-                if (a.bucket == CortexScoreboard7885.Bucket.REFUSE) inc(if (paper) "SHADOW_REFUSE_PAPER" else "SHADOW_REFUSE_LIVE")
-                noteEntryRead(ts.mint, paper, a)
-                return null
-            }
-            val mode = if (paper) "PAPER" else "LIVE"
-            inc("REFUSED_${mode}_$rule")
-            try {
-                PipelineHealthCollector.labelInc("CORTEX_7885_REFUSED_${mode}_$rule")
-                if (com.lifecyclebot.engine.ForensicEmitRateLimiter6356.shouldEmit("CORTEX_7885", "${a.lane}|${ts.mint}")) {
-                    ForensicLogger.lifecycle(
-                        "CORTEX_7885_REFUSED",
-                        "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=${a.lane} mode=$mode rule=$rule edge=${"%.2f".format(a.fused.edgePct)} " +
-                            "pWin=${"%.2f".format(a.fused.pWin)} runner=${"%.2f".format(a.fused.runnerRate)} effVoters=${"%.1f".format(a.fused.effectiveVoters)} top=${a.fused.top.joinToString(",")}",
-                    )
-                }
-            } catch (_: Throwable) {}
-            "CORTEX_7885_${rule}_${a.lane}"
-        } catch (_: Throwable) { null }
+            CortexAudit8169.noteGate(a.lane, true, a.bucket == CortexScoreboard7885.Bucket.REFUSE, proven, false)
+            if (rule != null) inc("ADVISORY_WOULD_REFUSE_${if (paper) "PAPER" else "LIVE"}_$rule")
+            else if (a.bucket == CortexScoreboard7885.Bucket.REFUSE) inc(if (paper) "SHADOW_REFUSE_PAPER" else "SHADOW_REFUSE_LIVE")
+            noteEntryRead(ts.mint, paper, a)
+        } catch (_: Throwable) {}
+        return null
     }
 
     /**

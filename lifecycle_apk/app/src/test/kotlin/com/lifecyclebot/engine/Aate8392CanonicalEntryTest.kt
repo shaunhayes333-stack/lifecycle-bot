@@ -51,7 +51,8 @@ class Aate8392CanonicalEntryTest {
     @Test fun invertedRefusalsStillStandDownWithoutAdmittingTheCoin() {
         assertEquals("LANE",CortexInversion8310.shadowWhy8310(false,41.0,38.7,12.0,-34.0,0.0,Double.NaN,0.0,Double.NaN))
         assertNull(CortexInversion8310.shadowWhy8310(false,41.0,-13.0,12.0,5.0,0.0,Double.NaN,0.0,Double.NaN))
-        assertTrue(src("engine/cortex/Cortex7885").contains("shadowInvertedRefusal8310(ts, a)"))
+        // V5.0.9917 (R606): the Cortex refuses nothing at the gate, so no refusal is left to stand down
+        assertFalse(src("engine/cortex/Cortex7885").contains("shadowInvertedRefusal8310(ts, a)"))
         assertFalse(src("engine/cortex/Cortex7885").contains("fun entryRefusal8114"))
     }
     @Test fun finalVerdictOwnsTelemetryAndKeepsPaperSeparate() {

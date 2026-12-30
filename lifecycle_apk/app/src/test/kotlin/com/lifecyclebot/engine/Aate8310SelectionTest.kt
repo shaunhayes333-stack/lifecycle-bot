@@ -107,7 +107,7 @@ class Aate8310SelectionTest {
 
     @Test fun wiringPins() {
         val cortex = src("engine/cortex/Cortex7885.kt")
-        assertTrue(cortex.contains("CortexInversion8310.refuseColumnRule8310(rule0) && shadowInvertedRefusal8310(ts, a)) null else rule0"))
+        assertFalse(cortex.contains("shadowInvertedRefusal8310(ts, a)"))   // V5.0.9917 (R606): the Cortex refuses nothing at the gate
         assertTrue(cortex.contains("SUSPENDED_REFUSE_BEATS_STRONG_SIZE_UP_8310"))
         assertTrue(cortex.contains("refuseShadow8310(a.lane, null) == null) to"))
 
