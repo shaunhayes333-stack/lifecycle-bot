@@ -13204,3 +13204,9 @@ Not checked: no phone run of 5.0.9892 exists; no saved tape covers 613w3AVZ's, C
 
 ## 5.0.9899 — CI repair for 5.0.9892: the runner hold pin reads partialHeld9452 only
 - 5.0.9892's complete suite (run 52779481105) and 5.0.9894's (run 52780899529) failed Aate9807RunnerHoldTest.theWholeTrailChecksContinuationFirstAndPartialBanksStayIndependent at line 52: the test sliced CoinExit9452 from partialHeld9452 to onMark9452, and 5.0.9888 placed ownLineHolds9887 and outsideTrail9887 between them; outsideTrail9887 reads wholeTrail9880 to leave the doctrine trails to their own check (R501). The slice now ends at partialHeld9452's own closing brace. Test only, no production change.
+
+## 5.0.9900. A watched-wallet frame with no status meta does not move the subscription (R601 amended)
+
+Owner, 28 December 2026 (relayed by the coordinator): "ensure we dont carry forward errors add the fix to the next build if not done already".
+
+Main's full test run on 5.0.9894 failed Aate9863EnhancedSubscriptionFenceTest: a verified whale notification with no status meta made 5.0.9887's fallback retire the live whale subscription (unsubscribed [99, 123, 30], expected [99, 123]). A frame with no meta is one that neither reader (HeliusPushSwapParser7277, HeliusCadence8361) can use in either shape, so it says nothing about whether the "accounts" shape carries the balances. TxShape9887.carriesBalances now answers true for such a frame; only a frame whose meta lacks a balance list moves the stream back to "full". Checked: Aate9887WhaleAccountsShapeTest (meta-less frames), Aate9863EnhancedSubscriptionFenceTest. No phone run of 5.0.9900 exists.

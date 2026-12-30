@@ -40,10 +40,15 @@ object TxShape9887 {
         return out
     }
 
-    /** Pure: the frame carries what the watched-wallet readers read (keys, SOL balances and token balances, both sides). */
+    /**
+     * Pure: the frame carries what the watched-wallet readers read (keys, SOL balances and token balances, both sides).
+     * V5.0.9900 — only a frame with a status meta can show that the shape lacks them: a frame with no meta at all is one
+     * no reader can use in either shape, so it says nothing about the subscription and does not move it (5.0.9894's
+     * Aate9863EnhancedSubscriptionFenceTest: a meta-less whale frame retired the live whale subscription).
+     */
     internal fun carriesBalances(result: JSONObject): Boolean {
-        val outer = result.optJSONObject("transaction") ?: return false
-        val meta = outer.optJSONObject("meta") ?: result.optJSONObject("meta") ?: return false
+        val outer = result.optJSONObject("transaction") ?: return true
+        val meta = outer.optJSONObject("meta") ?: result.optJSONObject("meta") ?: return true
         if (meta.has("err") && !meta.isNull("err")) return true   // a failed transaction is dropped by every reader either way
         return keyArray(result) != null && meta.optJSONArray("preBalances") != null && meta.optJSONArray("postBalances") != null &&
             meta.optJSONArray("preTokenBalances") != null && meta.optJSONArray("postTokenBalances") != null

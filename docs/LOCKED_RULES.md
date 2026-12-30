@@ -1502,6 +1502,7 @@ A first eligible unsigned emergency swap build transport failure can use the unu
 
 ## R601. The watched-wallet stream carries only the keys and balances its readers read (5.0.9887)
 HeliusEnhancedWS subscribes the watched wallets at the "accounts" detail level, and both readers (HeliusPushSwapParser7277, HeliusCadence8361) read the account keys through TxShape9887 in either shape. A frame without the SOL and token balance lists puts the subscription back on the full shape once. Owner, 29 December 2026: "new pipeline. looks heavily congested still and over blocking and veto". Before: full parsed transactions, 604 MB allocated in 528 s by the socket handler (119 KB a frame), 52 MB of watched-wallet frames in 528 s. Downside: if Helius ever drops a balance list from this shape, one frame is read in the old shape before the fallback. Test: Aate9887WhaleAccountsShapeTest.
+Amended 5.0.9900: a frame with no status meta does not move the subscription; only a frame whose meta lacks a balance list returns the stream to full (5.0.9894 test run: a meta-less whale notification retired the live subscription).
 
 ## R501. Other layers' trails sell at the coin's own line (5.0.9888)
 

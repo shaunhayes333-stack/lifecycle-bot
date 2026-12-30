@@ -1,11 +1,15 @@
 {
-  "version": "5.0.9899",
-  "baseline": "d75f851aa47a2cae11accb6775dfee6a53a16822",
+  "version": "5.0.9900",
+  "baseline": "a2b1131ab4ede34fc736193c2644209a8530b7cc",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9892's complete suite (run 52779481105) and every later main run failed Aate9807RunnerHoldTest.theWholeTrailChecksContinuationFirstAndPartialBanksStayIndependent: its partialHeld9452 slice ran to onMark9452 and so took in 5.0.9888's outsideTrail9887, which reads wholeTrail9880 on purpose (R501). The hold code is right; the pin now reads partialHeld9452's own body. Test-only repair; no production change.",
-  "authority": "Owner 30 Dec 2026 15:16 UTC: \"stack and fix the last one to fail\"; owner 28 Dec: fix every CI failure in the next build.",
+  "hypothesis": "A whale notification with no status meta is unusable in either shape, so treating it as proof that the accounts shape lacks balances retired a live subscription; answering only on a frame with a meta keeps the stream and the fence test whole.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "None in production: no production source changes; the test still asserts partialHeld9452 never reads wholeTrail9880 and asks greenPasses9829 before runnerHolds9809"
+    "A meta-less frame from the accounts shape no longer triggers the fallback; a frame with a meta that lacks a balance list still does"
   ],
   "metrics": {
     "discovery": {
@@ -33,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Holder reads for the coin asked last are served first (R76); a late shared read makes its own request instead of returning nothing; no new network read on the decision thread.",
-      "measure": "Next report, same device and mode: sameLeg9847 fromLifePeakLow9897; LAUNCH_CREATOR_REPEAT_9275 by creator record; STOP_FIRED_LINE_HELD_UNDER_9897 and each live loss against its own stop line; copyLaunch9844 boughtOnOwnRun9897 / waitedOwnRun9897; spentMove9526 SHADOW_ONLY rows; per named runner.",
-      "acceptance": "Holder wait p90 not above 9842's 5.6 s; no curve runner refused STRUCTURAL_RISK_8136 THIN_LIQ_RUNUP; E9TE8T-type quiet coins refused HARDLY_TRADED_9771; alternateOpens9875 only after a lost free-node link.",
-      "missing": "No phone run of 5.0.9899 exists. No measured operational or financial gain."
+      "mechanism": "No new work; one branch answers earlier.",
+      "measure": "helius8307 whaleFellBack9887 and whaleSub state, same device and mode, before and after.",
+      "acceptance": "Aate9863EnhancedSubscriptionFenceTest passes on CI; whaleFellBack9887 stays 0 on the phone.",
+      "missing": "No phone run of 5.0.9900 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -52,7 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TxShape9887.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -63,17 +67,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "ci/run_full_exit_refusal_9510.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9807RunnerHoldTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9887WhaleAccountsShapeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863EnhancedSubscriptionFenceTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TxShape9887.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9887WhaleAccountsShapeTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c1a5d5ba478e3e92acac7c6649a1d7ad5ceda341e288de84221f708b96f24a8b",
+    "tested_change": "219fddfc33d6e78e9620b7e76fc4fd4d5b617f407196075f1fc8312ff0506a1e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Aate9807RunnerHoldTest's partial slice ends at partialHeld9452's closing brace: no wholeTrail9880 inside it; greenPasses9829 (offset 124) before runnerHolds9809 (offset 256) in main's CoinExit9452."
+  "controlled_comparison": [
+    "Main's full test run on 5.0.9894: Aate9863EnhancedSubscriptionFenceTest expected [99, 123], got [99, 123, 30].",
+    "No phone run of 5.0.9900 exists."
+  ]
 }

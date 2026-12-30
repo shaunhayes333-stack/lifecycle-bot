@@ -44,6 +44,9 @@ class Aate9887WhaleAccountsShapeTest {
             .put("meta", JSONObject().put("err", JSONObject.NULL).put("fee", 5_000L)))
         assertFalse(TxShape9887.carriesBalances(bare))   // the readers' balances are missing: the stream goes back to full
         assertTrue(TxShape9887.keys(JSONObject()).isEmpty())
+        // V5.0.9900 — a frame with no status meta says nothing about the shape: the subscription stays where it is
+        assertTrue(TxShape9887.carriesBalances(JSONObject().put("transaction", JSONObject().put("message", JSONObject().put("accountKeys", JSONArray())))))
+        assertTrue(TxShape9887.carriesBalances(JSONObject()))
     }
 
     @Test fun theCadenceReaderReadsTheSameSwapFromEitherShape() {
