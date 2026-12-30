@@ -74,7 +74,10 @@ class Aate8535HandoffReceiptTest {
     @Test fun no_observed_high_is_a_wait_or_a_dated_row_reference_never_a_zero_dip() {
         DipHistory8535.clearForTests()
         assertEquals(DipHistory8535.State.WAIT, DipHistory8535.stateOf(null, 8, null, 1.0))
-        assertEquals("the bounce witness needs the bot's own tape", DipHistory8535.State.WAIT, DipHistory8535.stateOf(2.0, DipHistory8535.MIN_BOUNCE_POINTS - 1, null, 1.0))
+        // V5.0.9894 (R905) — superseded: an observed high above the price is the dip's depth on any point count; the bounce
+        // witness (NativeHistory8521.bounce8521) still needs its four points. A high only at the price on a few points waits.
+        assertEquals("the depth is read without waiting for the bounce points", DipHistory8535.State.OBSERVED_HIGH, DipHistory8535.stateOf(2.0, DipHistory8535.MIN_BOUNCE_POINTS - 1, null, 1.0))
+        assertEquals("a high at the price on a few points says nothing of the drawdown", DipHistory8535.State.WAIT, DipHistory8535.stateOf(1.0, DipHistory8535.MIN_BOUNCE_POINTS - 1, null, 1.0))
         assertEquals(DipHistory8535.State.OBSERVED_HIGH, DipHistory8535.stateOf(2.0, 4, null, 1.0))
         DipHistory8535.noteRow("m", 1.0, -8.0, -30.0, 10_000L, "jupiter")
         val ref = DipHistory8535.ref("m", 20_000L)

@@ -1,21 +1,11 @@
 {
-  "version": "5.0.9897",
-  "baseline": "29a2192247dce2962e93ff575aedb05e5ae40b2a",
+  "version": "5.0.9898",
+  "baseline": "492314cbb8327af148f7e711feed1bf664a0b4c0",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Locked rules refused runners and held losses on reads that were not the coin's own: R174's new base was read only after the tape's high, so older coins whose tape starts after their life peak stayed LIFE_SPENT while they ran (67Wboo +1252 %, 2TLmZs +917 %, PERC +810 %); R20 refused every repeat creator on one pooled line (BIND +509 %, NORA +303 %); R163's unread hold let stops run past their own line until the catastrophe stop sold (HyzRYs -22.4 %, C44Mhq -24.3 %, E9TE8T -24.5 %); R306/R307 refused copies on other copies' facts (Hedwig x5.6); 9886's sustained floor sold protected winners just past +20 % (CBXQ4k); 9864's paper quarter bank cut paper runners; MANDATE_MOVE_SPENT rows printed REFUSE on shadow proofs. Each is read on the coin's own facts or restored as locked.",
-  "authority": {
-    "entry": "R174/R403 new base from the coin's own low since its life peak; R20 creator's own rug record; R306/R307 copies bought on their own run, else wait.",
-    "exit": "R163 a held stop fires on a later same-pool mark still under its own line (R289 line unchanged); R229 break-even under +20 % restored; R279 paper quarter bank removed.",
-    "accounting": "No change.",
-    "data": "R953 shadow MANDATE_MOVE_SPENT rows print SHADOW_ONLY; R196 text matches the twelve-slot code."
-  },
+  "hypothesis": "5.0.9894's complete suite failed one test it owns: Aate8535HandoffReceiptTest pinned 8535's four-point WAIT for a known depth, which R905 replaced on purpose. Test-only repair; no production change.",
+  "authority": "Owner 30 Dec 2026 15:16 UTC: \"stack and fix the last one to fail\"; owner 23 Dec R041/R042 and 28 Dec: fix every CI failure in the next build.",
   "regression_risks": [
-    "R174/R403: an older coin past its life peak is bought on a base from its own low since that peak with its own buyers arriving; safety, chart, FDG and sizing still decide",
-    "R20: a repeat creator with a clean own record is judged like a first one (snipers wait, R281); a known rugger is still refused",
-    "R163: a held stop fires sooner when later same-pool marks stay under the line; a refuting venue read still holds it",
-    "R306/R307: farm copies and followers can be bought on their own run in their first hour",
-    "R229: sub-+20 % peaks keep only the break-even floor again",
-    "R279: paper no longer banks a quarter at +25 %; paper results compare with 9793 again"
+    "None in production: no production source changes; the test asserts R905's documented states"
   ],
   "metrics": {
     "discovery": {
@@ -62,20 +52,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerPlan8153.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinBind9520.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8535HandoffReceiptTest.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -92,36 +69,17 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9862PastPeakNewLegTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9864PaperRunnerBankAndIntentTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9886SustainedFloorTest.kt",
-    "ci/run_full_exit_refusal_9510.py"
+    "ci/run_full_exit_refusal_9510.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8535HandoffReceiptTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerPlan8153.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinBind9520.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9897LockedRulesPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PaperRunnerBank9864.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9864PaperRunnerBankAndIntentTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a7551e1b668076c0a8576ea1b58b565b9f269592896f38769840a047a2cc2194",
+    "tested_change": "bd8d2fa9733d6968f30c6db9092360c922d2d640c6da4dad2e8dffd24f8bcbf8",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "29 Dec 04:46 report (5.0.9842), coin by coin: LIFE_SPENT_9603 refused 67Wboo +1252 %, 2TLmZs +917 %, PERC +810 %, 8swZnH +497 %, dINU +383 %; LAUNCH_CREATOR_REPEAT_9275 refused BIND +509 %, NORA +303 %; HyzRYs, C44Mhq, E9TE8T sold past their own stops by the catastrophe stop; Hedwig x5.6 refused as a follower.",
-    "31 Dec 01:44 report (5.0.9891): 44 MANDATE_MOVE_SPENT rows printed REFUSE on LIVE_UNGRADED/MISSING_CONTEXT proofs; the named coins were stopped by other doors (chart, structural, safety) and QUANT was bought.",
-    "Aate9897LockedRulesPerCoinTest: new base since the life peak, creator's own record, same-pool stop confirmation, copy gate, shadow label, restored floor and paper bank."
-  ]
+  "controlled_comparison": "Aate8535HandoffReceiptTest now asserts R905: observed high above the price on three points is OBSERVED_HIGH; a high only at the price on three points is WAIT; no high and no row is WAIT."
 }
