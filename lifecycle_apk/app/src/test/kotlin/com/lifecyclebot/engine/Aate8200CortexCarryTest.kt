@@ -62,7 +62,7 @@ class Aate8200CortexCarryTest {
 
     @Test fun theLiveBuilderAsksTheCortexAndTheCortexGuardsItsRead() {
         val adm = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-        assertTrue(adm.contains("cortexStrong8200 = try { com.lifecyclebot.engine.cortex.Cortex7885.strongCohortEvidence8200(ts, lane) }"))
+        assertTrue(adm.contains("cortexStrong8200 = if (liveMeme) null else try { com.lifecyclebot.engine.cortex.Cortex7885.strongCohortEvidence8200(ts, lane) }"))
         val cx = java.io.File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText()
         val fn = cx.substringAfter("fun strongCohortEvidence8200(").substringBefore("private fun strongDoorLegacy8366(")
         // V5.0.8201 — the two doors are named separately (NOT_STRONG / STALE_MARK); both still return null.

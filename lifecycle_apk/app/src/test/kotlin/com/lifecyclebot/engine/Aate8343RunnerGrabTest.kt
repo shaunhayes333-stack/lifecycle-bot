@@ -28,6 +28,20 @@ class Aate8343RunnerGrabTest {
         openGrabs = 0, liveHoldRefusal = null,
     )
 
+    @Test fun liveAndLegacyGrabLabelsReportTheMarginActuallyUsed() {
+        val net = com.lifecyclebot.engine.truth.NetEdge8030
+        val grab = RunnerGrabLane8343
+        val live = legs().copy(expectedGrossPct = 7.9, costPct = 8.0,
+            costMargin8391 = net.margin8391("MOONSHOT", 0.02, 8.0))
+        assertEquals(1.0, live.costMargin8391, 0.0)
+        assertTrue(net.statusLine().contains("rule=entry move>=1.0x cost"))
+        assertEquals("ECONOMICS_1_0X_COST", grab.refusal8343(live))
+        assertEquals("ECONOMICS_UNVERIFIED", grab.refusal8343(live.copy(costPct = Double.NaN)))
+        assertNull(grab.refusal8343(live.copy(expectedGrossPct = 8.0)))
+        assertTrue(grab.grabLegs8345(live.evidence, live.venue, live.costMargin8391)!!.contains("economics=1.0x"))
+        assertEquals("ECONOMICS_1_5X_COST", grab.refusal8343(live.copy(expectedGrossPct = 8.0, costMargin8391 = 1.5)))
+    }
+
     @Test fun everyLegIsRequiredAndAllPresentAdmits() {
         val g = RunnerGrabLane8343
         assertNull("all legs present: admit", g.refusal8343(legs()))
@@ -238,7 +252,7 @@ class Aate8343RunnerGrabTest {
     @Test fun theHooksAreWiredAndTheLiveDoorIsTheOwnersExceptionNotARewrite() {
         val lane = src("engine/RunnerGrabLane8343.kt")
         // superseded by V5.0.8345 — the grab lane hands the hold its own forming-run legs (EvidenceHold8336.exceptionalViaGrab8345 reads them as legs (a)+(c)); the hold is still the one called, never re-implemented
-        assertTrue("live goes through the evidence hold (which consults the exception door with the grab's legs)", lane.contains("EvidenceHold8336.refusal8336(ts, l, false, nowMs,") && lane.contains("grabLegs8345 = grabLegs8345(evidence, venue), candidateVersion8397 = version8397)"))
+        assertTrue("live goes through the evidence hold (which consults the exception door with the grab's legs)", lane.contains("EvidenceHold8336.refusal8336(ts, l, false, nowMs,") && lane.contains("grabLegs8345 = grabLegs8345(evidence, venue, legs.costMargin8391), candidateVersion8397 = version8397)"))
         assertFalse("the exception door is called, never re-implemented", lane.contains("exceptionalReason8337(") || lane.contains("rateAllows8337("))
         assertTrue("the hold is consulted only after every other leg passed", lane.indexOf("if (why == null && live)") > lane.indexOf("var why = refusal8343(legs)"))
         assertTrue(lane.contains("LaneAgeLiquidityTruth8140.activeCurveExitSafe8319(mint, nowMs)"))

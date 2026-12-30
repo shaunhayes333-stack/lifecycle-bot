@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicLong
  *     $500 live exit floor; a curve the bot knows but cannot read as active is NOT a pool;
  *   - the forming-run evidence itself: RunnerGrab7967.grab7967 (proven cell + firming / standing) or
  *     RunnerGrab7967.formingNative8260 (an observed firming structure or a fresh RunTape8293 detection on an unlearned book);
- *   - economics at the GRAB SIZE (the route minimum): NetEdge8030.entryClears8030 (1.5x) on
+ *   - economics at the GRAB SIZE (the route minimum): NetEdge8030.entryClears8030 at the ticket's margin on
  *     NetEdge8030.preTradeCostPct8329 at that size and the hydrated depth;
  *   - the 8329 chase cap for the launch-breakout tactic (EntryEconomics8329.CAP_LAUNCH_PCT_8329) against the decision
  *     price when one is recorded (the executor's pre-broadcast re-quote still binds at fill);
@@ -183,7 +183,11 @@ object RunnerGrabLane8343 {
         if (l.venue.isNullOrBlank()) return "VENUE_NOT_EXIT_SAFE"
         if (l.evidence.isNullOrBlank()) return "NO_FORMING_RUN"
         if (!l.expectedGrossPct.isFinite()) return "MOVE_UNVERIFIED"
-        if (!NetEdge8030.entryClears8030(l.expectedGrossPct, l.costPct, l.costMargin8391)) return "ECONOMICS_1_5X_COST"
+        if (!NetEdge8030.entryClears8030(l.expectedGrossPct, l.costPct, l.costMargin8391)) {
+            if (!l.costPct.isFinite() || l.costPct < 0.0 || !l.costMargin8391.isFinite() || l.costMargin8391 < 1.0)
+                return "ECONOMICS_UNVERIFIED"
+            return "ECONOMICS_${l.costMargin8391.toString().replace('.', '_')}X_COST"
+        }
         val chase = chaseLeg8343(l.movePct, l.expectedGrossPct, l.costPct, l.costMargin8391)
         if (chase != null) return "CHASE_$chase"
         if (l.openGrabs >= MAX_OPEN_8343) return "OPEN_BOUND_$MAX_OPEN_8343"
@@ -207,8 +211,8 @@ object RunnerGrabLane8343 {
     fun grabReason8343(evidence: String, venue: String): String = "$REASON_PREFIX_8343$evidence venue=$venue"
 
     /** Pure (V5.0.8345): the grab lane's legs as the evidence hold's exception reads them (null when the forming-run leg is missing). */
-    fun grabLegs8345(evidence: String?, venue: String?): String? =
-        if (evidence.isNullOrBlank()) null else "$evidence venue=${venue?.ifBlank { null } ?: "-"} safety=FULL economics=1.5x chase=CAP_LAUNCH"
+    fun grabLegs8345(evidence: String?, venue: String?, margin: Double = NetEdge8030.EDGE_MULT): String? =
+        if (evidence.isNullOrBlank()) null else "$evidence venue=${venue?.ifBlank { null } ?: "-"} safety=FULL economics=${margin}x chase=CAP_LAUNCH"
 
     // ── runtime legs ──
 
@@ -369,7 +373,7 @@ object RunnerGrabLane8343 {
             // the exception door's legs (a)+(c) (EvidenceHold8336.exceptionalViaGrab8345; venue, lane-open and the rate bounds
             // still bind inside the hold). superseded: refusal8336(ts, l, false, nowMs) — the door only knew a proven grab cell.
             val hold = try { com.lifecyclebot.engine.truth.EvidenceHold8336.refusal8336(ts, l, false, nowMs,
-                grabLegs8345 = grabLegs8345(evidence, venue), candidateVersion8397 = version8397) } catch (_: Throwable) { "EVIDENCE_HOLD_ERROR" }
+                grabLegs8345 = grabLegs8345(evidence, venue, legs.costMargin8391), candidateVersion8397 = version8397) } catch (_: Throwable) { "EVIDENCE_HOLD_ERROR" }
             why = refusal8343(legs.copy(liveHoldRefusal = hold))
             // V5.0.8345 — refused by the hold alone: the evidence shadow trades it on the HOST lane so the hold can unlock on it.
             if (hold != null && hold.startsWith("EVIDENCE_HOLD_8336_")) {

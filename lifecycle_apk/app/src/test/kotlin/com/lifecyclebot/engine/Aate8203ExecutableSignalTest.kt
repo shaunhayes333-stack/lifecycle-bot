@@ -11,7 +11,7 @@ class Aate8203ExecutableSignalTest {
     private val fdg = java.io.File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
 
     @Test fun specificAdmitForElectedOwnerSupersedesGenericWait() {
-        val block = fdg.substringAfter("private fun baseSignalVerdict8203(").substringBefore("private fun unnamedBaseSignalTerminal8203(")
+        val block = fdg.substringAfter("internal fun baseSignalVerdict8203(").substringBefore("private fun unnamedBaseSignalTerminal8203(")
         // the supersession needs ALL of: stale generic WAIT, an elected specialist owner, a candidate-SPECIFIC ADMIT with a basis
         assertTrue(block.contains("val specificAdmitSupersedes8203 = staleBaseSignalBlock && specialistLane?.isNotBlank() == true &&"))
         // V5.0.8392 — the helper reads the one canonical admission (no mode can null it)

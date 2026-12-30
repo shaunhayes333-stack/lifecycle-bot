@@ -3,6 +3,7 @@ package com.lifecyclebot.engine.truth
 import com.lifecyclebot.data.Trade
 import com.lifecyclebot.engine.ForensicLogger
 import com.lifecyclebot.engine.PipelineHealthCollector
+import com.lifecyclebot.network.SignedTxLedger8085
 import java.math.BigInteger
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -31,7 +32,7 @@ import kotlin.math.abs
 object AccountingIntegrity7948 {
 
     /** Executor proof path journals within ~60-90 s; anything later is a gap. */
-    internal const val GRACE_MS_7948: Long = 180_000L
+    internal const val GRACE_MS_7948: Long = 90_000L
 
     private val committed7948 = ConcurrentHashMap<String, Long>()
     private val journaled7948 = ConcurrentHashMap.newKeySet<String>()
@@ -44,15 +45,21 @@ object AccountingIntegrity7948 {
     /** A canonical LIVE buy was committed (counted as a confirmed buy). */
     fun onLiveBuyCommitted7948(positionId: String, nowMs: Long = System.currentTimeMillis()) {
         if (positionId.isBlank()) return
-        if (committed7948.size > 2_000) committed7948.clear()
+        if (committed7948.size >= 2_000) committed7948.entries.minByOrNull { it.value }?.let {
+            committed7948.remove(it.key, it.value)
+        }
         committed7948.putIfAbsent(positionId, nowMs)
+        // The ordinary and late proof callbacks can arrive either side of the journal acknowledgement.
+        if (positionId in journaled7948) committed7948.remove(positionId)
         onLiveLotOpened9727(positionId, nowMs)
     }
 
     /** V5.0.9727 — every route that opens a LIVE lot (receipt, reservation, quarantine, late proof, wallet) owes a buy event. */
     fun onLiveLotOpened9727(positionId: String, nowMs: Long = System.currentTimeMillis()) {
         if (positionId.isBlank()) return
-        if (receiptDue9727.size > 2_000) receiptDue9727.clear()
+        if (receiptDue9727.size >= 2_000) receiptDue9727.entries.minByOrNull { it.value.atMs }?.let {
+            receiptDue9727.remove(it.key, it.value)
+        }
         val fees = try { CanonicalPositionAuthority6441.getPosition(positionId)?.feesSol } catch (_: Throwable) { null } ?: 0.0
         receiptDue9727.putIfAbsent(positionId, ReceiptDue9727(nowMs, fees))
     }
@@ -66,7 +73,7 @@ object AccountingIntegrity7948 {
      * confirmed buy signature. No confirmed signature, quantity or cost, no event: the lot stays unresolved, never guessed.
      * The key is the receipt path's key, so a late receipt for the same signature is a duplicate, not a second buy.
      */
-    private class ReceiptDue9727(val atMs: Long, val feesSol: Double)
+    private class ReceiptDue9727(val atMs: Long, val feesSol: Double, val attempts: Int = 0, val retryAtMs: Long = 0L)
     private val receiptDue9727 = ConcurrentHashMap<String, ReceiptDue9727>()
     private val receiptWritten9727 = AtomicLong(0L)
     private val receiptUnproved9727 = AtomicLong(0L)
@@ -101,11 +108,21 @@ object AccountingIntegrity7948 {
     internal fun sweepMissingReceipts9727(nowMs: Long, signatureOf: (CanonicalPositionAuthority6441.Position) -> String): Int {
         var written = 0
         for ((pid, due) in receiptDue9727.entries.toList()) {
-            if (nowMs - due.atMs < GRACE_MS_7948) continue
-            receiptDue9727.remove(pid)
-            if (EconomicEventSchema6464.creditLegs(pid).any { it is EconomicEventSchema6464.Buy }) continue
+            if (nowMs - due.atMs < GRACE_MS_7948 || nowMs < due.retryAtMs) continue
+            if (EconomicEventSchema6464.creditLegs(pid).any { it is EconomicEventSchema6464.Buy }) {
+                receiptDue9727.remove(pid, due)
+                continue
+            }
+            // Reserve a single attempt. A late ledger confirmation must still be able to repair
+            // the same lot, with its original entry fees even if a partial sale has since landed.
+            val next = ReceiptDue9727(due.atMs, due.feesSol, due.attempts + 1,
+                nowMs + economicRetryDelay9644(due.attempts + 1))
+            if (!receiptDue9727.replace(pid, due, next)) continue
             val pos = try { CanonicalPositionAuthority6441.getPosition(pid) } catch (_: Throwable) { null }
-            if (pos != null && writeMissingReceipt9727(pos, signatureOf(pos), due.feesSol)) {
+            val recovered = try { pos != null && writeMissingReceipt9727(pos, signatureOf(pos), due.feesSol) }
+                catch (_: Exception) { false }
+            if (recovered) {
+                receiptDue9727.remove(pid, next)
                 written++; receiptWritten9727.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("LIVE_BUY_RECEIPT_RECOVERED_9727") } catch (_: Throwable) {}
             } else {
@@ -116,11 +133,31 @@ object AccountingIntegrity7948 {
         return written
     }
 
-    /** The confirmed BUY signature of this position: the signed ledger's one match, else the tracker's. */
-    private fun buySignatureOf9727(p: CanonicalPositionAuthority6441.Position): String =
-        ledgerBuySig8169(p.mint, p.openedAtMs).ifBlank {
-            try { com.lifecyclebot.engine.HostWalletTokenTracker.getEntry(p.mint)?.buySignature.orEmpty() } catch (_: Throwable) { "" }
+    /** A mint can have several successive lots. A mint-only wallet row cannot identify the entry. */
+    private fun buySignatureOf9727(p: CanonicalPositionAuthority6441.Position): String = try {
+        val receipt = EconomicEventSchema6464.creditLegs(p.positionId).filterIsInstance<EconomicEventSchema6464.Buy>().singleOrNull()
+        if (receipt != null) {
+            val sig = receipt.idempotencyKey.removePrefix("buy_live_tx_")
+            sig.takeIf { matchesRestoredBuy9644(p, it, receipt) }.orEmpty()
+        } else confirmedForLot9885(p, SignedTxLedger8085.historyFor8090(p.mint))
+    } catch (_: Exception) { "" }
+
+    internal fun confirmedForLot9885(p: CanonicalPositionAuthority6441.Position, ledger: List<SignedTxLedger8085.Entry>): String {
+        if (p.positionId.isBlank() || p.mint.isBlank() || !p.mode.equals("live", true)) return ""
+        val buys = ledger.filter { it.mint == p.mint && it.side == "BUY" && it.state == SignedTxLedger8085.State.CONFIRMED &&
+            it.signature.isNotBlank() && it.signature == it.signature.trim() }
+        val exact = buys.filter { it.positionId == p.positionId }
+        if (exact.isNotEmpty()) return exact.singleOrNull()?.takeUnless { it.intentId.startsWith("TOPUP_8418:") }?.signature.orEmpty()
+        // Some old route integrations signed without a position id. Both sides must be unique.
+        val legacy = buys.filter { it.positionId.isBlank() && !it.intentId.startsWith("TOPUP_8418:") }.map {
+            AccountingIntegrity8169.SignedBuy8169(it.signature, it.mint, it.createdAtMs, true)
         }
+        val sig = AccountingIntegrity8169.resolveJournalBuySignatures8169(
+            listOf(ReconcileClassifier8144.Row8144(side = "BUY", mint = p.mint, ts = p.openedAtMs)), legacy,
+        ).journal.firstOrNull()?.sig.orEmpty()
+        val at = legacy.singleOrNull { it.signature == sig }?.createdAtMs ?: return ""
+        return if (CanonicalPositionAuthority6441.uniqueLivePositionNear9162(p.mint, at) == p.positionId) sig else ""
+    }
 
     /** A LIVE BUY journal row landed for this canonical position. */
     fun onLiveBuyJournaled7948(positionId: String) {
@@ -216,6 +253,17 @@ object AccountingIntegrity7948 {
         }
     }
 
+    internal fun persistBackfill9885(trade: Trade, write: (Trade) -> Unit): Boolean {
+        if (!trade.mode.equals("live", true) || trade.side != "BUY" || trade.positionId.isBlank() ||
+            trade.positionId in journaled7948) return false
+        return com.lifecyclebot.engine.AccountingIdempotencyRegistry.claimBuyBackfill9885(trade.sig, trade.mint) {
+            // TradeHistoryStore can silently quarantine a row, or throw after its insertion.
+            // In either case the store's position-specific acknowledgement is authoritative.
+            try { write(trade) } catch (_: Exception) {}
+            trade.positionId in journaled7948
+        }
+    }
+
     /**
      * Journal every committed LIVE buy still missing its BUY row after the grace
      * window. Called from the wallet reconcile cadence. Returns rows written.
@@ -229,18 +277,18 @@ object AccountingIntegrity7948 {
         } catch (_: Throwable) {}
         for ((pid, at) in committed7948.entries.toList()) {
             if (!dueForBackfill7948(at, nowMs, pid in journaled7948)) continue
-            committed7948.remove(pid)
+            // onLiveBuyJournaled7948 acknowledges the row. Until then keep retrying on the grace cadence.
+            if (!committed7948.replace(pid, at, nowMs)) continue
             val pos = try { CanonicalPositionAuthority6441.getPosition(pid) } catch (_: Throwable) { null }
             if (pos == null) { unbackfillable7948.incrementAndGet(); continue }
-            val sig = (try {
-                com.lifecyclebot.engine.HostWalletTokenTracker.getEntry(pos.mint)?.buySignature.orEmpty()
-            } catch (_: Throwable) { "" }).ifBlank { ledgerBuySig8169(pos.mint, pos.openedAtMs) }
+            val sig = buySignatureOf9727(pos)
             val existing = try {
                 com.lifecyclebot.engine.TradeHistoryStore.liveRowsForMint7370(pos.mint).any {
                     it.side.equals("BUY", true) && (it.positionId == pid || (sig.isNotBlank() && it.sig == sig))
                 }
             } catch (_: Throwable) { false }
-            if (existing) { journaled7948.add(pid); continue }
+            if (existing) { onLiveBuyJournaled7948(pid); continue }
+            if (sig.isBlank()) { unbackfillable7948.incrementAndGet(); continue }
             val trade = backfillBuyTrade7948(pos, sig)
             if (trade == null) {
                 unbackfillable7948.incrementAndGet()
@@ -249,11 +297,8 @@ object AccountingIntegrity7948 {
             }
             // Same idempotency key the executor's recordTrade claims, so a late
             // executor row for the same signature cannot double-journal the buy.
-            if (sig.isNotBlank() && !com.lifecyclebot.engine.AccountingIdempotencyRegistry.claim(
-                    sig, pos.mint, "BUY", "journalBackfill7948")) { journaled7948.add(pid); continue }
             try {
-                com.lifecyclebot.engine.TradeHistoryStore.recordTrade(trade)
-                journaled7948.add(pid)
+                if (!persistBackfill9885(trade) { com.lifecyclebot.engine.TradeHistoryStore.recordTrade(it) }) continue
                 backfilled7948.incrementAndGet()
                 written++
                 PipelineHealthCollector.labelInc("BUY_JOURNALED")
@@ -270,20 +315,6 @@ object AccountingIntegrity7948 {
         }
         return written
     }
-
-    /**
-     * V5.0.8169 — the backfilled row's signature when the tracker has none: the one confirmed BUY the
-     * signed ledger holds for this mint near the canonical open (ambiguous or absent -> "").
-     */
-    private fun ledgerBuySig8169(mint: String, openedAtMs: Long): String = try {
-        val signed = com.lifecyclebot.network.SignedTxLedger8085.historyFor8090(mint).filter { it.side == "BUY" }.map {
-            AccountingIntegrity8169.SignedBuy8169(it.signature, it.mint, it.createdAtMs,
-                it.state == com.lifecyclebot.network.SignedTxLedger8085.State.CONFIRMED)
-        }
-        AccountingIntegrity8169.resolveJournalBuySignatures8169(
-            listOf(ReconcileClassifier8144.Row8144(side = "BUY", mint = mint, ts = openedAtMs)), signed,
-        ).journal.firstOrNull()?.sig.orEmpty()
-    } catch (_: Throwable) { "" }
 
     /** One-line verdict for the Buy terminal block. */
     fun coverageLine7948(confirmedBuys: Long, journaledBuys: Long): String {

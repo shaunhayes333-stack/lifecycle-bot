@@ -101,7 +101,7 @@ class Aate8345EvidencePathTest {
         assertEquals(1L, EvidenceShadow8344.gapCounts8345().third[EvidenceShadow8344.SOURCE_GRAB_8345])
         assertTrue(EvidenceShadow8344.statusLine8344(t0 - 1L, t0).contains("open=1/120 (MOONSHOT=1)"))
         val lane = src("engine/RunnerGrabLane8343.kt")
-        assertTrue("the hold is asked with the grab lane's own legs", lane.contains("EvidenceHold8336.refusal8336(ts, l, false, nowMs,") && lane.contains("grabLegs8345 = grabLegs8345(evidence, venue), candidateVersion8397 = version8397)"))
+        assertTrue("the hold is asked with the grab lane's own legs", lane.contains("EvidenceHold8336.refusal8336(ts, l, false, nowMs,") && lane.contains("grabLegs8345 = grabLegs8345(evidence, venue, legs.costMargin8391), candidateVersion8397 = version8397)"))
         assertTrue("refused by the hold alone -> the host lane's shadow", lane.contains("if (hold != null && hold.startsWith(\"EVIDENCE_HOLD_8336_\"))") &&
             lane.contains("EvidenceShadow8344.open8344(ts, l, nowMs, com.lifecyclebot.engine.truth.EvidenceShadow8344.SOURCE_GRAB_8345)"))
         assertEquals("GRAB_7967 venue=POOL_EXIT_FLOOR_500 safety=FULL economics=1.5x chase=CAP_LAUNCH", RunnerGrabLane8343.grabLegs8345("GRAB_7967", "POOL_EXIT_FLOOR_500"))

@@ -10,11 +10,12 @@ class Aate7406MonotonicAuthorityRegressionTest {
 
     @Test fun specialist_hard_blocks_are_binding() {
         val bot = src("engine/BotService.kt")
-        val hard = bot.substringAfter("if (provenDeadHardBlock6604)").substringBefore("val lanePWinBelowGate6604")
-        assertTrue(hard.contains("return false"))
-        assertTrue(hard.contains("terminal_specialist_election_block_7406"))
-        val pwin = bot.substringAfter("if (lanePWinBelowGate6604)").substringBefore("if (l == \"PROJECT_SNIPER\")")
-        assertTrue(pwin.contains("return false"))
+        // Only genuine hard decisions survive. A different mint's history
+        // and placeholder predictions may no longer suppress specialist evaluation.
+        assertTrue(bot.contains("if (metricFit.stage == TokenMetricStageRouter.Stage.RUG_PRONE) { laneGateCount(\"STAGE_RUG_PRONE\", l); return false }"))
+        val sniper = bot.substringAfter("if (!genuineSniperPool6599)").substringBefore("val standaloneMissionDesk6599")
+        assertTrue(sniper.contains("SNIPER_NOT_DESIGNATED_POOL_6599") && sniper.contains("return false"))
+        assertFalse(bot.contains("terminal_specialist_election_block_7406"))
     }
 
     @Test fun sniper_cannot_resurrect_zero_or_refused_size() {

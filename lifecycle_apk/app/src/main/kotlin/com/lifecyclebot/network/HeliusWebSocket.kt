@@ -472,10 +472,17 @@ class HeliusWebSocket(
         }
         val pinned = pinnedMints7807()
         HeliusSubscriptionTelemetry7807.pinnedHeld = pinned.size
-        if (pinned.isEmpty()) { publishGauges7807(); return }
-        val missing = synchronized(subscriptions) { pinned.filter { it.isNotBlank() && !subscriptions.containsKey(it) && !undecodableNow8096(it) } }
+        // A desired slot is not an ACK. A budget/socket transition can leave a null
+        // slot with no request on the wire. Only re-ask an existing lease or position,
+        // through subscribeToken's normal data, credit and decoder checks.
+        val missing = synchronized(subscriptions) {
+            val unfilled = subscriptions.entries.filter { it.value == null &&
+                !requestToMint7765.containsValue(it.key) && isConnected }.map { it.key }
+            (pinned.filter { it.isNotBlank() && !subscriptions.containsKey(it) && !undecodableNow8096(it) } +
+                unfilled.filter { it in pinned || decisionTape8397.active(it, now8397) })
+        }
         missing.forEach { mint ->
-            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_WS_HELD_SUB_REARMED_7807") } catch (_: Throwable) {}
+            if (mint in pinned) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_WS_HELD_SUB_REARMED_7807") } catch (_: Throwable) {}
             subscribeToken(mint)
         }
         publishGauges7807()
@@ -568,10 +575,10 @@ class HeliusWebSocket(
         var overCap = false
         synchronized(subscriptions) {
             if (subscriptions.containsKey(mint)) {
-                subscriptions.get(mint) // V5.0.7807 — access-order touch: re-added mint is fresh again
-                return
-            }
-            if (subscriptions.size >= adaptiveTokenCap8666) {
+                // Touch the existing seat. Reuse a stranded request without extending its lease.
+                if (subscriptions[mint] != null || requestToMint7765.containsValue(mint) || !isConnected) return
+                requestId = idCounter.getAndIncrement()
+            } else if (subscriptions.size >= adaptiveTokenCap8666) {
                 // V5.0.7807 — eldest NON-held mint is the victim; discovery goes first.
                 // V5.0.7921 — the coldest launch past its 2-minute grace goes first (hot tapes stay).
                 val evictable7921 = subscriptions.keys.filter {
@@ -596,7 +603,7 @@ class HeliusWebSocket(
                     deferred = true
                 }
             }
-            if (!deferred) {
+            if (!deferred && requestId < 0) {
                 requestId = idCounter.getAndIncrement()
                 subscriptions[mint] = null
                 subscriptionStartedAt[mint] = now8397
@@ -877,6 +884,15 @@ class HeliusWebSocket(
     private val requestToMint7765 = java.util.concurrent.ConcurrentHashMap<Int, String>()
     private val subscriptionToMint7765 = java.util.concurrent.ConcurrentHashMap<Int, String>()
 
+    /** Reconnect, housekeeping and discovery may ask concurrently. One unresolved
+     * desired mint owns exactly one pending request and its original ACK clock. */
+    internal fun reservePendingMint(mint: String, id: Int, nowMs: Long): Boolean = synchronized(subscriptions) {
+        if (id < 0 || nowMs <= 0L || !subscriptions.containsKey(mint) || subscriptions[mint] != null ||
+            requestToMint7765.containsValue(mint) || requestToMint7765.putIfAbsent(id, mint) != null) return false
+        requestSentAtMs7807[id] = nowMs
+        true
+    }
+
     private fun sendSubscribe(id: Int, mints: List<String>) {
         val mint = mints.firstOrNull()?.takeIf { it.isNotBlank() } ?: return
         if (!onFree9723 && mint !in pinnedMints7807() && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overBudget8066() &&
@@ -885,9 +901,9 @@ class HeliusWebSocket(
         // V5.0.7807 — no socket: register nothing; onOpen re-subscribes every
         // desired mint. One in-flight request per mint, never two.
         val socket = ws ?: return
-        if (requestToMint7765.containsValue(mint)) return
-        requestToMint7765[id] = mint
-        requestSentAtMs7807[id] = System.currentTimeMillis()
+        synchronized(subscriptions) {
+            if (ws !== socket || !reservePendingMint(mint, id, System.currentTimeMillis())) return
+        }
         val mentions = listOf(mint)
         val sent7807 = socket.send(JSONObject().apply {
             put("jsonrpc", "2.0")
@@ -955,12 +971,13 @@ class HeliusWebSocket(
                 val requestId = msg.optInt("id", -1)
                 val sub = msg.optInt("result", -1)
                 requestSentAtMs7807.remove(requestId)
-                requestToMint7765.remove(requestId)?.let { mint ->
+                requestToMint7765[requestId]?.let { mint ->
                     // V5.0.7807 — accept only into an unfilled desired slot, atomically with
                     // the reverse map. Unwanted (evicted) => late ACK; slot already holds a
                     // server id => duplicate. Both are unsubscribed server-side at once.
                     val verdict = synchronized(subscriptions) {
-                        if (sub < 0) 3
+                        if (!requestToMint7765.remove(requestId, mint)) 1
+                        else if (sub < 0) 3
                         else if (!subscriptions.containsKey(mint)) 1
                         else if (subscriptions[mint] != null) 2
                         else {
@@ -974,6 +991,7 @@ class HeliusWebSocket(
                         HeliusSubscriptionTelemetry7807.lateAckUnsubscribes.incrementAndGet()
                         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc(if (verdict == 1) "HELIUS_WS_LATE_ACK_UNSUBSCRIBED_7807" else "HELIUS_WS_DUPLICATE_ACK_UNSUBSCRIBED_7807") } catch (_: Throwable) {}
                     }
+                    if (verdict == 3) releaseUnackedMint7807(mint)
                     publishGauges7807()
                     return
                 }

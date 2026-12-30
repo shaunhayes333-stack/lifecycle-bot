@@ -150,23 +150,27 @@ object OnChainHolderConcentration7379 {
         }
         asked9401.incrementAndGet()
         val at = System.currentTimeMillis()
-        try {
-            refresh.execute(Job9401(mint, at) {
-                try {
-                    val got = observation8522(mint, ageMs, fresh9410 = true)   // V5.0.9410 — the door reads a fresh list, not the 60-s cached one
-                    if (got != null) {
-                        resolved9401.incrementAndGet()
-                        CandidateAdmission8136.evidenceArrived8252(mint, setOf("holders"), System.currentTimeMillis())
-                        ProofLanded9409.landed9409(mint)   // V5.0.9409 — the holder proof landed: re-run a coin deferred on it
-                    } else {
-                        unavailable9401.incrementAndGet()
-                        if (!HolderMemory9727.empty(mint, System.currentTimeMillis())) FullHolderRead9410.ask9410(mint)   // V5.0.9410 — still unanswered: read the coin's whole holder list once
-                    }
-                    waits9401.addLast(System.currentTimeMillis() - at)
-                    while (waits9401.size > 500) waits9401.pollFirst()
-                } finally { pending.remove(mint) }
-            })
-        } catch (_: java.util.concurrent.RejectedExecutionException) { pending.remove(mint); dropped9401.incrementAndGet() }
+        val job = Job9401(mint, at) {
+            try {
+                val got = observation8522(mint, ageMs, fresh9410 = true)   // V5.0.9410 — the door reads a fresh list, not the 60-s cached one
+                if (got != null) {
+                    resolved9401.incrementAndGet()
+                    CandidateAdmission8136.evidenceArrived8252(mint, setOf("holders"), System.currentTimeMillis())
+                    ProofLanded9409.landed9409(mint)   // V5.0.9409 — the holder proof landed: re-run a coin deferred on it
+                } else {
+                    unavailable9401.incrementAndGet()
+                    if (!HolderMemory9727.empty(mint, System.currentTimeMillis())) FullHolderRead9410.ask9410(mint)   // V5.0.9410 — still unanswered: read the coin's whole holder list once
+                }
+                waits9401.addLast(System.currentTimeMillis() - at)
+                while (waits9401.size > 500) waits9401.pollFirst()
+            } finally { pending.remove(mint) }
+        }
+        try { refresh.execute(job) } catch (_: java.util.concurrent.RejectedExecutionException) {
+            if (refresh.isShutdown || !queue9882.deferLive(job)) {
+                pending.remove(mint)
+                dropped9401.incrementAndGet()
+            }
+        }
     }
 
     fun observation8522(mint: String, maxAgeMs: Long = TTL_MS, fresh9410: Boolean = false): Observation8522? {
@@ -186,7 +190,7 @@ object OnChainHolderConcentration7379 {
             if (!fresh9410 || missAt[mint]?.changedSinceEmpty(mint, System.currentTimeMillis()) != true) return null
             if (!reading9727.replace(mint, running, mine) && reading9727.putIfAbsent(mint, mine) != null) return null
         }
-        return try { mine.run(); mine.get() } catch (_: java.util.concurrent.ExecutionException) { null } finally { reading9727.remove(mint, mine) }
+        return try { mine.run(); mine.get()?.takeIf { usable8522(it, System.currentTimeMillis(), maxAgeMs) } } catch (_: java.util.concurrent.ExecutionException) { null } finally { reading9727.remove(mint, mine) }
     }
 
     private val reading9727 = ConcurrentHashMap<String, java.util.concurrent.FutureTask<Observation8522?>>()
@@ -213,10 +217,10 @@ object OnChainHolderConcentration7379 {
             try { PipelineHealthCollector.labelInc("ONCHAIN_HOLDER_CONCENTRATION_UNAVAILABLE_7379") } catch (_: Throwable) {}
             return null
         }
-        if (cache.size > 5_000) cache.clear()
-        // V5.0.9410 — stamped with when its account list was received, so a door's 120-s window is 120 s of real age
-        val observation = Observation8522(pct, verdict?.listAtMs9410?.takeIf { it in 1L..now } ?: now, verdict?.takeIf { it.complete }?.top1UnnamedPct ?: Double.NaN)
-        cache.merge(mint, observation) { old, new -> if (new.observedAtMs >= old.observedAtMs) new else old }
+        // The RPC completed after this request began. Retain its actual list timestamp
+        // and never overwrite a newer answer from the independent full read.
+        if (verdict == null) return null
+        val observation = accept9410(mint, verdict, verdict.listAtMs9410) ?: return null
         try { PipelineHealthCollector.labelInc("ONCHAIN_HOLDER_CONCENTRATION_RESOLVED_7379") } catch (_: Throwable) {}
         return observation
     }
@@ -344,11 +348,15 @@ object OnChainHolderConcentration7379 {
     internal fun accept9410(mint: String, verdict: Verdict8418, observedAtMs: Long): Observation8522? {
         val pct = decisive8418(verdict) ?: return null
         val now = System.currentTimeMillis()
-        if (cache.size > 5_000) cache.clear()
-        val observation = Observation8522(pct, observedAtMs.takeIf { it in 1L..now } ?: now, verdict.takeIf { it.complete }?.top1UnnamedPct ?: Double.NaN)
-        cache.merge(mint, observation) { old, new -> if (new.observedAtMs >= old.observedAtMs) new else old }
+        val observation = Observation8522(pct, observedAtMs, verdict.takeIf { it.complete }?.top1UnnamedPct ?: Double.NaN)
+        if (!usable8522(observation, now, TTL_MS)) return null
+        if (cache.size >= 5_000 && !cache.containsKey(mint)) {
+            cache.entries.removeIf { now - it.value.observedAtMs > TTL_MS }
+            if (cache.size >= 5_000) cache.entries.minByOrNull { it.value.observedAtMs }?.let { cache.remove(it.key, it.value) }
+        }
+        val newest = cache.merge(mint, observation) { old, new -> if (new.observedAtMs >= old.observedAtMs) new else old }
         missAt.remove(mint)
-        return observation
+        return newest
     }
 
     // ── V5.0.8418 §PROGRAM_OWNED_IS_NOT_AUTOMATICALLY_A_POOL ──────────────────
@@ -368,7 +376,7 @@ object OnChainHolderConcentration7379 {
         val venueExcluded: Int, val unclassified: Int, val unread: Int, val top1UnnamedPct: Double = Double.NaN,
         /** V5.0.9387 — the most the top ten can hold on this evidence (unread rows counted as holders, unseen slots at the list's floor). */
         val upperPct: Double = Double.NaN,
-        /** V5.0.9410 — when the account list behind this verdict was received (0 = not stamped: the compute time is used). */
+        /** V5.0.9410 — when the account list behind this verdict was received (0 = no usable timestamp). */
         val listAtMs9410: Long = 0L,
     )
 

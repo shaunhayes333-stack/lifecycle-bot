@@ -33,7 +33,9 @@ object ChartTurn9727 {
         var recheckAfter = 0L
         var needsLaunchProof = false
         var recovery = false
+        var marketReview = false
         var nativePressure = false
+        var needsObservation = false
         /** V5.0.9751 — an early launch in probation: the trade that completes its money trigger wakes it. */
         var needsMoney = false
         // The registry can remove the probation row before protected intake seats the coin.
@@ -65,10 +67,11 @@ object ChartTurn9727 {
             if (!refusedAgain && wait.wakes < MAX_WAKES) {
                 wait.atMs = nowMs
                 wait.recheckAfter = 0L
-                wait.needsMoney = true
+                wait.needsMoney = !wait.needsObservation
                 wait.needsBuyers = false
                 wait.needsLaunchProof = false
                 wait.recovery = false
+                wait.marketReview = false
                 wait.nativePressure = false
                 wait.returningFromProbation = true
                 wait.armed = true
@@ -129,7 +132,7 @@ object ChartTurn9727 {
     }
 
     /** Pure: is [reason] a refusal the coin's own chart can answer by turning? */
-    fun answerable(reason: String?): Boolean = reason == NATIVE_PRESSURE || !reason.isNullOrBlank() && reason.uppercase().let { r -> OWN_CHART_REASONS.any { it in r } }
+    fun answerable(reason: String?): Boolean = reason == ShortObservation9884.REASON || reason == NATIVE_PRESSURE || !reason.isNullOrBlank() && reason.uppercase().let { r -> OWN_CHART_REASONS.any { it in r } }
 
     // A handoff timeout or score wait is never evidence for a buy. A new signed
     // buyer after the wait plus recovered demand may schedule ordinary evaluation.
@@ -165,9 +168,13 @@ object ChartTurn9727 {
     fun refused(mint: String, reason: String?, nowMs: Long) {
         if (mint.isBlank() || reason == null || !answerable(reason)) return
         val nativePressure = reason == NATIVE_PRESSURE
+        val observation = reason == ShortObservation9884.REASON
         val launchProof = LAUNCH_BUYER_REASONS_9773.any { reason.contains(it, ignoreCase = true) }
         val recovery = reason.contains(ChartDirection9607.RED_REASON_9607, ignoreCase = true) ||
             reason.contains(CoinLife9603.REASON_9603, ignoreCase = true)
+        val marketReview = reason.contains("EXECUTION_ECONOMICS_8136", true) ||
+            reason.contains("MANDATE_MOVE_SPENT_9526", true) ||
+            reason.contains("NO_PLAN_WAIT_7739:CURRENT_STAGE_", true)
         val needsBuyers = nativePressure || reason.contains(ChartDirection9607.NO_BUYERS_REASON_9735, ignoreCase = true) ||
             reason.contains(ChartDirection9607.SELLERS_REASON_9735, ignoreCase = true) ||
             launchProof
@@ -176,10 +183,11 @@ object ChartTurn9727 {
             // V5.0.9751 — the launch hour is one wait; the refusal after the money came starts the coin's own window and wakes.
             if (old == null || nowMs - old.windowAtMs !in 0L..window(old) || old.needsMoney && !needsMoney) {
                 parked.incrementAndGet()
-                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.needsLaunchProof = launchProof; it.recovery = recovery; it.nativePressure = nativePressure; it.needsMoney = needsMoney }
+                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.needsLaunchProof = launchProof; it.recovery = recovery; it.marketReview = marketReview; it.nativePressure = nativePressure; it.needsMoney = needsMoney; it.needsObservation = observation }
             } else old.also { synchronized(it) {
                 // A native deferral must not narrow a pending chart review.
                 if (nativePressure && it.armed && !it.nativePressure) return@synchronized
+                if (it.needsObservation && it.armed && !observation && ShortObservation9884.parked(mint, nowMs)) return@synchronized
                 if (!it.armed || it.nativePressure && nowMs - it.atMs > InputLanded9411.MEMORY_MS_9411) {
                     it.atMs = nowMs
                     it.armed = true
@@ -188,9 +196,11 @@ object ChartTurn9727 {
                 it.needsBuyers = needsBuyers
                 it.needsLaunchProof = launchProof
                 it.recovery = recovery
+                it.marketReview = marketReview
                 it.nativePressure = nativePressure
                 it.needsMoney = needsMoney
-                if (!needsMoney) it.returningFromProbation = false
+                it.needsObservation = observation
+                if (!needsMoney && !observation) it.returningFromProbation = false
             } }
         }
         if (waits.size > CAP) waits.entries.removeIf { nowMs - it.value.windowAtMs !in 0L..window(it.value) }
@@ -202,7 +212,7 @@ object ChartTurn9727 {
      * metrics trigger a move". A new or rotated-out coin sat in probation with nothing listening to its trades: only a pass that had
      * already refused it left a wait here, so its later prints met the intake dedupe and it stayed unjudged until a timer, a 5 %
      * poll or a second scanner (phone, 27 Dec: 306 of 505 hand-offs; JCiMtZ, FTeCMt and 3zBSm8 had their money and no decision).
-     * A [launch] is woken by its own money (R233), any other coin by three buyers on a tape that turned GREEN. An existing wait
+     * A [launch] is woken by its own money (R233), other coins by a turn or recovered demand. An existing wait
      * keeps its own reason and its wakes. The wake is the ordinary full pass; nothing is bought and no gate is lifted here. LIVE only,
      * as the wake is; called from the one place a probation row is made (GlobalTradeRegistry.addToProbation).
      */
@@ -310,7 +320,7 @@ object ChartTurn9727 {
     internal fun onBuyerIdentified(mint: String, nowMs: Long): Boolean {
         val w = waits[mint] ?: return false
         synchronized(w) {
-            if (!due(w, nowMs) || !(w.needsLaunchProof || w.recheckAfter > 0L || w.needsBuyers || w.recovery)) return false
+            if (!due(w, nowMs) || !(w.needsObservation || w.needsLaunchProof || w.recheckAfter > 0L || w.needsBuyers || w.recovery || w.marketReview)) return false
         }
         if (synchronized(w) { w.needsLaunchProof } && launchBreadthNow(mint, nowMs) != 3) return false
         return onTrade(mint, nowMs)
@@ -329,7 +339,9 @@ object ChartTurn9727 {
             // An incomplete launch trigger must not silence the next buy, even in the same millisecond.
             // A dispatched attempt (including a refused slot) still pays the normal retry interval.
             val ready = try {
-                if (w.recheckAfter > 0L) {
+                if (w.needsObservation) {
+                    ShortObservation9884.ready(mint, nowMs)
+                } else if (w.recheckAfter > 0L) {
                     if (!com.lifecyclebot.engine.market.BuyerFlow8666.followThroughAfter(mint, w.recheckAfter, nowMs)) return false
                     demandRecovered9878(mint, nowMs)
                 } else if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)
@@ -351,16 +363,42 @@ object ChartTurn9727 {
                     // Do not spend a bounded launch wake on anonymous prints or a
                     // backfill. The third signed live buyer can wake this same mint.
                     if (w.needsBuyers && !buyersPossible(mint, nowMs)) return false
+                    // A buyer repair or recovered demand can change the actual decision even on a flat
+                    // chart. An unchanged pre-refusal tape cannot spend a new economics review.
                     w.readAtMs = nowMs
-                    greenNow(mint, nowMs) ||
-                        ((w.needsBuyers || w.recovery) && !w.nativePressure && demandRecovered9878(mint, nowMs))
+                    val recovered = (w.needsBuyers || w.recovery ||
+                        (w.marketReview && com.lifecyclebot.engine.market.BuyerFlow8666.followThroughAfter(mint, w.atMs, nowMs))) &&
+                        demandRecovered9878(mint, nowMs)
+                    recovered || greenNow(mint, nowMs)
                 }
             } catch (_: Throwable) { false }
             if (!ready) return false
-            if (w.needsMoney || w.recheckAfter > 0L) w.readAtMs = nowMs
-            w.armed = false
-            Wake(mint, w, "$mint|9727|${w.windowAtMs}|${w.wakes + 1}").also { w.pending = it }
+            reserve(mint, w, nowMs)
         }
+        return deliver(f, mint, wake)
+    }
+
+    /** A new accepted price can change current economics on an existing market wait. This cannot
+     * create a wait, fulfill buyer/launch proof, grant an entry, or restart the first-heard clock. */
+    internal fun onPriceAdvanced(mint: String, observedAt: Long, nowMs: Long): Boolean {
+        if (observedAt <= 0L || nowMs - observedAt !in 0L..5_000L) return false
+        val w = waits[mint] ?: return false
+        val f = dispatchGreen ?: return false
+        val wake = synchronized(w) {
+            if (waits[mint] !== w || !w.marketReview || w.needsBuyers || w.needsMoney || w.needsObservation ||
+                w.recheckAfter > 0L || observedAt <= w.atMs || observedAt <= w.readAtMs || !due(w, nowMs)) return false
+            reserve(mint, w, nowMs)
+        }
+        return deliver(f, mint, wake)
+    }
+
+    private fun reserve(mint: String, w: Wait, nowMs: Long): Wake {
+        w.readAtMs = nowMs
+        w.armed = false
+        return Wake(mint, w, "$mint|9727|${w.windowAtMs}|${w.wakes + 1}").also { w.pending = it }
+    }
+
+    private fun deliver(f: (String, Wake) -> Unit, mint: String, wake: Wake): Boolean {
         try { f(mint, wake) } catch (_: Throwable) { wake.retry(); return false }
         return !wake.rejected
     }

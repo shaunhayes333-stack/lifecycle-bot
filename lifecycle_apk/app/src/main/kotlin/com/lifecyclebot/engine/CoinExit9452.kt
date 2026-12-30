@@ -2,6 +2,9 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.TokenState
 import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+import com.lifecyclebot.engine.truth.CandleCoverage8284
+import com.lifecyclebot.engine.truth.EntryStrategySnapshot6450
+import com.lifecyclebot.engine.truth.MultiTimeframeCharts8521
 import com.lifecyclebot.engine.truth.ProtectiveExitScheduler6450
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -64,6 +67,8 @@ object CoinExit9452 {
     private const val KIND_TAKE_9452 = "TAKE_PROFIT_2R"
 
     private class State(var r: Double, var peak: Double) {
+        var seedPct = Double.NaN
+        var paidPct = Double.NaN
         val closes = ArrayDeque<Double>()   // gross % at each 10 s close
         var barStart = 0L
         var lastGross = Double.NaN
@@ -173,7 +178,50 @@ object CoinExit9452 {
         if (!(entryPrice > 0.0)) return Double.NaN
         val g = prices.filter { it.isFinite() && it > 0.0 }.map { (it / entryPrice - 1.0) * 100.0 }
         val swing = medianSwing9452(g) ?: return Double.NaN
-        return recoveredDip9832(g) + swing
+        // A one-way drift, even across three closes, contains no recovered
+        // pullback. It cannot tighten the first stop before held swings exist.
+        val dip = recoveredDip9832(g)
+        return if (dip > 0.0) dip + swing else Double.NaN
+    }
+
+    internal data class EntryWindow(val mint: String, val entryTime: Long, val entryPrice: Double, val pool: String)
+
+    // Seal the contiguous closed minute bars now. A delayed history backfill, a
+    // forming bar or a different venue cannot change this lot's stop after entry.
+    internal fun entrySeed(ts: TokenState, pos: EntryWindow): Double? {
+        if (pos.mint != ts.mint || pos.mint.isBlank() || !pos.entryPrice.isFinite() || pos.entryPrice <= 0.0) return null
+        val frame = MultiTimeframeCharts8521.Frame8521.M1
+        val lastClosed = pos.entryTime / frame.intervalMs * frame.intervalMs - frame.intervalMs
+        val prices = ArrayList<Double>(SEED_CANDLES_9832)
+        var venue = pos.pool
+        val room = seed9832(synchronized(ts.history) { ts.history.filter { it.ts < pos.entryTime }
+            .takeLast(SEED_CANDLES_9832 + 1) }.let { bars ->
+                for (bar in bars.asReversed()) {
+                    if (bar.ts > lastClosed) continue
+                    if (bar.ts != lastClosed - prices.size * frame.intervalMs ||
+                        !MultiTimeframeCharts8521.valid8521(bar, frame, pos.entryTime) ||
+                        CandleCoverage8284.qualityOf8284(bar).rank < CandleCoverage8284.Quality8284.TRADE_AGGREGATED.rank) break
+                    val pool = CandleCoverage8284.tagOf8284(bar)?.pool.orEmpty()
+                    if (venue.isNotBlank() && pool.isNotBlank() && pool != venue) break
+                    if (venue.isBlank()) venue = pool
+                    prices.add(bar.priceUsd)
+                    if (prices.size == SEED_CANDLES_9832) break
+                }
+                prices.asReversed()
+            }, pos.entryPrice)
+        return room.takeIf { it.isFinite() && it > 0.0 }
+    }
+
+    internal fun frozenSeed(snap: EntryStrategySnapshot6450.Snapshot?, mint: String, positionId: String): Double? =
+        snap?.takeIf { positionId.isNotBlank() && it.positionId == positionId && it.mint == mint &&
+            it.mode8090.equals("LIVE", true) }?.entryStopSeedPct?.takeIf { it.isFinite() && it > 0.0 }
+
+    // A move smaller than this exact lot's paid entry charges cannot measure its
+    // risk. Keep the existing unmeasured fallback until real closes arrive, then
+    // respect both the close-based R and the cost already incurred. No timer.
+    internal fun pricedRisk(own: Double, paidPct: Double, closeCount: Int): Double {
+        if (!paidPct.isFinite() || paidPct <= 0.0 || own >= paidPct) return own
+        return if (closeCount < MIN_CLOSES_9452) R_DEFAULT_PCT_9452 else paidPct
     }
 
     /** Pure (V5.0.9833): the trail line (gross %): the higher of the coin's own last swing low and its peak less R. */
@@ -363,12 +411,14 @@ object CoinExit9452 {
 
     // ── the sell doors ──
 
-    private const val LATCHED_STOP_REASON = "PROTECTIVE_EXIT_STOP_LOSS_6450_RISKCLOCK"
+    // The foreground executor and the risk clock dispatch the same scheduler latch.
+    private fun schedulerStop(reason: String): Boolean =
+        reason == "PROTECTIVE_EXIT_STOP_LOSS_6450_RISKCLOCK" || reason == "PROTECTIVE_EXIT_STOP_LOSS_6450"
 
     /** This is a handoff to an already fired scheduler stop, not a new stop scorer. */
     internal fun matchingStopLatch(reason: String, positionId: String, entryMs: Long, nowMs: Long,
                                    latch: ProtectiveExitScheduler6450.Latch?): Boolean {
-        if (reason != LATCHED_STOP_REASON || positionId.isBlank() || entryMs <= 0L || latch == null) return false
+        if (!schedulerStop(reason) || positionId.isBlank() || entryMs <= 0L || latch == null) return false
         val threshold = latch.thresholdPrice8521 ?: return false
         return latch.positionId == positionId && latch.kind == ProtectiveExitScheduler6450.TriggerKind.STOP_LOSS &&
             latch.exitEpoch == latch.triggerTimestamp && latch.triggerTimestamp in entryMs..nowMs &&
@@ -377,7 +427,7 @@ object CoinExit9452 {
     }
 
     private fun hasOwnedProtectiveStop(ts: TokenState, reason: String): Boolean {
-        if (reason != LATCHED_STOP_REASON) return false
+        if (!schedulerStop(reason)) return false
         val pos = ts.position
         if (!pos.isOpen || pos.isPaperPosition || pos.positionId.isBlank()) return false
         val canonical = CanonicalPositionAuthority6441.getPosition(pos.positionId) ?: return false
@@ -471,10 +521,6 @@ object CoinExit9452 {
         // V5.0.9726 — owner: "no average fucking testing". This stop follows this coin's own swing; what a lane's other coins did after
         // their stops (ExitRegret7752, still recorded) moves nothing here.
         val stopMult9462 = 1.0
-        // V5.0.9880 (R289) — only this lot's pre-entry chart can seed R. A later proposal cannot change a held stop.
-        val floor9832 = if (taken) Double.NaN else try {
-            seed9832(synchronized(ts.history) { ts.history.filter { it.ts < pos.entryTime }.takeLast(SEED_CANDLES_9832).map { it.priceUsd } }, pos.entryPrice)
-        } catch (_: Throwable) { Double.NaN }
         var pivot9832 = Double.NaN
         synchronized(st) {
             if (at < st.seenAt || (at == st.seenAt && g != st.lastGross)) return true
@@ -498,8 +544,19 @@ object CoinExit9452 {
             // Re-sort the closes only when a risk input changes.
             if (completedBar || st.lastStopMult != stopMult9462 || st.lastRides != rides9462) {
                 if (!taken) {
+                    if (!st.seedPct.isFinite()) {
+                        val snap = EntryStrategySnapshot6450.cachedManagement8384(pos.positionId)
+                        st.seedPct = frozenSeed(snap, ts.mint, pos.positionId) ?: Double.NaN
+                    }
+                    if (!st.paidPct.isFinite()) {
+                        val lot = CanonicalPositionAuthority6441.getPosition(pos.positionId)
+                        if (lot != null && lot.mint == ts.mint && lot.mode.equals("live", true) &&
+                            lot.soldCostBasisSol == 0.0 && lot.entryCostSol > 0.0 && lot.feesSol > 0.0)
+                            st.paidPct = lot.feesSol / lot.entryCostSol * 100.0
+                    }
+                    val floor9832 = st.seedPct
                     val own = risk9832(st.closes.toList(), floor9832)   // V5.0.9833 (R289): every lane, no fixed floor or cap
-                    st.r = keepStop9727(st.r, own, g, st.lastStopMult.isNaN())
+                    st.r = keepStop9727(st.r, pricedRisk(own, st.paidPct, st.closes.size), g, st.lastStopMult.isNaN())
                 }
                 st.lastStopMult = stopMult9462
                 st.lastRides = rides9462

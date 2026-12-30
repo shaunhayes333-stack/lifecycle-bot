@@ -13,10 +13,23 @@ import com.lifecyclebot.engine.truth.CandidateAdmission8136
  * (dead tape, distribution, sellers in control) still stands.
  */
 internal object OwnAdmissionFirst9727 {
+    // A producer may emit a WAIT over its original SELL or attach a stale
+    // generic label to a current negative. Check both signals before normalising.
+    fun opposingSignal(base: CandidateDecision): String? {
+        val reason = base.blockReason.trim()
+        fun stop(s: String) = s.equals("SELL", true) || s.equals("HARD_NO_BUY", true)
+        if (stop(base.signal) || stop(base.finalSignal) || reason.startsWith("HARD", true) ||
+            reason.startsWith("Signal is SELL,", true) || reason.startsWith("Signal is HARD_NO_BUY,", true) ||
+            reason.contains("EMERGENCY_BRAKE", true)) return reason.ifBlank { "OPPOSING_SIGNAL_9885" }
+        if (reason.startsWith("Edge veto:", true) &&
+            EdgeOptimizer.legacyVetoClass8207(reason.substringAfter(':').trim()) == EdgeOptimizer.LegacyVetoClass8207.CURRENT_NEGATIVE)
+            return reason
+        return null
+    }
+
     fun supersedesWait9727(base: CandidateDecision, admission: CandidateAdmission8136.Decision8136?): Boolean {
         if (admission == null || !admission.admitted || !admission.specific || admission.basis.isBlank()) return false
-        if (base.signal.equals("SELL", true) || base.finalSignal.equals("SELL", true) ||
-            base.signal.equals("HARD_NO_BUY", true) || base.finalSignal.equals("HARD_NO_BUY", true)) return false
+        if (opposingSignal(base) != null) return false
         val block = base.blockReason.trim()
         if (block.startsWith("HARD", true)) return false
         if (base.edgeVeto || block.startsWith("Edge veto", true)) {

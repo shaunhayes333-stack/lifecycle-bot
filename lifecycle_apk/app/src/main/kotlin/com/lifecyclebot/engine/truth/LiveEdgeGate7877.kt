@@ -706,8 +706,19 @@ object LiveEdgeGate7877 {
      * by win rate, a confirmed run forming (8113), a runner ticket the coin qualifies for (not issued here), the specialist shadow audit (8113), the
      * chart reader's BUY (7950) or a Cortex STRONG read with earned authority. Returns the first edge's name, else null.
      */
+    internal const val SIGNED_DEMAND_9885 = "SIGNED_DEMAND_9885"
+
     fun edge8114Live8538(ts: TokenState, laneRaw: String, nowMs: Long = System.currentTimeMillis(), ticket: Boolean = true): String? {
         val l = CanonicalLaneIdentity6506.canonical(laneRaw).uppercase().ifBlank { laneRaw.trim().uppercase() }
+        // The live meme path needs current evidence on this mint. Never
+        // substitute the pooled origin, chart BUY or another coin's label.
+        if (com.lifecyclebot.engine.MemeEntrySetups.applies(ts.mint, l)) return when {
+            try { com.lifecyclebot.engine.market.BuyerFlow8666.signedBreadth9879(ts.mint, nowMs) == 3 &&
+                ChartDirection9607.ownDemandNow9882(ts, nowMs) } catch (_: Throwable) { false } -> SIGNED_DEMAND_9885
+            (try { runnerForming8113(ts, nowMs) } catch (_: Throwable) { false }) -> "RUNNER_FORMING"
+            ticket && (try { com.lifecyclebot.engine.RunnerTicket8073.wouldAdmit8538(ts, nowMs) } catch (_: Throwable) { false }) -> "RUNNER_TICKET"
+            else -> null
+        }
         val name = when {
             // V5.0.8692 — a setup (the families + the expert playbook) whose own forward-label cohort is proven positive
             (try { MemeStrategies8546.measuredProven8692(ts.mint, nowMs) } catch (_: Throwable) { null }) != null -> "SETUP_MEASURED_8692"

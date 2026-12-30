@@ -28,7 +28,27 @@ object SellRouteRace8083 {
         fun readyOrNull(waitMs: Long): com.lifecyclebot.network.RaydiumSellRoute7311.Built? = try {
             if (waitMs <= 0L) future.getNow(null) else future.get(waitMs, TimeUnit.MILLISECONDS)
         } catch (_: Throwable) { null }
-        fun fresh(nowMs: Long = System.currentTimeMillis()) = nowMs - startedAtMs <= FRESH_MS
+        fun fresh(nowMs: Long = System.currentTimeMillis()) = nowMs - startedAtMs in 0L..FRESH_MS
+
+        /** A prepared build cannot replace a required aggregator or a proceeds check.
+         * Query the route policy only after confirming the build is usable. */
+        fun mayReplaceQuote9885(raw: Long, mint: String, reason: String): Boolean {
+            if (!readyAfterFailure9885(raw)) return false
+            return try {
+                rotationAllowed9885(
+                    com.lifecyclebot.engine.ProfitExitTruth8163.profitTaking(reason),
+                    StopRoute8189.raydiumSkipWhy8189(mint, reason),
+                    EmergencySellRoute8308.keepAggregator8308(mint, reason),
+                ) && readyAfterFailure9885(raw)
+            } catch (_: Exception) { false }
+        }
+
+        internal fun rotationAllowed9885(needsProceeds: Boolean, raydiumSkip: String?, keepAggregator: Boolean) =
+            !needsProceeds && raydiumSkip == null && !keepAggregator
+
+        internal fun readyAfterFailure9885(raw: Long, nowMs: Long = System.currentTimeMillis()): Boolean =
+            raw > 0L && raw == rawAmount && !sent && outcome8085 == null && fresh(nowMs) &&
+                preferRaydium(readyOrNull(0L), drain = false, jupiterOutLamports = null)
     }
 
     /**

@@ -43,7 +43,11 @@ class Aate9884ObservedWaveBindsTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
         assertTrue(src.contains("val wait: String? get() = executionWait9884(reason, share, observed9884)"))
         assertTrue(src.contains("return early ?: executionWait9884(wait, share, seen9884).also { noteAtTop9805(it) }"))
-        assertTrue("the admission keeps the bound value", src.contains("internal fun executionChartWait9882(reason: String?): String? = reason\n"))
+        for (r in listOf(cd.EARLY_REASON_9751, cd.SAME_RUN_REASON_9744, cd.NO_BUYERS_REASON_9735, cd.QUIET_REASON_9771,
+            cd.HIGH_REASON_9607, cd.TOP_REASON_9735, cd.SELLERS_REASON_9735, cd.TURN_WAIT_9750, cd.THIN_AT_TOP_REASON_9852))
+            assertEquals("the admission keeps the bound value", r, cd.executionChartWait9882(w(r, .98, true)))
+        assertNull(cd.executionChartWait9882(cd.RED_REASON_9607))
+        assertNull(cd.executionChartWait9882("CHART_RED_60S_9607"))
         assertTrue(src.contains("wave != null && wave !== absentTape && wave !== failedTape && wave.observedSol9878"))
     }
 }

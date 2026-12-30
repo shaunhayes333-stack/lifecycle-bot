@@ -71,6 +71,8 @@ object AdmissionEdge8180 {
         val launchEdge9278: Boolean = false,
         val hunterPick: RunnerHunter9230.EntryPick? = null,
         val exitForecast9499: Double = Double.NaN,
+        // Only the two sizers use this. It cannot stand down timing, funding or entry checks.
+        val measuredPromotion9885: Boolean = false,
     ) {
         // EntryContinuity8418 compares proofs. Diagnostic inputs must not affect equality,
         // hashing, component order, serialization or a copy made for a different admission.
@@ -124,6 +126,7 @@ object AdmissionEdge8180 {
             launchEdge9278 = d.trace.any { it == "launchEdge9275 verdict=PASS" || it.startsWith("launchEdge9277 ") },
             hunterPick = hunterPick?.takeIf { mode.equals("LIVE", true) && it.mint == mint && marketKind9162 == RunnerHunter9230.KIND_9230 },
             exitForecast9499 = exitForecast9499,
+            measuredPromotion9885 = mode.equals("LIVE", true) && candidateVersion > 0L && measuredPromotion9885(d),
             marketKind9162 = marketKind9162, strong9162 = d.trace.any { it.startsWith("perTokenStrong9144 verdict=STRONG ") })
             .withSheetFence8323(d.sheetFence8323).withSpentInput9529(
             if (mode != "LIVE") null else try {
@@ -248,7 +251,21 @@ object AdmissionEdge8180 {
     fun admittedNow8198(paperMode: Boolean, mint: String, lane: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         if (mint.isBlank() || lane.isBlank()) return false
         val version = try { com.lifecyclebot.engine.LaneExecutionCoordinator.candidateVersionFor(mint) } catch (_: Throwable) { 0L }
-        return admitted8180(if (paperMode) "PAPER" else "LIVE", mint, lane, version, nowMs)
+        val proof = proof8198(if (paperMode) "PAPER" else "LIVE", mint, lane, version, nowMs) ?: return false
+        return proof.specificEdge || (!paperMode && proof.measuredPromotion9885)
+    }
+
+    /** The exact native setup must already clear its own measured trip. A generic prior, an
+     * uncosted early admission or another setup's forecast cannot stand in for that evidence.
+     * MinPromotion8188 still reprices the promoted ticket and enforces the hard loss budget. */
+    internal fun measuredPromotion9885(d: CandidateAdmission8136.Decision8136): Boolean {
+        if (!d.admitted || d.chosenSetup.isNullOrBlank() || d.reason !in setOf(
+                CandidateAdmission8136.EARLY_DESK_FIRST_9619, "NATIVE_QUALIFIED_ADMIT_8259", CandidateAdmission8136.SIGNED_NATIVE_9885)) return false
+        val net = d.tokenNetAtSizedCost9553 ?: return false
+        if (!net.isFinite() || net <= 0.0 || net != d.expectedNetPct || !d.costSizeSol.isFinite() ||
+            d.costSizeSol <= 0.0 || !d.costPct.isFinite() || d.costPct <= 0.0 ||
+            !d.costMargin8391.isFinite() || d.costMargin8391 <= 0.0) return false
+        return NetEdge8030.entryClears8030(net + d.costPct, d.costPct, d.costMargin8391)
     }
 
     /** Pure: a decision that carries its edge downstream — ADMIT on candidate-specific evidence with a SUPPORTED record. */

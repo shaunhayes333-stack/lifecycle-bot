@@ -126,7 +126,17 @@ object SpecialistElection8136 {
     }
 
     /** Pure: an (upper-cased) FDG refusal that is a token-wide wall, not this lane's judgement of fit. */
-    fun fdgWall8136(reasonUpper: String): Boolean = FDG_WALLS_8136.any { reasonUpper.contains(it) }
+    fun fdgWall8136(reasonUpper: String): Boolean {
+        // A lane allocation, strategy name or sizing refusal cannot speak for
+        // another lane. Keep the unqualified venue/token/wallet walls, even
+        // when wrapped. Never classify an appended setup name as a refusal.
+        val reason = reasonUpper.replace(setupLabel9885, "")
+            .replace("LANE_RISK_CAPITAL_", "").replace("LANE_CAPITAL_", "")
+            .replace("LANE_LIQUIDITY_", "").replace("LIQUIDITY_DEPTH_QUALITY", "")
+        return FDG_WALLS_8136.any { wall -> reason.contains(wall) }
+    }
+
+    private val setupLabel9885 = Regex("""(?:^|[|\s])SETUP=[A-Z0-9_]+""")
 
     private fun canon8136(lane: String?): String =
         try { CanonicalLaneIdentity6506.canonical(lane) } catch (_: Throwable) { lane.orEmpty().trim().uppercase() }

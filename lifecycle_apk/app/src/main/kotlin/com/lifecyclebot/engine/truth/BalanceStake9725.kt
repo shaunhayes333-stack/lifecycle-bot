@@ -21,6 +21,7 @@ object BalanceStake9725 {
     private val sealed = AtomicLong(0)
     private val full = AtomicLong(0)
     private val cutBy = ConcurrentHashMap<String, AtomicLong>()
+    private val aboveBy = ConcurrentHashMap<String, AtomicLong>()
     @Volatile private var last = "-"
 
     /** Pure: the stake for a balance of [equitySol]; 0 when the balance is not known. */
@@ -32,17 +33,25 @@ object BalanceStake9725 {
         if (!stakeSol.isFinite() || stakeSol <= 0.0 || !cashSol.isFinite() || cashSol <= 0.0) configured
         else maxOf(configured, minOf(1.0, stakeSol / cashSol * (1.0 + 1e-9)))
 
-    /** True when [d] is a balance stake (an order promoted to the route minimum keeps its own path). */
-    fun sized9725(d: LiveRiskPolicy7807.Decision?): Boolean = d != null && d.open && d.reason == "OPEN_7807" && LABEL_9725 in d.labels
+    /** A balance order remains risk-sized even if the only legal ticket was the approved minimum.
+     * Reapplying lane multipliers here could shrink it below that floor and demand another promotion. */
+    fun sized9725(d: LiveRiskPolicy7807.Decision?): Boolean = d != null && d.open && LABEL_9725 in d.labels &&
+        (d.reason == "OPEN_7807" || d.reason == "OPEN_RISK_SAFE_MIN_PROMOTED_7840" ||
+            d.reason == "OPEN_RISK_SAFE_COST_FLOOR_PROMOTED_8269")
 
     /** One sealed live order: what it was asked, what was sealed, and what cut it. */
     fun note9725(mint: String, lane: String, equitySol: Double, sealedSol: Double, binding: String) {
         val stake = stakeSol9725(equitySol)
         sealed.incrementAndGet()
-        if (sealedSol >= stake * 0.99) full.incrementAndGet() else cutBy.computeIfAbsent(binding.take(40)) { AtomicLong(0) }.incrementAndGet()
+        when {
+            sealedSol > stake + 1e-9 -> aboveBy.computeIfAbsent(binding.take(40)) { AtomicLong(0) }.incrementAndGet()
+            sealedSol + 1e-9 < stake -> cutBy.computeIfAbsent(binding.take(40)) { AtomicLong(0) }.incrementAndGet()
+            else -> full.incrementAndGet()
+        }
         last = String.format(Locale.US, "%s %s balance=%.4f stake=%.4f sealed=%.4f", mint.take(8), lane, equitySol, stake, sealedSol)
     }
 
     fun line9725(): String = "balanceStake9725{share=${(SHARE_9725 * 100).toInt()}% sealed=${sealed.get()} full=${full.get()} " +
+        "aboveBy=${aboveBy.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}:${it.value.get()}" }.ifBlank { "-" }} " +
         "cutBy=${cutBy.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}:${it.value.get()}" }.ifBlank { "-" }} last=$last}"
 }

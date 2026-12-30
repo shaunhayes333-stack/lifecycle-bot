@@ -618,7 +618,8 @@ object EdgeOptimizer {
         // pass on the volume gate. Without this, a newly added watchlist token
         // whose first candle hasn't landed is marked "dead" and excluded for
         // the full scan cycle — which often happens to be the LAUNCH window.
-        if (volumeScore < minVolume && !isFresh) {
+        // A current buyer deficit must not be hidden by a generic volume prior.
+        if (volumeScore < minVolume && !isFresh && (isPaperMode || !(buyPct < minBuyPct))) {
             return FilterResult(
                 shouldTrade = false,
                 reason = "Volume too low (${volumeScore.toInt()} < ${minVolume.toInt()})",

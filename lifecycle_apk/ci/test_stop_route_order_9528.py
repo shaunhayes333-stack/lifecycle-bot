@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compile the actual pre-ladder route, policy, send/adoption and serial-fallback methods.
 
-Provider I/O, wallet transport, journal logging and token/config DTOs are adapted.
+Provider I/O, wallet transport, journal logging, ancillary profit classifiers and token/config DTOs are adapted.
 The wallet adapter enforces a controlled unresolved-signature fence; it does not
 establish the real ledger's correctness or chain timing. The production route
 policy, race selection, typed result and Executor method bodies are unchanged.
@@ -402,7 +402,20 @@ def run(args, out: Path) -> None:
     drain = source[source.index("    private fun drainExit8083("):].split("\n\n    /**", 1)[0]
     functions["drainExit8083"] = drain
     told9736 = "quoteInHand9736" in functions["jupiterFirstFor8189"]
-    write("Owner.kt", ENGINE + (OWNER_9736 if told9736 else "") + "\n".join(functions.values()) + "\n}\n")
+    engine = ENGINE
+    has_rotation = "fun mayReplaceQuote9885(" in read("engine/sell/SellRouteRace8083.kt")
+    if has_rotation:
+        # Use the actual profit/protection classification for the two reasons below.
+        # No auxiliary lock, arbiter override or recovered lot in these fixtures.
+        profit = read("engine/ProfitExitTruth8163.kt")
+        classifier = profit[profit.index("    fun profitTaking("):profit.index("    fun sliceCost(")]
+        engine = engine.replace("object ProfitExitTruth8163 {", """
+object ExitTruthArbiter8144 { fun protective8144(reason: String) = false }
+object ProfitLock8363 { fun profitLock8363(reason: String) = false }
+object RecoveredHoldGuard { fun isProfitTakingExit7931(reason: String) = false }
+object ProfitExitTruth8163 {
+""" + classifier)
+    write("Owner.kt", engine + (OWNER_9736 if told9736 else "") + "\n".join(functions.values()) + "\n}\n")
     write("Network.kt", NETWORK)
     write("SellAdapters.kt", SELL)
     write("Data.kt", '''package com.lifecyclebot.data
@@ -419,6 +432,19 @@ object RuntimeBasisSync8308 { fun statusLine8308() = "adapted" }
     reason = "enum class ExitReason {" + intent.split("enum class ExitReason {", 1)[1].split("\n}", 1)[0] + "\n}"
     write("ExitReason.kt", "package com.lifecyclebot.engine.sell\n" + reason)
     witness = (TESTS.rstrip()[:-1] + TESTS_9736).rstrip()[:-1] + SOURCE_PROOF if told9736 else TESTS
+    if has_rotation:
+        witness = witness.rstrip()[:-1] + """
+    @Test fun quoteRotationHonoursProceedsQuantityAndUnresolvedSignature() {
+        val r = race()
+        assertFalse(r.mayReplaceQuote9885(1000L, ts.mint, "RUNNER_BANK_TAKE_PROFIT"))
+        assertFalse(r.mayReplaceQuote9885(999L, ts.mint, hard))
+        assertTrue(r.mayReplaceQuote9885(1000L, ts.mint, hard))
+        r.outcome8085 = SellRouteRace8083.TxOutcome8085.OUTCOME_UNKNOWN
+        assertFalse(r.mayReplaceQuote9885(1000L, ts.mint, hard))
+        assertTrue(Transport9528.signed.isEmpty())
+    }
+}
+"""
     write("WitnessTest.kt", witness)
     # Verify the actual live caller still adopts an existing route before this helper,
     # skips its Jupiter ladder when a signature exists, and preserves post-Jupiter Raydium.
@@ -441,7 +467,7 @@ object RuntimeBasisSync8308 { fun statusLine8308() = "adapted" }
     manifest = {"source_ref": args.ref or "working-tree", "scope": __doc__, "production_sha256": source_hashes,
         "verbatim_methods_sha256": {name: hashlib.sha256(body.encode()).hexdigest() for name, body in functions.items()},
         "witness_sha256": hashlib.sha256(witness.encode()).hexdigest(), "exit_code": result.returncode,
-        "caller_order_preserved": True, "tests": 20 if told9736 else 16}
+        "caller_order_preserved": True, "tests": (20 if told9736 else 16) + int(has_rotation)}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(result.stdout)
     if args.expect_regression:

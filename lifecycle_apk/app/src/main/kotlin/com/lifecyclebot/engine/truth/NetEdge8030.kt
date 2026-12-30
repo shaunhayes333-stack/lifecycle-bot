@@ -15,12 +15,10 @@ import java.util.concurrent.atomic.AtomicLong
  * profit at 2.5-4%, profit locks armed at 3.5-4.9%, CYCLIC locked +1% / +3%, EXPRESS / SNIPER / MANIPULATED
  * sold at any green print. No exit read the measured cost.
  *
- * One cost figure ([costPct8030]): the lane's measured live round trip (CostLedger7962, once it has 8 trades)
- * or the model at the real ticket and pool depth (FieldManual7715.roundTripCostPct7766), whichever is higher.
+ * [costPct8030] prices the ticket's itemised trip. Mark gaps are diagnostic.
  *
- *  ENTRY (live, every lane, hard — LiveEdgeGate7877): the lane's expected move must be at least [EDGE_MULT]x
- *        the round trip ([entryRefusal8030]). The expected move is the Field Manual lane mandate (runner 50%,
- *        momentum 30%, dip 25%, quality 20%, treasury 12%).
+ *  ENTRY uses [margin8391] to compare the selected move with the ticket's own round trip.
+ *        [EDGE_MULT] remains the historical default for callers without a supplied margin.
  *  EXIT  (live, the sell door — Executor): no profit-taking exit below net break-even + [NET_BUFFER_PCT]
  *        ([exitRefusal8030]). A green position under that line keeps its stop and time limit and holds; stops,
  *        rug / liquidity / dev exits, manual, emergency and operational exits are never held.
@@ -40,7 +38,7 @@ object NetEdge8030 {
 
     // ── pure ──
 
-    /** The expected move clears [EDGE_MULT]x the round-trip cost. */
+    /** Compare the expected move with the round-trip cost at the supplied margin. */
     fun entryClears8030(expectedGrossPct: Double, costPct: Double, margin: Double = EDGE_MULT): Boolean =
         expectedGrossPct.isFinite() && costPct.isFinite() && costPct >= 0.0 && margin.isFinite() && margin >= 1.0 &&
             expectedGrossPct >= margin * costPct
@@ -288,6 +286,12 @@ object NetEdge8030 {
     // the existing itemized-cost authority decides whether any additional sample is chargeable.
     fun preTradeCostPct8329(lane: String, sizeSol: Double, liquidityUsd: Double, mint: String = "", mcapUsd: Double = 0.0): Double {
         val model = costPct8030(lane, sizeSol, liquidityUsd, mint, mcapUsd)
+        // Match entryCost8209. A loss on another mint in the same liquidity
+        // band is not a route cost of this ticket. Keep unbound research reads.
+        if (mint.isNotBlank()) {
+            if (activeSolCurve9459(mint)) curveOwnCost9459.incrementAndGet()
+            return model
+        }
         // V5.0.8823 — plus the measured loss beyond the stop on the dumps of this liquidity band (PocketLedger8610.gapCostPct8823):
         // the entry must clear what a gap costs where gaps happen, not only the fees, slippage and impact of a clean trip.
         // V5.0.8824 — except on a coin inside an armed replay fire's window: that rule's record is its own net outcome on the
@@ -342,6 +346,8 @@ object NetEdge8030 {
      * tests count it once (LiveRiskPolicy7807.costVerdictOnce9359).
      */
     fun gapPct9359(lane: String, liquidityUsd: Double, mint: String): Double {
+        // No band charge in this mint's model, so never deduct a phantom gap.
+        if (mint.isNotBlank()) return 0.0
         val model = try { costPct8030(lane, 0.0, liquidityUsd, mint, 0.0) } catch (_: Throwable) { return 0.0 }
         val banded = try { PocketLedger8610.gapCostPct8823(lane, liquidityUsd) { FieldManual7715.stopPctQuiet8830(lane, model) } } catch (_: Throwable) { 0.0 }
         return if (banded > 0.0 && gapExemptQuiet9359(mint, System.currentTimeMillis())) 0.0 else banded.coerceAtLeast(0.0)
@@ -366,7 +372,7 @@ object NetEdge8030 {
     /** V5.0.8823 — entry costs that carried a band's gap cost, and the band ledger. */
     fun gapLine8823(): String = "charged=${gapCharged8823.get()} replayFireExempt8824=${gapExempted8824.get()} " + (try { PocketLedger8610.gapLine8823() } catch (_: Throwable) { "gap8823[-]" })
 
-    /** LiveEdgeGate7877 (live): the refusal when [lane]'s expected move is under 2x the round trip, else null. */
+    /** Live entry uses the current margin. Keep the historical NET_EDGE_BELOW_2X_COST_8030 routing key. */
     fun entryRefusal8030(ts: TokenState, lane: String): String? {
         val assessedAt8870 = System.currentTimeMillis()
         val mandate = try { FieldManual7715.mandateFor(lane).expectedGrossPct } catch (_: Throwable) { return null }
@@ -875,7 +881,7 @@ object NetEdge8030 {
 
     fun statusLine(): String =
         "entryRefused=${entryRefused.get()} coinTooSlow=${slowRefused8035.get()} moveHistoryDeferred8153=${historyDeferred8153.get()} scalpTooFlat8054=${scalpRefused8054.get()} swingAlreadyRan8054=${overextendedRefused8054.get()} depthUnknown=${unpricedDepth8037.get()} profitExitsHeld=${exitHeld.get()} giveBackReleased8048=${giveBackReleased.get()} partialsHeld=${partialHeld.get()} lastCost=${if (lastCostPct.isFinite()) "%.2f".format(lastCostPct) + "%" else "-"} " +
-            "rule=entry move>=${EDGE_MULT}x cost · exit only at >= cost+${NET_BUFFER_PCT}% (stops never held)" +
+            "rule=entry move>=${margin8391("", Double.NaN, Double.NaN)}x cost · exit only at >= cost+${NET_BUFFER_PCT}% (stops never held)" +
             " · lastCost8169=[$lastBreakdown8169] lastEntryCost8169=[$lastEntryBreakdown8169]" +
             " · cost8151 " + com.lifecyclebot.engine.CostMeter8151.statusLine8151(DEFAULT_TICKET_SOL)
 

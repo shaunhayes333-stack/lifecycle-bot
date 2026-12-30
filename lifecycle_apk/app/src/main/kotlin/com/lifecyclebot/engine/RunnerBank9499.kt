@@ -49,6 +49,10 @@ internal object RunnerBank9499 {
         val lane = RunnerDoctrine8584.entryLane8630(ts)
         if (!RunnerDoctrine8584.rides8584(lane) || untouched(ts) == null) return
         val key = p.comparisonKey
+        if (!key.startsWith("${ts.mint}|${lot.positionId}|${lot.entryTime}|") ||
+            p.markAtMs < lot.entryTime || !p.pnlPct.isFinite() || p.pnlPct > p.peakPct ||
+            !wholeFloor.isFinite() || (p.heldQuote?.observedAtMs != p.markAtMs &&
+                !ProfitFloorBook9499.fresh(p.markAtMs, now))) return
         val before = book.saved(key)
         val candidate = if (book.seen(key, p.markAtMs)) Double.NaN else
             FluidLearningAI.fluidProfitFloor(p.peakPct, ts.volatility ?: 50.0,
@@ -65,10 +69,14 @@ internal object RunnerBank9499 {
             // V5.0.9786 (R250) — with no taught level the quarter is banked on the climb at ARM (climbTake9786).
             val take = climbTake9786(lane)
             if (p.pnlPct < take || p.pnlPct <= wholeFloor || ts.position !== lot) return
-            val last = taught9648[key]
-            if (last != null && p.markAtMs - last < CoinExit9452.SELL_RETRY_MS_9452) return
-            if (taught9648.size > 500) taught9648.clear()
-            taught9648[key] = p.markAtMs
+            // The next price is only a proposal. The ticket for the preceding price may
+            // already be queued, or its worker may be building the signed transaction.
+            val next = PREFIX + p.markAtMs + "_" + key.substringAfterLast('|')
+            val offered = taught9648.reserve(key, p.markAtMs, now) {
+                ts.position !== lot || ExitTruthArbiterLive8144.ticketHeldByOther8144(ts, next, now) ||
+                    com.lifecyclebot.engine.sell.SellExecutionLocks.isLocked(ts.mint)
+            }
+            if (!offered) return
             requests.incrementAndGet(); taughtRequests9648.incrementAndGet()
             noteOffer(ts.mint, lot.positionId, lot.entryTime, p.markAtMs, key, now)
             sell(ts, FRACTION, PREFIX + p.markAtMs + "_" + key.substringAfterLast('|'))
@@ -111,14 +119,36 @@ internal object RunnerBank9499 {
                     heldQuote = p.heldQuote?.observedAtMs == p.markAtMs) || taughtDue9648(ts, p, trigger, now))
     }
 
-    private val taught9648 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** Keep one climb proof per lot and return-basis epoch. A losing proposal must
+     * not supersede an in-flight proof or erase another lot under capacity pressure. */
+    internal class ClimbOffers(private val capacity: Int = 500) {
+        private val marks = HashMap<String, Long>()
+
+        @Synchronized fun reserve(key: String, mark: Long, now: Long, busy: () -> Boolean): Boolean {
+            if (key.isBlank() || mark <= 0L || now - mark !in 0L..TAUGHT_MAX_AGE_MS_9648) return false
+            val last = marks[key]
+            if (last != null && mark - last < CoinExit9452.SELL_RETRY_MS_9452) return false
+            if (last == null && marks.size >= capacity) {
+                marks.entries.removeIf { now - it.value > TAUGHT_MAX_AGE_MS_9648 }
+                if (marks.size >= capacity) return false
+            }
+            if (busy()) return false
+            marks[key] = mark
+            return true
+        }
+
+        @Synchronized fun due(key: String, trigger: Long, observed: Long, now: Long, pnl: Double, take: Double): Boolean =
+            observed in trigger..now && taughtStillDue9648(marks[key], trigger, now, pnl, take)
+    }
+
+    private val taught9648 = ClimbOffers()
     private val taughtRequests9648 = AtomicLong()
     internal const val TAUGHT_MAX_AGE_MS_9648 = 15_000L
     /** Pure: a taught bank request made on the mark of [offeredAt] is still the one being sent, on a level still met. */
     internal fun taughtStillDue9648(offeredAt: Long?, trigger: Long, now: Long, pnlPct: Double, take: Double?): Boolean =
         offeredAt == trigger && now - trigger in 0L..TAUGHT_MAX_AGE_MS_9648 && take != null && pnlPct >= take
     private fun taughtDue9648(ts: TokenState, p: Truth.ProfitReturn9465, trigger: Long, now: Long): Boolean =
-        taughtStillDue9648(taught9648[p.comparisonKey], trigger, now, p.pnlPct, climbTake9786(RunnerDoctrine8584.entryLane8630(ts)))
+        taught9648.due(p.comparisonKey, trigger, p.markAtMs, now, p.pnlPct, climbTake9786(RunnerDoctrine8584.entryLane8630(ts)))
 
     /**
      * V5.0.9786 §THE_BANK_SELLS_ON_THE_CLIMB (R250) — owner, 28 Dec: "Build 9785" (approved as 5.0.9786). XPAY (EXPRESS, 5.0.9781

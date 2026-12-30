@@ -164,7 +164,15 @@ object ProtectiveBasisProof8308 {
             }
             pending.remove(mint, p)
             promoted.incrementAndGet()
-            try { AccountingIntegrity7948.onLiveLotOpened9727(row.positionId) } catch (_: Throwable) {}
+            try {
+                // The landed transaction identifies this precise inventory. Preserve its receipt
+                // while the proof is in hand, including a position that closes before reconciliation.
+                AccountingIntegrity7948.onLiveBuyCommitted7948(row.positionId)
+                CanonicalPositionAuthority6441.getPosition(row.positionId)?.takeIf {
+                    it.mint == p.mint && it.originalQtyRaw == econ.qtyRaw && it.entryCostSol == econ.costSol &&
+                        it.quantityScale == econ.decimals
+                }?.let { AccountingIntegrity7948.writeMissingReceipt9727(it, p.signature, econ.feeSol) }
+            } catch (_: Exception) { label("PROTECTIVE_BUY_RECEIPT_RETRY_9885") }
             try { LearningQuarantineGate6470.releaseProvenBasis8308(row.positionId) } catch (_: Throwable) {}
             try {
                 PipelineHealthCollector.labelInc("PROTECTIVE_BUY_PROMOTED_ON_CHAIN_PROOF_8308")

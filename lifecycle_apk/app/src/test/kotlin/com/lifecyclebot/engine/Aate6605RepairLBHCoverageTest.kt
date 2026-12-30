@@ -36,13 +36,12 @@ class Aate6605RepairLBHCoverageTest {
         val botSrc = java.io.File(
             "src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
         ).readText()
-        assertTrue(
-            "V5.0.6605: pWin gate must consult laneOwnHeadAuthority6605 (own-head only), not currentAuthority (which falls back to global)",
-            botSrc.contains("laneOwnHeadAuthority6605(l)") &&
-                botSrc.contains("laneLearnedOrBetter6605") &&
-                botSrc.contains("AuthorityTier.LEARNED") &&
-                botSrc.contains("AuthorityTier.AUTHORITATIVE")
-        )
+        // 9885 removes the gate for both global and lane priors. Retain
+        // the strict own-head lookup for consumers that still grade it.
+        val election = botSrc.substringAfter("val specialistEvaluationAllowed6600 =")
+            .substringBefore("return specialistEvaluationAllowed6600")
+        assertTrue(election.contains("designatedDeskQualified6599"))
+        assertTrue(!election.contains("UnifiedPolicyHead.") && !election.contains("SPECIALIST_MIN_PWIN_6604"))
         val headSrc = java.io.File(
             "src/main/kotlin/com/lifecyclebot/engine/UnifiedPolicyHead.kt"
         ).readText()

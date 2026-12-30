@@ -81,7 +81,7 @@ def program(root, old):
     c=(path/"Cortex7885.kt").read_text()
     a=(root/ENGINE/"truth/CandidateAdmission8136.kt").read_text()
     region=section(a,"if (c.historyUnavailable8283.isNotEmpty()) trace", "if (nativeOptional8213) trace")
-    native='\n'.join(x for x in region.splitlines() if x.strip().startswith(("val nativeOptional8213 =", "val nativeLive8259 =", "optionalNativeContextClears8213(c, decisionGross)")))
+    native='\n'.join(x for x in region.splitlines() if x.strip().startswith(("val signedNative =", "val nativeOptional8213 =", "val nativeLive8259 =", "optionalNativeContextClears8213(c, decisionGross)")))
     assert (native.count("optionalNativeContextClears8213(")==(2 if old else 1))
     assert (region.index("val nativeLive8259")>region.index("return done(Terminal8136.DEFER_DATA")) == (not old)
     p=(path/"CortexOpportunityPolarity8522.kt").read_text()
@@ -274,7 +274,9 @@ object ProjectionControl {
         check(schedules==4)
     }
 }
-class C(val missingInputs:List<String>,val clears:Boolean)
+class C(val missingInputs:List<String>,val clears:Boolean,val signed:Boolean=false)
+val chosen="TEST"
+fun signedNative9885(c:C,setup:String,gross:Double):Boolean = c.signed && setup==chosen && gross>0
 var checks=0
 fun optionalNativeContextClears8213(c:C,gross:Double):Boolean {checks++;return c.clears}
 fun admission(c:C,edge:Int?,decisionGross:Double):Pair<Boolean,Boolean>{
@@ -293,6 +295,12 @@ fun main(){
     }
     println("8 native flag pairs matched, calls=$checks")
     check(checks==if(CortexVoters7885.old)6 else 4)
+    if (!CortexVoters7885.old) {
+        val c=C(listOf("optional"),false,true)
+        check(admission(c,null,1.0)==(true to true))
+        check(admission(c,1,1.0)==(false to false))
+        check(checks==4)
+    }
 }
 """
 

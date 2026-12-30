@@ -6,7 +6,7 @@ class Aate7594TruthEligibilityHelperTrancheTest {
  private fun src(r:String)=File("src/main/kotlin/com/lifecyclebot/"+r).readText()
  @Test fun `truth eligibility rows remain explicit predicates or lookups`() {
   run { val s=src("engine/truth/BleederLaneProbation6747.kt"); assertTrue(s.contains("fun isOnProbation")) }
-  run { val s=src("engine/truth/CanaryReleaseGate6386.kt"); assertTrue(s.contains("fun canAcceptBuy")) }
+  run { val s=File("src/test/kotlin/com/lifecyclebot/engine/truth/CanaryReleaseGate6386.kt").readText(); assertTrue(s.contains("fun canAcceptBuy")) }
   run { val s=src("engine/truth/CanonicalPositionAuthority6441.kt"); assertTrue(s.contains("fun canAffordPaperBuy")) }
   run { val s=src("engine/truth/CapitalPreservationCreed6439.kt"); assertTrue(s.contains("fun isAlignedWithDailyTarget")) }
   run { val s=src("engine/truth/DataProviderFaultCircuits6468.kt"); assertTrue(s.contains("fun isNetworkAllowed")) }

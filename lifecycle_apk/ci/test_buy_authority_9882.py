@@ -101,6 +101,9 @@ class ChartAuthority9882Test {
        assertEquals(r,r,ChartDirection9607.Note(1000L,"read",r,.98,false,true).wait)
        assertEquals(r,r,c.demandBeforeSigning(TokenState("mint"),1000L))
      }
+     assertNull(c.executionChartWait9882(c.RED_REASON_9607))
+     assertNull(c.executionChartWait9882("CHART_RED_60S_9607"))
+     assertEquals(c.SAME_RUN_REASON_9744,c.executionChartWait9882(c.SAME_RUN_REASON_9744))
      c.supplied = c.RED_REASON_9607
      assertNull(ChartDirection9607.Note(1000L,"read",c.RED_REASON_9607,.98,false,true).wait)
      assertNull(c.demandBeforeSigning(TokenState("mint"),1000L))

@@ -81,16 +81,25 @@ object FullHolderRead9410 {
         if (lastAsk.size > 2_000) lastAsk.entries.removeIf { nowMs - it.value !in 0L until MIN_GAP_MS_9410 }
         lastAsk[mint] = nowMs
         inc("asked")
-        try {
-            pool.execute(Job9410(mint) {
-                val at = System.currentTimeMillis()
-                try { run9410(mint) } catch (_: Throwable) { inc("threw") } finally {
-                    inFlight.remove(mint)
-                    waits.addLast(System.currentTimeMillis() - at)
-                    while (waits.size > 300) waits.pollFirst()
-                }
-            })
-        } catch (_: java.util.concurrent.RejectedExecutionException) { inFlight.remove(mint); lastAsk.remove(mint, nowMs); inc("droppedOldest") }
+        val job = Job9410(mint) {
+            val at = System.currentTimeMillis()
+            try {
+                // A fresh short read can finish while this fallback is queued.
+                if (OnChainHolderConcentration7379.peek8522(mint, 120_000L, at) == null) run9410(mint)
+                else inc("alreadyResolved")
+            } catch (_: Throwable) { inc("threw") } finally {
+                inFlight.remove(mint)
+                waits.addLast(System.currentTimeMillis() - at)
+                while (waits.size > 300) waits.pollFirst()
+            }
+        }
+        try { pool.execute(job) } catch (_: java.util.concurrent.RejectedExecutionException) {
+            if (pool.isShutdown || !queue9882.deferLive(job)) {
+                lastAsk.remove(mint, nowMs)
+                inFlight.remove(mint)
+                inc("droppedOldest")
+            }
+        }
     }
 
     private fun run9410(mint: String) {

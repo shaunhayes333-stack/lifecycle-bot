@@ -126,8 +126,10 @@ object PreTradeHardGate {
     }
 
     internal fun requestDeferredHolders9883(mint: String, pending: List<String>) {
-        if (pending.any { it.startsWith("HOLDER_") })
+        if (pending.any { it.startsWith("HOLDER_") }) {
+            com.lifecyclebot.engine.truth.ProofLanded9409.awaitingHolders(mint)
             com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.requestFresh(mint, SAFETY_FRESH_MS)
+        }
     }
 
     private fun deferSafetyProof(ts: TokenState, reason: String, pending: List<String>, callSite: String): Verdict {
