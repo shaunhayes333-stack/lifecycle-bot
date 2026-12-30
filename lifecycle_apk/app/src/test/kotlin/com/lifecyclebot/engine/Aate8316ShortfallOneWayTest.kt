@@ -134,7 +134,6 @@ class Aate8316ShortfallOneWayTest {
         val d: TapeStage8316.Read8316 = TapeStage8316.classify8316(dump, now, 9.0)!!
         assertEquals(TokenMetricStageRouter.Stage.DUMPING, d.stage)
         assertEquals(6, TapeStage8316.MIN_PRINTS_8316)
-        assertEquals(20.0, TapeStage8316.MAX_AGE_MIN_8316, 0.0)
         assertTrue(d.compact, d.offPeakPct >= 25.0 && d.buySharePct < 45.0)
         // building: buy share >= 60 %, price +30 % over its first print, 5 % off its peak
         val build = listOf(print(now - 150_000L, 1.0, 0.5, true), print(now - 130_000L, 1.1, 0.4, true), print(now - 100_000L, 1.2, 0.3, false),
@@ -143,9 +142,9 @@ class Aate8316ShortfallOneWayTest {
         assertEquals(TokenMetricStageRouter.Stage.BASE_START, TapeStage8316.classify8316(build, now, 6.0)!!.stage)
         // extended +100 % and turned sell-dominated 15 % off the peak: exhausted, not yet a dump
         assertEquals(TokenMetricStageRouter.Stage.PEAK_EXHAUSTION, TapeStage8316.stageOf8316(15.0, 100.0, 30.0, -1.0, 8.0))
-        // no stage from: too few prints, a coin past 20 min, a flat tape with mixed flow
+        // no stage from: too few prints, a flat tape with mixed flow. V5.0.9922 (R407): an older coin's own trades are read too
         assertNull(TapeStage8316.classify8316(build.take(5), now, 2.5))
-        assertNull(TapeStage8316.classify8316(dump, now, 25.0))
+        assertEquals(TokenMetricStageRouter.Stage.DUMPING, TapeStage8316.classify8316(dump, now, 25.0)!!.stage)
         assertNull(TapeStage8316.stageOf8316(5.0, 10.0, 50.0, 0.1, 5.0))
         assertNull(TapeStage8316.classify8316(emptyList(), now, 1.0))
         // the launch tape's own features read the same way (whole-life flow, price from first / peak); too few trades = nothing

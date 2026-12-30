@@ -100,7 +100,7 @@ class Aate9727SharedReadTest {
 
     // What the stage read computed before 9727, from the same rules.
     private fun oldStage(prints: List<TradeTape8100.Print8128>, now: Long, age: Double): Triple<TokenMetricStageRouter.Stage, Double, Double>? {
-        if (!age.isFinite() || age < 0.0 || age > TapeStage8316.MAX_AGE_MIN_8316) return null
+        if (!age.isFinite() || age < 0.0) return null   // V5.0.9922 (R407): no age cap
         val exec = prints.filter { !it.priceOnly && it.priceSol.isFinite() && it.priceSol > 0.0 }
         if (exec.size < TapeStage8316.MIN_PRINTS_8316) return null
         val off = ((1.0 - exec.last().priceSol / exec.maxOf { it.priceSol }) * 100.0).coerceAtLeast(0.0)

@@ -13402,3 +13402,11 @@ Owner, 28 December 2026: "ensure we dont carry forward errors add the fix to the
 What was wrong. CI's new_dead_code step failed 5.0.9909 (ND_9909, NL_9909, IDLE_MS_9909, Life9909), 5.0.9912 (MAX_FEE_9912) and 5.0.9914 (statusLine9914): each was declared public and read only inside its own file.
 
 Replaced code. The four constants in CoinRecord9909.kt are private. CoinLife9603.kt names CoinRecord9909.Life9909 at both of its reads. CoinTrades9914.statusLine9914 is printed beside the record's line in CoinLife9603's report section. No trading behaviour changes. No phone run of 5.0.9921 exists.
+
+## 5.0.9922. The stage and the expected move read the coin's own trades at any age (R407)
+
+Owner 31 Dec 2026: "build anything thats common sense as you come across it mate"; "we should literally be able to build a full chart from birth on any token that hits aate"; 23 Dec: no code built on aggregate data.
+
+Before: TapeStage8316 read a coin's own trades for its stage only in its first 20 minutes. An older coin with few stored price rows read UNKNOWN and the admission deferred it on "shape,chg,bp", a wait no arrival could answer (Adobmp +469 %, 416 own trades, 2.5 h in; CZ64Zh +5180 %; prGVMC +357 %; 31 Dec 05:12 report). The expected move read only the stored price rows and deferred "HISTORY_SPARSE" while the coin's own trades were on the tape.
+After: the stage reads the coin's own trades at any age, behind the life read (past its life peak outranks it). With too few stored rows, the move reads the range and position from the coin's own trades over the last hour, under the same 6-trade, 15-minute density bar. A coin first heard under 15 minutes ago with no known birth (5J1jLq) still waits: its birth or earlier hour comes from the chain fill (Rust worker).
+Changed code: truth/TapeStage8316.kt, truth/NetEdge8030.kt. Tests: Aate9922OwnTradesStageAndMoveTest (new); Aate8316ShortfallOneWayTest, Aate9727SharedReadTest follow. No phone run of 5.0.9922 exists.

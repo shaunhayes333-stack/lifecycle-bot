@@ -469,12 +469,46 @@ object NetEdge8030 {
     }
     private const val DUST_PRINT_SHARE_9731 = 0.05
 
+    /**
+     * V5.0.9922 (R407) — the coin's last hour from its own executed trades (TradeTape8100, one venue, kept 65 min), for a coin
+     * whose stored price rows are too few to be its hour. Range, high and low are the second most extreme trade price, so one
+     * odd print makes none of them (as TapeStage8316.shape9727). Prices are in the coin's own quote, so the range and the
+     * position are read in that one unit and never mixed with the stored USD rows. Null under the same density bar the stored
+     * rows meet (StrategyMove8153.dense8153: 6 trades over 15 min): a few minutes of trades are still not the coin's hour.
+     */
+    class OwnHour9922(val rangePct: Double, val trades: Int, val spanMs: Long, val position: Pair<Double, Double>?)
+
+    /** Pure: [prints] oldest first. */
+    internal fun ownHour9922(prints: List<TradeTape8100.Print8128>, nowMs: Long): OwnHour9922? {
+        var n = 0; var firstAt = 0L; var lastAt = 0L; var last = 0.0
+        var hi = 0.0; var hi2 = 0.0; var lo = Double.MAX_VALUE; var lo2 = Double.MAX_VALUE
+        for (i in prints.indices) {
+            val p = prints[i]
+            if (p.priceOnly || !p.priceSol.isFinite() || p.priceSol <= 0.0 || p.atMs > nowMs || nowMs - p.atMs > 3_600_000L) continue
+            if (n++ == 0) firstAt = p.atMs
+            lastAt = p.atMs; last = p.priceSol
+            val x = p.priceSol
+            if (x > hi) { hi2 = hi; hi = x } else if (x > hi2) hi2 = x
+            if (x < lo) { lo2 = lo; lo = x } else if (x < lo2) lo2 = x
+        }
+        val span = lastAt - firstAt
+        if (!StrategyMove8153.dense8153(n, span) || !(hi2 > 0.0) || lo2 == Double.MAX_VALUE || !(lo2 > 0.0)) return null
+        val high = maxOf(hi2, last); val low = minOf(lo2, last)
+        return OwnHour9922((high / low - 1.0) * 100.0, n, span, StrategyMove8153.hourPosition8529(low, high, last))
+    }
+
     /** V5.0.8153 — the expected executable move of [setup] (default: the strategy the coin trades as) for this entry. */
     fun executableMove8153(ts: TokenState, lane: String, mandatePct: Double, costPct: Double, setup: String? = null): StrategyMove8153.Move8153 {
         val nowMs = System.currentTimeMillis()
         val bars = synchronized(ts.history) { ts.history.filter { !it.synthetic && nowMs - it.ts in 0L..3_600_000L } }
-        val range = rangeBars8035(bars)
-        val spanMs = if (bars.size >= 2) bars.maxOf { it.ts } - bars.minOf { it.ts } else 0L
+        val barSpanMs = if (bars.size >= 2) bars.maxOf { it.ts } - bars.minOf { it.ts } else 0L
+        // V5.0.9922 (R407) — stored rows too few to be the coin's hour: its own trades are its hour when they are dense enough.
+        //   31 Dec 05:12 report (5.0.9902): coins deferred on "move:HISTORY_SPARSE" with their own trades on the tape.
+        val own9922 = if (StrategyMove8153.dense8153(bars.size, barSpanMs) || ts.mint.isBlank()) null
+            else try { ownHour9922(TradeTape8100.prints8128(ts.mint, nowMs, 3_600_000L), nowMs) } catch (_: Throwable) { null }
+        if (own9922 != null) try { PipelineHealthCollector.labelInc("MOVE_FROM_OWN_TRADES_9922") } catch (_: Throwable) {}
+        val range = own9922?.rangePct ?: rangeBars8035(bars)
+        val spanMs = own9922?.spanMs ?: barSpanMs
         // V5.0.8399 — the same dated hour move the setup classifier resolved (LanePlaybook7907.features: the row's reading
         // only while OBSERVED, else the tape / DexScreener pair / sweep fallback). 5.0.8398 read the raw row scalar here:
         // a stale or defaulted negative hour became FALLING_HOUR_UNPROVEN on a coin whose fresh pair reading was positive.
@@ -485,17 +519,17 @@ object NetEdge8030 {
         val age = try { CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) } catch (_: Throwable) { null }
         // V5.0.8529 — where the price sits in the hour it just moved through (StrategyMove8153.remaining8529).
         val price8529 = ts.lastPrice
-        val hourPos9727 = if (bars.isEmpty()) null else StrategyMove8153.hourPosition8529(
+        val hourPos9727 = if (own9922 != null) own9922.position else if (bars.isEmpty()) null else StrategyMove8153.hourPosition8529(
             standingLow9731(bars),
             maxOf(bars.maxOf { maxOf(it.highUsd, it.priceUsd) }, price8529.takeIf { it.isFinite() } ?: 0.0),
             price8529.takeIf { it.isFinite() && it > 0.0 } ?: bars.maxByOrNull { it.ts }!!.priceUsd)
         // V5.0.9727 — a coin that has built a base starts a new move: the run into the base is not taken off it (basedOnBars9727)
-        val based9727 = hourPos9727 != null && TokenBase9727.basedOnBars9727(bars, price8529, nowMs)
+        val based9727 = own9922 == null && hourPos9727 != null && TokenBase9727.basedOnBars9727(bars, price8529, nowMs)   // V5.0.9922: own trades keep the run cut
         val pos8529 = if (based9727) null else hourPos9727
         if (based9727) try { PipelineHealthCollector.labelInc("BASE_STARTS_NEW_MOVE_9727") } catch (_: Throwable) {}
         // Freeze both numbers from this observation. The unspent target is a shadow comparison only.
         val points8529 = StrategyMove8153.expectedFromToken8153(
-            mandatePct = mandatePct, rangePct = range, rangeDense = StrategyMove8153.dense8153(bars.size, spanMs), h1Pct = h1,
+            mandatePct = mandatePct, rangePct = range, rangeDense = own9922 != null || StrategyMove8153.dense8153(bars.size, spanMs), h1Pct = h1,
             costPct = costPct, freshLaunch = StrategyMove8153.fresh8153(age),
             signedHourPct = hour8399, momentumEntry = StrategyMove8153.momentumEntry8535(lane, strategy8535),
             inLaunchWindow8418 = FallingHourCohort8418.inLaunchWindow8418(age),
@@ -508,7 +542,7 @@ object NetEdge8030 {
         // Its measured estimate must not be raised by a historical range or lane mandate.
         if (ts.mint.isNotBlank()) {
             if (moves8153.size > 4_000) moves8153.clear()
-            moves8153[ts.mint] = "${effective9683.basis}:${"%.1f".format(effective9683.expectedGrossPct)}/bars${bars.size}"
+            moves8153[ts.mint] = "${effective9683.basis}:${"%.1f".format(effective9683.expectedGrossPct)}/bars${bars.size}" + (own9922?.let { "/ownTrades${it.trades}" } ?: "")
         }
         return effective9683
     }

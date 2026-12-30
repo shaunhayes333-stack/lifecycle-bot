@@ -1713,3 +1713,9 @@ When no specialist took a coin and at least one specialist is waiting on the coi
 Owner 31 Dec 05:55: "build anything thats common sense as you come across it mate".
 
 Before: a held coin's sale, when the chain read took more than 1.2 s, was built on the route kept from its buy; for a coin bought on its curve that is a curve hop, and once the curve filled and stopped trading its last streamed row still read as fresh. UXK6kw: the curve filled about 1,047 s after the buy, and the floor's sale landed through the pool at 1,077 s, about 20 s after the coin fell, -2.1 %. After: a kept curve hop whose streamed row shows the curve filled is not built; the sale waits for the fresh read, which names the pool. Downside: such a sale waits for the chain read (it no longer has the 1.2 s cut-off).
+
+## R407. The stage and the expected move read the coin's own trades at any age (5.0.9922)
+
+Owner 31 Dec 2026: "build anything thats common sense as you come across it mate"; 23 Dec: no code built on aggregate data.
+
+Before: the tape stage stopped at 20 minutes and the move read only stored price rows, so coins with hundreds of their own trades were deferred as missing data (Adobmp, CZ64Zh, prGVMC on 5.0.9902). After: both read the coin's own trades, behind the life read, under the same density bar.

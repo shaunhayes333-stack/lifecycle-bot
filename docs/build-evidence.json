@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9921",
-  "baseline": "dd8114a10870b7a4f654d25f3c67887e1650c6f3",
+  "version": "5.0.9922",
+  "baseline": "34718ed4443ce37c5c1eb93bb8097d1cd194e414",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Fixes the new_dead_code CI failures of 9909, 9912 and 9914; no trading behaviour changes.",
+  "hypothesis": "Coins deferred as missing data on 5.0.9902 had their own trades on the tape; reading the stage and the move from those trades turns an unanswerable wait into a read of the coin.",
   "authority": {
-    "entry": "No change.",
+    "entry": "TokenMetricStageRouter stage via TapeStage8316 at any age; NetEdge8030.executableMove8153 range from own trades when stored rows are sparse.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None: visibility and a status line only"
+    "An older coin whose own last 15 minutes read as a build is now staged BASE_START where it read UNKNOWN; the life read still names a coin under its life peak PAST_PEAK first.",
+    "A move read from own trades can clear the cost bar where a sparse read deferred; the run from the hour's low is still cut."
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No runtime change.",
+      "mechanism": "Fewer evidence-wait fetches for coins whose data was already on the tape.",
       "measure": "CI new_dead_code step passes.",
       "acceptance": "new_dead_code reports nothing for this change.",
-      "missing": "No phone run of 5.0.9921 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9922 exists. No replay on the trades at each decision yet."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,8 +57,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeStage8316.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,16 +69,17 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8316ShortfallOneWayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727SharedReadTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeStage8316.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c7e832510e2b44970ab038bdbf62eb6c4abc94d3031535147a133f5deee0bfa2",
+    "tested_change": "5162d2a9f4100b79169340692eea1a642ec744834ce1f01ecc7ee8d2511965ac",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

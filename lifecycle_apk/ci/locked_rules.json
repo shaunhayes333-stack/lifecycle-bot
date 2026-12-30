@@ -12991,6 +12991,35 @@
           "datamap": "## 5.0.9920. A filled curve is not sold on its kept route (R506)"
         }
       ]
+    },
+    {
+      "id": "R407_STAGE_AND_MOVE_READ_THE_COINS_OWN_TRADES_9922",
+      "rule": "TapeStage8316 names a coin's stage from its own executed trades at any age (no 20-minute cap); the life read (CoinLife9603, past its life peak) still outranks it, and the launch-tape fallback stays in a coin's first 20 minutes. When the coin's stored price rows are too few to be its hour, the expected move (NetEdge8030.executableMove8153) reads the range and position from its own trades over the last hour (one venue, the second most extreme trade as high and low), under the same density bar (6 trades over 15 minutes); the run is not taken back by the stored-row base test.",
+      "owner": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; \"we should literally be able to build a full chart from birth on any token that hits aate\"; 23 Dec 2026: no code built on aggregate data.",
+      "evidence": "31 Dec 05:12 report (5.0.9902): Adobmp +469 % deferred on shape,chg,bp with 416 of its own trades heard (first decision 2.5 h in), CZ64Zh +5180 % (110 buys / 59 sells at its first decision, 21.6 h old) and prGVMC +357 % the same; moves deferred HISTORY_SPARSE with own trades on the tape. Aate9922OwnTradesStageAndMoveTest. The trades at each decision are not in the report; replay on the chain tapes follows.",
+      "datamap": "## 5.0.9922. The stage and the expected move read the coin's own trades at any age (R407)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeStage8316.kt",
+          "contains": "        if (mint.isBlank()) null else {   // V5.0.9922 (R407) — any age, as classify8316"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "contains": "        val own9922 = if (StrategyMove8153.dense8153(bars.size, barSpanMs) || ts.mint.isBlank()) null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "contains": "rangeDense = own9922 != null || StrategyMove8153.dense8153(bars.size, spanMs)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9922",
+          "change": "Added.",
+          "datamap": "## 5.0.9922. The stage and the expected move read the coin's own trades at any age (R407)",
+          "approval": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; \"we should literally be able to build a full chart from birth on any token that hits aate\"; 23 Dec 2026: no code built on aggregate data."
+        }
+      ]
     }
   ]
 }

@@ -21,7 +21,7 @@ import com.lifecyclebot.engine.market.LaunchTape7921
  *    at least [BUILD_BUY_SHARE_PCT_8316], price at most [BUILD_MAX_FROM_FIRST_PCT_8316] over its first print, at most
  *    [BUILD_MAX_OFF_PEAK_PCT_8316] off its peak, net SOL in).
  *
- * Fewer than [MIN_PRINTS_8316] executed prints, no flow in the window, or a coin past [MAX_AGE_MIN_8316]: null — the
+ * Fewer than [MIN_PRINTS_8316] executed prints or no flow in the window: null (V5.0.9922: at any age) — the
  * stage stays UNKNOWN. Nothing is fabricated: no prints, no stage. The read only feeds the stage sheet (laneFit /
  * judgeStage7928) the way a metric stage would; every other gate decides as before.
  */
@@ -30,8 +30,9 @@ object TapeStage8316 {
     private const val PEAK_WINDOW_MS_8316 = 15L * 60_000L
     const val MIN_PRINTS_8316 = 6
     private const val MIN_FLOW_PRINTS_8316 = 3
-    const val MAX_AGE_MIN_8316 = 20.0
     private const val FRESH_MAX_AGE_MIN_8316 = 3.0
+    /** V5.0.9922 — the launch tape's whole-life features still name a stage only in its first 20 minutes (its own window). */
+    private const val LAUNCH_MAX_AGE_MIN_8316 = 20.0
     private const val DUMP_OFF_PEAK_PCT_8316 = 25.0
     private const val EXHAUSTED_OFF_PEAK_PCT_8316 = 10.0
     private const val EXHAUSTED_FROM_FIRST_PCT_8316 = 70.0
@@ -73,7 +74,11 @@ object TapeStage8316 {
      * first print over the whole list; buy share and net SOL over the last [FLOW_WINDOW_MS_8316] before [nowMs].
      */
     fun classify8316(prints: List<TradeTape8100.Print8128>, nowMs: Long, ageMin: Double): Read8316? {
-        if (ageMin.isFinite() && ageMin > MAX_AGE_MIN_8316) return null
+        // V5.0.9922 (R407) — at any age: the 20-minute cap (MAX_AGE_MIN_8316) left an older coin with few stored price rows UNKNOWN
+        //   while its own trades were on the tape, and the admission parked it as missing data that no arrival could answer (31 Dec
+        //   05:12 report, 5.0.9902: Adobmp +469 % deferred on "shape,chg,bp" with 416 of its own trades heard, first decision 2.5 h
+        //   in; CZ64Zh +5180 %, prGVMC +357 % the same). The life read (CoinLife9603: past its life peak) still outranks this read in
+        //   TokenMetricStageRouter, so an old coin under its old high is not named a base here.
         // V5.0.9727 — one pass over the shared prints; it used to build four filtered lists per read (P0-02)
         var n = 0
         var first = 0.0
@@ -138,7 +143,7 @@ object TapeStage8316 {
     /** Pure: the same read from the launch tape's features (its whole-life buy share / net and price from first / peak). */
     fun classifyLaunch8316(f: LaunchTape7921.Feat?): Read8316? {
         if (f == null || f.trades8287 < MIN_PRINTS_8316 || !f.fromPeakPct.isFinite() || !f.fromFirstPct.isFinite()) return null
-        if (f.ageMin.isFinite() && f.ageMin > MAX_AGE_MIN_8316) return null
+        if (f.ageMin.isFinite() && f.ageMin > LAUNCH_MAX_AGE_MIN_8316) return null
         val offPeak = (-f.fromPeakPct).coerceAtLeast(0.0)
         val share = if (f.bpAll8287.isFinite()) f.bpAll8287 else f.buySharePct
         val stage = stageOf8316(offPeak, f.fromFirstPct, share, f.crowdNetSol, f.ageMin) ?: return null
@@ -147,10 +152,10 @@ object TapeStage8316 {
 
     /**
      * Runtime (TokenMetricStageRouter.snapshot, the UNKNOWN arm only): the coin's stage from its own prints, counted as
-     * STAGE_FROM_TAPE_8316_<stage>. Null (UNKNOWN stays) without enough prints or past [MAX_AGE_MIN_8316].
+     * STAGE_FROM_TAPE_8316_<stage>. Null (UNKNOWN stays) without enough prints (the launch-tape fallback only in a coin's first 20 minutes).
      */
     fun stageFromTape8316(mint: String, ageMin: Double, nowMs: Long = System.currentTimeMillis()): Read8316? = try {
-        if (mint.isBlank() || (ageMin.isFinite() && ageMin > MAX_AGE_MIN_8316)) null else {
+        if (mint.isBlank()) null else {   // V5.0.9922 (R407) — any age, as classify8316
             val launch = try { LaunchTape7921.features(mint, nowMs) } catch (_: Throwable) { null }
             val age = if (ageMin.isFinite()) ageMin else launch?.ageMin ?: Double.NaN
             val read = classify8316(TradeTape8100.prints8128(mint, nowMs, PEAK_WINDOW_MS_8316), nowMs, age) ?: classifyLaunch8316(launch)
