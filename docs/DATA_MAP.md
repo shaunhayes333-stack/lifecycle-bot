@@ -13093,3 +13093,17 @@ Changed code: CoinExit9452 (ownLineHolds9887 at the top of defer9452; outsideTra
 - network/OwnFeed9723.kt: each graduation line also goes to Graduation9887.
 - engine/BotService.kt: graduationAdmit9887 marks the coin at its pool's opening price (SOL side / tokens, 6 decimals), writes the SOL side as its pool liquidity (POOL_VAULT_8418, AATE's pool-vault convention) and admits it at once when the bot does not yet hold it in its list. The 20 s DexScreener path runs only for a graduation heard without the event or a paired coin, and checks for the event again first.
 - Tests: network/Graduation9887Test (built bytes plus the recorded chain event in own_feed_9723.json).
+
+## 5.0.9890. A paired launch is priced at birth from its own quote side, and every quote pump.fun lists stays priced (R700, amends R202)
+
+Owner 29 Dec 2026 04:51 (Brisbane): "it has issues with graduation and new pools still and still no "new paired tokens" on pump tuned to crypto and stocks"; 31 Dec 00:05: "yes" (to this build).
+
+His 29 Dec 04:46 report (5.0.9842, live, 528 s up), coin by coin:
+- Heard: ownFeed9723 launches=359, of them 66 paired (pairedPriced9726=48 priced at birth, notSolQuoted=18 dropped unpriced). pairedQuotes9105 held 97 quote assets, among them BTC (3NZ9JM..qmJh, rate 821.65 SOL), the SpaceX stock token SPCXxc..imGb (2.615 SOL), PUMP (pumpCm..9Dfn, 30 coins) and pump coins.
+- BTC-quoted 9eds7vnM, 5jChmBGz, 3C8UW8bK; SPCX-quoted HjDa1xro, B8PUTnCS, 48EEoPTS; PUMP-quoted BgaDc5X5, B67cvmiw, 7ADNRVei: in no decision, refusal or lane line of the report.
+- 3jJW4yw9 (PUMP-quoted): src=CREATE, handed to the buy check twice (heard nudges), both ended NO_PRICE. CurveTruth9352 prices a paired curve only while CurveProgress9108 says tokens remain, and progress was filed only from trades and account reads, never from the launch itself.
+- pairedSell9400{landed=0 buysHeld=0}: no paired buy was built. unpricedWhy9738{NO_RATE:OTHER=2046, NO_RATE:PUMP=1508}: the rate was the missing input.
+
+Causes in code: OwnFeed9723.pricePaired9726 priced a paired launch with no creator buy from virtual_sol_reserves (the SOL curve's field) and dropped any launch whose quote had no rate that second; a quote asset was warmed only for 10 min after one of its trades had already missed a rate; pump.fun's on-chain list of allowed quotes (QuoteControl, pump PDA ["quote-control"], pump.json) was read nowhere; PumpPortal's create intake sized a paired curve's depth with the 30-SOL cap arithmetic.
+
+After: CreateEvent decodes real_token_reserves and virtual_quote_reserves; the birth's token side is filed as curve progress when no creator buy is in the transaction; the birth price uses virtual_quote_reserves at the quote's rate; a paired launch with no rate waits up to 30 s (its rate asked at once) and is then admitted priced; QuoteControl is read at start and every 30 min and every listed asset's routed rate and decimals stay warm; a paired launch's intake depth is its own real quote reserves. Replaced: OwnFeed9723.pricePaired9726 (removed), the in-use warm loop body (now PumpSwapTape8307.warmNow9890), the paired branch of BotService's PumpPortal create depth. Test: Aate9890PairedBirthTest.

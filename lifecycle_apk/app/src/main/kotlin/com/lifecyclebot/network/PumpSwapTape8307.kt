@@ -210,13 +210,40 @@ object PumpSwapTape8307 {
         if (nowMs - warmedAt9726 in 0L until WARM_EVERY_MS_9726) return
         warmedAt9726 = nowMs
         try { CurveTicks7968.retryPaired9768(nowMs) } catch (_: Throwable) {}   // V5.0.9768 — reads that waited for a rate
-        for (q in warmDue9726(asked9726, nowMs) { rateFresh9726(it, nowMs) }) {
-            warmReads9726.incrementAndGet()
-            if (QuoteTruth8952.kind8952(q) == QuoteTruth8952.PUMP && !PumpCurveKeys7269.isGraduated7392(q))
-                try { com.lifecyclebot.engine.truth.OnChainDepth8038.needCurve8039(q, nowMs) } catch (_: Throwable) {}
-            requestQuoteMarket9101(q, "", nowMs)
-            QuoteRouteRate9744.request9744(q, nowMs)   // V5.0.9744 — and its routed price, should its own market give nothing
+        try { OwnFeed9723.retryPaired9890(nowMs) } catch (_: Throwable) {}   // V5.0.9890 (R700) — paired launches waiting for a rate
+        for (q in warmDue9726(asked9726, nowMs) { rateFresh9726(it, nowMs) }) warmNow9890(q, nowMs, ask = false)
+        // V5.0.9890 (R700) — every quote asset pump.fun lists (QuoteControl) stays warm, used lately or not, so a launch on a
+        //    quiet stock or major is born priced: its routed rate (batched, 50 a call) and its decimals, read once
+        try { QuoteTruth8952.readQuoteControlIfDue9890(nowMs) } catch (_: Throwable) {}
+        for (q in listedDue9890(QuoteTruth8952.listedQuotes9890(), asked9726.keys) { listedFresh9890(it, nowMs) }) {
+            listedWarmed9890.incrementAndGet()
+            try { QuoteTruth8952.mintDecimals9101(q) } catch (_: Throwable) {}
+            QuoteRouteRate9744.request9744(q, nowMs)
         }
+    }
+
+    private val listedWarmed9890 = AtomicLong(0L)
+
+    /** Pure (R700): the listed quote assets the in-use loop above does not already read and whose rate is not fresh. */
+    internal fun listedDue9890(listed: List<String>, inUse: Set<String>, fresh: (String) -> Boolean): List<String> =
+        listed.filter { it.isNotBlank() && it != ChainLaunchFeed8179.USDC_8179 && it != ChainLaunchFeed8179.USDT_8179 &&
+            it != ChainLaunchFeed8179.WSOL_8179 && it !in inUse && !fresh(it) }
+
+    private fun listedFresh9890(quote: String, nowMs: Long): Boolean =
+        rateFresh9726(quote, nowMs) || QuoteRouteRate9744.rateSol9744(quote, nowMs, WARM_AFTER_MS_9726).isFinite()
+
+    /**
+     * V5.0.9890 (R700) — one quote asset's rate read now: its pool or curve and its routed price. OwnFeed9723 asks it the moment a
+     * paired launch is born on a cold asset ([ask]: and the asset is then in use), and the in-use loop above re-reads with it.
+     */
+    internal fun warmNow9890(quote: String, nowMs: Long, ask: Boolean = true) {
+        if (quote.isBlank() || quote == ChainLaunchFeed8179.WSOL_8179) return
+        if (ask) noteAsked9726(quote, nowMs)
+        warmReads9726.incrementAndGet()
+        if (QuoteTruth8952.kind8952(quote) == QuoteTruth8952.PUMP && !PumpCurveKeys7269.isGraduated7392(quote))
+            try { com.lifecyclebot.engine.truth.OnChainDepth8038.needCurve8039(quote, nowMs) } catch (_: Throwable) {}
+        requestQuoteMarket9101(quote, "", nowMs)
+        QuoteRouteRate9744.request9744(quote, nowMs)   // V5.0.9744 — and its routed price, should its own market give nothing
     }
 
     // ── V5.0.9515 §A_PAIRED_QUOTE_IS_PRICED_BY_ITS_OWN_PRINTS — the 14 Dec 22:01 capture: three pump.fun quote coins
@@ -301,7 +328,7 @@ object PumpSwapTape8307 {
     internal fun pairedLine9515(): String = "quoteRateBy9515{" +
         rateBy9515.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
         "} pairedKept9515{quotes=${synchronized(pairedLock9515) { pairedPrints9515.size }},buffered=${pairedBuffered9515.get()}," +
-        "replayed=${pairedReplayed9515.get()},expired=${pairedExpired9515.get()}} warmQuotes9726{inUse=${asked9726.size},reads=${warmReads9726.get()}}" +
+        "replayed=${pairedReplayed9515.get()},expired=${pairedExpired9515.get()}} warmQuotes9726{inUse=${asked9726.size},reads=${warmReads9726.get()},listedWarmed9890=${listedWarmed9890.get()}}" +
         " " + QuoteRouteRate9744.statusLine9744()
 
 

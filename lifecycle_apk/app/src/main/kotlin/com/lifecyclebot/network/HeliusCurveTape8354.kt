@@ -770,6 +770,13 @@ object HeliusCurveTape8354 {
             // V5.0.8952 — a coin born on a USDC or pump.fun-coin quote is never read on the 30-SOL curve
             QuoteTruth8952.kind8952(ev.quoteMint8952).let { k -> if (k != QuoteTruth8952.SOL) QuoteTruth8952.noteNonSol8952(ev.mint, k, Double.NaN, nowMs) }
             QuoteTruth8952.notePair9106(ev.mint, ev.quoteMint8952)   // V5.0.9106 — the coin's quote asset by its own mint, from birth
+            // V5.0.9890 (R700) — the curve's token side as it was born: a paired coin's price stands only while tokens remain, and
+            //    29 Dec 04:46 3jJW4yw9 (PUMP-quoted) was promoted twice and ended NO_PRICE both times with no trade yet to say so.
+            //    The creator's own buy in the same transaction states the reading after it, so it is left to that trade.
+            if (tx.trades.none { it.mint == ev.mint }) try {
+                com.lifecyclebot.engine.truth.CurveProgress9108.note9108(ev.mint, ev.virtualTokens9723, ev.realTokens9890,
+                    PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs), receivedMs = nowMs)
+            } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(ev.mint, ev.creator, tx.sig.trim(), nowMs, chainSecond = ev.timestampSec) } catch (_: Throwable) {}
             // V5.0.9079 — the program tape's CreateEvent is the launch's birth, witnessed as directly as a PumpPortal create
             // frame (the 12:18 run: 556 PumpPortal creates in 88 min against ~10 tape births a minute; a coin born on the tape

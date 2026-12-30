@@ -7316,7 +7316,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt",
-          "contains": "pricePaired9726(frame, ev, devBuy, nowMs)"
+          "contains": "if (!pricePaired9890(frame, ev, devBuy, nowMs)) { holdPaired9890(frame, ev, nowMs); continue }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
@@ -7329,6 +7329,12 @@
           "change": "locked",
           "datamap": "## 5.0.9726. Coins without the pump ending and paired coins are priced from birth (R202, R31)",
           "approval": "Owner, 24 December 2026: \"theres a whole eco system on pumpfun that we are ignoring. the tokens paired with stocks and majors snd other tokens we totally ignore\"; \"not all pumpfun coins end in pump anymore either\"."
+        },
+        {
+          "version": "5.0.9890",
+          "change": "amended: the birth price reads the launch's own virtual_quote_reserves and a launch whose quote has no rate yet waits 30 s for it (pricePaired9890 replaces pricePaired9726, which read the SOL field and dropped it)",
+          "datamap": "## 5.0.9890. A paired launch is priced at birth from its own quote side, and every quote pump.fun lists stays priced (R700, amends R202)",
+          "approval": "Owner 29 Dec 2026 04:51 (Brisbane): \"it has issues with graduation and new pools still and still no \"new paired tokens\" on pump tuned to crypto and stocks\"; 31 Dec 00:05 (Brisbane), to building this fix: \"yes\"."
         }
       ]
     },
@@ -11228,6 +11234,47 @@
           "change": "added",
           "datamap": "## 5.0.9889 — A graduation names its pool and its opening reserves (R404)",
           "approval": "Owner 28 Dec 2026: \"it has issues with graduation and new pools still\"; \"look at the pumpfun pumpswap pumpirtal and raydium dex etc documents on them\""
+        }
+      ]
+    },
+    {
+      "id": "R700_PAIRED_LAUNCH_PRICED_AT_BIRTH_9890",
+      "rule": "A pump.fun launch paired with a stock, a major, USDC or another coin is priced at birth from its own CreateEvent: its virtual_quote_reserves at the quote's chain rate, and its token side (real_token_reserves) filed as the curve's progress when the creator made no buy in that transaction. A launch whose quote has no rate yet waits up to 30 s for one and is admitted once priced, never admitted unpriced. Every quote asset pump.fun lists in its own QuoteControl account is read at start and every 30 min, and each listed asset's rate and decimals are kept warm whether or not a coin traded on it lately. A paired launch's intake depth is its own real quote reserves in SOL, never the 30-SOL cap arithmetic.",
+      "owner": "Owner 29 Dec 2026 04:51 (Brisbane): \"it has issues with graduation and new pools still and still no \"new paired tokens\" on pump tuned to crypto and stocks\"; 31 Dec 00:05 (Brisbane), to building this fix: \"yes\".",
+      "evidence": "29 Dec 04:46 report (5.0.9842, live, 528 s): ownFeed9723 launches=359 pairedPriced9726=48 notSolQuoted=18; pairedQuotes9105 97 quote assets incl. BTC (3NZ9JM..qmJh, 821.65 SOL), the SpaceX stock token SPCXxc..imGb (2.615 SOL) and PUMP (pumpCm..9Dfn); coin by coin: 9eds7vnM, 5jChmBGz, 3C8UW8bK (BTC), HjDa1xro, B8PUTnCS, 48EEoPTS (SPCX), BgaDc5X5, B67cvmiw, 7ADNRVei (PUMP) appear in no decision; 3jJW4yw9 (PUMP) src=CREATE handoffs=2 endedWithoutPass=2 lastEnd=NO_PRICE; unpricedWhy9738 NO_RATE:OTHER=2046 NO_RATE:PUMP=1508; pairedSell9400 landed=0. Spec: pump-fun/pump-public-docs idl/pump.json (CreateEvent, QuoteControl). Aate9890PairedBirthTest.",
+      "datamap": "## 5.0.9890. A paired launch is priced at birth from its own quote side, and every quote pump.fun lists stays priced (R700, amends R202)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt",
+          "contains": "val virtualQuote9890 = if (b.size >= q + 40) u64At8179(b, q + 32) / 1e9 else Double.NaN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "CurveProgress9108.note9108(ev.mint, ev.virtualTokens9723, ev.realTokens9890,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt",
+          "contains": "internal const val HOLD_MS_9890 = 30_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt",
+          "contains": "internal const val QUOTE_CONTROL_9890 = \"6z6GDdfb2AjR9ZhJmAUQ5cipJCVxQvLJhB2H8mCwTFBP\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
+          "contains": "QuoteTruth8952.readQuoteControlIfDue9890(nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint)) com.lifecyclebot.engine.truth.CurveReserves7951.realSolFor9106(mint, 0.0) * solUsd"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9890",
+          "change": "locked",
+          "datamap": "## 5.0.9890. A paired launch is priced at birth from its own quote side, and every quote pump.fun lists stays priced (R700, amends R202)",
+          "approval": "Owner 29 Dec 2026 04:51 (Brisbane): \"it has issues with graduation and new pools still and still no \"new paired tokens\" on pump tuned to crypto and stocks\"; 31 Dec 00:05 (Brisbane), to building this fix: \"yes\"."
         }
       ]
     }

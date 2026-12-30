@@ -11569,8 +11569,12 @@ class BotService : Service() {
                             val mcapUsd = if (pumpCurveMint8658) mcapSol * solUsd else Double.NaN
                             // V5.0.8048 — the curve's real SOL from its cap (was mcap x 0.85: a fresh launch read ~$2.6K deep
                             // with nobody in it — BOWNARROW). The chain read (CurveReserves7951) replaces it once it lands.
+                            // V5.0.9890 (R700) — a paired curve's depth is its own real quote reserves in SOL, filed from the launch's
+                            //    frame before this intake ran (PumpFunWS.fileReserves9726); the cap-to-30-SOL arithmetic is a SOL curve's only
                             val estLiq = if (pumpCurveMint8658)
-                                com.lifecyclebot.engine.truth.LiquidityTruth8037.capDerived8418(mint, com.lifecyclebot.engine.truth.LiquidityTruth8037.curveRealSolFromCap8048(mcapSol) * solUsd)
+                                com.lifecyclebot.engine.truth.LiquidityTruth8037.capDerived8418(mint,
+                                    if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint)) com.lifecyclebot.engine.truth.CurveReserves7951.realSolFor9106(mint, 0.0) * solUsd
+                                    else com.lifecyclebot.engine.truth.LiquidityTruth8037.curveRealSolFromCap8048(mcapSol) * solUsd)
                             else Double.NaN  // Non-pump launches have no witnessed curve depth; ask their actual venue.
                             // V5.9.1463 — DERIVED intake confidence (was hardcoded 80 for
                             // EVERY WS token). That constant lie was the root of the 6.3% WR:

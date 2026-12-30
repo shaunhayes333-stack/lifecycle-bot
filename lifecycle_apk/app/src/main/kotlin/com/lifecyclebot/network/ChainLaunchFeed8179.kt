@@ -531,7 +531,11 @@ object ChainLaunchFeed8179 {
                               /** V5.0.9723 — the curve's reserves at birth (SOL-side in the quote's units / 1e9) and the coin's supply; NaN when the event predates them. */
                               val virtualSol9723: Double = Double.NaN, val virtualTokens9723: Double = Double.NaN, val supply9723: Double = Double.NaN,
                               /** V5.0.9726 — the program's own `is_mayhem_mode`; null when the event predates it. */
-                              val mayhem9726: Boolean? = null)
+                              val mayhem9726: Boolean? = null,
+                              /** V5.0.9890 (R700) — the curve's real token reserves at birth (its progress); NaN when the event predates them. */
+                              val realTokens9890: Double = Double.NaN,
+                              /** V5.0.9890 (R700) — a paired curve's virtual quote reserves at birth, in its quote's raw units / 1e9; NaN when unstated. */
+                              val virtualQuote9890: Double = Double.NaN)
 
     /**
      * Pure (V5.0.8840): pump.fun's CreateEvent — discriminator(8) name string, symbol string, uri string (borsh: u32
@@ -561,9 +565,13 @@ object ChainLaunchFeed8179 {
         val vTokens9723 = if (stated9723) u64At8179(b, off + 40) / 1e6 else Double.NaN
         val vSol9723 = if (stated9723) u64At8179(b, off + 48) / 1e9 else Double.NaN
         val supply9723 = if (stated9723) u64At8179(b, off + 64) / 1e6 else Double.NaN
+        // V5.0.9890 (R700) — real_token_reserves follows virtual_sol_reserves; virtual_quote_reserves follows quote_mint (pump.json CreateEvent)
+        val realTokens9890 = if (stated9723) u64At8179(b, off + 56) / 1e6 else Double.NaN
+        val virtualQuote9890 = if (b.size >= q + 40) u64At8179(b, q + 32) / 1e9 else Double.NaN
         val mayhem9726 = if (b.size > off + 104) MayhemMark9726.mark(b[off + 104]) else null   // after creator(32) five u64 and token_program(32)
         val creator = if (b.size >= off + 32 && (off until off + 32).any { b[it].toInt() != 0 }) key().orEmpty() else ""
-        return CreateEvent8840(name, symbol, uri, mint, curve, user, quote, creator, timestamp, vSol9723, vTokens9723, supply9723, mayhem9726)
+        return CreateEvent8840(name, symbol, uri, mint, curve, user, quote, creator, timestamp, vSol9723, vTokens9723, supply9723, mayhem9726,
+            realTokens9890, virtualQuote9890)
     }
 
     /** Pure (V5.0.8840): a "Program data: <base64>" log line decoded as a CreateEvent, or null. */

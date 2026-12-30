@@ -1,12 +1,16 @@
 {
-  "version": "5.0.9889",
-  "baseline": "659e4d1d5f800b6dba3dd4611e31ff4e04ddbd29",
+  "version": "5.0.9890",
+  "baseline": "09d259ae4624fc322e5af5c86fac507b4a00fdd3",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Graduated pump.fun coins were dropped or priced from the dead curve because AATE read only the mint from the migration event and waited 20 s for DexScreener; the event itself names the pool, quote and opening reserves.",
-  "authority": "Owner 28 Dec 2026: it has issues with graduation and new pools still; look at the pump.fun and PumpSwap documents. research/graduation_pools_paired.md.",
+  "hypothesis": "A pump.fun launch paired with a stock, a major or another coin is priced at birth when its own CreateEvent's quote side and token side are read and its quote asset's rate is kept warm from pump.fun's own QuoteControl list, so the launch reaches the lanes priced instead of being dropped or ending NO_PRICE.",
+  "authority": {
+    "entry": "Paired launches reach intake priced, with their own curve progress and real reserves as depth; every gate is unchanged.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "A graduated coin is now admitted on its pool's opening price; every buy rule (R276 buyers, R278/R402 boost window, safety) still decides",
-    "A paired coin keeps the indexer path until its quote has a SOL rate"
+    "About 100 more routed price reads every 25 s while the tape runs (Jupiter Price v3, 50 a call)",
+    "A paired launch can be admitted up to 30 s after birth when its quote's rate was cold"
   ],
   "metrics": {
     "discovery": {
@@ -34,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Smaller watched-wallet frames: no instructions, inner instructions or log lines to download, parse or hold.",
-      "measure": "netBytes9368 ws:SMART_MONEY_STREAM bytes per frame and allocMeter9261 WS_HELIUS_ENHANCED_9453 KB/run, same device and mode, before and after.",
-      "acceptance": "SMART_MONEY_STREAM bytes per frame and WS_HELIUS_ENHANCED_9453 KB/run below the 04:46 report's 17.6 KB and 119 KB; helius8307 whaleDetail9887=accounts whaleFellBack9887=0.",
-      "missing": "No phone run of 5.0.9887 exists. No measured operational or financial gain."
+      "mechanism": "A paired launch is priced from its own CreateEvent at birth, or within 30 s once its quote's rate arrives, instead of being dropped.",
+      "measure": "ownFeed9723 notSolQuoted, pairedPriced9726 and pairedHeld9890{priced,expired}; quoteTruth8952 listedQuotes9890{assets}; per paired coin: its first decision, refusal and price in the next report, same device and mode.",
+      "acceptance": "listedQuotes9890 assets > 0; paired launches reach a lane decision with a price; no paired coin ends NO_PRICE for want of curve progress.",
+      "missing": "No phone run of 5.0.9890 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "Replay opening reprice and next tick separately. After sustained verified quotes, protect the fee-adjusted share of this lot on a subsequent crossing. Recheck recovery and runner continuation before signing.",
@@ -54,9 +58,11 @@
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/Graduation9887.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,23 +73,26 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9888OwnLineTrailTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Graduation9887Test.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/Graduation9887.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Graduation9887Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Graduation9887Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Graduation9887Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Graduation9887Test.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "828a74f3d62cefdbc78ed6029f8a9f9d6f51dbdba1f9bfa67f3c311386b64dbf",
+    "tested_change": "1b05cae188aaf23f45e2014259bbcab277faa003953880e945872664a391af68",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Graduation9887Test: built event bytes and the recorded chain event in own_feed_9723.json decode to the right pool, quote and amounts; the handler admits on the event before the indexer wait."
+  "controlled_comparison": [
+    "29 Dec 04:46 report (5.0.9842): ownFeed9723 pairedPriced9726=48 notSolQuoted=18; 3jJW4yw9 ended NO_PRICE twice; BTC, SPCX and PUMP-quoted coins reached no decision.",
+    "No phone run of 5.0.9890 exists."
+  ]
 }

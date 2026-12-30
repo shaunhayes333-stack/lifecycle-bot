@@ -102,8 +102,8 @@ object OwnFeed9723 {
                 lastHeardMs = nowMs
                 launches.incrementAndGet()
                 val frame = createFrame(ev, devBuy, sig)
-                pricePaired9726(frame, ev, devBuy, nowMs)
-                // no SOL reserves (a USDC or coin-quoted curve): left to PumpPortal's frame, never admitted without a price
+                // V5.0.9890 (R700) — a paired launch whose quote has no SOL rate this second waits for it (30 s), never admitted unpriced
+                if (!pricePaired9890(frame, ev, devBuy, nowMs)) { holdPaired9890(frame, ev, nowMs); continue }
                 if (!frame.has("vSolInBondingCurve")) { launchesUnpriced.incrementAndGet(); continue }
                 if (PumpFunWS.offerCreate9723(frame)) launchesFirst.incrementAndGet()
             } else if (line.startsWith(GRADUATION_PREFIX) && i in emitted) {
@@ -117,14 +117,51 @@ object OwnFeed9723 {
     }
 
     /**
-     * V5.0.9726 — a launch paired with a stock, a major or another coin is priced from its own reserves at that asset's chain
-     * rate: after the creator's buy in the same transaction, else as the curve was born. No rate now: the frame stays unpriced.
+     * V5.0.9890 (R700) — a launch paired with a stock, a major or another coin is priced from its own reserves at that asset's
+     * chain rate: after the creator's buy in the same transaction, else as the curve was born (the event's own
+     * virtual_quote_reserves, pump.json CreateEvent; its virtual_sol_reserves field is the SOL curve's). True when the frame needs
+     * nothing more: a SOL launch, or a paired one now priced. False: the quote has no rate this second (or its decimals are
+     * unread), so the launch waits for it ([holdPaired9890]). Replaces pricePaired9726, which read the SOL field and dropped a
+     * launch whose rate was cold at birth.
      */
-    private fun pricePaired9726(j: JSONObject, ev: ChainLaunchFeed8179.CreateEvent8840, devBuy: ChainLaunchFeed8179.TradeEvent8179?, nowMs: Long) {
-        if (QuoteTruth8952.kind8952(ev.quoteMint8952) == QuoteTruth8952.SOL) return
-        val factor = if (devBuy != null) 1.0 else (try { QuoteTruth8952.lamportFactor9106(ev.mint, nowMs) } catch (_: Throwable) { null }) ?: return
-        if (pairedFrame9726(j, (devBuy?.virtualSol ?: ev.virtualSol9723) * factor, devBuy?.virtualTokens ?: ev.virtualTokens9723, devBuy?.realSol ?: 0.0, ev.supply9723))
+    private fun pricePaired9890(j: JSONObject, ev: ChainLaunchFeed8179.CreateEvent8840, devBuy: ChainLaunchFeed8179.TradeEvent8179?, nowMs: Long): Boolean {
+        if (QuoteTruth8952.kind8952(ev.quoteMint8952) == QuoteTruth8952.SOL) return true
+        val factor = if (devBuy != null) 1.0 else (try { QuoteTruth8952.lamportFactor9106(ev.mint, nowMs) } catch (_: Throwable) { null }) ?: return false
+        val quoteSide = devBuy?.virtualSol ?: birthQuote9890(ev.virtualQuote9890, ev.virtualSol9723)
+        if (pairedFrame9726(j, quoteSide * factor, devBuy?.virtualTokens ?: ev.virtualTokens9723, devBuy?.realSol ?: 0.0, ev.supply9723))
             pairedPriced9726.incrementAndGet()
+        return true
+    }
+
+    /** Pure (R700): a paired curve's quote side at birth, the event's virtual_quote_reserves, else (older layout) its SOL field. */
+    internal fun birthQuote9890(virtualQuote: Double, virtualSol: Double): Double =
+        if (virtualQuote.isFinite() && virtualQuote > 0.0) virtualQuote else virtualSol
+
+    /** A paired launch waiting for its quote's rate: the create frame, the event and when it was heard. */
+    private class Held9890(val frame: JSONObject, val ev: ChainLaunchFeed8179.CreateEvent8840, val heardMs: Long)
+    internal const val HOLD_MS_9890 = 30_000L
+    private val held9890 = java.util.LinkedHashMap<String, Held9890>()
+    private val heldPriced9890 = AtomicLong(0)
+    private val heldExpired9890 = AtomicLong(0)
+
+    private fun holdPaired9890(frame: JSONObject, ev: ChainLaunchFeed8179.CreateEvent8840, nowMs: Long) = synchronized(held9890) {
+        if (held9890.size >= 256) held9890.remove(held9890.keys.first())?.let { heldExpired9890.incrementAndGet(); launchesUnpriced.incrementAndGet() }
+        held9890[ev.mint] = Held9890(frame, ev, nowMs)
+        try { PumpSwapTape8307.warmNow9890(ev.quoteMint8952, nowMs) } catch (_: Throwable) {}   // its rate is asked for now, not on the next tick
+    }
+
+    /** PumpSwapTape8307.warmQuotes9726, every 5 s: each held launch is priced at its quote's rate once one exists, or dropped after 30 s. */
+    internal fun retryPaired9890(nowMs: Long) {
+        val due = synchronized(held9890) { held9890.values.toList() }
+        for (h in due) {
+            val expired = nowMs - h.heardMs !in 0L..HOLD_MS_9890
+            val priced = !expired && pricePaired9890(h.frame, h.ev, null, nowMs)
+            if (!priced && !expired) continue
+            synchronized(held9890) { held9890.remove(h.ev.mint) }
+            if (!priced || !h.frame.has("vSolInBondingCurve")) { heldExpired9890.incrementAndGet(); launchesUnpriced.incrementAndGet(); continue }
+            heldPriced9890.incrementAndGet()
+            if (PumpFunWS.offerCreate9723(h.frame)) launchesFirst.incrementAndGet()
+        }
     }
 
     private val pairedPriced9726 = AtomicLong(0)
@@ -170,7 +207,7 @@ object OwnFeed9723 {
     fun statusLine(nowMs: Long = System.currentTimeMillis()): String {
         val held = synchronized(this) { (heldUntilMs - nowMs).coerceAtLeast(0L) / 60_000L to refusals }
         return "ownFeed9723[launchSocket=${ChainLaunchFeed8179.carrier9723()} coinSocket=${if (coinSocketFree) "FREE_NODE" else "HELIUS"} " +
-            "launches=${launches.get()} first=${launchesFirst.get()} notSolQuoted=${launchesUnpriced.get()} pairedPriced9726=${pairedPriced9726.get()} graduations=${graduations.get()} first=${graduationsFirst.get()} " +
+            "launches=${launches.get()} first=${launchesFirst.get()} notSolQuoted=${launchesUnpriced.get()} pairedPriced9726=${pairedPriced9726.get()} pairedHeld9890{priced=${heldPriced9890.get()},expired=${heldExpired9890.get()}} graduations=${graduations.get()} first=${graduationsFirst.get()} " +
             "lastHeard=${if (lastHeardMs > 0L) "${(nowMs - lastHeardMs) / 1000}s" else "-"} heliusHeldMin=${held.first} heliusRefusals=${held.second} " +
             "freeRetryInSec=${(freeNotBeforeMs - nowMs).coerceAtLeast(0L) / 1000} " +
             "rule=free node first for launches, graduations and pool creations; per-coin trades on Helius, on the free node while Helius refuses; first = coins this feed brought before PumpPortal]"

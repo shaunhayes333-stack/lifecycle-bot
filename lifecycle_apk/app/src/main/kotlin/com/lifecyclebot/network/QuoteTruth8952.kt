@@ -533,10 +533,70 @@ object QuoteTruth8952 {
             "$quote=[${coins.take(FULL_BASES_9515).joinToString(",")}${if (coins.size > FULL_BASES_9515) ",+${coins.size - FULL_BASES_9515}" else ""}]"
         }.ifBlank { "-" } + "}"
 
+    // ── V5.0.9890 (R700) §EVERY_QUOTE_PUMP_FUN_ALLOWS_IS_KNOWN_FROM_ITS_OWN_ACCOUNT — owner, 28 Dec: "still no new paired tokens
+    //    on pump tuned to crypto and stocks". pump.fun lists the assets a coin may be quoted in on chain, in its QuoteControl
+    //    account (pump PDA ["quote-control"]; pump.json QuoteControl {admin, reserves_admin, _reserved[32], mints:
+    //    Vec<QuoteControlMint {mint, initial_virtual_quote_reserves u64}>}). AATE read none of it: a stock or major was priced only
+    //    after one of its trades had already missed a rate, so a launch on a quiet asset was born unpriced and dropped (29 Dec
+    //    04:46: notSolQuoted=18 of 66 paired launches; unpricedWhy9738 NO_RATE:OTHER=2046). The list is read at start and every
+    //    30 min, and PumpSwapTape8307.warmQuotes9726 keeps every listed asset's rate and decimals warm from then on. ──
+    internal const val QUOTE_CONTROL_9890 = "6z6GDdfb2AjR9ZhJmAUQ5cipJCVxQvLJhB2H8mCwTFBP"
+    private val QUOTE_CONTROL_DISC_9890 = byteArrayOf(56, 244.toByte(), 35, 238.toByte(), 193.toByte(), 213.toByte(), 162.toByte(), 201.toByte())
+    private const val QUOTE_CONTROL_EVERY_MS_9890 = 30L * 60_000L
+    private const val QUOTE_CONTROL_RETRY_MS_9890 = 60_000L
+    @Volatile private var listed9890: List<String> = emptyList()
+    @Volatile private var listedReadAt9890 = 0L
+    @Volatile private var listedAskedAt9890 = 0L
+    private val listedReading9890 = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val listedReads9890 = AtomicLong(0L)
+    private val listedFails9890 = AtomicLong(0L)
+
+    /** Pure: the quote mints a QuoteControl account's [data] lists, in its own order; null when [data] is not one. */
+    internal fun quoteControlMints9890(data: ByteArray?): List<String>? {
+        if (data == null || data.size < 108) return null
+        for (i in 0 until 8) if (data[i] != QUOTE_CONTROL_DISC_9890[i]) return null
+        val n = (data[104].toLong() and 0xFF) or ((data[105].toLong() and 0xFF) shl 8) or
+            ((data[106].toLong() and 0xFF) shl 16) or ((data[107].toLong() and 0xFF) shl 24)
+        if (n < 0L || n > 4_096L || 108L + n * 40L > data.size) return null
+        return (0 until n.toInt()).mapNotNull { k ->
+            try { com.lifecyclebot.engine.truth.AddressText9729.at(data, 108 + k * 40) } catch (_: Throwable) { null }
+        }.filter { it.isNotBlank() && it != ZERO_KEY_8952 }
+    }
+
+    /** Every quote asset pump.fun lists, as last read (empty until the first read lands). */
+    fun listedQuotes9890(): List<String> = listed9890
+
+    private val controlHttp9890: okhttp3.OkHttpClient by lazy {
+        SharedHttpClient.builder().connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(6, java.util.concurrent.TimeUnit.SECONDS).callTimeout(6, java.util.concurrent.TimeUnit.SECONDS).build()
+    }
+
+    /** PumpSwapTape8307.warmQuotes9726: reads the list off the caller's thread when it is due (start, then every 30 min). */
+    internal fun readQuoteControlIfDue9890(nowMs: Long) {
+        val due = if (listedReadAt9890 == 0L) nowMs - listedAskedAt9890 !in 0L until QUOTE_CONTROL_RETRY_MS_9890
+            else nowMs - listedReadAt9890 !in 0L until QUOTE_CONTROL_EVERY_MS_9890
+        if (!due || !listedReading9890.compareAndSet(false, true)) return
+        listedAskedAt9890 = nowMs
+        try {
+            Thread({
+                try {
+                    val res = KeylessRpc8359.post8359(controlHttp9890, "getAccountInfo",
+                        org.json.JSONArray().put(QUOTE_CONTROL_9890).put(org.json.JSONObject().put("encoding", "base64").put("commitment", "confirmed")),
+                        "9890", maxRungs = 3)
+                    val mints = quoteControlMints9890(com.lifecyclebot.engine.truth.OnChainDepth8038.accountData8418(res?.optJSONObject("value")))
+                    if (mints == null) listedFails9890.incrementAndGet()
+                    else { listed9890 = mints; listedReadAt9890 = System.currentTimeMillis(); listedReads9890.incrementAndGet() }
+                } catch (_: Throwable) { listedFails9890.incrementAndGet() } finally { listedReading9890.set(false) }
+            }, "quote-control-9890").apply { isDaemon = true }.start()
+        } catch (_: Throwable) { listedReading9890.set(false) }
+    }
+
+    internal fun setListedForTest9890(mints: List<String>) { listed9890 = mints; listedReadAt9890 = System.currentTimeMillis() }
+
     fun statusLine8952(): String =
         "quoteTruth8952[events{quoteLayout=${quoteLayout.get()} legacyLayout=${legacyLayout.get()}} nonSol{" +
             byKind.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-            "} nonSolMints=${nonSol.size} pairRestore=${if (loaded9107) "LOADED" else "UNAVAILABLE"}:${pairFailure9320 ?: "OK"} solCurveWritesRefused=${curveWritesRefused.get()} accountReads9106{converted=${lamportReadsConverted9106.get()},unpriced=${lamportReadsUnpriced9106.get()}} unpricedWhy9738{${unpricedWhy9738.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} rule=a pump.fun curve is read in its own " +
+            "} nonSolMints=${nonSol.size} listedQuotes9890{assets=${listed9890.size},reads=${listedReads9890.get()},fails=${listedFails9890.get()}} pairRestore=${if (loaded9107) "LOADED" else "UNAVAILABLE"}:${pairFailure9320 ?: "OK"} solCurveWritesRefused=${curveWritesRefused.get()} accountReads9106{converted=${lamportReadsConverted9106.get()},unpriced=${lamportReadsUnpriced9106.get()}} unpricedWhy9738{${unpricedWhy9738.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} rule=a pump.fun curve is read in its own " +
             "quote: USDC via SOL/USD, a pump.fun quote coin via its own chain price; the 30-SOL curve math never runs on a non-SOL " +
             "curve; an unpriced quote is dropped, never read as SOL]"
 
