@@ -34,8 +34,8 @@ import java.util.concurrent.atomic.AtomicLong
  * on record, and the coin's record says whether its gap is complete ([GAP_FILLED_9932]) or not ([GAP_PARTIAL_9932]).
  *
  * Bounds: one coin at a time on one thread, off the trading path; at most [MAX_PAGES_9932] pages of signatures and [MAX_TX_9932]
- * transactions a coin (past that the opening and the last part before it was heard are read, the middle is not, and the gap is
- * PARTIAL); one call every [PACE_MS_9932] ms, under the node's own governor; a queue of [QUEUE_9932] coins; only the last 47 h
+ * transactions a coin (past that, V5.0.9934: half of them spread evenly over the gap, then every transaction around the highest
+ * prices those showed, so the peak and its time come from the coin's own trades; the gap is PARTIAL); one call every [PACE_MS_9932] ms, under the node's own governor; a queue of [QUEUE_9932] coins; only the last 47 h
  * (LaunchHour8628 keeps 48 h). Disk: the trades go into LaunchHour8628's one table under its own 48 h retention, no new store.
  */
 object ChainGap9932 {
@@ -51,7 +51,7 @@ object ChainGap9932 {
     private const val MIN_GAP_MS_9932 = 30_000L
     private const val KEEP_MS_9932 = 47L * 3_600_000L
     internal const val PAGE_9932 = 1000
-    internal const val MAX_PAGES_9932 = 8
+    internal const val MAX_PAGES_9932 = 16   // V5.0.9934 — was 8: the whole signature list first (1,000 a call)
     internal const val MAX_TX_9932 = 800
     private const val PACE_MS_9932 = 450L
     private const val WORK_MS_9932 = 8L * 60_000L
@@ -123,23 +123,78 @@ object ChainGap9932 {
 
     /**
      * The gap of [mint] from [fromMs] to [heardMs] through [get] (one chain read: the method's `result`, null when no node
-     * answered): every trade the curve's history holds there goes to [sink], oldest first. Returns the GAP_* state.
+     * answered): every trade the curve's history holds there goes to [sink] (all of them up to [MAX_TX_9932] transactions, else the
+     * sample and the stretches around its highest prices). Returns the GAP_* state.
      */
     internal fun read9932(mint: String, fromMs: Long, heardMs: Long, birthMs: Long, get: (String, JSONArray) -> Any?,
                           sink: (ChainLaunchFeed8179.TradeEvent8179, String) -> Unit): Int {
         val fromSec = fromMs / 1000L
         val heardSec = heardMs / 1000L - 1L   // the first heard second is on record already; the gap ends before it
         val walk = signatures9932(PumpRoute9118.curveOf9118(mint), fromSec, heardSec, get) ?: return GAP_FAILED_9932
-        val picked = pick9932(walk.sigs, MAX_TX_9932)
-        var complete = walk.reached && picked.size == walk.sigs.size && fromMs <= birthMs
-        for ((sig, _) in picked) {
+        val sigs = walk.sigs
+        var complete = walk.reached && fromMs <= birthMs
+        var read = 0
+        // V5.0.9934 — one transaction: its trades go to the sink; the highest curve price it states, NaN when it holds none
+        fun one(i: Int): Double {
+            val sig = sigs[i].first
             val tx = get("getTransaction", JSONArray().put(sig).put(JSONObject().put("encoding", "json").put("commitment", "confirmed")
                 .put("maxSupportedTransactionVersion", ChainLaunchFeed8179.MARKET_TX_VERSION_9101))) as? JSONObject
-            if (tx == null) { complete = false; continue }
-            txRead.incrementAndGet()
-            for (ev in trades9932(mint, tx, sig)) sink(ev, sig)
+            if (tx == null) { complete = false; return Double.NaN }
+            txRead.incrementAndGet(); read++
+            var high = Double.NaN
+            for (ev in trades9932(mint, tx, sig)) {
+                sink(ev, sig)
+                val px = ev.virtualSol / ev.virtualTokens
+                if (px.isFinite() && px > 0.0 && !(px <= high)) high = px
+            }
+            return high
         }
-        return if (complete) GAP_FILLED_9932 else if (picked.isEmpty() && !walk.reached) GAP_FAILED_9932 else GAP_PARTIAL_9932
+        if (sigs.size <= MAX_TX_9932) {
+            for (i in sigs.indices) one(i)
+        } else {
+            // V5.0.9934 (R612 amended) — a gap past the cap: transactions spread evenly over the whole gap first, then every
+            // transaction between the samples around the highest prices they showed, so the coin's peak and its time are read
+            // from its own trades there and not missed in an unread middle. The gap stays PARTIAL.
+            complete = false
+            val sample = sample9932(sigs.size, MAX_TX_9932 / 2)
+            val high = HashMap<Int, Double>(sample.size * 2)
+            for (i in sample) { val h = one(i); if (h.isFinite()) high[i] = h }
+            for (i in dense9932(sample, high, sigs.size, MAX_TX_9932 - sample.size)) one(i)
+        }
+        return if (complete) GAP_FILLED_9932 else if (read == 0 && !walk.reached) GAP_FAILED_9932 else GAP_PARTIAL_9932
+    }
+
+    /** Pure (V5.0.9934): [k] indexes of [n] spread evenly, the first and the last included, ascending. */
+    internal fun sample9932(n: Int, k: Int): IntArray {
+        if (n <= 0 || k <= 0) return IntArray(0)
+        if (k >= n) return IntArray(n) { it }
+        if (k == 1) return intArrayOf(0)
+        return IntArray(k) { j -> ((j.toLong() * (n - 1)) / (k - 1)).toInt() }.distinct().toIntArray()
+    }
+
+    /**
+     * Pure (V5.0.9934): up to [budget] indexes not in [sample] (ascending), taken from the stretches between each sampled index
+     * and its neighbours, the sample with the highest price [high] first, so the transactions around the coin's top are read.
+     */
+    internal fun dense9932(sample: IntArray, high: Map<Int, Double>, n: Int, budget: Int): List<Int> {
+        if (budget <= 0 || sample.isEmpty()) return emptyList()
+        val sampled = sample.toHashSet()
+        val picked = java.util.TreeSet<Int>()
+        val pos = HashMap<Int, Int>(sample.size * 2).also { m -> sample.forEachIndexed { j, i -> m[i] = j } }
+        for ((i, _) in high.entries.sortedByDescending { it.value }) {
+            val j = pos[i] ?: continue
+            val lo = if (j > 0) sample[j - 1] + 1 else 0
+            val hi = if (j < sample.size - 1) sample[j + 1] - 1 else n - 1
+            // nearest first, both sides of the sample
+            var d = 1
+            while (picked.size < budget && (i - d >= lo || i + d <= hi)) {
+                if (i - d >= lo && i - d !in sampled) picked.add(i - d)
+                if (picked.size < budget && i + d <= hi && i + d !in sampled) picked.add(i + d)
+                d++
+            }
+            if (picked.size >= budget) break
+        }
+        return picked.toList()
     }
 
     internal class Walk9932(val sigs: List<Pair<String, Long>>, val reached: Boolean)
@@ -173,13 +228,6 @@ object ChainGap9932 {
             before = page.optJSONObject(page.length() - 1)?.optString("signature")?.takeIf { it.isNotBlank() } ?: break
         }
         return Walk9932(out.sortedBy { it.second }, reached)
-    }
-
-    /** Pure: at most [max] of [sigs] (oldest first): all of them, else the first half and the last half (the middle unread). */
-    internal fun pick9932(sigs: List<Pair<String, Long>>, max: Int): List<Pair<String, Long>> {
-        if (sigs.size <= max) return sigs
-        val head = max / 2
-        return sigs.subList(0, head) + sigs.subList(sigs.size - (max - head), sigs.size)
     }
 
     /** Pure: [mint]'s trades in one confirmed transaction, as the pump.fun program itself logged them (SOL-quoted curves). */

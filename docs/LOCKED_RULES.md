@@ -1746,6 +1746,8 @@ R936 amended (5.0.9930): support at the high is read by wallet (each wallet's ne
 ## R612. A coin heard after its birth gets its gap's trades from the chain, once, free nodes only (5.0.9932)
 When a lane first looks at a pump.fun coin whose first heard trade is 30 s or more after its chain birth, its curve's history between the birth and the first heard second is read once from the free public nodes (never Helius) and every program-emitted trade of that coin is filed as history in the coin's record. Bounded: one coin at a time, 800 transactions a coin, 47 h back, no new store. The record states FILLED, PARTIAL or FAILED. Owner, 31 December 2026: "we should literally be able to build a full chart from birth on any token that hits aate by all rights"; "anyone can read from the block chain tho. the data is free"; "make sure the database doesn't become a huge issue. we can store it on phone but it must not become a new problem". Evidence: 5.0.9902, CZ64Zh, 6mP1gz, EoVeHc, 8Z9DXC, prGVMC, 4EFfD8, MOLLOP first heard 2.3 h to 21.6 h after birth. Test: Aate9932ChainGapTest.
 
+Amended 5.0.9934: a gap of more than 800 transactions is read as 400 transactions spread evenly over the whole gap, then every transaction around the highest prices those showed (before: its first 400 and last 400, the middle unread). The whole signature list is walked first (16 pages of 1,000). Owner, 31 December 2026: "I always want the better faster smarter".
+
 ## R408. A coin heard after its birth waits for its gap's trades before its life is judged (5.0.9933)
 
 Owner 31 Dec 2026: "id rather it miss a little than keep buying losers"; the per-coin record is filled in full on the first read.

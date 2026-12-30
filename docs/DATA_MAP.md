@@ -13497,3 +13497,13 @@ Owner 31 Dec 2026: "id rather it miss a little than keep buying losers"; his tok
 Before: a coin the phone first heard hours after its birth (CZ64Zh 21.6 h, 6mP1gz 21.6 h, EoVeHc 4.8 h, 8Z9DXC 2.6 h, prGVMC 2.5 h, 4EFfD8 2.4 h, MOLLOP 2.3 h on 5.0.9902) had its life judged on the trades it was heard with, so a peak made before it was heard was invisible to the past-peak refusal (R174).
 After: while the Rust worker's gap read (ChainGap9932, R612, 5.0.9932) is queued, the first live look waits (LIFE_LOOKUP_9603, not a recorded no), at most 9 minutes; then the life read judges the coin on its trades from birth. A partial or failed read ends the wait as before.
 Changed code: truth/CoinLife9603.kt (gapPending9933), truth/ChainGap9932.kt (GAP_QUEUED_9932 readable), truth/CandidateAdmission8136.kt (comment). Test: Aate9933LifeWaitsForTheGapTest. No phone run of 5.0.9933 exists.
+
+## 5.0.9934. A gap past the cap is read evenly and then in full around its highest prices, so the coin's peak is read (R612 amended)
+
+Owner, 31 December 2026 (Brisbane): "we should literally be able to build a full chart from birth on any token that hits aate by all rights"; "I always want the better faster smarter".
+
+What was wrong. 5.0.9932 read a gap of more than 800 transactions as its first 400 and its last 400. An old coin's peak usually sits in the middle of that gap: CZ64Zh was heard 21.6 h after its birth on 5.0.9902, and its top would have been in the unread part.
+
+Replaced code. ChainGap9932.read9932: the whole signature list of the gap is walked first (up to 16 pages of 1,000, was 8). Up to 800 transactions are all read as before. Past that, 400 transactions spread evenly over the whole gap are read first (sample9932, the first and the last included); then the remaining 400 are every transaction between the samples around the highest curve prices those samples showed, the highest first, nearest first (dense9932). The peak's own transaction and its time are read from the coin's own trades. pick9932 (first 400 plus last 400) is removed. The gap stays PARTIAL.
+
+Checked: Aate9932ChainGapTest (a 2,000-transaction gap with its top at index 1,234: the top's transaction is read). No phone run of 5.0.9934 exists.

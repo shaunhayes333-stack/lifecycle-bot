@@ -67,11 +67,41 @@ class Aate9932ChainGapTest {
         assertEquals(null, ChainGap9932.signatures9932("curve", birthSec, birthSec + 10, { _, _ -> null }))
     }
 
-    @Test fun pastTheCapTheOpeningAndTheEndAreReadNotTheMiddle() {
-        val sigs = (0 until 10).map { "s$it" to (birthSec + it) }
-        assertEquals(sigs, ChainGap9932.pick9932(sigs, 10))
-        val p = ChainGap9932.pick9932(sigs, 4)
-        assertEquals(listOf("s0", "s1", "s8", "s9"), p.map { it.first })
+    @Test fun pastTheCapTheGapIsSampledEvenlyThenReadInFullAroundItsHighestPrices() {
+        // V5.0.9934 — the samples cover the whole gap, the first and last transactions included
+        val s = ChainGap9932.sample9932(10_000, 400)
+        assertEquals(400, s.size); assertEquals(0, s.first()); assertEquals(9_999, s.last())
+        assertTrue((1 until s.size).all { s[it] - s[it - 1] in 25..26 })
+        assertEquals((0 until 5).toList(), ChainGap9932.sample9932(5, 400).toList())
+        // the stretches around the highest sampled price are read first, nearest first, never a sampled index again
+        val sample = intArrayOf(0, 10, 20, 30)
+        val dense = ChainGap9932.dense9932(sample, mapOf(0 to 1.0, 10 to 1.0, 20 to 5.0, 30 to 2.0), 31, 10)
+        assertEquals(10, dense.size)
+        assertTrue(dense.all { it in 15..25 })
+        assertFalse(dense.any { it in sample.toSet() })
+        val more = ChainGap9932.dense9932(sample, mapOf(20 to 5.0, 30 to 2.0), 31, 30)
+        assertTrue((11..29).filter { it != 20 }.all { it in more })   // the top's stretch first, then the next-highest's
+    }
+
+    @Test fun aGapPastTheCapIsReadAroundItsTopAndStaysPartial() {
+        // a 2,000-transaction gap whose top sits in its middle (index 1,234): the top's own transaction is read
+        val n = 2_000
+        val sigs = (0 until n).map { row("t$it", birthSec + it) }
+        val read = HashSet<String>()
+        val get: (String, JSONArray) -> Any? = { m, p ->
+            if (m == "getSignaturesForAddress") (if (p.getJSONObject(1).has("before")) JSONArray() else JSONArray(sigs.reversed())) else {
+                val sig = p.getString(0); read += sig
+                val i = sig.substring(1).toInt()
+                val vSol = 31_000_000_000L + (if (i <= 1_234) i else 2_468 - i) * 10_000_000L   // rises to i = 1,234, then falls
+                tx(event(MINT, true, birthSec + i, vSol = vSol))
+            }
+        }
+        val highs = ArrayList<Double>()
+        val state = ChainGap9932.read9932(MINT, birthSec * 1000L, (birthSec + n + 10) * 1000L, birthSec * 1000L, get) { e, _ -> highs += e.virtualSol / e.virtualTokens }
+        assertEquals(ChainGap9932.GAP_PARTIAL_9932, state)
+        assertTrue(read.size <= ChainGap9932.MAX_TX_9932)
+        assertTrue("t1234" in read)
+        assertTrue("t0" in read && "t${n - 1}" in read)
     }
 
     @Test fun onlyThisCoinsProgramEmittedTradesOfSuccessfulTransactionsReachTheRecordAndAFullGapIsFilled() {
