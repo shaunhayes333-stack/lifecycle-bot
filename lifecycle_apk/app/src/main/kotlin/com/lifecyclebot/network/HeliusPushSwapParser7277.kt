@@ -64,18 +64,10 @@ object HeliusPushSwapParser7277 {
     private fun parse(result: JSONObject, watchedSet: Set<String>): Parsed? {
         val outer = result.optJSONObject("transaction") ?: return null
         val meta = outer.optJSONObject("meta") ?: result.optJSONObject("meta") ?: return null
-        val inner = outer.optJSONObject("transaction") ?: outer
-        val message = inner.optJSONObject("message") ?: outer.optJSONObject("message") ?: return null
+        // V5.0.9887 — the key list in the full shape (message.accountKeys) or the accounts shape (accountKeys) (TxShape9887)
+        if (TxShape9887.keyArray(result) == null) return null
         if (meta.has("err") && !meta.isNull("err")) return null
-        val keys = ArrayList<String>()
-        val accountKeys = message.optJSONArray("accountKeys") ?: JSONArray()
-        for (i in 0 until accountKeys.length()) {
-            when (val k = accountKeys.opt(i)) {
-                is JSONObject -> keys.add(k.optString("pubkey", ""))
-                is String -> keys.add(k)
-                else -> keys.add("")
-            }
-        }
+        val keys = TxShape9887.keys(result)
         val tokenBalances = SolanaTokenAmounts8870.pairedOwners8870(
             meta.optJSONArray("preTokenBalances"), meta.optJSONArray("postTokenBalances"), watchedSet,
         ) ?: return null

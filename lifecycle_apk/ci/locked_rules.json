@@ -11133,6 +11133,39 @@
           "approval": "Owner 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"; \"fix everything you find along the way\""
         }
       ]
+    },
+    {
+      "id": "R601_WHALE_STREAM_ACCOUNTS_SHAPE_9887",
+      "rule": "HeliusEnhancedWS subscribes the watched wallets at transactionDetails \"accounts\" with showRewards false; HeliusPushSwapParser7277 and HeliusCadence8361 read the account keys through TxShape9887 in either shape; a frame without the four balance lists puts the subscription back on \"full\" once.",
+      "owner": "Owner 29 Dec 2026: \"new pipeline. looks heavily congested still and over blocking and veto\"",
+      "evidence": "29 Dec 04:46 report: allocMeter9261 WS_HELIUS_ENHANCED_9453 604MB 119KB/run; netBytes9368 ws:SMART_MONEY_STREAM=52MB/2951; buysSeen=0 sellsSeen=1.",
+      "datamap": "## 5.0.9887. The watched-wallet stream carries only the keys and balances its readers read (R601)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt",
+          "contains": "put(\"transactionDetails\", whaleDetail9887)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt",
+          "contains": "if (whaleDetail9887 == TxShape9887.ACCOUNTS_9887 && !TxShape9887.carriesBalances(result)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusPushSwapParser7277.kt",
+          "contains": "val keys = TxShape9887.keys(result)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/HeliusCadence8361.kt",
+          "contains": "val keys = com.lifecyclebot.network.TxShape9887.keys(result)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9887",
+          "change": "Added.",
+          "datamap": "## 5.0.9887. The watched-wallet stream carries only the keys and balances its readers read (R601)",
+          "approval": "Owner 29 Dec 2026: \"new pipeline. looks heavily congested still and over blocking and veto\" and \"great fi dings. fix everything you find along the way\", relayed by the coordinator with the 04:46 report."
+        }
+      ]
     }
   ]
 }

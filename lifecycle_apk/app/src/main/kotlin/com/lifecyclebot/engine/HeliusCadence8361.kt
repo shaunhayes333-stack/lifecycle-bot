@@ -160,13 +160,9 @@ object HeliusCadence8361 {
         val meta = outer.optJSONObject("meta") ?: result.optJSONObject("meta") ?: return emptyList()
         if (meta.has("err") && !meta.isNull("err")) return emptyList()
         val inner = outer.optJSONObject("transaction") ?: outer
-        val message = inner.optJSONObject("message") ?: outer.optJSONObject("message") ?: return emptyList()
-        val keys = ArrayList<String>()
-        val ak = message.optJSONArray("accountKeys") ?: JSONArray()
-        for (i in 0 until ak.length()) {
-            val k = ak.opt(i)
-            keys.add(if (k is JSONObject) k.optString("pubkey", "") else if (k is String) k else "")
-        }
+        // V5.0.9887 — the key list in the full shape (message.accountKeys) or the accounts shape (accountKeys) (TxShape9887)
+        if (com.lifecyclebot.network.TxShape9887.keyArray(result) == null) return emptyList()
+        val keys = com.lifecyclebot.network.TxShape9887.keys(result)
         val sig = result.optString("signature", "").ifBlank {
             inner.optJSONArray("signatures")?.optString(0, "").orEmpty().ifBlank { outer.optJSONArray("signatures")?.optString(0, "").orEmpty() }
         }

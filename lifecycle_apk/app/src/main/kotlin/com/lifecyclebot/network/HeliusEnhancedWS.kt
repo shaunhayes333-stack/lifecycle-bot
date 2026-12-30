@@ -127,7 +127,7 @@ object HeliusEnhancedWS {
         prevEmpty || nowMs - lastMs >= TAPE_RESUB_MIN_MS_8307
 
     fun capabilityLine8307(): String =
-        "enhancedWs=$capability8307 socket=${if (connectedFeed8795(running.get(), socketOpen8795, ws != null)) "OPEN" else "DOWN"} whaleSub=${if (whaleSubLive8361()) "ACK" else if (whaleReqId8307 >= 0L && socketOpen8795) "PENDING" else "NONE"} whaleAccounts=${watchedAccounts.size} " +
+        "enhancedWs=$capability8307 socket=${if (connectedFeed8795(running.get(), socketOpen8795, ws != null)) "OPEN" else "DOWN"} whaleSub=${if (whaleSubLive8361()) "ACK" else if (whaleReqId8307 >= 0L && socketOpen8795) "PENDING" else "NONE"} whaleAccounts=${watchedAccounts.size} whaleDetail9887=$whaleDetail9887 whaleFellBack9887=${whaleFellBack9887.get()} " +
             "tapeSub=${if (socketOpen8795 && tapeSubId8307 >= 0L) "ACK" else if (tapeReqId8307 >= 0L && socketOpen8795) "PENDING" else "NONE"} programQueuedChars=${queuedChars9291.get()} programDropped=${droppedFrames9291.get()} tapeMints=${tapeAccounts8307.size} tapeResubs=${tapeResubs8307.get()} lastError=$lastError8307 " +
             "curveSub8354=${curveSubState8354()} curveRetryS8794=${((curveRetryAtMs8794 - System.currentTimeMillis()).coerceAtLeast(0L) / 1000L)} " +
             "tapeRetryS8794=${((tapeRetryAtMs8794 - System.currentTimeMillis()).coerceAtLeast(0L) / 1000L)}"
@@ -441,6 +441,28 @@ object HeliusEnhancedWS {
             com.lifecyclebot.engine.ExpertWallets7962.prioritise7962(requested)) { n -> com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.streamWidth(n) }
     } catch (_: Throwable) { requested }
 
+    // V5.0.9887 — the watched-wallet subscription's detail level (TxShape9887); "full" only after a frame lacked the balances
+    @Volatile private var whaleDetail9887: String = TxShape9887.ACCOUNTS_9887
+    private val whaleFellBack9887 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** V5.0.9887 — the same retire-then-subscribe as a watchlist change, on the full shape. */
+    @Synchronized
+    private fun resubscribeWhales9887(sock: WebSocket) {
+        try {
+            val retired = subscriptionId
+            subscriptionId = -1L
+            whaleReqId8307 = -1L
+            whaleReqAtMs8795 = 0L
+            if (retired >= 0) sock.send(JSONObject().apply {
+                put("jsonrpc", "2.0")
+                put("id", nextRpcId.getAndIncrement())
+                put("method", "transactionUnsubscribe")
+                put("params", JSONArray().put(retired))
+            }.toString())
+            sendSubscribe(sock)
+        } catch (_: Throwable) {}
+    }
+
     @Synchronized
     fun updateWatchlist(newAccounts: List<String>) {
         requestedAccounts = newAccounts.distinct()
@@ -506,7 +528,9 @@ object HeliusEnhancedWS {
             put(JSONObject().apply {
                 put("commitment", "processed")
                 put("encoding", "jsonParsed")
-                put("transactionDetails", "full")
+                // V5.0.9887 — the readers read keys and balances only: "accounts" carries those without instructions or logs (TxShape9887)
+                put("transactionDetails", whaleDetail9887)
+                put("showRewards", false)
                 put("maxSupportedTransactionVersion", ChainLaunchFeed8179.MARKET_TX_VERSION_9101)
             })
         }
@@ -686,20 +710,15 @@ object HeliusEnhancedWS {
                     return
                 }
                 val sig = result.optString("signature", "")
-                val tx = result.optJSONObject("transaction")
-                val message = tx?.optJSONObject("message")
-                val keys = mutableListOf<String>()
-                val accountKeys = message?.optJSONArray("accountKeys")
-                if (accountKeys != null) {
-                    for (i in 0 until accountKeys.length()) {
-                        val k = accountKeys.opt(i)
-                        when (k) {
-                            is JSONObject -> keys.add(k.optString("pubkey", ""))
-                            is String -> keys.add(k)
-                        }
-                    }
+                // V5.0.9887 — a watched-wallet frame in the "accounts" shape that lacks the balances its readers need puts the
+                // subscription back on the full shape once; the readers read either shape (TxShape9887).
+                if (whaleDetail9887 == TxShape9887.ACCOUNTS_9887 && !TxShape9887.carriesBalances(result)) {
+                    whaleDetail9887 = TxShape9887.FULL_9887
+                    whaleFellBack9887.incrementAndGet()
+                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_WHALE_ACCOUNTS_SHAPE_FELL_BACK_9887") } catch (_: Throwable) {}
+                    resubscribeWhales9887(webSocket)
                 }
-                if (sig.isNotBlank()) onTxCb?.invoke(sig, keys.filter { it.isNotBlank() }, result)
+                if (sig.isNotBlank()) onTxCb?.invoke(sig, TxShape9887.keys(result).filter { it.isNotBlank() }, result)
             } catch (_: OutOfMemoryError) { NetParseGuard8305.dropOom8305("SMART_MONEY_STREAM")  // V5.0.8305 — never fatal on the reader thread
             } catch (e: Exception) {
                 ErrorLogger.warn(TAG, "parse error: ${e.message?.take(80)}")
