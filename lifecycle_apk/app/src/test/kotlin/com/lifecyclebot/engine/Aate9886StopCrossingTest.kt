@@ -56,7 +56,9 @@ class Aate9886StopCrossingTest {
         val reclaimed = exit.activeRisk(12.0, 2.0, -3.0, -1.0, -1.0)
         assertEquals(2.0, reclaimed, 0.0)
         sell(reclaimed, 2.0, -1.0, -2.0, -1.0)
-        assertEquals(0.5, exit.decide9832(4.0, 4.0, reclaimed, Double.NaN, false)!!.second, 0.0)
+        // V5.0.9915 (R504): the take is the early lock, +20 % for an R of 2 % (was +2R = +4 %)
+        assertNull(exit.decide9832(4.0, 4.0, reclaimed, Double.NaN, false))
+        assertEquals(0.5, exit.decide9832(20.0, 20.0, reclaimed, Double.NaN, false)!!.second, 0.0)
     }
 
     @Test fun rattleStyleFractionalRiskStaysVisibleAndTwoRStillSellsHalf() {
@@ -64,13 +66,15 @@ class Aate9886StopCrossingTest {
         // old risk is unknown. Use a fractional control inside that interval.
         val r = 0.475
         assertNull(exit.decide9832(0.949, 0.949, r, Double.NaN, false))
-        val take = exit.decide9832(7.0, 7.0, r, Double.NaN, false)!!
-        assertEquals("COINEXIT_9452_TAKE_PROFIT_2R_R0.475_7PCT", take.first)
+        // V5.0.9915 (R504): +2R (+0.95 %) is under the round trip; the lock waits for +20 % on so quiet a coin
+        assertNull(exit.decide9832(7.0, 7.0, r, Double.NaN, false))
+        val take = exit.decide9832(20.0, 20.0, r, Double.NaN, false)!!
+        assertEquals("COINEXIT_9452_TAKE_PROFIT_LOCK_9915_R0.475_20PCT", take.first)
         assertEquals(0.5, take.second, 0.0)
         assertNull(exit.decide9832(7.0, 7.0, r, Double.NaN, true))
         assertEquals("COINEXIT_9452_STOP_FLOOR_TRAIL_R0.475_7PK_6PCT",
             exit.decide9832(6.0, 7.0, r, Double.NaN, true)!!.first)
-        assertEquals("COINEXIT_9452_TAKE_PROFIT_2R_R12_24PCT",
+        assertEquals("COINEXIT_9452_TAKE_PROFIT_LOCK_9915_R12_24PCT",
             exit.decide9832(24.0, 24.0, 12.0, Double.NaN, false)!!.first)
     }
 

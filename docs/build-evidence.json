@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9914",
-  "baseline": "363edb979a7b25769dc9199b529b6da559c39a9a",
+  "version": "5.0.9915",
+  "baseline": "5823f468c1ca6b0aa63d1f926a14cab14a17b79c",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Readers that need a coin's trades with side, size and wallet read the rows the bot already files, through one bounded read, instead of keeping copies.",
+  "hypothesis": "Fresh pump coins give back fast (UXK6kw 14 points in 11 s); banking a part at +10-20 % net and flooring the rest above costs turns those round trips into small wins, while the rest still runs.",
   "authority": {
     "entry": "No change.",
-    "exit": "No change.",
+    "exit": "CoinExit9452 banks an early lock part and floors the rest on every live meme lane.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A caller on the trading thread would wait on SQLite (the read is documented off-thread)"
+    "A runner sells 30-70 % at +10-20 % net.",
+    "A coin whose round trip is unread gets the lock at its R band without costs, a few points lower."
   ],
   "metrics": {
     "discovery": {
@@ -56,7 +57,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinTrades9914.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,20 +70,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9914CoinTradesTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9915EarlyLockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9886StopCrossingTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinTrades9914.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9914CoinTradesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9915EarlyLockTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9915EarlyLockTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ca4519d45841ef06e3e12811f60c56c4b2c6f5eb3a33bde96e63b0b193a5096b",
+    "tested_change": "218855fad6b87926af5007683e1d7eb193e6658cdb5af19553d3d40d75f794b5",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "No phone run of 5.0.9914 exists."
+    "5.0.9902 live: UXK6kw sold -2.1 % after +13.8 % held 6 min; under 5.0.9915 its part banks at +10 % net and its rest's floor sits at its round trip plus one own move.",
+    "No phone run of 5.0.9915 exists."
   ]
 }

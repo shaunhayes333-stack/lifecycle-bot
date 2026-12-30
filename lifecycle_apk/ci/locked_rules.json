@@ -3374,7 +3374,7 @@
     },
     {
       "id": "R100_ONE_PER_COIN_EXIT_OWNS_LIVE_MEME_9452",
-      "rule": "AMENDED 5.0.9456 (owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"): on a runner-doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane) CoinExit9452 is the loss side only (stop -R, R starting at 15 % (the coin's own swings widen it to 25 %) from this coin alone; the lane's exit regret, followed from 5.0.9462 to 5.0.9725, moves nothing since 5.0.9726, no break-even, no 2R half, no trail of its own) and the 9060 doctrine ladder (TIERS_7967 rungs) and trails (RunnerDoctrine8584.ownExit8630) sell the green side; it holds other exits only while its own mark loop ran for the position in the last 15 s, except a time exit (TIME_EXIT, TIMEOUT, FLAT_EXIT), which it holds while it owns the coin whether or not its mark loop runs (R249, 5.0.9786). Other lanes unchanged: One per-coin exit (CoinExit9452) owns every open meme position, paper and live (paper since 5.0.9820, R279), the lifecycle hold does not: R from the coin's own 10 s swings (3x median move, 8-15 %), stop -R, break-even after +R, half at +2R, the rest trails max(R, 30 % of the peak gain). Every other ordinary exit is held at the sell doors; integrity, money-safety, manual, reconciler and rotation exits pass. It is graded beside R10 in the shadow book (PC9452).",
+      "rule": "AMENDED 5.0.9456 (owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"): on a runner-doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane) CoinExit9452 is the loss side only (stop -R, R starting at 15 % (the coin's own swings widen it to 25 %) from this coin alone; the lane's exit regret, followed from 5.0.9462 to 5.0.9725, moves nothing since 5.0.9726, no break-even, no 2R half, no trail of its own) and the 9060 doctrine ladder (TIERS_7967 rungs) and trails (RunnerDoctrine8584.ownExit8630) sell the green side; it holds other exits only while its own mark loop ran for the position in the last 15 s, except a time exit (TIME_EXIT, TIMEOUT, FLAT_EXIT), which it holds while it owns the coin whether or not its mark loop runs (R249, 5.0.9786). Other lanes unchanged: One per-coin exit (CoinExit9452) owns every open meme position, paper and live (paper since 5.0.9820, R279), the lifecycle hold does not: R from the coin's own 10 s swings (3x median move, 8-15 %), stop -R, break-even after +R, half at +2R, the rest trails max(R, 30 % of the peak gain). Every other ordinary exit is held at the sell doors; integrity, money-safety, manual, reconciler and rotation exits pass. It is graded beside R10 in the shadow book (PC9452). Amended 5.0.9915 (R504): on a doctrine lane CoinExit9452 also banks the early lock's part and floors the rest under the doctrine's own trail; on other lanes the take is the early lock (was the half at +2R).",
       "owner": "Owner 12 Dec: \"it needs wins to be double the size of loses\"; \"just replace it .\"; \"we interpret data incorrectly and grade coins in aggregate data which is wrong\"",
       "evidence": "37 live positions 11-12 Dec closed by ~25 layers, none by R10; payoff 0.58. 31 hold paths: actual -189.1 (0.89), R10 10 s -111.7 (1.36), CoinExit9452 10 s -123.1 (1.22) / at line -70.8 (1.59); vs R10 -0.37 +-0.74 per position (not separated).",
       "datamap": "## 5.0.9452. One per-coin exit owns every live meme position; R10 is replaced live (9452)",
@@ -3452,6 +3452,12 @@
           "change": "R's 8-15 % clamp, the break-even after +R and the trail's 30 % share are replaced by the coin's own swing, recovered dips and swing low (R289).",
           "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
           "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
+        },
+        {
+          "version": "5.0.9915",
+          "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+          "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
+          "change": "Before: on a doctrine lane the loss side only; elsewhere half at +2R. After: every lane banks the early lock's part and floors the rest. Coins: UXK6kw (5.0.9902 live, held +13.8 % for 6 min, sold -2.1 % on break-even)."
         }
       ]
     },
@@ -3535,14 +3541,14 @@
     },
     {
       "id": "R103_TARGET_EXIT_DOCTRINE_GREEN_9456",
-      "rule": "On a runner-doctrine lane the 9060 doctrine (TIERS_7967 ladder, doctrine / hunter / launch trails) sells the green side and CoinExit9452 is the loss side only (stop -R, R from this coin under R289); CoinExit9452 holds other exits only while its own mark loop saw a price for the position inside the coin's own mark cadence (4x the median gap between its last observed marks; 15 s at least, 120 s at most, 45 s until three gaps exist; 15 s for every coin before 5.0.9587). An unread stage is advisory. A proven pump.fun Mayhem coin is refused by the fact.",
+      "rule": "On a runner-doctrine lane the 9060 doctrine (TIERS_7967 ladder, doctrine / hunter / launch trails) sells the green side and CoinExit9452 is the loss side only (stop -R, R from this coin under R289); CoinExit9452 holds other exits only while its own mark loop saw a price for the position inside the coin's own mark cadence (4x the median gap between its last observed marks; 15 s at least, 120 s at most, 45 s until three gaps exist; 15 s for every coin before 5.0.9587). An unread stage is advisory. A proven pump.fun Mayhem coin is refused by the fact. Amended 5.0.9915 (R504): under the doctrine's trail CoinExit9452 banks the early lock's part and floors the rest (CoinExit9452.decideDoctrine9915).",
       "owner": "Owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"; 22:50 \"full memetrader sweep\"",
       "evidence": "Per-coin replay n8,821: CoinExit -3.6 % / -9.5 % (9-pt gap), runners +95 %; doctrine -1.9 % / -7.9 %, runners +125 %; unread stage n5,304 +0.3 % vs read +0.5 %",
       "datamap": "## 5.0.9456. Target behaviour: on a runner-doctrine lane the 9060 doctrine sells the green side and the per-coin exit is the loss side; an exit that is not running owns nothing; an unread stage is not a no; a proven Mayhem coin is refused by the fact (9456)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true"
+          "contains": "val why = (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
@@ -3615,6 +3621,12 @@
           "change": "The per-coin stop has no pooled override. A direct, newer mint observation can supersede a listed price still inside five seconds.",
           "datamap": "## 5.0.9880. A live meme exit belongs to its lot (R103, R191, R270, R280)",
           "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
+        },
+        {
+          "version": "5.0.9915",
+          "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+          "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
+          "change": "Before: loss side only on a doctrine lane. After: loss side, then the early lock under the doctrine's trail. Coins: UXK6kw."
         }
       ]
     },
@@ -7041,7 +7053,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true"
+          "contains": "val why = (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitPromotion9636.kt",
@@ -7068,6 +7080,12 @@
           "change": "The earlier automatic live promotion conflicts with the later owner ban. Preserve the research test and delete its order authority, including the persisted candidate.",
           "datamap": "## 5.0.9880. A live meme exit belongs to its lot (R103, R191, R270, R280)",
           "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
+        },
+        {
+          "version": "5.0.9915",
+          "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+          "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
+          "change": "Pin moved to the new decide line (no behaviour change for this rule)."
         }
       ]
     },
@@ -8267,7 +8285,7 @@
     },
     {
       "id": "R229_LOCK_FOLLOWS_PEAK_AND_NO_SETUP_NO_BUY_9742",
-      "rule": "From a +20 % peak a runner's floor keeps 65 % of the peak gain up to +100 %, then 35 points for each further 100, or the 35 % trail under the peak price when that is higher. The live lock and every hold read this one floor and it only rises. Under +20 % the floor is break-even. A LIVE buy, whatever door admits it, needs a named setup that fired on the coin or that its own lane named; a launch door never passes stage NO_SETUP. A coin on its pump.fun curve is named by its chart, buyers and clock, never left without a phase for its pool dollars.",
+      "rule": "From a +20 % peak a runner's floor keeps 65 % of the peak gain up to +100 %, then 35 points for each further 100, or the 35 % trail under the peak price when that is higher. The live lock and every hold read this one floor and it only rises. Under +20 % the floor is break-even. A LIVE buy, whatever door admits it, needs a named setup that fired on the coin or that its own lane named; a launch door never passes stage NO_SETUP. A coin on its pump.fun curve is named by its chart, buyers and clock, never left without a phase for its pool dollars. Amended 5.0.9915 (R504): once CoinExit9452's early lock has banked its part and the coin has shown its lock level, the rest's floor is its round trip plus one of its own 10 s moves, above break-even.",
       "owner": "Owner, 26 December 2026 17:51: \"the no set up bullshit needs to be fixed now! the ratcheting profit locks do not slide up and lock peak profits\". Owner, 26 December 2026 19:11: \"thete should never be no setup wtf\".",
       "evidence": "26 December live paths: BUBBLE peak +49 % kept +5.6 %, replay +19; E93x78 peak +30 % kept +10 %, replay +24; CASTRO +108.9 % and 5PTAjr +113.3 % still held. WAR (BufbGK) bought at stage NO_SETUP, -30.3 %. Charted coins at 60 s: 9 better, 3 worse, 188 the same, on coarse bars. Aate9742RatchetAndSetupTest.",
       "datamap": "## 5.0.9742. The profit lock ratchets with the peak, and no live buy without a setup (R229, R130)",
@@ -8309,6 +8327,12 @@
           "change": "Restored as locked. Before (5.0.9886, never written into this rule): under +20 % the live lock alone also read GreenFloor8363.sustainedLevel9886, raising the floor once quotes held above fee + 0.65 of the peak gain for 10 s. After: under +20 % the floor is break-even again and the live lock and every hold read the one floor (LiveProfitLock9499, ProfitFloorBook9499, Exits8363 back to their pre-9886 form; the 9886 after-fee label is kept). Coins: protected exits the owner wants held, each peaking just past +20 %: CBXQ4k BONNIE peak +26 %, banked +21 %, x2.42 at the sale and x4.78 at 4 h; 7zkB5M peak +22 %; 4wDAvK peak +33 %.",
           "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
           "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
+        },
+        {
+          "version": "5.0.9915",
+          "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+          "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
+          "change": "Before: under +20 % the floor is break-even. After: once the early lock has banked, the rest's floor is its round trip plus one own move. Coins: UXK6kw sold -2.1 % at break-even after +13.8 % held 6 min."
         }
       ]
     },
@@ -10445,7 +10469,7 @@
     },
     {
       "id": "R289_EVERY_LINE_MOVES_WITH_ITS_COIN_9833",
-      "rule": "CoinExit9452 sets every level from the coin itself: R is the wider of 3 x its median 10 s move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room; no 8 % floor, 15 % cap, 15 % doctrine start or 25 % cap. Stop at -R until the coin has shown +R; from then the trail line is the higher of its own last swing low (a pullback at least 3 x its own move that a new high followed) and its peak less R; half at +2R. The trail and the half wait while its own buyers arrive and it holds its own higher low (RunnerHold9807). Amended 5.0.9903 (R502): its 10 s closes start with the coin's own traded bars before the buy.",
+      "rule": "CoinExit9452 sets every level from the coin itself: R is the wider of 3 x its median 10 s move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room; no 8 % floor, 15 % cap, 15 % doctrine start or 25 % cap. Stop at -R until the coin has shown +R; from then the trail line is the higher of its own last swing low (a pullback at least 3 x its own move that a new high followed) and its peak less R; half at +2R. The trail and the half wait while its own buyers arrive and it holds its own higher low (RunnerHold9807). Amended 5.0.9903 (R502): its 10 s closes start with the coin's own traded bars before the buy. Amended 5.0.9915 (R504): the half at +2R is the early lock: a part (30-70 %, the coin's own pullbacks) at its round trip plus the 2R take mirrored inside 10-20 % net, then the rest floored at its round trip plus one own move; the lock sells at once, only the trail waits for RunnerHold9807.",
       "owner": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
       "evidence": "The 26 coins the 15 % stop sold below +25 % that then ran past +100 % (true path file 29 Dec 02:11: CzjTDATm +1,108 %, F82FiXMA +445 %, G7zPcjd8 +438 %) and the 40 of 136 trail-sold coins that made new highs after the sale (F3jihPaC +5.7 % then +1,138 %): one fixed stop and one fixed trail share for every coin. The saved charts are 5-60 minute buckets, too coarse to replay these coins second by second; the pure functions are tested on the dip shapes the owner named.",
       "checks": [
@@ -10459,7 +10483,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "fun decide9832(g: Double, peak: Double, r: Double, pivot: Double, taken: Boolean): Pair<String, Double>? {"
+          "contains": "fun decide9832(g: Double, peak: Double, r: Double, pivot: Double, taken: Boolean,"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
@@ -10495,6 +10519,12 @@
           "change": "The closes R is measured from start with the coin's own traded 10 s bars before the buy (R502).",
           "approval": "Owner 31 Dec 2026 05:20 (Brisbane): \"it buys and then sells things 30 seconds later a longer probation wait is needed\".",
           "datamap": "## 5.0.9903. A fresh buy's stop room is its own pre-buy pace (R502)"
+        },
+        {
+          "version": "5.0.9915",
+          "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+          "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
+          "change": "Before: half at +2R (an R of 0.5 % banked at +1 %, under the round trip; an R of 15 % at +30 %, which UXK6kw never reached), waiting on RunnerHold9807. After: the early lock, +10 to +20 % net by the coin's own R, at once. Coins: UXK6kw, and 9902's quiet-R coins whose +2R half sat under costs."
         }
       ]
     },
@@ -12729,6 +12759,76 @@
           "change": "Added.",
           "datamap": "## 5.0.9914. One read of a coin's own trades with side, SOL and wallet (R605)",
           "approval": "Owner 31 Dec 2026: \"we literally have an on board token manager thats supposed to database all that shit. if its not there make it in rust\"; \"we should literally be able to build a full chart from birth on any token that hits aate by all rights\" (relayed by the coordinator: the record's trades with side, SOL and wallet, bounded)."
+        }
+      ]
+    },
+    {
+      "id": "R504_EARLY_GAINS_ARE_LOCKED_ON_THE_COINS_OWN_NUMBERS_9915",
+      "rule": "On every LIVE meme lane, doctrine or not, CoinExit9452 banks a part of the position once the coin clears its round trip (GreenFloor8363.costPct8363) plus a net gain of 30 - 2R held to 10-20 % (an R of 10 % or more banks at +10 % net, 5 % or less at +20 %); the part is the coin's own deepest recovered pullback as a share of that net gain, 30-70 % (50 % with under three closes of its own). Once banked and the coin has shown its lock level, the rest sells at its round trip plus one of its own median 10 s moves (at least 0.5 %). Above that the rest rides its own trail (other lanes) or the doctrine's ladder and trail (doctrine lanes). The part and the floor sell at once (no RunnerHold9807 wait) and both are named PROFIT_LOCK so the sell door races its routes; the floor ranks as a hard-risk exit. Loss side unchanged.",
+      "owner": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+      "evidence": "5.0.9902 live: UXK6kw (SHITCOIN, doctrine lane, stop -15 %) held +13.8 % for 6 min (peak +15.8 % net), fell to -0.9 % in about 11 s and sold at -2.1 % on the break-even floor after a 23 s sell; the doctrine trail arms at +25 %, so nothing stood between. Protected winners CBXQ4k (peak 26, sold 21), 7zkB5M (22, 12), 4wDAvK (33, 20), Gd4z3p (108, 56): the rest's floor sits under each sale, so none sells its rest earlier.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "return c + (LOCK_MIN_NET_9915 + LOCK_MAX_NET_9915 - TAKE_R_9452 * r).coerceIn(LOCK_MIN_NET_9915, LOCK_MAX_NET_9915)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "return (recoveredDip9832(closes) / net).coerceIn(LOCK_PART_MIN_9915, LOCK_PART_MAX_9915)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (taken && level.isFinite() && floor.isFinite() && peak >= level && g <= floor)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val why = (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (reason.removePrefix(PREFIX_9452).startsWith(KIND_TRAIL_9452) &&"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "private const val KIND_LOCK_FLOOR_9915 = \"STOP_FLOOR_PROFIT_LOCK_9915\""
+        }
+      ],
+      "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
+      "history": [
+        {
+          "version": "5.0.9915",
+          "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+          "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
+          "change": "Added."
+        }
+      ]
+    },
+    {
+      "id": "R505_EVERY_LEVEL_MOVES_WITH_THE_COINS_STAGE_9915",
+      "rule": "Owner's design rule: locks, exits, holds and strategy move with the coin as it changes; a $2k launch is not treated like a $2M coin. In CoinExit9452 every level is re-read from the coin's own trades on each mark: R from its own 10 s closes (R289, R502), the early lock's level from its R, its part from its own pullbacks, its floor from its own move and round trip (R504). No single fixed level for every coin; a new exit level for live meme positions is set from the coin's own measured moves or its own stage, never one number for all.",
+      "owner": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+      "evidence": "UXK6kw's own stop was -15 % (a fresh launch's moves): it banks at +10 % net; a coin with 2 % moves waits for +20 %, where its trail at peak less R already keeps most of a gain.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val level9915 = lockLevel9915(st.r, cost9915)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val floor9915 = lockFloor9915(cost9915, medianSwing9452(closes9915))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val part9915 = lockPart9915(closes9915, level9915, cost9915)"
+        }
+      ],
+      "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
+      "history": [
+        {
+          "version": "5.0.9915",
+          "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+          "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
+          "change": "Added."
         }
       ]
     }

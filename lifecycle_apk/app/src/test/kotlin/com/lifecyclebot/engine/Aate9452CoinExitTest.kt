@@ -38,7 +38,7 @@ class Aate9452CoinExitTest {
         assertNull(C.decide9832(1.0, 12.0, r, Double.NaN, false))
         assertTrue(C.decide9832(0.5, 12.0, r, Double.NaN, false)!!.first.startsWith("COINEXIT_9452_STOP_FLOOR_TRAIL"))
         val take = C.decide9832(20.0, 20.0, r, Double.NaN, false)!!
-        assertTrue(take.first.startsWith("COINEXIT_9452_TAKE_PROFIT_2R")); assertEquals(0.5, take.second, 0.0)
+        assertTrue(take.first.startsWith("COINEXIT_9452_TAKE_PROFIT_LOCK_9915")); assertEquals(0.5, take.second, 0.0)
         assertNull("no second half", C.decide9832(25.0, 25.0, r, Double.NaN, true))
     }
 

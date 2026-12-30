@@ -1680,3 +1680,15 @@ R935 amended (5.0.9913): the second promotion proof is the coin's own run (runNo
 
 ## R605. One read of a coin's own trades (5.0.9914)
 A part of the bot that needs a coin's trades with side, SOL and wallet reads them through `CoinTrades9914.read9914` from the rows LaunchHour8628 already files, into its own reused arrays, at most 20,000 rows a read, off the trading thread. No second store of a coin's trades. Owner, 31 December 2026: "we literally have an on board token manager thats supposed to database all that shit. if its not there make it in rust". Test: Aate9914CoinTradesTest.
+
+## R504. Early gains are locked on each coin's own numbers (5.0.9915; amends R100, R103, R229, R289)
+
+Owner 31 Dec 2026 05:32 (Brisbane): "shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?"; 05:54: "Build the lock"; 05:57: "you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between".
+
+Before: on a doctrine lane (SHITCOIN, MOONSHOT and the other meme lanes) this exit sold only the loss side and the doctrine's trail arms at +25 %, so under +20 % only the break-even floor stood between a gain and a loss; on other lanes half sold at +2R. 5.0.9902 live: UXK6kw held +13.8 % for 6 minutes (peak +15.8 %), fell to -0.9 % in 11 s and sold at -2.1 %.
+
+After: every lane banks a part at its round trip plus 30 - 2R net, held to 10-20 % (UXK6kw, R 15 %: +10 % net; a quiet coin with R 2 %: +20 %). The part is what its own pullbacks give back (30-70 %). The rest then never falls under its round trip plus one own move, and above that rides its own trail or the doctrine's as before. Both sells go at once and race the sell routes. Downside: a runner sells 30-70 % at +10-20 %; the protected winners' rests (CBXQ4k, 7zkB5M, 4wDAvK, Gd4z3p) are not sold earlier than they were.
+
+## R505. Every level moves with the coin's stage (5.0.9915)
+
+Owner 31 Dec 05:57: "you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between". Every CoinExit9452 level is re-read from the coin's own trades on each mark; no one number for all coins.

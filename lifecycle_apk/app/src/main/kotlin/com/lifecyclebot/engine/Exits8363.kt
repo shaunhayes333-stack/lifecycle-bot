@@ -119,7 +119,8 @@ object GreenFloor8363 {
     private val costs = ConcurrentHashMap<String, Cost8363>()
 
     /** The position's round trip (%), priced at most once a minute per position (the sell door's model). */
-    private fun costPct8363(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Double {
+    // V5.0.9915 — internal: CoinExit9452's early lock (R504) prices its floor on the same round trip
+    internal fun costPct8363(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Double {
         val k = "${ts.mint}|${ts.position.entryTime}"
         val c = costs[k]
         if (c != null && nowMs - c.atMs in 0L..60_000L) return c.pct

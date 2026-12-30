@@ -104,7 +104,7 @@ class Aate9636SelfImproveTest {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt").readText()
         assertFalse(s.contains("ExitPromotion9636"))
         assertFalse(s.contains("promotedOwns9636"))
-        assertTrue(s.contains("val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken))"))
+        assertTrue(s.contains("val why = (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"))
         assertTrue(s.contains("if (doctrineExit9456(reason) && ladderRides9456(ts))"))
         val shadow = ExitPromotion9636.Arm9636("HOLD", 0.15, 1e9, 1.0, 0)
         assertNull(ExitPromotion9636.decide9636(shadow, -7.0, 0.0, 8_000, "S", "T"))

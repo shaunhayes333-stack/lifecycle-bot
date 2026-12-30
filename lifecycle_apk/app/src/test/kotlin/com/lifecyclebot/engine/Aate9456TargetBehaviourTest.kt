@@ -60,7 +60,7 @@ class Aate9456TargetBehaviourTest {
 
     @Test fun wired() {
         val ce = src("engine/CoinExit9452.kt")
-        assertTrue(ce.contains("val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9832(g, st.peak, st.r, pivot9832, taken)) ?: return true"))
+        assertTrue(ce.contains("val why = (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"))   // V5.0.9915 (R504): the doctrine lane's loss side, then the early lock
         assertTrue(ce.contains("if (passes9452(reason)) return null") && ce.contains("if (!ownsRunning9456(ts) && !pausedHolds9786(ts, reason)) return null"))   // 9786: a pause holds time exits (R249)
         // superseded by V5.0.9809 (R270) — the doctrine still sells the green side, except while the coin's own buyers arrive
         assertTrue(ce.contains("return if (runnerHolds9809(ts)) \"COINEXIT_RUNNER_HOLD_9809\" else null"))
