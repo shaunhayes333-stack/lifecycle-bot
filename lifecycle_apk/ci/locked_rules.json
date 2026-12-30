@@ -13089,6 +13089,31 @@
           "approval": "Owner 31 Dec 2026: \"the Cortex is garbage\"; owner 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\" (relayed by the coordinator: rebuild the Cortex on the per-coin record, no pooled inputs)."
         }
       ]
+    },
+    {
+      "id": "R507_A_FLOOR_SALE_ROW_SAYS_HOW_LATE_THE_FLOOR_SAW_THE_FALL_9925",
+      "rule": "Every live floor sale (LiveProfitLock9499, COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR) keeps its own clock (first mark under water, the mark before the trigger, the triggering mark, the sale) and its sell row in the pipeline report (ExecTrace9087) prints it as floorClock9925{firstRedMark->sale, markGap, triggerMarkAge} beside its send timeline (sellTiming9497). No new report.",
+      "owner": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; the coordinator relayed UXK6kw's slow sale for a fix or for stamps on the existing sell row.",
+      "evidence": "UXK6kw (5.0.9902 live): on chain its curve price fell from about +14 % to +4 % gross between +1,058 s and +1,063 s after the buy and its sale landed at +1,077 s in one send; its sell row was never saved, and the row as built shows the send timeline, not how late the floor saw the fall.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "} + \"}\" + bankMarkLine(l) + floorClock9925(l) else \"\") +"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "clocks9925[ts.mint] = FloorClock9925(firstRed9925 ?: 0L, prevFresh9513 ?: 0L, p.markAtMs, now)"
+        }
+      ],
+      "datamap": "## 5.0.9925. A floor sale's row says how late the floor saw the fall (R507)",
+      "history": [
+        {
+          "version": "5.0.9925",
+          "change": "Added.",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\".",
+          "datamap": "## 5.0.9925. A floor sale's row says how late the floor saw the fall (R507)"
+        }
+      ]
     }
   ]
 }

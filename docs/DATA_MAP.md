@@ -13422,3 +13422,7 @@ Replaced code. All six are removed from their callers and from Cortex7885.kt, wi
 ## 5.0.9924. R506's record corrected: UXK6kw's curve did not fill
 
 Record only: PumpRoute9118's R506 comment, locked_rules.json R506 evidence and LOCKED_RULES.md. No code behaviour change. UXK6kw on chain (public RPC): bought on its curve at +6 s (slot 487902896); curve price about +20 % gross over the buy at +658 s to +721 s, about +14 % at +1,047 s to +1,058 s, about +4 % at +1,063 s; sale landed at +1,077 s (slot 487907839) as one local multi_hop_swap through the curve with a 25,000-lamport Sender tip and a 800,000-lamport priority fee on a 0.047 SOL sale.
+
+## 5.0.9925. A floor sale's row says how late the floor saw the fall (R507)
+
+Changed code: LiveProfitLock9499 (FloorClock9925 kept per sale from the marks it already tracks: firstRed9513, lastFresh9513), ExecTrace9087 (floorClock9925 on SELL rows of a floor sale, beside sellTiming9497). Measured, not decided: no trading behaviour changes. No phone run exists.

@@ -356,6 +356,13 @@ object ExecTrace9087 {
         synchronized(bankOffers) { bankOffers.putIfAbsent(BankKey(mint, pid, opened, reason), evaluated) }
     }
 
+    /** V5.0.9925 — a floor sale's own clock (LiveProfitLock9499): how late its floor saw the coin's fall, beside its send timeline. */
+    internal fun floorClock9925(l: Leg9087): String {
+        if (l.side != "SELL" || !l.reason.startsWith("COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR")) return ""
+        val c = try { com.lifecyclebot.engine.LiveProfitLock9499.clock9925(l.mint, l.decidedMs.takeIf { it > 0L } ?: l.callMs) } catch (_: Throwable) { null }
+        return if (c == null) "" else " " + c.line()
+    }
+
     internal fun bankMarkLine(l: Leg9087): String {
         if (l.partialPosition.isNullOrBlank() || l.side != "SELL" || !validSendTimeline9564(l) ||
             l.sendsBySignature[l.confirmedSignature9278]?.callReason9465 != l.reason) return ""
@@ -980,7 +987,7 @@ object ExecTrace9087 {
                     null -> "LEGACY_UNKNOWN"
                     false -> if (l.partialPosition != null) "PARTIAL_TRIGGER_UNKNOWN" else "CALL_FALLBACK"
                     true -> "TRIGGER " + (span9497(l)?.line() ?: "EXACT_TIMELINE_UNAVAILABLE")
-                } + "}" + bankMarkLine(l) else "") +
+                } + "}" + bankMarkLine(l) + floorClock9925(l) else "") +
                 (if (receipt == null) " receipt9607{UNRESOLVED}" else
                     " receipt9607{SIGNED positionId=${receipt.positionId} eventMs=${receipt.eventMs} eventMinusConfirmMs=${receipt.eventMs - l.confirmMs}}") +
                 (l.hunter9498?.let { " hunter9498{nativeScoredMs=${it.scoredMs} tier=${it.tier} signals=${it.signals}}" } ?: "") +

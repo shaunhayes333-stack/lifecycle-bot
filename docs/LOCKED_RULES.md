@@ -1726,3 +1726,9 @@ The Cortex clears no refusal, offers no admission evidence, picks no paper coin,
 ## R506 correction (5.0.9924)
 
 The UXK6kw account under R506 was wrong: read again on chain, its curve still held about 655 M tokens at its sale (slot 487907938). The sale was a local multi_hop_swap through its curve that landed once at +1,077 s, about 15 s after the coin fell from about +14 % to +4 % gross between +1,058 s and +1,063 s. R506 stays as a guard for a coin whose curve fills while held; no behaviour change.
+
+## R507. A floor sale's row says how late the floor saw the fall (5.0.9925)
+
+Owner 31 Dec 05:55: "build anything thats common sense as you come across it mate".
+
+Before: a floor sale's row showed its send timeline only. UXK6kw fell from about +14 % to +4 % in 5 s on chain and its sale landed about 15 s later, one send, nothing failed on chain, and nothing on the bot's side said where the 15 s went. After: the row also prints the floor's own clock: first mark under water to sale, the gap between the last two marks, and the triggering mark's age at the sale.

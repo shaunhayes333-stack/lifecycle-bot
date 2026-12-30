@@ -36,6 +36,17 @@ internal object LiveProfitLock9499 {
     private const val KEEP_9513 = 200
     private val lastFresh9513 = ConcurrentHashMap<String, Long>()
     private val firstRed9513 = ConcurrentHashMap<String, Long>()
+    // V5.0.9925 — each floor sale's own clock, for its sell row (ExecTrace9087): when the coin's first mark under water came, the
+    // mark before the trigger, the triggering mark and the sale. UXK6kw (5.0.9902 live): it fell from about +14 % to +4 % gross
+    // in 5 s on chain and its sale landed about 15 s later; the row showed the send, not how late the floor saw the fall.
+    internal class FloorClock9925(val firstRedMarkMs: Long, val prevMarkMs: Long, val triggerMarkMs: Long, val saleMs: Long) {
+        fun line(): String = "floorClock9925{firstRedMark->sale=${if (firstRedMarkMs > 0L) "${saleMs - firstRedMarkMs}ms" else "-"} " +
+            "markGap=${if (prevMarkMs > 0L) "${triggerMarkMs - prevMarkMs}ms" else "-"} triggerMarkAge=${saleMs - triggerMarkMs}ms}"
+    }
+    private val clocks9925 = ConcurrentHashMap<String, FloorClock9925>()
+    /** The last floor sale's clock of [mint], when its sale was at [nearMs] (within a minute). */
+    internal fun clock9925(mint: String, nearMs: Long): FloorClock9925? =
+        clocks9925[mint]?.takeIf { kotlin.math.abs(it.saleMs - nearMs) <= 60_000L }
     private val greenSales9513 = AtomicLong()
     private val redSales9513 = AtomicLong()
     private val blindMs9513 = ConcurrentLinkedDeque<Long>()
@@ -183,7 +194,10 @@ internal object LiveProfitLock9499 {
         offers.incrementAndGet()
         if (afterEntryPct < 0.0) redSales9513.incrementAndGet() else greenSales9513.incrementAndGet()
         if (prevFresh9513 != null) keep9513(blindMs9513, p.markAtMs - prevFresh9513)
-        firstRed9513.remove(key)?.let { keep9513(redToSaleMs9513, now - it) }
+        val firstRed9925 = firstRed9513.remove(key)
+        firstRed9925?.let { keep9513(redToSaleMs9513, now - it) }
+        if (clocks9925.size > KEYS_9513) clocks9925.clear()
+        clocks9925[ts.mint] = FloorClock9925(firstRed9925 ?: 0L, prevFresh9513 ?: 0L, p.markAtMs, now)
         lastFresh9513.remove(key)
         // Two lots can cross in one millisecond. Bind the dispatch to
         // the process-unique verified cost epoch, as well as the mark.

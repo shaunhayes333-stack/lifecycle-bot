@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9924",
-  "baseline": "541d5aa13ad6fe872c8342722941d3cef5e085b2",
+  "version": "5.0.9925",
+  "baseline": "083c8c4a3a2495599cd32be88ce2ebbd001dd02a",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Record correction only: R506's UXK6kw account was wrong.",
+  "hypothesis": "The next floor sale names where its delay sits: late marks (markGap), the floor waiting (firstRedMark->sale), or the send (sellTiming9497).",
   "authority": {
     "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None: comments and records only."
+    "None to trading: a line on an existing row."
   ],
   "metrics": {
     "discovery": {
@@ -56,7 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,20 +68,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9920FilledCurveTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9925FloorClockTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9920FilledCurveTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9925FloorClockTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9925FloorClockTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "814c087a018c4b8ddd9a74d594f022cf24148019678c539f584b5fb314504866",
+    "tested_change": "c1119ff40fd33b123f9d46230bf6bead08dfa69d0a939aaa611a579b7ab2fe20",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Comment and record change only; no phone run needed."
+    "UXK6kw (5.0.9902 live): fell +14 % to +4 % in 5 s, sale landed about 15 s later; its row showed no floor clock.",
+    "No phone run of 5.0.9925 exists."
   ]
 }
