@@ -1509,7 +1509,7 @@ object PipelineHealthCollector {
             try { com.lifecyclebot.network.ChainLaunchFeed8179.statusLine8179() } catch (_: Throwable) { "unavailable" }
         ).append("\n")
         sb.append("  Own free feed (§9723): ").append(
-            try { com.lifecyclebot.network.OwnFeed9723.statusLine() + "\n    " + com.lifecyclebot.network.FreeTape9725.statusLine() + "\n    " + com.lifecyclebot.network.HeldTape9726.statusLine() } catch (_: Throwable) { "unavailable" }
+            try { com.lifecyclebot.network.OwnFeed9723.statusLine() + " " + com.lifecyclebot.network.Graduation9887.line9887() + "\n    " + com.lifecyclebot.network.FreeTape9725.statusLine() + "\n    " + com.lifecyclebot.network.HeldTape9726.statusLine() } catch (_: Throwable) { "unavailable" }
         ).append("\n")
         sb.append("  Memory guard (§7977): ").append(
             try { MemoryGuard7977.statusLine7977() } catch (_: Throwable) { "unavailable" }

@@ -13086,3 +13086,10 @@ Replaced code. The watched-wallet subscription asks for Solana's "accounts" deta
 Owner 29 Dec 2026 02:23 (Brisbane): "they need to move fluidly with each coin".
 
 Changed code: CoinExit9452 (ownLineHolds9887 at the top of defer9452; outsideTrail9887 names the trails and floors that wait; status ownLineHeld9887). Gd4z3p added to protected_winners_9805.json (winners and exits, not replayable: its 10 s closes were not saved). No phone run exists.
+
+## 5.0.9889 — A graduation names its pool and its opening reserves (R404)
+- Source: owner 28 Dec 2026, "it has issues with graduation and new pools still"; research/graduation_pools_paired.md (pump-public-docs e244b35, idl/pump.json). His 29 Dec 04:46 report: PUMP_PORTAL_MIGRATION=6, ownFeed9723 graduations=9, chainLaunch8179 PUMP_GRADUATIONS=33, PumpSwap pool stream parked 21 min. A graduated coin waited 20 s for DexScreener's pair and was dropped when it had none (PUMP_PORTAL_MIGRATION_NO_PAIR_7384).
+- network/Graduation9887.kt (new): decode9887 reads CompletePumpAmmMigrationEvent whole (mint @40, mint_amount @72, sol_amount @80, pool_migration_fee @88, timestamp @128, pool @136, quote_mint @168; 200 bytes). note9887 files the pool as the coin's canonical PumpSwap pool (PumpSwapTape8307.noteCanonical9105, noteVerifiedPair9100). Report: graduation9887[...] on the own-feed line.
+- network/OwnFeed9723.kt: each graduation line also goes to Graduation9887.
+- engine/BotService.kt: graduationAdmit9887 marks the coin at its pool's opening price (SOL side / tokens, 6 decimals), writes the SOL side as its pool liquidity (POOL_VAULT_8418, AATE's pool-vault convention) and admits it at once when the bot does not yet hold it in its list. The 20 s DexScreener path runs only for a graduation heard without the event or a paired coin, and checks for the event again first.
+- Tests: network/Graduation9887Test (built bytes plus the recorded chain event in own_feed_9723.json).

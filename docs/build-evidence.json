@@ -1,16 +1,12 @@
 {
-  "version": "5.0.9888",
-  "baseline": "5fbabb51b24478752cf2eab28c49979294640f53",
+  "version": "5.0.9889",
+  "baseline": "659e4d1d5f800b6dba3dd4611e31ff4e04ddbd29",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A fixed-share floor and a lane-learned trail sold winners inside their normal dips; selling at the coin's own line keeps those that dip less than their own R.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "Other layers' full-sale trails and floors wait on a live owned coin above its own trail line.",
-    "accounting": "No change."
-  },
+  "hypothesis": "Graduated pump.fun coins were dropped or priced from the dead curve because AATE read only the mint from the migration event and waited 20 s for DexScreener; the event itself names the pool, quote and opening reserves.",
+  "authority": "Owner 28 Dec 2026: it has issues with graduation and new pools still; look at the pump.fun and PumpSwap documents. research/graduation_pools_paired.md.",
   "regression_risks": [
-    "A coin with a wide own R gives back more before the floor or rapid trail sells.",
-    "No replay with the coins' own 10 s closes exists for the four floor sales."
+    "A graduated coin is now admitted on its pool's opening price; every buy rule (R276 buyers, R278/R402 boost window, safety) still decides",
+    "A paired coin keeps the indexer path until its quote has a SOL rate"
   ],
   "metrics": {
     "discovery": {
@@ -57,7 +53,10 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/Graduation9887.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,21 +68,22 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9888OwnLineTrailTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Graduation9887Test.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9888OwnLineTrailTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/Graduation9887.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Graduation9887Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Graduation9887Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Graduation9887Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Graduation9887Test.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "85516648be6869a4ab1604e887ce0c4fc35076ee30e29b4676527db3939d7c90",
+    "tested_change": "828a74f3d62cefdbc78ed6029f8a9f9d6f51dbdba1f9bfa67f3c311386b64dbf",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "Gd4z3p: peak +108, sold +56 at the floor/rapid trail; with an own R of 30 % its line is +45.6 % (held), with 20 % it is +66.4 % (sold).",
-    "No phone run of 5.0.9888 exists."
-  ]
+  "controlled_comparison": "Graduation9887Test: built event bytes and the recorded chain event in own_feed_9723.json decode to the right pool, quote and amounts; the handler admits on the event before the indexer wait."
 }

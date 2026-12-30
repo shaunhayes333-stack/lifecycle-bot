@@ -11632,9 +11632,15 @@ class BotService : Service() {
                     // logged. Off the socket thread, give the new AMM pool a moment to
                     // index, read its OBSERVED pair liquidity, and admit it like a create.
                     // No pair yet means no intake (never an inferred liquidity).
+                    // V5.0.9889 (R404) — the program's migration event named the pool and its opening reserves: the coin is priced
+                    // and admitted on its own pool now. The indexer wait below is only for a graduation heard without that event.
+                    val grad9887 = try { com.lifecyclebot.network.Graduation9887.opening9887(mint) } catch (_: Throwable) { null }
+                    if (graduationAdmit9887(mint, grad9887, streamGeneration)) return@start
                     try {
                         scope.launch(com.lifecyclebot.util.AppDispatchers.sideEffect) {
                             kotlinx.coroutines.delay(20_000L)
+                            // V5.0.9889 — PumpPortal's frame can land before the program's event: the event may have come in since
+                            if (graduationAdmit9887(mint, try { com.lifecyclebot.network.Graduation9887.opening9887(mint) } catch (_: Throwable) { null }, streamGeneration)) return@launch
                             val pair7384 = try { dex.getBestPair(mint) } catch (_: Throwable) { null }
                             val liq7384 = pair7384?.liquidity?.takeIf { it.isFinite() && it > 0.0 }
                             if (pair7384 == null || liq7384 == null) {
@@ -16613,6 +16619,32 @@ class BotService : Service() {
                 fresh.lastPriceSource = com.lifecyclebot.engine.truth.MarketDataProvenance6471.ARCHIVED_MARK_SOURCE_6908
             }
         }
+    }
+
+    /**
+     * V5.0.9889 (R404): a graduated pump.fun coin admitted on the pool the program's migration event named, priced at that pool's
+     * opening reserves (SOL side as its liquidity, AATE's pool-vault convention). False when the event is missing, the coin is
+     * paired (no SOL price yet: the indexer path still runs), or the bot is not running this generation.
+     */
+    private fun graduationAdmit9887(mint: String, g: com.lifecyclebot.network.Graduation9887.Grad9887?, generation: Long): Boolean {
+        if (g == null || !status.running || generation != BotRuntimeController.currentGeneration()) return false
+        val price = g.priceSol
+        val solUsd = WalletManager.lastKnownSolPrice
+        if (!price.isFinite() || !(price > 0.0) || !solUsd.isFinite() || !(solUsd > 0.0)) return false
+        val liqUsd = g.quoteSol * solUsd
+        val capUsd = (try { com.lifecyclebot.engine.truth.MintSupply8418.capSol8418(mint, price) } catch (_: Throwable) { Double.NaN }) * solUsd
+        try { applyPumpTradeMark7278(mint, price, 0.0, "PUMP_GRADUATION_EVENT_9887", g.pool, liqUsd, g.atSec * 1000L) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.truth.LiquidityTruth8037.onPoolVaultObserved8418(mint, liqUsd) } catch (_: Throwable) {}
+        if (status.tokens.containsKey(mint)) { com.lifecyclebot.network.Graduation9887.noteAdmitted9887(); return true }
+        val sym = status.tokens[mint]?.symbol?.takeIf { it.isNotBlank() } ?: mint.take(6)
+        val ok = admitProtectedMemeIntake(
+            mint = mint, symbol = sym, name = sym, source = "PUMP_GRADUATION_EVENT_9887",
+            marketCapUsd = capUsd.takeIf { it.isFinite() && it > 0.0 } ?: 0.0, liquidityUsd = liqUsd,
+            confidence = 40, allSources = setOf("PUMP_GRADUATION_EVENT_9887", "PUMP_FUN_GRADUATE"),
+            playSound = false, operatorLog = true, expectedRuntimeGeneration = generation,
+        )
+        if (ok) com.lifecyclebot.network.Graduation9887.noteAdmitted9887()
+        return ok
     }
 
     private fun admitProtectedMemeIntake(

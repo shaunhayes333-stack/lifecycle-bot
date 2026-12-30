@@ -109,6 +109,7 @@ object OwnFeed9723 {
             } else if (line.startsWith(GRADUATION_PREFIX) && i in emitted) {
                 val mint = graduatedMint(line) ?: continue
                 lastHeardMs = nowMs
+                try { Graduation9887.decode9887(line, nowMs)?.let { Graduation9887.note9887(it) } } catch (_: Throwable) {}   // V5.0.9889 (R404)
                 graduations.incrementAndGet()
                 if (PumpFunWS.offerMigration9723(mint)) graduationsFirst.incrementAndGet()
             }

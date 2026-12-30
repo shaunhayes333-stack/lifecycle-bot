@@ -11201,6 +11201,35 @@
           "datamap": "## 5.0.9888. Other layers' trails sell at the coin's own line (R501)"
         }
       ]
+    },
+    {
+      "id": "R404_GRADUATION_NAMES_ITS_POOL_9889",
+      "rule": "A heard pump.fun migration event gives the coin's PumpSwap pool, quote and opening reserves; a SOL-quoted coin is priced, given its pool liquidity and admitted at once, without an indexer wait.",
+      "owner": "Owner 28 Dec 2026: \"it has issues with graduation and new pools still\"; \"look at the pumpfun pumpswap pumpirtal and raydium dex etc documents on them\"",
+      "evidence": "His 29 Dec 04:46 report: PUMP_PORTAL_MIGRATION=6 against 33 graduation notes; graduated coins waited 20 s for DexScreener and were dropped with no pair. The event's pool and amounts decode on the recorded chain event in own_feed_9723.json.",
+      "datamap": "## 5.0.9889 — A graduation names its pool and its opening reserves (R404)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/Graduation9887.kt",
+          "contains": "return Grad9887(mint, pool, quote, u64(b, 72), u64(b, 80), u64(b, 88), u64(b, 128), heardMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt",
+          "contains": "Graduation9887.decode9887(line, nowMs)?.let { Graduation9887.note9887(it) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "if (graduationAdmit9887(mint, grad9887, streamGeneration)) return@start"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9889",
+          "change": "added",
+          "datamap": "## 5.0.9889 — A graduation names its pool and its opening reserves (R404)",
+          "approval": "Owner 28 Dec 2026: \"it has issues with graduation and new pools still\"; \"look at the pumpfun pumpswap pumpirtal and raydium dex etc documents on them\""
+        }
+      ]
     }
   ]
 }
