@@ -13525,7 +13525,7 @@
     {
       "id": "R937_A_COIN_REFUSED_BEFORE_ITS_BUYERS_IS_ASKED_AGAIN_9941",
       "owner": "Owner 17 Dec 2026: \"we have to relook at coins\"; 31 Dec 2026: \"build anything thats common sense as you come across it\".",
-      "rule": "A lane's refusal on its read (below its own score or ensemble bar, or no continuation) of a coin that was not running then is remembered for 10 minutes; when the coin's own wave starts (ChartDirection9607.runNow9840) inside its launch window, its lanes are asked again on the next cycle. Safety, structure and data stops are not asked again this way. The re-ask buys nothing by itself.",
+      "rule": "A lane's refusal on its read (below its own score or ensemble bar, or no continuation) of a coin that was not running then is remembered for 10 minutes; when the coin's own wave starts (ChartDirection9607.runNow9840) inside its launch window, its lanes are asked again on the next cycle. Safety, structure and data stops are not asked again this way. The re-ask buys nothing by itself. A coin that has left the watchlist is read from its own tape and, when its own wave starts inside its launch window, put back and passed through every lane once.",
       "evidence": "5.0.9902 report: MOONSHOT score_21_below_30 on 15 runners at a first look (MIL at 6 s on 1 buy, its buying 60 s to 5 min; DRIPNODE at 9 s on one wallet's 37.55 SOL, its run from 65 s).",
       "datamap": "## 5.0.9941. A coin a lane refused before its buyers came is asked again when its own wave starts (R937)",
       "checks": [
@@ -13540,6 +13540,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/HydrationReeval8343.kt",
           "contains": "        scanQuiet9941(nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "HydrationReeval8343.onWave9942 = { mint, key -> dispatchArmed9054(mint, HydrationReeval8343.ORIGIN_9942, key) }"
         }
       ],
       "history": [
@@ -13547,6 +13551,12 @@
           "version": "5.0.9941",
           "change": "New rule: a coin refused on its read before its buyers came is asked again when its own wave starts.",
           "datamap": "## 5.0.9941. A coin a lane refused before its buyers came is asked again when its own wave starts (R937)",
+          "approval": "Owner 17 Dec 2026: \"we have to relook at coins\"; 31 Dec 2026: \"build anything thats common sense as you come across it\"."
+        },
+        {
+          "version": "5.0.9942",
+          "change": "Off-watchlist coins: their own tape reads the wave; put back for one full pass (dispatchArmed9054).",
+          "datamap": "## 5.0.9942. A refused coin whose wave starts after it left the watchlist is put back and looked at again (R937 amended)",
           "approval": "Owner 17 Dec 2026: \"we have to relook at coins\"; 31 Dec 2026: \"build anything thats common sense as you come across it\"."
         }
       ]

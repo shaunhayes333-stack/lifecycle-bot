@@ -260,9 +260,12 @@ object ChartDirection9607 {
      * V5.0.9845 (R304): read only, no counters. The coin's own run now: its buyers arriving in its current wave (R276's
      * demand read, wallet-capped and boost-free) with no fresh selling turn, and not stalled at the top of its own wave.
      */
-    internal fun runNow9840(ts: TokenState, nowMs: Long): Boolean {
-        val share = try { CoinLife9603.position9603(ts.mint, nowMs).share } catch (_: Throwable) { Double.NaN }
-        val w = waveOfCoin9735(ts.mint, nowMs, olderFlow(ts, nowMs), share)
+    internal fun runNow9840(ts: TokenState, nowMs: Long): Boolean = runNowOf9942(ts.mint, nowMs, olderFlow(ts, nowMs))
+
+    /** V5.0.9942 (R937): the same read from the coin's own tape alone, for a coin that has no TokenState (off the watchlist). */
+    internal fun runNowOf9942(mint: String, nowMs: Long, older: Boolean): Boolean {
+        val share = try { CoinLife9603.position9603(mint, nowMs).share } catch (_: Throwable) { Double.NaN }
+        val w = waveOfCoin9735(mint, nowMs, older, share)
         if (w === absentTape || w === failedTape) return false
         return liveDemandWait(w) == null && waveWait9735(w, share) == null
     }

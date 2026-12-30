@@ -267,6 +267,10 @@ object HydrationReeval8343 {
     private val quiet9941 = ConcurrentHashMap<String, Deferred8343>()
     private val quietNoted9941 = AtomicLong(0)
     private val waveQueued9941 = AtomicLong(0)
+    /** V5.0.9942: the full pass for a coin whose wave started after it left the watchlist (BotService wires dispatchArmed9054). */
+    @Volatile var onWave9942: ((String, String) -> Unit)? = null
+    const val ORIGIN_9942 = "OWN_WAVE_9942"
+    private val readmitted9942 = AtomicLong(0)
     private val quietTurn9941 = java.util.concurrent.atomic.AtomicInteger(0)
 
     /** Pure: a lane's refusal on what it read (below its own bar, no continuation), never a safety, data or structure stop. */
@@ -304,7 +308,19 @@ object HydrationReeval8343 {
             val d = quiet9941[m] ?: continue
             if (nowMs - d.atMs > QUIET_MEMORY_MS_9941) { quiet9941.remove(m, d); continue }
             if (queued[m]?.let { nowMs <= it.deadlineMs } == true) continue
-            val ts = try { BotService.status.tokens[m] } catch (_: Throwable) { null } ?: continue
+            val ts = try { BotService.status.tokens[m] } catch (_: Throwable) { null }
+            if (ts == null) {
+                // V5.0.9942 — off the watchlist (it keeps a coin 60 s to 5 min; MIL's and DRIPNODE's waves came at 60-76 s): the
+                // coin's own tape, which feeds its record (TradeTape8100 -> CoinRecord9909) for every coin the feeds hear,
+                // reads the wave; the coin is put back and passed through every lane at once ([onWave9942]).
+                val running = try { com.lifecyclebot.engine.truth.ChartDirection9607.runNowOf9942(m, nowMs, false) } catch (_: Throwable) { false }
+                val age = try { com.lifecyclebot.engine.truth.CoinRecord9909.life9909(m, nowMs)?.birthAgeMin } catch (_: Throwable) { null }
+                if (waveQueue9941(d, running, age, win, nowMs) == null) continue
+                val back = onWave9942 ?: continue
+                quiet9941.remove(m, d)
+                try { back(m, "$ORIGIN_9942:${d.atMs}") ; readmitted9942.incrementAndGet() } catch (_: Throwable) {}
+                continue
+            }
             val running = try { com.lifecyclebot.engine.truth.ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }
             val row = waveQueue9941(d, running, ageMinutes(ts, nowMs), win, nowMs) ?: continue
             queued[m] = row; quiet9941.remove(m, d)
@@ -315,12 +331,12 @@ object HydrationReeval8343 {
     fun statusLine8343(nowMs: Long = System.currentTimeMillis()): String {
         val (writes, notQueued) = hydrationCounts8345()  // V5.0.8345
         return "hydrationReeval8343[queued=${queuedN.get()} evaluated=${evaluatedN.get()} admitted=${admittedN.get()} pending=${queued.count { nowMs <= it.value.deadlineMs }} " +
-            "deferredRemembered=${deferred.size} quiet9941=${quiet9941.size}/${quietNoted9941.get()} waveQueued9941=${waveQueued9941.get()} outsideWindow=${outsideWindow.get()} expired=${expired.get()} " +
+            "deferredRemembered=${deferred.size} quiet9941=${quiet9941.size}/${quietNoted9941.get()} waveQueued9941=${waveQueued9941.get()} readmitted9942=${readmitted9942.get()} outsideWindow=${outsideWindow.get()} expired=${expired.get()} " +
             "tickWrites8345{${com.lifecyclebot.engine.truth.EvidenceShadow8344.countLine8345(writes)}} whyNotQueued8345{${com.lifecyclebot.engine.truth.EvidenceShadow8344.countLine8345(notQueued)}}]"
     }
 
     internal fun resetForTests8343() {
-        deferred.clear(); queued.clear(); quiet9941.clear(); quietNoted9941.set(0); waveQueued9941.set(0); queuedN.set(0); evaluatedN.set(0); admittedN.set(0); outsideWindow.set(0); expired.set(0)
+        deferred.clear(); queued.clear(); quiet9941.clear(); quietNoted9941.set(0); waveQueued9941.set(0); readmitted9942.set(0); queuedN.set(0); evaluatedN.set(0); admittedN.set(0); outsideWindow.set(0); expired.set(0)
         whyNotQueued8345.clear(); tickWrites8345.clear()
     }
 }

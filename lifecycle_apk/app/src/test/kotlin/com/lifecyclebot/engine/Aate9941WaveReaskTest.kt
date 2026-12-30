@@ -58,5 +58,11 @@ class Aate9941WaveReaskTest {
         val re = File("src/main/kotlin/com/lifecyclebot/engine/HydrationReeval8343.kt").readText()
         assertTrue(re.contains("scanQuiet9941(nowMs)"))
         assertTrue(re.contains("com.lifecyclebot.engine.truth.ChartDirection9607.runNow9840(ts, nowMs)"))
+        // V5.0.9942 — off the watchlist: the coin's own tape reads the wave and the coin is put back for one full pass
+        assertTrue(re.contains("com.lifecyclebot.engine.truth.ChartDirection9607.runNowOf9942(m, nowMs, false)"))
+        val svc = File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
+        assertTrue(svc.contains("HydrationReeval8343.onWave9942 = { mint, key -> dispatchArmed9054(mint, HydrationReeval8343.ORIGIN_9942, key) }"))
+        val cd = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
+        assertTrue("one wave read for both", cd.contains("internal fun runNow9840(ts: TokenState, nowMs: Long): Boolean = runNowOf9942(ts.mint, nowMs, olderFlow(ts, nowMs))"))
     }
 }

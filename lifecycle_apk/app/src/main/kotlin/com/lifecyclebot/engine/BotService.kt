@@ -11429,6 +11429,9 @@ class BotService : Service() {
         com.lifecyclebot.engine.truth.SurvivorFollow9582.onReLook = { mint, reLookKey ->
             dispatchArmed9054(mint, com.lifecyclebot.engine.truth.SurvivorFollow9582.ORIGIN_9582, reLookKey)
         }
+        // V5.0.9942 (R937) — a coin a lane refused before its buyers came, whose own wave started after it left the watchlist:
+        // put back and passed through every lane once, as a re-look. The lanes, chart wait and admission decide.
+        HydrationReeval8343.onWave9942 = { mint, key -> dispatchArmed9054(mint, HydrationReeval8343.ORIGIN_9942, key) }
         // V5.0.9600 — two different early engines named the same coin inside three minutes: one ordinary full pass now, the same
         // way as a re-look. Every lane, cheat-sheet band, safety check, admission and the final gate decide; the desk buys nothing.
         com.lifecyclebot.engine.truth.EarlyDesk9600.onConfluence = { mint, key9600 ->

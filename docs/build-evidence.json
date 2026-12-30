@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9941",
-  "baseline": "bc0a842b8cb449fd9d29fb957a7e963c3e055274",
+  "version": "5.0.9942",
+  "baseline": "2e449306e5e2d304081535fbb08e9586785b0285",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Runners the runner lanes refused on a first look before their buyers came (MOONSHOT score_21_below_30 on 15 runners of 5.0.9902; MIL decided at 6 s, its buying from 60 s) were never looked at again: only data deferrals were re-asked. A refusal on what was read is now re-asked when the coin's own wave starts, inside its launch window.",
+  "hypothesis": "5.0.9941's re-ask needed the coin on the watchlist, which keeps a coin 60 s to 5 min; MIL's and DRIPNODE's waves came at 60-76 s. A remembered refusal of a coin off the watchlist is now read from its own tape and, when its own wave starts, the coin is put back for one full pass.",
   "authority": {
-    "entry": "HydrationReeval8343 queues a re-ask; the lanes, chart wait and admission decide as before.",
+    "entry": "HydrationReeval8343 puts the coin back through dispatchArmed9054; the lanes, chart wait and admission decide.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "More lane evaluations of coins whose wave starts (bounded: 64 checks per cycle, one re-ask per wave)",
-    "A re-asked coin is still refused by any lane, chart or admission stop that holds on its new read"
+    "Re-admitted coins take watchlist slots (one per wave per remembered refusal, 10 minutes)"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "At most 64 wave reads per cycle over remembered refusals.",
+      "mechanism": "At most 64 wave reads per cycle over remembered refusals; a tape walk each.",
       "measure": "heliusCredits byMethod getTransactionsForAddress on the phone's report against the Helius dashboard.",
       "acceptance": "The meter's getTransactionsForAddress credits match Helius' own count for the same day.",
-      "missing": "No phone run of 5.0.9941 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9942 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -58,7 +57,8 @@
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HydrationReeval8343.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -76,10 +76,11 @@
   "non_regression": {
     "coverage": {
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HydrationReeval8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9941WaveReaskTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9941WaveReaskTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9941WaveReaskTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9941WaveReaskTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "3b70cb2e3340ecd3def356a57068c94ce7ee5f87b11835a9c3658b7d976d7abe",
+    "tested_change": "6415929dfd93328339a20c4d5752cf2f73045c039b69fe63b2a13f81bf6040d6",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
