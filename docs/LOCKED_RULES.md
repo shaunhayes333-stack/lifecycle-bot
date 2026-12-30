@@ -1548,3 +1548,27 @@ Before: HNzERF 0.4 % on 2 prints, 6E2mMA 0.3 % on 1, Starknet -4.1 % on 3 refuse
 
 ## R914. SHITCOIN: unread is unread (5.0.9893)
 Before: -8 confidence per unread input, +10 for the 20 % holder default, unread momentum read as a flat 0 %. After: unread earns and costs nothing, holder share counts only when measured, unread momentum is NaN. Downside: a coin whose only confidence was the 20 % default no longer clears the bar.
+## R900. The LP lock is a fresh launch's question (5.0.9894)
+Owner, 28 December 2026: "the lp lock rule. alot of big sol tokens even main stream ones sometimes dont yeah? on fresh launches it makes total sense to enforce that rule."
+
+Before: the LP lock refused every coin pump.fun did not make, at any age: under 30 % or 70 % locked (TokenSafetyChecker section 4), the LP-unlocked rug overlay, and LiquidityOwnership8522's LP_UNLOCKED_CONFIRMED_8522, LP_LOCK_BELOW_REQUIRED_8522 (including the 9408 own-read refusal) and LP ownership wait. A refused coin was stamped for good. After: the lock is asked only of a fresh launch. A coin the bot holds proof existed six hours ago or earlier (its own birth witnesses, any pool's creation, a history floor or the bot's own dated sighting), and not proven Mayhem, is not refused on its LP, and a stored LP-only refusal of it lifts on its next read. No proof of six hours means fresh, and the lock applies as before. Six hours is the codebase's established proof (the birth walk stops proving an exact age there).
+
+Coins: RUSHPAD (CtjJU6..ub3t, +505 %, proven older than 144 s only, $11k cap) stays refused, a fresh launch. The reports name no old non-pump coin refused only on its LP, so no lifted winner is proven yet. Downside: a coin six hours or more old whose LP is still unlocked can have it pulled; holders, authorities, RugCheck, liquidity floors, sellability, the Meteora bar and the Mayhem ban still decide. R57 and R83 amended to match. Test: Aate9894BigCoinLanesTest.
+
+## R901. A big coin's pullback is too deep only when it breaks its base (5.0.9894)
+Before: every tier used the meme line, a pullback giving back more than 0.65 of the impulse was PULLBACK_TOO_DEEP. On a $1M+ coin the impulse is 5 to 12 %, so that line is a 3 to 8 % dip. Hn459m ($59.8M) was admitted by CASHGEN, refused NO_PLAN_WAIT_7739 PULLBACK_TOO_DEEP, and ran x4.08. After: at $1M+ the pullback is too deep only below the impulse's own base (retrace over 1.0); under $1M the 0.65 line stands; the stop under the pullback low must still fit the tier and the reward must still be 2R. Not proven on Hn459m's own bars (not in the report).
+
+## R902. A pool wave reaches CASHGEN only through its own band (5.0.9894)
+Before: any PumpSwap or Raydium wave named CASHGEN a reader by venue, under its $50k pool floor. After: CASHGEN takes a wave only through its own hunter profile (band and floor), and keeps the wave's rank lift on rows it fits.
+
+## R903. TREASURY reads the coin's own dated observations (5.0.9894)
+Before: TREASURY scored ts.meta's composite (momentum, pressure, velocity, EMA fan), which holds 50 / 50 / 0 / FLAT on a coin the main loop has not scored, so continuation never confirmed and every coin was SKIP (Hn459m: 66, SKIP). After: the dated 5 m change, executed buy share, signed momentum, the bot's own recent history move and the native read's liquidity; a missing read waits, an observed failure refuses; the role floor reads that same liquidity. Test: TreasuryObservationTest.
+
+## R904. CYCLIC's sellability is read from facts (5.0.9894)
+Before: the word "unverified" anywhere in the safety text, an LP read of 0 % and a pool under $15k all made a live entry UNKNOWN. After: the structured hard block, an unread price or pool, an unread or under-3-minute age, an open LP question (not answered by pump.fun's program, an established coin or a 70 % read), a 65 %+ top holder, or a pool under the lane's own $5k floor.
+
+## R905. DIP_HUNTER judges age and depth on what proves them (5.0.9894)
+Before: a proven lower bound was passed as the age (proven older than 13 s read as 13 s old: DIP_STATIC_TOO_YOUNG), and under four bounce points the lane waited even with the dip's depth known. After: a bound is an age only once it proves two hours (otherwise unread, the birth is asked for and the lane defers); the depth is read from an observed high above the price or the dated row; the bounce witness still needs its four points.
+
+## R906. A desk guess is qualified only in its lane's band (5.0.9894)
+Before: every generic desk guess was QUALIFIED for every lane, so two-minute pump coins became BLUECHIP, TREASURY and CASHGEN residents, read out of band and refused on every pass. After: QUALIFIED only inside the lane's discovery band (launch readers: under their ceiling, with an unread cap allowed) and not just refused by the lane's own evaluator. READY is unchanged.

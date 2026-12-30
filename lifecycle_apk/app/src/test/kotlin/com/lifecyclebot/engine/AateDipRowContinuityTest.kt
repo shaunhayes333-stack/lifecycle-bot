@@ -15,7 +15,10 @@ class AateDipRowContinuityTest {
         assertEquals(1.5, Dip.entryHigh(key, 0.75, 1.5, 101L, ref, 102L), 1e-10)
         assertEquals(Dip.State.OBSERVED_HIGH, Dip.stateOf(0.95, 4, ref, 0.75))
         assertEquals(Dip.State.OBSERVED_HIGH, Dip.stateOf(0.75, 4, null, 0.75))
-        assertEquals(Dip.State.WAIT, Dip.stateOf(0.75, 3, ref, 0.75))
+        // V5.0.9894 (R905): the dated row's drawdown is read on three points; the bounce witness still needs four.
+        assertEquals(Dip.State.ROW_REFERENCE, Dip.stateOf(0.75, 3, ref, 0.75))
+        assertEquals(Dip.State.OBSERVED_HIGH, Dip.stateOf(0.95, 1, null, 0.75))
+        assertEquals(Dip.State.WAIT, Dip.stateOf(0.75, 3, null, 0.75))
         assertEquals(Dip.State.WAIT, Dip.stateOf(null, 4, ref.copy(venue = ""), 0.75))
     }
 

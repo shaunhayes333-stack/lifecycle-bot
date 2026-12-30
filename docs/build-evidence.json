@@ -1,74 +1,73 @@
 {
-  "version": "5.0.9893",
-  "baseline": "585a75b7acff68b794cc2c4010d035a78615af60",
+  "version": "5.0.9894",
+  "baseline": "df9ce340050becccc09d3785e80d65d0cba3fdda",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "MOONSHOT, SHITCOIN and EXPRESS refused launch coins at their first read on inputs nobody had measured yet (volume, buy share, momentum on 0-3 prints) and never read them again, and refused coins at their high or on a big move from other coins' pooled bands. Reading each coin's own trades, waiting on what is unread and reading it again on its next print lets 9ZhVhB, Starknet, HNzERF, 6E2mMA, 2TLmZs and 6n4ev4-type coins reach the buy path.",
-  "authority": {
-    "entry": "MOONSHOT: unread volume/buy share that could carry the score over its bar waits (R910); at its high it is refused only when its own trades sell into it (R911). SHITCOIN: no -8 per unread input or 20 % holder default (R914); a +20 % run its buyers take is not docked, a +40 % run sold into is refused by name, unread waits (R912). EXPRESS: a thin own-trade continuation read waits (R913). Every other gate unchanged.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "BLUECHIP, CASHGEN, TREASURY, CYCLIC and DIP_HUNTER refused the coins of their own design on inputs that were not the coin's: a meme retrace line on $1M+ coins (Hn459m), StrategyMeta defaults (TREASURY), safety-text word matching and a $15k line (CYCLIC), a lower bound read as an age and a four-point wait with the depth known (DIP_HUNTER), venue-only and desk-guess routing out of band (CASHGEN, big-coin residents); the LP lock refused established coins the owner says often trade unlocked.",
+  "authority": "Owner 28 Dec 2026 18:58 UTC: on fresh launches it makes total sense to enforce the LP lock rule; big SOL tokens often don't lock; set a worker on the lanes, traders and specialists. 30 Dec 14:25 UTC: start all 5 now. Lanes review task notes (main 0540981).",
   "regression_risks": [
-    "SHITCOIN now refuses a +40 % run being sold into that the old 14-30 point dock could let through.",
-    "A coin whose only SHITCOIN confidence was the 20 % holder default no longer clears the bar.",
-    "Waiting coins re-run their full pass on new prints (bounded: 3 per 5 min, one per 10 s, for the launch hour).",
-    "No saved tape of 9ZhVhB, Starknet, HNzERF, 6E2mMA, 2TLmZs or 6n4ev4 at their reads: cases are rebuilt from the report's per-coin rows, not replayed."
+    "R900: a coin proven 6 h+ old with unlocked LP is no longer refused on its LP; holders, authorities, RugCheck, floors, sellability, Meteora bar and Mayhem ban unchanged",
+    "R901: $1M+ coins may plan deeper pullbacks; stop inside the tier and 2R still bind; memes under $1M unchanged",
+    "R903: TREASURY may now qualify coins it always skipped; sizing, FDG and the role floor still decide",
+    "R905/R906: DIP_HUNTER reads more coins; big-coin lanes read fewer out-of-band pump coins"
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Keep per-mint discovery, clocks and independent input wakes as controls. No lifecycle direction requirement.",
-      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9885 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "mechanism": "Big-coin lanes are no longer made residents of out-of-band coins by desk guesses (R906); CASHGEN wave routing goes through its own band (R902); per-mint clocks unchanged.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen parent and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
       "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buys": {
-      "mechanism": "Per coin, the live chart verdict is verdict9805 on the coin's own read: the protected losers wait, the protected winners keep their verdict.",
-      "measure": "Aate9805ProtectedReplayTest per coin (winners keep their verdict, losers wait) and CHART DIRECTION rows per mint in the next report: waited/read reason, wave and high share at each buy.",
-      "acceptance": "Every protected coin keeps its expected verdict through the live function; no protected winner refused; the next report shows no signed buy with a seen read of no buyers or a fall without a reclaim.",
-      "missing": "No phone run; no executable counterfactual for coins this now holds; no after-cost result."
+      "mechanism": "Per coin: established coins no longer refused on LP (R900); $1M+ coins planned on their own base (R901); TREASURY, CYCLIC, DIP_HUNTER read the coin's own facts (R903-R905). Every safety and FDG door still decides.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen parent and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
+      "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "decision_delay": {
       "mechanism": "Retain first heard, watched, qualified, ticketed and deferred clocks. No new buy delay.",
-      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9885 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen parent and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
       "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buy_delay": {
       "mechanism": "Pair the original decision with the exact signature through any unsigned attempt. Include unfilled cases.",
-      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9885 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen parent and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
       "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "A lane wait on a coin's own tape is answered by its next executed print (InputLanded9411 TAPE) instead of its next scheduled pass.",
-      "measure": "inputLanded9411 TAPE{landedOnDeferred rerun waitMs p50 p90} and continuation8348 thinOwnTape9893 in the next report; per runner coin, first lane read time, the re-run time and its lane verdict then; same device and mode.",
-      "acceptance": "Each named runner type that waited at its first read shows a re-run on a later print with the lane's verdict on the coin's own trades; no coin refused on an unread input with a reason other than OWN_TAPE_UNOBSERVED_DEFER_R910.",
-      "missing": "No phone run of 5.0.9893 exists. No measured operational or financial gain."
+      "mechanism": "No new network read. LpFreshLaunch9894 reads in-memory birth witnesses; TREASURY reads the cycle's existing history read; desk guesses out of band are no longer read by big-coin lanes each pass.",
+      "measure": "allocMeter9261 NATIVE_LANES_9413 and SHEET_NATIVE_9367 KB/run and specialist cycle time, same device and mode, before and after; per coin, the lanes each coin was read by.",
+      "acceptance": "No rise in NATIVE_LANES_9413 KB/run or cycle time; fewer out-of-band BLUECHIP/TREASURY/CASHGEN reads of launch coins.",
+      "missing": "No device report on this build yet."
     },
     "profit_capture": {
-      "mechanism": "R270's hold reads the coin's own minute flow as 9807 did; the doctrine hold reads verified net or price on entry, so paper holds; every lot's R starts from its own pre-buy room.",
-      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9885 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen parent and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
       "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "net_equity": {
       "mechanism": "Reconcile exact settled partials and terminal receipts after costs. Compare principal, separate entry cost, proceeds and the once-only whole-position result. Keep label provenance separate from economics.",
-      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9885 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen parent and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
       "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ContinuationRead8348.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LpFreshLaunch9894.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PumpLpStamps9380.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/KineticFlow8506.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TreasuryBrain.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistMarketInputs8522.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/InputLanded9411.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OwnTape9893.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/DipHistory8535.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/DipHunterAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -79,33 +78,33 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8348ContinuationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527NativeEntryEvidenceParityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8555LaneSweepTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9411InputLandedRerunsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTradingEvidenceDeliveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/TreasuryObservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDipRowContinuityTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ContinuationRead8348.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8348ContinuationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistMarketInputs8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8348ContinuationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/InputLanded9411.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OwnTape9893.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LpFreshLaunch9894.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PumpLpStamps9380.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/KineticFlow8506.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TreasuryBrain.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/TreasuryObservationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/DipHistory8535.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDipRowContinuityTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/DipHunterAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "58a9883ed4333949c4ab75b21736b58df5cf3b51b98720e7325e496df3d9bd4c",
+    "tested_change": "06ad406f7508c01238635a4d0df0b4be13a99f0e47d9bf537b4f3dcd3bbf188d",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Aate9893OwnTapeLanesTest rebuilds each named coin's first read from its report rows: 6n4ev4 (36.91/25.68 SOL, last minute 28.01/13.90) reads BUYERS and is open at its high and undocked at +233 %; 9ZhVhB (2 prints) and Starknet (3 prints) are unread and wait at their bars; HNzERF and 6E2mMA's thin continuation reads wait; a print at 9 min 50 s re-runs a waiting coin. Locked losers 94gHQf (-0.5 %) and C44Mhq (-9 %) keep their momentum scores; 6tnF34 (QUALITY) is untouched."
+  "controlled_comparison": "Aate9894BigCoinLanesTest: established/fresh LP answers (RUSHPAD stays refused), the same chart planned on a $59.8M tier and refused on the meme line, CASHGEN off venue-only readers, CYCLIC LP facts, DIP age bound, desk guesses in band; TreasuryObservationTest on dated reads; protected winners replay unchanged."
 }

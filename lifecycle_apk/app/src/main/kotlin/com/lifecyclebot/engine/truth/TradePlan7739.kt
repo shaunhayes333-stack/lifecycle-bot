@@ -115,13 +115,25 @@ object TradePlan7739 {
     internal fun optionalChartForAdmit(specific: Boolean, chartReason: String): Boolean =
         specific || barsPermitLaunch7742(chartReason)
 
-    /** Size tier: thresholds a token of this size can plausibly print. */
-    data class Tier(val minImpulsePct: Double, val maxStopPct: Double, val maxBaseWidthPct: Double)
+    /**
+     * Size tier: thresholds a token of this size can plausibly print. [maxRetrace]: the share of the impulse a pullback may
+     * give back and still be this setup's pullback.
+     *
+     * V5.0.9894 (R901) — a meme under $1M keeps the 0.65 retrace line it was built on. A coin of $1M or more no longer gets
+     * that meme shape: its impulse is a few percent (5 % / 12 % tiers), so 0.65 of it is a 3 to 8 % dip, and Hn459m ($59.8M,
+     * 29 Dec 04:46 report) was admitted by CASHGEN then refused NO_PLAN_WAIT_7739 PULLBACK_TOO_DEEP and ran x4.08. Its
+     * pullback is too deep only when it breaks the impulse's own base (a lower low: retrace over 1.0). The stop still sits
+     * under the pullback low inside the tier's [maxStopPct], and the reward must still be 2R.
+     */
+    data class Tier(val minImpulsePct: Double, val maxStopPct: Double, val maxBaseWidthPct: Double, val maxRetrace: Double = MEME_MAX_RETRACE_9894)
+
+    const val MEME_MAX_RETRACE_9894 = 0.65
+    const val BASE_BREAK_RETRACE_9894 = 1.0
 
     fun tierFor(mcapUsd: Double): Tier = when {
         !mcapUsd.isFinite() || mcapUsd <= 0.0 || mcapUsd < 1_000_000.0 -> Tier(30.0, 25.0, 25.0)
-        mcapUsd < 20_000_000.0 -> Tier(12.0, 12.0, 10.0)
-        else -> Tier(5.0, 6.0, 5.0)
+        mcapUsd < 20_000_000.0 -> Tier(12.0, 12.0, 10.0, BASE_BREAK_RETRACE_9894)
+        else -> Tier(5.0, 6.0, 5.0, BASE_BREAK_RETRACE_9894)
     }
 
     data class Bar(val startMs: Long, val open: Double, val high: Double, val low: Double, val close: Double)
@@ -418,7 +430,7 @@ object TradePlan7739 {
         val pl = bars[iPl].low
         val retrace = (h - pl) / (h - base)
         if (retrace < 0.25) return Read(null, "NO_PULLBACK_YET")
-        if (retrace > 0.65) return Read(null, "PULLBACK_TOO_DEEP")
+        if (retrace > tier.maxRetrace) return Read(null, "PULLBACK_TOO_DEEP")   // V5.0.9894 (R901) — the tier's own line
         if (iPl >= n - 1) return Read(null, "STILL_FALLING")
         val cur = bars[n - 1].close
         val minLift = (tier.minImpulsePct / 6.0).coerceAtLeast(1.0)

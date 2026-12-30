@@ -195,6 +195,15 @@ object LiquidityOwnership8522 {
                 try { PipelineHealthCollector.labelInc("PUMP_MAYHEM_REFUSED_9456") } catch (_: Throwable) {}
                 return Result(Status.BLOCKED, "PUMP_MAYHEM_REFUSED_9456", "pump.fun Mayhem supply; owner rule: refused")
             }
+            // V5.0.9894 (R900) — owner, 28 Dec: "on fresh launches it makes total sense to enforce that rule". A coin proven six
+            //    hours old or more from its own witnesses, not Mayhem, is not asked the LP lock question (truth.LpFreshLaunch9894):
+            //    the unlocked, under-70 % and ownership-wait answers above are a fresh launch's. Depth, holders, authorities,
+            //    sellability and route still decide, below and at the door.
+            if (mint9032.isNotBlank() && !com.lifecyclebot.engine.truth.LpFreshLaunch9894.applies9894(mint9032, nowMs)) {
+                try { PipelineHealthCollector.labelInc("LP_NOT_APPLIED_ESTABLISHED_9894_WAS_${r.status.name}") } catch (_: Throwable) {}
+                return Result(Status.PROVEN, com.lifecyclebot.engine.truth.LpFreshLaunch9894.REASON_9894,
+                    "coin proven 6 h+ old, not Mayhem; the pools' own answer was ${r.reason}")
+            }
             val unsupported = com.lifecyclebot.engine.truth.PoolLock8895.unsupportedProgram9290(selectedPoolAddress)
             // V5.0.9408 — not "unreadable" while the coin's pump.fun origin read is still open (PumpFunCoin9032.proofOpen9352
             //    also starts that read on this first look); a coin pump.fun did not make is judged exactly as before

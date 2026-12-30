@@ -142,6 +142,10 @@ object ToolkitSignalSheet {
 
     /** Receiving desk's own native eligibility is checked before borrowing; never overwrite a better
      * observed specialist hypothesis with a fixed cashflow/compound placeholder. No donor proof is transferred. */
+    /** V5.0.9894 (R906) — Pure: may this desk guess be QUALIFIED for [lane]? In the lane's band, and not refused by it now. */
+    internal fun deskQualifies9894(lane: String, mcap: Double, nativeRefused: Set<String>): Boolean =
+        lane.uppercase() !in nativeRefused && SpecialistBrainBridge7542.inDiscoveryBand9894(lane, mcap)
+
     internal fun preferDesk8384(shared: DeskHypothesis?, native: DeskHypothesis): DeskHypothesis =
         if (com.lifecyclebot.engine.cortex.LanePlaybook7907.isEnsemble8384(native.lane) &&
             shared?.lane == native.lane && shared.setup != Setup.NONE && shared.conviction > native.conviction)
@@ -1136,7 +1140,11 @@ object ToolkitSignalSheet {
                     // Keep useful generic/native intelligence resident as QUALIFIED.
                     // READY is stricter: the lane's own authoritative evaluator must
                     // currently say it would enter this token.
-                    com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.markQualified(
+                    // V5.0.9894 (R906) — only a guess the lane could own: in that lane's band, and not just refused by its own
+                    // evaluator. Before, every desk guess was QUALIFIED for every lane, so a two-minute pump coin was made a
+                    // BLUECHIP / TREASURY / CASHGEN resident, read by that lane out of its band (residents skip the band) and
+                    // refused, on every pass. READY below is unchanged: it is the lane's own evaluator.
+                    if (deskQualifies9894(h.lane, ts.lastMcap, nativeRefused7803)) com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.markQualified(
                         lane = h.lane,
                         mint = ts.mint,
                         symbol = ts.symbol,

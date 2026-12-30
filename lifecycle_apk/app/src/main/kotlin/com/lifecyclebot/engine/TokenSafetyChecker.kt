@@ -438,6 +438,17 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         try { com.lifecyclebot.engine.truth.PumpFunCoin9032.canonicalMarket9363(mint, own.pools.map { it.address }) } catch (_: Throwable) {}
     }
 
+    /**
+     * V5.0.9894 (R900) — owner, 28 Dec: "on fresh launches it makes total sense to enforce that rule"; big established coins
+     * often trade on unlocked pools. A coin proven six hours old or more from its own witnesses (and not Mayhem) is not asked
+     * the LP lock question (truth.LpFreshLaunch9894); every other finding of this report stands.
+     */
+    private fun lpEstablished9894(mint: String, pairCreatedAtMs: Long, label: String): Boolean {
+        val est = try { !com.lifecyclebot.engine.truth.LpFreshLaunch9894.applies9894(mint, System.currentTimeMillis(), pairCreatedAtMs) } catch (_: Throwable) { false }
+        if (est) try { PipelineHealthCollector.labelInc(label) } catch (_: Throwable) {}
+        return est
+    }
+
     private fun pumpLpAnswers9032(mint: String, label: String): Boolean {
         val yes = try { com.lifecyclebot.engine.truth.PumpFunCoin9032.lpByConstruction9032(mint) } catch (_: Throwable) { false }
         if (yes) try { PipelineHealthCollector.labelInc(label) } catch (_: Throwable) {}
@@ -754,6 +765,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                     try { PipelineHealthCollector.labelInc("LP_UNLOCKED_FLAG_ANSWERED_BY_CHAIN_8937") } catch (_: Throwable) {}
                 }
                 if (lpUnlockedRisk && pumpLpAnswers9032(mint, "LP_UNLOCKED_FLAG_ANSWERED_PUMP_FUN_9032")) lpUnlockedRisk = false   // V5.0.9032
+                if (lpUnlockedRisk && lpEstablished9894(mint, pairCreatedAtMs, "LP_UNLOCKED_FLAG_NOT_APPLIED_ESTABLISHED_9894")) lpUnlockedRisk = false   // V5.0.9894 (R900)
                 if (lpUnlockedRisk && lpLockPct < 0.0) lpLockPct = 0.0
                 val lpUnlockedRugCombo = lpUnlockedRisk &&
                     (lowLiquidityRisk || currentLiquidityUsd in 0.0..2_500.0) &&
@@ -1047,6 +1059,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         // V5.6.8 CRITICAL FIX: Unlocked liquidity should be HARD BLOCK in live mode!
         when {
             pumpLpAnswers9032(mint, "LP_LOCK_BAND_NOT_APPLIED_PUMP_FUN_9032") -> Unit   // V5.0.9032 — a pool's lock % is not this coin's LP question
+            lpEstablished9894(mint, pairCreatedAtMs, "LP_LOCK_BAND_NOT_APPLIED_ESTABLISHED_9894") -> Unit   // V5.0.9894 (R900) — a fresh launch's question only
             lpLockPct < 0 || (lpLockPct == 0.0 &&
                 pumpProofUnanswered9352(mint)) -> {   // V5.0.9352 — in flight (9290) or not yet answered
                 // V5.9.495o — operator: was hard-blocking live on UNKNOWN

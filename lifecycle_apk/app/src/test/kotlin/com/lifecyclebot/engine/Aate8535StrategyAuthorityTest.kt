@@ -97,7 +97,8 @@ class Aate8535StrategyAuthorityTest {
         assertTrue(cash.contains("val overheat8535 = SaturationPenalty8535.scalp8535(buyPressurePct, momentum)"))
         assertTrue("the AGGRESSIVE anti-FOMO clamp stays", cash.contains("wr_recovery_anti_fomo=buyPressure="))
         val tb = File("src/main/kotlin/com/lifecyclebot/engine/TreasuryBrain.kt").readText()
-        assertTrue(tb.contains("SaturationPenalty8535.treasury8535(press, mom)"))
+        // V5.0.9894 (R903) — TREASURY no longer reads the StrategyMeta momentum composite; the saturated book is the read buy share.
+        assertTrue(tb.contains("SaturationPenalty8535.treasury8535(pressure ?: 0.0, 0.0)"))
         val man = File("src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt").readText()
         assertTrue("MANIPULATED keeps its own exhaustion signature", man.contains("if (momentum >= 15.0 && buyPressurePct >= 85.0) {"))
     }

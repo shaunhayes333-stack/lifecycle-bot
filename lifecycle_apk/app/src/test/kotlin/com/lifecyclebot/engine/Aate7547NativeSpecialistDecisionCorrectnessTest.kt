@@ -9,10 +9,12 @@ class Aate7547NativeSpecialistDecisionCorrectnessTest {
 
     @Test fun treasury_neutral_defaults_cannot_become_executable_probe() {
         val s=src("engine/TreasuryBrain.kt")
-        assertTrue(s.contains("val setupConfirmed7547"))
+        // V5.0.9894 (R903) — superseded pins: the setup proof is now read from dated observations (TreasuryBrain.evaluate9894),
+        // the liquidity from the native read; neutral defaults still cannot become an executable probe.
+        assertTrue(s.contains("val setupConfirmed = momentumOk && pressureOk && historyOk && liquidityOk && clean"))
         assertTrue(s.contains("NO_CONFIRMED_SCALP_SETUP_7547"))
-        assertTrue(s.contains("val liquidityConfirmed7547 = ts.lastLiquidityUsd >= 10_000.0"))
-        assertTrue(s.indexOf("if (!setupConfirmed7547)") < s.indexOf("score >= 50.0 -> \"PROBE_SCALP\""))
+        assertTrue(s.contains("val liquidityOk = liquidity >= 10_000.0"))
+        assertTrue(s.indexOf("if (!setupConfirmed)") < s.indexOf("score >= 50.0 -> \"PROBE_SCALP\""))
     }
 
     @Test fun cyclic_negative_memory_shapes_floor_instead_of_tombstoning_lane() {

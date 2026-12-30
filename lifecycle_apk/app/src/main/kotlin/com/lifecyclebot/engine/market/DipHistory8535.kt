@@ -9,10 +9,11 @@ import java.util.concurrent.ConcurrentHashMap
  * history, falling back to `high = max(price, history.high ?: price)`: with no observed high the dip depth was 0 % by
  * construction and DipHunterAI refused NOT_A_DIP (8529: NATIVE_PRICE_HISTORY_UNOBSERVED 735, 0 allows). Unknown is not a
  * 0 % dip. The lane now has three states:
- *  - OBSERVED_HIGH: the bot's own tape holds a high and at least four bounce points — the native read as designed;
+ *  - OBSERVED_HIGH: the bot's own tape holds a high above the price (V5.0.9894: at any point count; at the price, four
+ *    points) — the native read as designed;
  *  - ROW_REFERENCE: no observed high yet, but the hunter's dated row implies a prior price (the price before its known
  *    1 h / 24 h drawdown): a lower-bound prior high with provenance, used with the bot's own bounce witness;
- *  - WAIT: no high and no reference, or fewer than four bounce points — a history-hydration state (the bridge asks for
+ *  - WAIT: no high above the price and no reference, with fewer than four points — a history-hydration state (the bridge asks for
  *    the history and publishes WAIT_FOR_DIP_HISTORY_8535), not a market judgement.
  */
 object DipHistory8535 {
@@ -55,14 +56,22 @@ object DipHistory8535 {
         return high.takeIf { it.isFinite() && it > price }
     }
 
-    /** Pure: which read the lane gets. */
+    /**
+     * Pure: which read the lane gets.
+     *
+     * V5.0.9894 §THE_DEPTH_DOES_NOT_WAIT_FOR_THE_BOUNCE (R905). Before: fewer than four bounce points was WAIT whatever was
+     * known, so a coin whose own tape already held a high above the price, or whose dated row named its drawdown, waited for
+     * history it already had and was never read (29 Dec 04:46 report: DIP_HUNTER 1 coin seen, 0 qualified). The four points
+     * are the bounce witness's (NativeHistory8521.bounce8521), and DipHunterAI already refuses NO_BOUNCE_CONFIRMATION without
+     * it, naming the depth. So the depth is read as soon as it is known: an observed high above the price, or the row's dated
+     * drawdown. Only with neither, and fewer than four points, is it WAIT: a high equal to the price on a few prints says
+     * nothing about the drawdown.
+     */
     fun stateOf(observedHigh: Double?, bouncePoints: Int, ref: RowRef?, price: Double): State = when {
-        bouncePoints < MIN_BOUNCE_POINTS -> State.WAIT
-        // Four points necessarily produce a local maximum. A just-recovered last print at
-        // that maximum cannot describe the earlier drawdown that selected the mint.
         observedHigh != null && observedHigh.isFinite() && observedHigh > price && price > 0.0 -> State.OBSERVED_HIGH
         ref != null && ref.atMs > 0L && ref.venue.isNotBlank() && referenceHigh(ref, price) != null -> State.ROW_REFERENCE
-        observedHigh != null && observedHigh.isFinite() && observedHigh > 0.0 -> State.OBSERVED_HIGH
+        // Four points necessarily produce a local maximum: at that maximum the coin is not in a dip (NOT_A_DIP is a read).
+        bouncePoints >= MIN_BOUNCE_POINTS && observedHigh != null && observedHigh.isFinite() && observedHigh > 0.0 -> State.OBSERVED_HIGH
         else -> State.WAIT
     }
 

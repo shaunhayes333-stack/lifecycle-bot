@@ -25,18 +25,30 @@ object KineticFlow8506 {
         fun fadingFor(lane: String): Boolean = distributing && lane in momentumLanes
         fun rankMultiplier(lane: String): Double {
             if (fadingFor(lane)) return 0.88
-            if (lane !in readers()) return 1.0
+            if (lane !in rankedLanes9894()) return 1.0
             // Independent participation carries the rank. Transaction tips and a dated mention only corroborate it.
             return 1.12 + (if (tippingBuyers >= 2 && maxTipLamports >= 100_000L) 0.06 else 0.0) +
                 (if (mentionGapMs != null) 0.04 else 0.0) + (if (trackedBuyers >= 2) 0.03 else 0.0)
         }
+        /**
+         * The lanes a wave on this coin is sent to before any band is read. V5.0.9894 (R902): CASHGEN is no longer one of them.
+         * A pool wave named CASHGEN by its venue alone, so PumpSwap waves on $5k to $20k pools reached a lane whose own floor
+         * is TreasuryScannerFeed.MIN_TREASURY_LIQUIDITY (29 Dec 04:46 report: CASHGEN qualified pump coins it then refused on
+         * its floor). CASHGEN now gets a wave only through its own profile, band and liquidity floor
+         * (LaneHunter7297.waveReaders8506); its rank on a wave it already fits is [rankedLanes9894].
+         */
         fun readers(): Set<String> {
             if (!active) return emptySet()
             if (maxOf(linkedBuyers, fundedBuyers) >= 5) return setOf("MANIPULATED")
             val readers = mutableSetOf("EXPRESS", "MOONSHOT", "SHITCOIN", "CORE")
             if (venue == "CURVE") readers.add("PROJECT_SNIPER")
-            else if (venue == "RAYDIUM" || venue == "PUMPSWAP") readers.add("CASHGEN")
             return readers
+        }
+
+        /** The lanes a wave lifts in the hunter's rank, for rows that already fit that lane's band and floor. */
+        internal fun rankedLanes9894(): Set<String> {
+            val r = readers()
+            return if (r.isNotEmpty() && "MANIPULATED" !in r && (venue == "RAYDIUM" || venue == "PUMPSWAP")) r + "CASHGEN" else r
         }
     }
 

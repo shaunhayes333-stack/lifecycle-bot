@@ -45,8 +45,11 @@ object PumpLpStamps9380 {
     /** Pure: may a stored refusal be lifted — it names only the LP question and the coin is [proven] pump.fun-made, not Mayhem? */
     fun liftable9380(reason: String, proven: Boolean): Boolean = proven && lpOnly9380(reason)
 
+    // V5.0.9894 (R900) — the LP lock question is a fresh launch's (LpFreshLaunch9894): a stored LP-only refusal written while
+    //    the coin was young, or before its age was proven, is lifted once the coin is proven six hours old and not Mayhem.
     private fun proven9380(mint: String, nowMs: Long): Boolean =
-        try { PumpFunCoin9032.lpByConstruction9032(mint, nowMs) } catch (_: Throwable) { false }
+        (try { PumpFunCoin9032.lpByConstruction9032(mint, nowMs) } catch (_: Throwable) { false }) ||
+            (try { !LpFreshLaunch9894.applies9894(mint, nowMs) } catch (_: Throwable) { false })
 
     /** ScannerHardRejectStore / BannedTokens / TokenBlacklist: lift the refusal of [mint] with [reason] now? [where] counts it. */
     fun lift9380(mint: String, reason: String, where: String, nowMs: Long = System.currentTimeMillis()): Boolean {
@@ -60,7 +63,7 @@ object PumpLpStamps9380 {
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PUMP_LP_REFUSAL_LIFTED_9380_$where") } catch (_: Throwable) {}
         try {
             com.lifecyclebot.engine.ForensicLogger.lifecycle("PUMP_LP_REFUSAL_LIFTED_9380",
-                "mint=${mint.take(10)} where=$where was=${reason.take(120)} rule=pump.fun-made, not Mayhem: the LP question is answered")
+                "mint=${mint.take(10)} where=$where was=${reason.take(120)} rule=pump.fun-made or proven 6 h+ old, not Mayhem: the LP question is answered")
         } catch (_: Throwable) {}
         return true
     }
