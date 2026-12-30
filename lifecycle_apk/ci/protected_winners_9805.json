@@ -75,6 +75,16 @@
       "source": "aate_journal_20261228_1424.csv BUY row 12:37:53 (build 5.0.9781): price only, no chart read",
       "replayable": false,
       "missing": "the journal keeps the decision price but no chart or wave read"
+    },
+    {
+      "mint": "Gd4z3pVcCriNDpGm3xdTG52MTBKvyFCnfBBJqNYPpump",
+      "lane": "MOONSHOT",
+      "setup": "BREAKOUT_RUNNER",
+      "netPct": 56.1,
+      "exit": "RAPID_TRAILING_STOP",
+      "source": "aate_pipeline_20261229_044641.txt, the first live trade (build 5.0.9842)",
+      "replayable": false,
+      "missing": "the buy decision's read (state, short and long change, tape, share, wave) is not in the report rows for this coin"
     }
   ],
   "losers": [
@@ -251,6 +261,16 @@
       "expectedHold": false,
       "replayable": false,
       "missing": "minute flow at the sale not saved"
+    },
+    {
+      "mint": "Gd4z3pVcCriNDpGm3xdTG52MTBKvyFCnfBBJqNYPpump",
+      "exit": "PROFIT_LOCK_GREEN_FLOOR then RAPID_TRAILING_STOP",
+      "peakPct": 108,
+      "bankedPct": 56,
+      "after": "bought +28 s at x1.47 of the coin's first price; half-share banked +56 s (Jupiter, 2.6 s); peak x3.02 at 92 s; the floor's sale was first sent at +72 s on PUMP_LOCAL and landed at +112 s after 3 sends (40.3 s) as RAPID_TRAILING_STOP at +56 %; the coin's high later was 5.75 times the buy price (+475 %), 4.59 times at 8 min",
+      "expectedHold": true,
+      "replayable": false,
+      "missing": "the coin's 10 s closes at the sale were not saved (its own R cannot be replayed); source aate_pipeline_20261229_044641.txt, the first live trade (build 5.0.9842)"
     }
   ]
 }

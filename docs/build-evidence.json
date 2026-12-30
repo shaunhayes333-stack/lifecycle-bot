@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9887",
-  "baseline": "0540981349310f9cca3ba4c0ef2170ec06d5d44e",
+  "version": "5.0.9888",
+  "baseline": "5fbabb51b24478752cf2eab28c49979294640f53",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The watched-wallet stream's readers read keys and balances only, so asking Helius for the accounts detail instead of full parsed transactions cuts each frame's bytes and the socket handler's allocation, and stops a large parse on the reader thread from holding up the tape and program frames on the same socket.",
+  "hypothesis": "A fixed-share floor and a lane-learned trail sold winners inside their normal dips; selling at the coin's own line keeps those that dip less than their own R.",
   "authority": {
-    "entry": "No change: the same buys reach copyTradeEngine from the same balance deltas.",
-    "exit": "No change: the same smart-money sells reach smartMoneySellExit7745.",
+    "entry": "No change.",
+    "exit": "Other layers' full-sale trails and floors wait on a live owned coin above its own trail line.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "If Helius's accounts detail lacked a balance list, the first such frame is read in the accounts shape and finds no swap, then the stream returns to full",
-    "Any future reader of the watched-wallet frames that needs instructions or logs must ask for full again"
+    "A coin with a wide own R gives back more before the floor or rapid trail sells.",
+    "No replay with the coins' own 10 s closes exists for the four floor sales."
   ],
   "metrics": {
     "discovery": {
@@ -57,10 +57,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TxShape9887.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusPushSwapParser7277.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HeliusCadence8361.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,25 +68,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9887WhaleAccountsShapeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8361CadenceTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9888OwnLineTrailTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HeliusCadence8361.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9887WhaleAccountsShapeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9887WhaleAccountsShapeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusPushSwapParser7277.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9887WhaleAccountsShapeTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TxShape9887.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9887WhaleAccountsShapeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9888OwnLineTrailTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "3ce922696157d1098f40efb384b1d141168538626e867c98a888f1ccfffe37cc",
+    "tested_change": "85516648be6869a4ab1604e887ce0c4fc35076ee30e29b4676527db3939d7c90",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "29 Dec 04:46 report (5.0.9842): WS_HELIUS_ENHANCED_9453 604MB 119KB/run; SMART_MONEY_STREAM 52MB/2951 frames.",
-    "No phone run of 5.0.9887 exists."
+    "Gd4z3p: peak +108, sold +56 at the floor/rapid trail; with an own R of 30 % its line is +45.6 % (held), with 20 % it is +66.4 % (sold).",
+    "No phone run of 5.0.9888 exists."
   ]
 }

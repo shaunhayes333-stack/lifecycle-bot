@@ -4519,7 +4519,7 @@
     },
     {
       "id": "R130_VERIFIED_PROFIT_RATCHET_9499",
-      "rule": "Live per-coin profit protection uses the existing runner or sliding curve on fresh, comparable net sell estimates. An armed floor cannot decrease within that lot and cost window. Retain per-build fault and receipt evidence, separating manual sales.",
+      "rule": "Live per-coin profit protection uses the existing runner or sliding curve on fresh, comparable net sell estimates. An armed floor cannot decrease within that lot and cost window. Retain per-build fault and receipt evidence, separating manual sales. Amended 5.0.9888 (R501): on a position the per-coin exit owns, the floor's sale waits while the coin is above its own trail line (its peak less its own R, or its last swing low); the floor still arms and ratchets as before.",
       "owner": "Owner 14 December Brisbane, \"dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains\" and \"all evidence and all faults per build\".",
       "evidence": "9495 lock reads 0 verified, 36 unproved. The 9498 rapid branch can hold ordinary profit exits. Aate9499FloorBookTest covers the monotone transition and quote budget. Phone verification is outstanding.",
       "datamap": "## 5.0.9499. Held quote availability and the per-position profit floor",
@@ -4555,6 +4555,12 @@
           "change": "Pin the existing protections in the live decision owner and verify queued requests.",
           "datamap": "## 5.0.9499. Held quote availability and the per-position profit floor",
           "approval": "Owner 14 December Brisbane, \"dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains\" and \"all evidence and all faults per build\"."
+        },
+        {
+          "version": "5.0.9888",
+          "change": "The floor's sale waits while the coin is above its own line (R501); arming and ratchet unchanged.",
+          "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\".",
+          "datamap": "## 5.0.9888. Other layers' trails sell at the coin's own line (R501)"
         }
       ]
     },
@@ -11164,6 +11170,35 @@
           "change": "Added.",
           "datamap": "## 5.0.9887. The watched-wallet stream carries only the keys and balances its readers read (R601)",
           "approval": "Owner 29 Dec 2026: \"new pipeline. looks heavily congested still and over blocking and veto\" and \"great fi dings. fix everything you find along the way\", relayed by the coordinator with the 04:46 report."
+        }
+      ]
+    },
+    {
+      "id": "R501_PROFIT_TRAILS_SELL_AT_THE_COINS_OWN_LINE_9888",
+      "rule": "On a LIVE meme position the per-coin exit owns, a full sale by another layer's trail or floor (the live profit floor COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR, RAPID_TRAILING / RAPID_PEAK_LOCK, PEAK_CAPTURE, GIVE_BACK, PROFIT_FLOOR) waits while the coin is green and above its own line: its peak less its own R, or its own last swing low, whichever is higher (CoinExit9452.trailLine9832, R289). Below the line they sell as before. Only on the coin's own fresh marks (ownsRunning9456) and with at least three of its own 10 s closes; otherwise unchanged. Not held: this exit's own stop and trail, loss-side exits, the distribution exit and the fuel fade, slices. The doctrine trails (wholeTrail9880) keep their own continuation check.",
+      "owner": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\" (the stop, the trail and the ladder); 30 Dec 2026 14:05 UTC: \"yes\" to landing this change.",
+      "evidence": "Gd4z3p (29 Dec 4:39 AM, the first live trade, build 5.0.9842): peak +108 %, the live floor's sale (65 % of the peak gain, GreenFloor8363.floor8370: 48.1 at +74, 63.1 at +97) was sent at +72 s and landed at +112 s as RAPID_TRAILING_STOP at +56 %; the coin's high after was 5.75x the buy (+475 %). Protected exits CBXQ4kVP (+26 peak, +21 banked, x4.78 at 4 h), 4wDAvK and 7zkB5M were sold the same way while their buyers kept arriving. The coin's own 10 s closes at those sales were not saved, so no replay of their own R exists.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (ownLineHolds9887(ts, reason)) return \"COINEXIT_OWN_LINE_9887\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "return g > trailLine9832(pk, r, pivot)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (!outsideTrail9887(reason) || !ownsRunning9456(ts)) return false"
+        }
+      ],
+      "datamap": "## 5.0.9888. Other layers' trails sell at the coin's own line (R501)",
+      "history": [
+        {
+          "version": "5.0.9888",
+          "change": "Added.",
+          "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\".",
+          "datamap": "## 5.0.9888. Other layers' trails sell at the coin's own line (R501)"
         }
       ]
     }

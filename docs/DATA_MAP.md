@@ -13080,3 +13080,9 @@ Owner, 29 December 2026: "new pipeline. looks heavily congested still and over b
 29 December 04:46 report (5.0.9842, LIVE, 528 s): allocMeter9261 jobs{WS_HELIUS_ENHANCED_9453 604MB 119KB/run}, the largest allocator on the phone, and netBytes9368 ws:SMART_MONEY_STREAM=52MB/2951 frames (17.6 KB a frame) for buysSeen=0 sellsSeen=1. HeliusEnhancedWS asked Helius for every watched-wallet transaction in full (every instruction, inner instruction and log line, parsed) and parsed each frame whole on the socket's own reader thread, ahead of the tape and program frames on the same socket. Its two readers, HeliusPushSwapParser7277 and HeliusCadence8361.swapsOf8361, read only the signature, the account keys, the fee, the error and the SOL and token balances before and after.
 
 Replaced code. The watched-wallet subscription asks for Solana's "accounts" detail (the annotated key list beside the signatures, and the status meta without instructions or logs) and showRewards false. TxShape9887 reads the key list in that shape (transaction.accountKeys) and in the full shape (transaction.message.accountKeys); both readers read keys through it, and the WebSocket's own key loop is gone. A watched-wallet frame that does not carry the four balance lists puts the subscription back on the full shape once (retire, then subscribe, as a watchlist change does). Checked: Aate9887WhaleAccountsShapeTest (both readers give the same buy and sell from either shape). No phone run of 5.0.9887 exists.
+
+## 5.0.9888. Other layers' trails sell at the coin's own line (R501)
+
+Owner 29 Dec 2026 02:23 (Brisbane): "they need to move fluidly with each coin".
+
+Changed code: CoinExit9452 (ownLineHolds9887 at the top of defer9452; outsideTrail9887 names the trails and floors that wait; status ownLineHeld9887). Gd4z3p added to protected_winners_9805.json (winners and exits, not replayable: its 10 s closes were not saved). No phone run exists.

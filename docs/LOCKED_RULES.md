@@ -1496,3 +1496,9 @@ A first eligible unsigned emergency swap build transport failure can use the unu
 
 ## R601. The watched-wallet stream carries only the keys and balances its readers read (5.0.9887)
 HeliusEnhancedWS subscribes the watched wallets at the "accounts" detail level, and both readers (HeliusPushSwapParser7277, HeliusCadence8361) read the account keys through TxShape9887 in either shape. A frame without the SOL and token balance lists puts the subscription back on the full shape once. Owner, 29 December 2026: "new pipeline. looks heavily congested still and over blocking and veto". Before: full parsed transactions, 604 MB allocated in 528 s by the socket handler (119 KB a frame), 52 MB of watched-wallet frames in 528 s. Downside: if Helius ever drops a balance list from this shape, one frame is read in the old shape before the fallback. Test: Aate9887WhaleAccountsShapeTest.
+
+## R501. Other layers' trails sell at the coin's own line (5.0.9888)
+
+Owner 29 Dec 2026 02:23 (Brisbane): "they need to move fluidly with each coin".
+
+Before: on a green live coin the live profit floor sold at a fixed share of the peak gain (65 %) and the rapid trail at its lane's learned width, ahead of the per-coin trail (R289). Gd4z3p, the first live trade: peak +108 %, sold at +56 %, then +475 % over the buy. After: such a full sale waits while the coin is above its own line (peak less its own R, or its last swing low); below the line it sells as before. Only on the coin's own fresh marks and at least three of its own 10 s closes. Downside: a coin whose own R is wide gives back more before these trails sell. R130 amended.

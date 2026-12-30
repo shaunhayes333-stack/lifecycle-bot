@@ -464,6 +464,7 @@ object CoinExit9452 {
 
     /** Executor.requestSellCore7948 / doSell: non-null when [reason] is held because this exit owns the position. */
     fun defer9452(ts: TokenState, reason: String): String? {
+        if (ownLineHolds9887(ts, reason)) return "COINEXIT_OWN_LINE_9887"   // V5.0.9888 (R501) — above the coin's own line, a trail waits
         if (passes9452(reason)) return null
         // V5.0.9786 (R249, amends R100) — a pause in the coin's prices hands it to no clock: a sub-trader's time exit is held
         // while this exit owns the coin, running or not (pausedHolds9786).
@@ -489,6 +490,54 @@ object CoinExit9452 {
         if (doctrineExit9456(reason) && ladderRides9456(ts)) return runnerHolds9809(ts)   // V5.0.9456 rungs sell; 9809 (R270) not while buyers arrive
         partialsHeld.incrementAndGet()
         return true
+    }
+
+    /**
+     * V5.0.9888 §R501_PROFIT_TRAILS_SELL_AT_THE_COINS_OWN_LINE — owner, 29 Dec 2026 02:23: "they need to move fluidly with each coin"
+     * (the stop, the trail and the ladder); 30 Dec 14:05: "yes" to landing this change. 9833 set this exit's own trail from the
+     * coin's moves, but on a green live coin other trails still sold first at their own widths: the live profit floor at a fixed
+     * share of the peak gain (GreenFloor8363.floor8370: 65 % kept at +74 % and +97 %) and the rapid trail at its lane's learned
+     * width (FluidLearningAI). Gd4z3p, 29 Dec 4:39 AM, the first live trade: peak +108 %, the floor's sale was sent at +72 s and
+     * landed as RAPID_TRAILING_STOP at +56 %, and the coin went on to +475 % over the buy. CBXQ4kVP, 4wDAvK and 7zkB5M
+     * (protected_winners_9805.json) were sold the same way and ran on. A full sale by one of those trails now waits while the
+     * coin is above its own line: its peak less its own R, or its own last swing low, whichever is higher ([trailLine9832]).
+     * Below the line they sell as before. A coin with fewer than three of its own 10 s closes, or no fresh mark, is unchanged.
+     * The doctrine trails (wholeTrail9880) keep their own continuation check.
+     */
+    fun ownLineHolds9887(reason: String, g: Double, peak: Double, r: Double, pivot: Double, closes: Int): Boolean {
+        if (closes < MIN_CLOSES_9887 || !g.isFinite() || g <= 0.0 || !r.isFinite() || r <= 0.0) return false
+        if (!outsideTrail9887(reason)) return false
+        val pk = if (peak.isFinite()) maxOf(peak, g) else g
+        return g > trailLine9832(pk, r, pivot)
+    }
+
+    /** Pure: a full-sale trail or floor of another layer (not this exit's own decisions, not a structural exit). */
+    fun outsideTrail9887(reason: String): Boolean {
+        val u = reason.uppercase()
+        if (u.startsWith(com.lifecyclebot.engine.truth.DistributionExit9835.PREFIX_9835) || u.startsWith(com.lifecyclebot.engine.truth.FuelFade9844.PREFIX_9844)) return false
+        if (wholeTrail9880(reason)) return false
+        if (u.startsWith(PREFIX_9452)) return u.removePrefix(PREFIX_9452).startsWith("PROFIT_LOCK_GREEN_FLOOR")
+        return TRAILS_9887.any { u.contains(it) }
+    }
+
+    private const val MIN_CLOSES_9887 = 3
+    private val TRAILS_9887 = listOf("TRAILING", "PEAK_LOCK", "PEAK_CAPTURE", "GIVE_BACK", "GIVEBACK", "PROFIT_LOCK_GREEN_FLOOR", "PROFIT_FLOOR")
+    private val ownLineHeld9887 = AtomicLong(0)
+
+    private fun ownLineHolds9887(ts: TokenState, reason: String): Boolean {
+        // only on the coin's own fresh marks: a paused coin's last price never holds a sale
+        if (!outsideTrail9887(reason) || !ownsRunning9456(ts)) return false
+        val st = states[key(ts)] ?: return false
+        return try {
+            val closes = st.closes.toList()
+            val swing = medianSwing9452(closes) ?: 0.0
+            val hold = ownLineHolds9887(reason, st.lastGross, st.peak, st.r, pivotLow9832(closes, SWING_K_9452 * swing), closes.size)
+            if (hold) {
+                ownLineHeld9887.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("COINEXIT_OWN_LINE_HOLDS_9887") } catch (_: Throwable) {}
+            }
+            hold
+        } catch (_: Throwable) { false }
     }
 
     // ── its own exits (SpikeCapture7943.rapidMark, every open position, ~500 ms) ──
@@ -617,7 +666,7 @@ object CoinExit9452 {
     fun statusLine9452(): String =
         "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} ownVenueMarks9727=${venueMarks9727.get()} " +
             "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} greenPassed9829=${greenPassed9829.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
-            "stop9832{basis=THIS_COIN_SWING_DIPS_PIVOT} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
+            "stop9832{basis=THIS_COIN_SWING_DIPS_PIVOT} ownLineHeld9887=${ownLineHeld9887.get()} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
             LiveProfitLock9499.report() + " " + com.lifecyclebot.engine.truth.RunnerHold9807.line9807() + " " +
             com.lifecyclebot.engine.truth.DistributionExit9835.line9835() + " " + com.lifecyclebot.engine.truth.FuelFade9844.line9844()
 }
