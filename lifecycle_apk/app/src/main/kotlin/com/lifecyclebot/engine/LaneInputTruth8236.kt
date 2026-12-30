@@ -63,6 +63,14 @@ object LaneInputTruth8236 {
     // runners with NATIVE_ELIGIBLE_ON_UNOBSERVED_INPUT_DEFER_8535:BUY_PRESSURE. Match the tape's 300 s window.
     internal fun fresh8491(atMs: Long, nowMs: Long): Boolean = atMs > 0L && nowMs - atMs in 0L..300_000L
 
+    /** Both native and playbook reads use the same timestamp boundary. Six sized
+     * executions strictly after the external observation can replace it in either
+     * direction. A price-only update, a single transaction or a stale tape cannot. */
+    internal fun newerExecutedPressure9883(tape: TradeTape8100.Read?, observed: Long, nowMs: Long): Boolean =
+        tape != null && tape.sixthExecutionAt > observed &&
+            tape.sixthExecutionAt <= tape.flowAtMs && fresh8491(tape.flowAtMs, nowMs) &&
+            tape.executedBp?.let { it.isFinite() && it in 0.0..100.0 } == true
+
     // Preserve the provider-first rule. A previous fallback is a rolling window, never a
     // second independent provider. Reuse the versioned tape cache until a print arrives or ages out.
     internal fun buyPressure8491(ts: TokenState, nowMs: Long): Double? {
@@ -73,7 +81,7 @@ object LaneInputTruth8236 {
         }
         val tape = try { TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return provider
         // A new mark or a lone transaction cannot displace a provider observation.
-        if (provider != null && tape.sixthExecutionAt <= observed) return provider
+        if (provider != null && !newerExecutedPressure9883(tape, observed, nowMs)) return provider
         val bp = tape.executedBp?.takeIf { fresh8491(tape.flowAtMs, nowMs) && it.isFinite() && it in 0.0..100.0 } ?: return provider
         if (prior?.observedAtMs != tape.flowAtMs || prior.value != bp)
             TokenFacts.noteTapeRead(ts, bp, null, tape.flowAtMs, nowMs)

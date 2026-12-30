@@ -34,6 +34,19 @@ internal class HeldProtectionEvidence(private val capacity: Int = 256) {
         v.take = take
     }
 
+    /** The last ordinary price stop actually compared on this exact lot.
+     * No matched fresh observation is unknown, not the lane's advertised default.
+     * The percentage is a price return, NOT the after-cost liquidation return. */
+    @Synchronized fun comparedStopPct9883(id: String, mint: String, opened: Long, entry: Double, now: Long): Double? {
+        if (!entry.isFinite() || entry <= 0.0 || opened <= 0L) return null
+        val v = last[id]?.takeIf {
+            it.mint == mint && it.checkedAt in opened..now && now - it.checkedAt in 0L..60_000L &&
+                it.age + now - it.checkedAt <= 60_000L
+        } ?: return null
+        if (!v.stop.isFinite() || v.stop <= 0.0 || v.stop >= entry) return null
+        return 100.0 * (v.stop / entry - 1.0)
+    }
+
     @Synchronized fun report(id: String, mint: String, opened: Long, now: Long): String {
         val v = last[id]?.takeIf { it.mint == mint && opened > 0L && it.checkedAt in opened..now }
             ?: return "NO_MATCHED_COMPARISON"

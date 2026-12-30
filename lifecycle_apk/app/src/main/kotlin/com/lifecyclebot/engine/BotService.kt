@@ -27247,9 +27247,12 @@ if (hotExitHandledSweep) {
     private fun earlyToProbation9751(ts: TokenState): Boolean = try {
         val now = System.currentTimeMillis()
         val why = if (ts.position.pendingVerify || GlobalTradeRegistry.isMintHeldAnywhere(ts.mint)) null
+            else if (com.lifecyclebot.engine.truth.ShortObservation9884.holds(ts.mint, now))
+                com.lifecyclebot.engine.truth.ShortObservation9884.REASON
             else com.lifecyclebot.engine.truth.ChartDirection9607.earlyOf9751(ts, now)
         if (why != null) {
-            com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts, now)
+            if (why != com.lifecyclebot.engine.truth.ShortObservation9884.REASON)
+                com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts, now)
                 ?.let { com.lifecyclebot.engine.truth.EarlyProbation9751.hold(ts.mint, now - it, now) }
             com.lifecyclebot.engine.truth.ChartTurn9727.refused(ts.mint, why, now)
             returnGreenToProbation9738(ts, early9751 = true)

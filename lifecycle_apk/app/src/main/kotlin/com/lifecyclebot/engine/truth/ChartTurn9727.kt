@@ -34,6 +34,7 @@ object ChartTurn9727 {
         var needsLaunchProof = false
         var recovery = false
         var nativePressure = false
+        var needsObservation = false
         /** V5.0.9751 — an early launch in probation: the trade that completes its money trigger wakes it. */
         var needsMoney = false
         // The registry can remove the probation row before protected intake seats the coin.
@@ -65,7 +66,7 @@ object ChartTurn9727 {
             if (!refusedAgain && wait.wakes < MAX_WAKES) {
                 wait.atMs = nowMs
                 wait.recheckAfter = 0L
-                wait.needsMoney = true
+                wait.needsMoney = !wait.needsObservation
                 wait.needsBuyers = false
                 wait.needsLaunchProof = false
                 wait.recovery = false
@@ -129,7 +130,7 @@ object ChartTurn9727 {
     }
 
     /** Pure: is [reason] a refusal the coin's own chart can answer by turning? */
-    fun answerable(reason: String?): Boolean = reason == NATIVE_PRESSURE || !reason.isNullOrBlank() && reason.uppercase().let { r -> OWN_CHART_REASONS.any { it in r } }
+    fun answerable(reason: String?): Boolean = reason == ShortObservation9884.REASON || reason == NATIVE_PRESSURE || !reason.isNullOrBlank() && reason.uppercase().let { r -> OWN_CHART_REASONS.any { it in r } }
 
     // A handoff timeout or score wait is never evidence for a buy. A new signed
     // buyer after the wait plus recovered demand may schedule ordinary evaluation.
@@ -165,6 +166,7 @@ object ChartTurn9727 {
     fun refused(mint: String, reason: String?, nowMs: Long) {
         if (mint.isBlank() || reason == null || !answerable(reason)) return
         val nativePressure = reason == NATIVE_PRESSURE
+        val observation = reason == ShortObservation9884.REASON
         val launchProof = LAUNCH_BUYER_REASONS_9773.any { reason.contains(it, ignoreCase = true) }
         val recovery = reason.contains(ChartDirection9607.RED_REASON_9607, ignoreCase = true) ||
             reason.contains(CoinLife9603.REASON_9603, ignoreCase = true)
@@ -176,10 +178,11 @@ object ChartTurn9727 {
             // V5.0.9751 — the launch hour is one wait; the refusal after the money came starts the coin's own window and wakes.
             if (old == null || nowMs - old.windowAtMs !in 0L..window(old) || old.needsMoney && !needsMoney) {
                 parked.incrementAndGet()
-                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.needsLaunchProof = launchProof; it.recovery = recovery; it.nativePressure = nativePressure; it.needsMoney = needsMoney }
+                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.needsLaunchProof = launchProof; it.recovery = recovery; it.nativePressure = nativePressure; it.needsMoney = needsMoney; it.needsObservation = observation }
             } else old.also { synchronized(it) {
                 // A native deferral must not narrow a pending chart review.
                 if (nativePressure && it.armed && !it.nativePressure) return@synchronized
+                if (it.needsObservation && it.armed && !observation && ShortObservation9884.parked(mint, nowMs)) return@synchronized
                 if (!it.armed || it.nativePressure && nowMs - it.atMs > InputLanded9411.MEMORY_MS_9411) {
                     it.atMs = nowMs
                     it.armed = true
@@ -190,7 +193,8 @@ object ChartTurn9727 {
                 it.recovery = recovery
                 it.nativePressure = nativePressure
                 it.needsMoney = needsMoney
-                if (!needsMoney) it.returningFromProbation = false
+                it.needsObservation = observation
+                if (!needsMoney && !observation) it.returningFromProbation = false
             } }
         }
         if (waits.size > CAP) waits.entries.removeIf { nowMs - it.value.windowAtMs !in 0L..window(it.value) }
@@ -310,7 +314,7 @@ object ChartTurn9727 {
     internal fun onBuyerIdentified(mint: String, nowMs: Long): Boolean {
         val w = waits[mint] ?: return false
         synchronized(w) {
-            if (!due(w, nowMs) || !(w.needsLaunchProof || w.recheckAfter > 0L || w.needsBuyers || w.recovery)) return false
+            if (!due(w, nowMs) || !(w.needsObservation || w.needsLaunchProof || w.recheckAfter > 0L || w.needsBuyers || w.recovery)) return false
         }
         if (synchronized(w) { w.needsLaunchProof } && launchBreadthNow(mint, nowMs) != 3) return false
         return onTrade(mint, nowMs)
@@ -329,14 +333,18 @@ object ChartTurn9727 {
             // An incomplete launch trigger must not silence the next buy, even in the same millisecond.
             // A dispatched attempt (including a refused slot) still pays the normal retry interval.
             val ready = try {
-                if (w.recheckAfter > 0L) {
+                if (w.needsObservation) {
+                    ShortObservation9884.ready(mint, nowMs)
+                } else if (w.recheckAfter > 0L) {
                     if (!com.lifecyclebot.engine.market.BuyerFlow8666.followThroughAfter(mint, w.recheckAfter, nowMs)) return false
                     demandRecovered9878(mint, nowMs)
                 } else if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)
                 else if (w.nativePressure) {
-                    // The independently requested pressure field landed. It is
-                    // enough to schedule a review, not enough to authorize a buy.
-                    // Do not put the removed chart veto on the wake path.
+                    // Six sized trades establish that pressure is readable,
+                    // not that demand recovered. Do not spend the bounded wake
+                    // on a seller-led sample; require actual executed demand,
+                    // independently of chart direction or proximity to the high.
+                    if (!buyersPossible(mint, nowMs)) return false
                     w.readAtMs = nowMs
                     true
                 } else if (w.needsLaunchProof) {
@@ -355,7 +363,7 @@ object ChartTurn9727 {
                 }
             } catch (_: Throwable) { false }
             if (!ready) return false
-            if (w.needsMoney || w.recheckAfter > 0L) w.readAtMs = nowMs
+            if (w.needsObservation || w.needsMoney || w.recheckAfter > 0L) w.readAtMs = nowMs
             w.armed = false
             Wake(mint, w, "$mint|9727|${w.windowAtMs}|${w.wakes + 1}").also { w.pending = it }
         }
