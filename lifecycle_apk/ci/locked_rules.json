@@ -2946,7 +2946,7 @@
     },
     {
       "id": "R86_INPUT_LANDED_RERUNS_COIN_9411",
-      "rule": "A landed supply, curve reading or birth runs the full pass of a coin whose lanes deferred on that input in the last 300 s, once per 10 s; nothing is filled in, every gate stands.",
+      "rule": "A landed supply, curve reading, birth or (5.0.9893) executed print runs the full pass of a coin whose lanes deferred on that input, once per 10 s; supply and liquidity deferrals are remembered 300 s, birth and own-tape deferrals for the coin's launch hour; nothing is filled in, every gate stands.",
       "owner": "Owner 11 Dec 04:14",
       "evidence": "48 of 197 runners deferred on a missing input at first read; deferredRemembered=472 vs queued=39 in 33 min",
       "datamap": "## 5.0.9411. A landed lane input runs the coin again (9411)",
@@ -2966,6 +2966,12 @@
           "change": "Added: landed inputs re-run deferred coins.",
           "datamap": "## 5.0.9411. A landed lane input runs the coin again (9411)",
           "approval": "Owner 11 Dec 04:14"
+        },
+        {
+          "version": "5.0.9893",
+          "change": "Amended with R910: an executed print answers a wait on the coin's own tape, and birth and tape waits are remembered for the launch hour (HNzERF / 6E2mMA age waits at 13 s / 7 s; 9ZhVhB's next print at 9 min 50 s).",
+          "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+          "approval": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\"."
         }
       ]
     },
@@ -11442,6 +11448,147 @@
           "change": "Added.",
           "approval": "Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: \"any good trading behaviour is fucking gone\"; 31 Dec 2026 00:25: \"start all 5 now\"; 28 Dec 2026 23:43: \"lock known good code and trading logic and build forward off that when identified\".",
           "datamap": "## 5.0.9892. 5.0.9793's setup, hold and stop logic restored (R920-R923, R270 amended)"
+        }
+      ]
+    },
+    {
+      "id": "R910_UNREAD_OWN_TAPE_WAITS_FOR_THE_NEXT_PRINT_9893",
+      "rule": "A lane that comes out below its bar while the coin's own inputs (volume, buy share, momentum, who is taking the move) are still unread, and those inputs at their best would carry it over, answers a wait (OWN_TAPE_UNOBSERVED_DEFER_R910), never a refusal; the coin's next executed print runs its full pass again (InputLanded9411 TAPE), remembered for its launch hour. A coin's own tape is read once it holds 6 executed prints in 5 minutes. A pass is never turned into a wait.",
+      "owner": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\".",
+      "evidence": "9ZhVhB (+1544 %): MOONSHOT 21 below 30 with volume and buy share unread, 2 prints at its read; next print at 9 min 50 s, peak x19.4 at 29 min 40 s. Starknet (+858 %): SHITCOIN 13 below 15 on 3 prints; flat to 10 min, x8.25 at 20 min. Report aate_pipeline_20261229_044641.txt.",
+      "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OwnTape9893.kt",
+          "contains": "unreadPotential > 0 && score < bar && score + unreadPotential >= bar"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "if (!inferred) try { InputLanded9411.landed9411(mint, InputLanded9411.TAPE_9411, recvMs) } catch (_: Throwable) {}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/InputLanded9411.kt",
+          "contains": "internal fun memoryMs9893(kind: String): Long = if (kind == TAPE_9411 || kind == BIRTH_9411) TAPE_MEMORY_MS_9893 else MEMORY_MS_9411"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+          "contains": "if (memeOnly && com.lifecyclebot.engine.truth.OwnTape9893.waitsOnUnread9893(score, effectiveMinScore, unreadPotential9893(volumeScore, buyPressurePct)))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt",
+          "contains": "ownVolumeScore9893 != null && ownVolumeScore9893.isFinite() -> ownVolumeScore9893.toInt().coerceIn(0, 100)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+          "approval": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\"."
+        }
+      ]
+    },
+    {
+      "id": "R911_MOONSHOT_HIGH_OPEN_WHILE_ITS_BUYERS_TAKE_IT_9893",
+      "rule": "MOONSHOT at its high after a run of more than 40 % (within 8 % of its peak) is refused only when its own trades show it being sold into (more SOL sold than bought over its last 5 minutes or its last minute); while its own buyers take it, it is open; with its tape unread it waits (R910). Supersedes the 8555 blanket near-high refusal.",
+      "owner": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\".",
+      "evidence": "6n4ev4 (+2459 %): refused near_high_8555_px1.00_run221 at x3.33 with 36.9 SOL bought / 25.7 sold, the last minute 28.0 / 13.9; went x187.",
+      "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+          "contains": "nearHighReason9893(f8555.pxPeak, f8555.runup, own9893.control)?.let { return MoonshotScore(false, 0, 0.0, it) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OwnTape9893.kt",
+          "contains": "r.buySol >= r.sellSol && r.lastMinuteBuySol >= r.lastMinuteSellSol -> Control9893.BUYERS"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+          "approval": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\"."
+        }
+      ]
+    },
+    {
+      "id": "R912_SHITCOIN_RUN_JUDGED_ON_ITS_OWN_TRADES_9893",
+      "rule": "SHITCOIN judges a coin's move on its own trades, not on other coins' score bands: a run over +20 % its buyers are taking is not docked (else -10); a run over +40 % being sold into is refused by name (OVERHEAT_SOLD_INTO_R912), one with an unread tape waits (R910), one being bought is not docked; the buy share earns more as it rises (no 78 %/85 % docks). The alt scanner, which has no tape, keeps its overheat dock.",
+      "owner": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\".",
+      "evidence": "6n4ev4: +233 % at its read with its buyers taking it (28.0 vs 13.9 SOL in the last minute), docked 10 (momentum) and 30 (overheat), score 6 below 15; went x187.",
+      "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
+          "contains": "momentum > 20.0 -> if (control == com.lifecyclebot.engine.truth.OwnTape9893.Control9893.BUYERS) 0 else -10"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
+          "contains": "\"OVERHEAT_SOLD_INTO_R912:mom="
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
+          "contains": "val buyScore = buyShareScore9893(buyPressurePct)   // V5.0.9893 (R912)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+          "approval": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\"."
+        }
+      ]
+    },
+    {
+      "id": "R913_EXPRESS_THIN_READ_WAITS_9893",
+      "rule": "EXPRESS's continuation read taken from the coin's own trades (its tape or its move since the create price) while its own tape holds fewer than 6 prints is not a reading: a refusal on it waits for the next print (R910), a pass on it stands. An unknown-age or older coin with no other reading is read by its own tape's move over its window.",
+      "owner": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\".",
+      "evidence": "HNzERF (+803 %) NO_CONTINUATION 0.4 % on 2 prints, 6E2mMA (+1015 %) 0.3 % on 1, Starknet -4.1 % on 3; all three ran 1 to 11 minutes later and were never asked again.",
+      "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ContinuationRead8348.kt",
+          "contains": "return if (!ownTapeRead9893 && (c.source == Source8348.FROM_TAPE || c.source == Source8348.FROM_LAUNCH)) c.copy(thin9893 = true) else c"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ContinuationRead8348.kt",
+          "contains": "val observed: Boolean get() = source != Source8348.UNOBSERVED && !thin9893"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+          "approval": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\"."
+        }
+      ]
+    },
+    {
+      "id": "R914_SHITCOIN_UNREAD_IS_UNREAD_9893",
+      "rule": "SHITCOIN's confidence counts only what was read: an unread buy share, momentum or holder share earns nothing and costs nothing (no -8 per missing input), an unmeasured holder share is never the 20 % default, and unread momentum is NaN, not a flat 0 %.",
+      "owner": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\".",
+      "evidence": "9ZhVhB: SHITCOIN score 25 over its bar of 15, confidence 0 (0 + 0 + 0 + 10 from the 20 % default - 16 for two unread inputs), THRESHOLD_FAIL.",
+      "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
+          "contains": "val holderPct9893 = if (holderRead9893) topHolderPct else 0.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt",
+          "contains": "ShitcoinInputs(read.momentumPct?.takeIf { it.isFinite() } ?: Double.NaN,"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — MOONSHOT, SHITCOIN and EXPRESS read each coin's own trades and read it again on its next print (R910-R914)",
+          "approval": "Owner 30 Dec 2026: \"start all 5 now\" (the five builds from the lanes review); standing rules: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\", \"we don't kill things, we make them work properly\"."
         }
       ]
     }

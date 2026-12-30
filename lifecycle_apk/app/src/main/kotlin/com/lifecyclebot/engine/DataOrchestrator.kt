@@ -1220,13 +1220,7 @@ class DataOrchestrator(
                 
                 // Update volume scores in meta (copy with new values)
                 ts.meta = ts.meta.copy(
-                    volScore = when {
-                        volume5m > 50_000 -> 90.0
-                        volume5m > 20_000 -> 75.0
-                        volume5m > 10_000 -> 60.0
-                        volume5m > 5_000 -> 45.0
-                        else -> 30.0
-                    },
+                    volScore = com.lifecyclebot.engine.truth.OwnTape9893.volumeBand9893(volume5m.toDouble()),   // V5.0.9893 — the one 5 m volume scale
                     pressScore = if (txns5m > 0) (buys5m.toDouble() / txns5m) * 100 else 50.0
                 )
 

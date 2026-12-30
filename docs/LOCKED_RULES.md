@@ -1533,3 +1533,18 @@ Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.97
 ## R923. An unknown-birth launch waits only for its first wave (5.0.9892)
 
 Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: "any good trading behaviour is fucking gone"; 31 Dec 2026 00:25: "start all 5 now"; 28 Dec 2026 23:43: "lock known good code and trading logic and build forward off that when identified". A launch parked by ShortObservation9884 (unknown birth, thin first minute) is released when its first wave comes: R233's trigger, 2 SOL more bought than sold after its opener, on its own tape (ChartDirection9607.moneyCame9751). It is not parked if that wave already came. A tape whose start was not heard keeps 9884's release (six prints over 20 s and new signed buyers). Downside: a launch that gets 2 SOL net in and is then sold is bought on the next ordinary re-look with every gate standing. Test: Aate9892Restore9793Test.
+
+## R910. An unread own tape waits for the next print (5.0.9893)
+A lane below its bar while the coin's own volume, buy share, momentum or control read is unread, where those at their best would carry it over, waits (OWN_TAPE_UNOBSERVED_DEFER_R910) instead of refusing; the coin's next executed print runs its full pass again, for its launch hour. Before: 9ZhVhB scored 21/30 on two unread inputs at 2 prints and was never read again; it ran x19.4. After: it waits and is read on its 9 min 50 s print. Downside: a waiting coin is re-run on prints (bounded: 3 per 5 min, one per 10 s). R86 amended.
+
+## R911. MOONSHOT at its high is open while its own buyers take it (5.0.9893)
+Before: within 8 % of its peak after a 40 %+ run, refused (8555, pooled). 6n4ev4 refused at x3.33 with its last minute 28.0 SOL bought / 13.9 sold; went x187. After: refused only when its own last 5 minutes or last minute sold more SOL than bought; unread waits.
+
+## R912. SHITCOIN judges a run on its own trades (5.0.9893)
+Before: every move over +20 % docked 10, over +40 % docked 14-30, buy share 78 %+ docked; 6n4ev4 scored 6. After: a run its buyers take is not docked; over +40 % sold into is refused by name; unread waits. Downside: a +40 % run being sold into that the old dock let through is now refused.
+
+## R913. EXPRESS: a thin own-trade read waits (5.0.9893)
+Before: HNzERF 0.4 % on 2 prints, 6E2mMA 0.3 % on 1, Starknet -4.1 % on 3 refused NO_CONTINUATION for good. After: fewer than 6 prints is not a reading; the refusal waits for the next print; a pass stands.
+
+## R914. SHITCOIN: unread is unread (5.0.9893)
+Before: -8 confidence per unread input, +10 for the 20 % holder default, unread momentum read as a flat 0 %. After: unread earns and costs nothing, holder share counts only when measured, unread momentum is NaN. Downside: a coin whose only confidence was the 20 % default no longer clears the bar.

@@ -1,18 +1,18 @@
 {
-  "version": "5.0.9892",
-  "baseline": "d135887055968c69b588c90a68cdf08f64fe9798",
+  "version": "5.0.9893",
+  "baseline": "585a75b7acff68b794cc2c4010d035a78615af60",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Commits 9880, 9881 and 9885 narrowed 5.0.9793's per-coin setup test, runner hold and stop seed. Restoring them (any setup that fired on the coin answers stage NO_SETUP; the hold reads the coin's own minute and, without a verified quote, its own price; every lot seeds its stop from its own pre-buy room; an unknown-birth launch waits only for its first wave) lets 613w3AVZ-type buys and CBXQ4kVP-type holds happen again, paper and live.",
+  "hypothesis": "MOONSHOT, SHITCOIN and EXPRESS refused launch coins at their first read on inputs nobody had measured yet (volume, buy share, momentum on 0-3 prints) and never read them again, and refused coins at their high or on a big move from other coins' pooled bands. Reading each coin's own trades, waiting on what is unread and reading it again on its next print lets 9ZhVhB, Starknet, HNzERF, 6E2mMA, 2TLmZs and 6n4ev4-type coins reach the buy path.",
   "authority": {
-    "entry": "A live NO_SETUP coin is refused only when nothing fired on its own frame; an unknown-birth launch parked by ShortObservation9884 is released by its first wave (R233's trigger). Every other gate unchanged.",
-    "exit": "RunnerHold9807 reads BuyerFlow8666.read (9807); the doctrine hold reads verified net or the coin's own price; paper lots get their own stop seed.",
+    "entry": "MOONSHOT: unread volume/buy share that could carry the score over its bar waits (R910); at its high it is refused only when its own trades sell into it (R911). SHITCOIN: no -8 per unread input or 20 % holder default (R914); a +20 % run its buyers take is not docked, a +40 % run sold into is refused by name, unread waits (R912). EXPRESS: a thin own-trade continuation read waits (R913). Every other gate unchanged.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin whose lane-menu pick did not fire but another setup did is admitted on that setup at stage NO_SETUP.",
-    "A few large buys can hold a runner while many small sells arrive (SOL share, not trade count).",
-    "A launch with 2 SOL net in and then sold is re-looked on its first wave instead of waiting for a second.",
-    "No saved tape of 613w3AVZ or CBXQ4kVP at their decisions, so neither is replayed."
+    "SHITCOIN now refuses a +40 % run being sold into that the old 14-30 point dock could let through.",
+    "A coin whose only SHITCOIN confidence was the 20 % holder default no longer clears the bar.",
+    "Waiting coins re-run their full pass on new prints (bounded: 3 per 5 min, one per 10 s, for the launch hour).",
+    "No saved tape of 9ZhVhB, Starknet, HNzERF, 6E2mMA, 2TLmZs or 6n4ev4 at their reads: cases are rebuilt from the report's per-coin rows, not replayed."
   ],
   "metrics": {
     "discovery": {
@@ -40,10 +40,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "An unknown-birth launch leaves the short-observation park on its first wave of outside money instead of a second sustained wave.",
-      "measure": "Per parked coin in the next report: PROBATION_SHORT_EXECUTED_OBSERVATION_9884 park time, release time, its outside SOL at release, and its first buy decision; same device and mode.",
-      "acceptance": "No parked coin whose own tape reached 2 SOL net after its opener stays parked; every release is followed by an ordinary full re-look.",
-      "missing": "No phone run of 5.0.9892 exists. No measured operational or financial gain."
+      "mechanism": "A lane wait on a coin's own tape is answered by its next executed print (InputLanded9411 TAPE) instead of its next scheduled pass.",
+      "measure": "inputLanded9411 TAPE{landedOnDeferred rerun waitMs p50 p90} and continuation8348 thinOwnTape9893 in the next report; per runner coin, first lane read time, the re-run time and its lane verdict then; same device and mode.",
+      "acceptance": "Each named runner type that waited at its first read shows a re-run on a later print with the lane's verdict on the coin's own trades; no coin refused on an unread input with a reason other than OWN_TAPE_UNOBSERVED_DEFER_R910.",
+      "missing": "No phone run of 5.0.9893 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "R270's hold reads the coin's own minute flow as 9807 did; the doctrine hold reads verified net or price on entry, so paper holds; every lot's R starts from its own pre-buy room.",
@@ -59,11 +59,16 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ShortObservation9884.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ContinuationRead8348.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistMarketInputs8522.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/InputLanded9411.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OwnTape9893.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -74,31 +79,33 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/ci/test_buy_authority_9882.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9892Restore9793Test.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9880MemeExitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLotExitAuthorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9885AdmissionContinuityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8348ContinuationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527NativeEntryEvidenceParityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8555LaneSweepTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9411InputLandedRerunsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTradingEvidenceDeliveryTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9892Restore9793Test.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9880MemeExitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9880MemeExitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLotExitAuthorityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ShortObservation9884.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9892Restore9793Test.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ContinuationRead8348.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DataOrchestrator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8348ContinuationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistMarketInputs8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8348ContinuationTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/InputLanded9411.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OwnTape9893.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9893OwnTapeLanesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4cec69b49c242dcdacc3dc1a1801a2c57b8cddf5b306e4b864797c7cf17474ee",
+    "tested_change": "58a9883ed4333949c4ab75b21736b58df5cf3b51b98720e7325e496df3d9bd4c",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": [
-    "613w3AVZ (5.0.9793 buy, stage NO_SETUP, HIGHER_LOW_PULLBACK, +33.5 %): with a setup fired on its frame and no live menu pick, main 9890's code drops that setup from the live set and refuses LIVE_NO_SETUP_UNPROVEN_9678 (read from the code, not run); this build's decide8136 does not refuse it, and refuses with nothing fired (Aate9892Restore9793Test, unit test, CI run pending).",
-    "CBXQ4kVP (+20.8 %, sold +22 %, then x4.78): no minute flow at its sale was kept; the hold's read now matches 9807's (Aate9880MemeExitTest).",
-    "No phone run of 5.0.9892 exists."
-  ]
+  "controlled_comparison": "Aate9893OwnTapeLanesTest rebuilds each named coin's first read from its report rows: 6n4ev4 (36.91/25.68 SOL, last minute 28.01/13.90) reads BUYERS and is open at its high and undocked at +233 %; 9ZhVhB (2 prints) and Starknet (3 prints) are unread and wait at their bars; HNzERF and 6E2mMA's thin continuation reads wait; a print at 9 min 50 s re-runs a waiting coin. Locked losers 94gHQf (-0.5 %) and C44Mhq (-9 %) keep their momentum scores; 6tnF34 (QUALITY) is untouched."
 }

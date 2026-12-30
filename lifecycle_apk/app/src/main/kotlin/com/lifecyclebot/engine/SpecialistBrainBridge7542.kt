@@ -759,7 +759,7 @@ object SpecialistBrainBridge7542 {
         } catch (_: Throwable) {}
         // V5.0.8348 — a momentum mandate that fired on an UNOBSERVED continuation defers (whatever buy pressure says); an
         // observed read below the bar refuses. Before the grab-lane review so the deferral is remembered for hydration.
-        ContinuationRead8348.reviewMomentum8348(out, cont8348.observed, observedChange8491 != null || recentPrices.size >= 2 || cont8348.source == ContinuationRead8348.Source8348.FROM_TAPE)
+        ContinuationRead8348.reviewMomentum8348(out, cont8348.observed, observedChange8491 != null || recentPrices.size >= 2 || (cont8348.observed && cont8348.source == ContinuationRead8348.Source8348.FROM_TAPE))
         // A pooled result for a market or a lane cannot turn another meme mint's NO into a YES.
         // Leave the separate crypto desk unchanged. A meme score miss may instead earn a new
         // assessment on subsequent signed demand below, after the final opinions are known.

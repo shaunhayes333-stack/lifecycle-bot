@@ -24,15 +24,30 @@ object InputLanded9411 {
     const val MCAP_9411 = "MCAP"
     const val LIQ_9411 = "LIQ"
     const val BIRTH_9411 = "BIRTH"
+    /**
+     * V5.0.9893 (R910) — a lane waited on the coin's own trades (too few prints to state its volume, buy share or move).
+     * Its next executed print answers the wait (TradeTape8100.add8169). Remembered for the coin's launch hour, not 300 s:
+     * 9ZhVhB printed twice at launch, then nothing until 9 min 50 s, and ran x19.4 at 29 min 40 s; Starknet sat flat to
+     * 10 min and printed x8.25 at 20 min. A 300 s memory had forgotten both before their first move.
+     */
+    const val TAPE_9411 = "TAPE"
     /** As HydrationReeval8343.DEFER_MEMORY_MS_8343: a deferral older than this is not re-run on a landing. */
     internal const val MEMORY_MS_9411 = 300_000L
+    internal const val TAPE_MEMORY_MS_9893 = 60L * 60_000L
+
+    /**
+     * Pure: how long a deferral on [kind] is remembered. V5.0.9893 (R910, R86 amended) — a wait on the coin's own trades or
+     * on its birth is kept for its launch hour: HNzERF and 6E2mMA read SHITCOIN NATIVE_AGE_UNOBSERVED_DEFER at 13 s and 7 s
+     * of age; a birth that lands after 300 s re-ran nothing, and both ran inside the hour. Supply and liquidity keep 300 s.
+     */
+    internal fun memoryMs9893(kind: String): Long = if (kind == TAPE_9411 || kind == BIRTH_9411) TAPE_MEMORY_MS_9893 else MEMORY_MS_9411
     private const val CAP_9411 = 4_000
 
     /** mint -> input -> when the lanes deferred on it. */
     private val deferred = ConcurrentHashMap<String, ConcurrentHashMap<String, Long>>()
     /** V5.0.9422 — per coin: when its first deferral was noted in this window, and how many re-runs it has had since. */
     private class Budget(val start: Long) {
-        val last = LongArray(3) { Long.MIN_VALUE }
+        val last = LongArray(4) { Long.MIN_VALUE }
         var used = 0
     }
     private val window9422 = ConcurrentHashMap<String, Budget>()
@@ -51,11 +66,13 @@ object InputLanded9411 {
         if (r.contains("MCAP_UNHYDRATED")) out += MCAP_9411
         if (r.contains("LIQ_UNHYDRATED")) out += LIQ_9411
         if (r.contains("AGE_UNOBSERVED") || r.contains("BIRTH_METADATA_HYDRATING")) out += BIRTH_9411
+        if (OwnTape9893.tapeWait9893(r)) out += TAPE_9411
         return out
     }
 
-    /** Pure: does a landing at [nowMs] re-run a deferral noted at [deferredAtMs]? */
-    internal fun wanted9411(deferredAtMs: Long?, nowMs: Long): Boolean = deferredAtMs != null && nowMs - deferredAtMs in 0L..MEMORY_MS_9411
+    /** Pure: does a landing at [nowMs] re-run a deferral on [kind] noted at [deferredAtMs]? */
+    internal fun wanted9411(deferredAtMs: Long?, nowMs: Long, kind: String = MCAP_9411): Boolean =
+        deferredAtMs != null && nowMs - deferredAtMs in 0L..memoryMs9893(kind)
 
     /** Preserve the chain clock. A delayed but still current first answer may predate
      * the request. A stale frame or a zero reserve cannot answer a liquidity wait. */
@@ -73,7 +90,7 @@ object InputLanded9411 {
                 val row = old ?: ConcurrentHashMap(4)
                 // An expired first observation cannot swallow the next real deferral.
                 val first = row[k]
-                if (first == null || nowMs - first > MEMORY_MS_9411) row[k] = nowMs
+                if (first == null || nowMs - first > memoryMs9893(k)) row[k] = nowMs
                 row
             }
         }
@@ -83,6 +100,7 @@ object InputLanded9411 {
         MCAP_9411 -> 0
         LIQ_9411 -> 1
         BIRTH_9411 -> 2
+        TAPE_9411 -> 3
         else -> -1
     }
 
@@ -96,7 +114,7 @@ object InputLanded9411 {
         deferred.computeIfPresent(mint) { _, row ->
             val at = row[kind] ?: return@computeIfPresent row
             if (nowMs < at) return@computeIfPresent row
-            if (!wanted9411(at, nowMs)) {
+            if (!wanted9411(at, nowMs, kind)) {
                 row.remove(kind)
                 return@computeIfPresent row.takeUnless { it.isEmpty() }
             }
@@ -111,7 +129,7 @@ object InputLanded9411 {
                 return@computeIfPresent row
             // A second mutable curve update cannot consume the only remaining turn for pending birth.
             if (prev != Long.MIN_VALUE && w.used + row.keys.count {
-                    it != kind && wanted9411(row[it], nowMs) && w.last[index(it)] == Long.MIN_VALUE
+                    it != kind && wanted9411(row[it], nowMs, it) && w.last[index(it)] == Long.MIN_VALUE
                 } >= MAX_RERUNS_9422) return@computeIfPresent row
             row.remove(kind)
             w.last[i] = nowMs
@@ -122,7 +140,7 @@ object InputLanded9411 {
         val at = acceptedAt ?: return
         if (window9422.size > CAP_9411) window9422.entries.removeIf { nowMs - it.value.start > MEMORY_MS_9411 }
         // Negative keys are reserved for hydrated inputs. Safety proof keys are positive.
-        try { f(mint, -(nowMs / ProofLanded9409.SLOT_MS_9409 * 3L + i + 1L)) }
+        try { f(mint, -(nowMs / ProofLanded9409.SLOT_MS_9409 * 4L + i + 1L)) }
         catch (_: Throwable) {
             deferred.compute(mint) { _, old ->
                 val row = old ?: ConcurrentHashMap(4)
@@ -144,12 +162,12 @@ object InputLanded9411 {
     }
 
     private fun trim9411(nowMs: Long) {
-        deferred.entries.removeIf { e -> e.value.values.all { nowMs - it > MEMORY_MS_9411 } }
+        deferred.entries.removeIf { e -> e.value.all { (k, at) -> nowMs - at > memoryMs9893(k) } }
         // Never wipe thousands of unrelated pending mints to admit one new wait.
         if (deferred.size >= CAP_9411) deferred.keys.firstOrNull()?.let { deferred.remove(it) }
     }
 
-    fun line9411(): String = "inputLanded9411{" + listOf(MCAP_9411, LIQ_9411, BIRTH_9411).joinToString(" ") { k ->
+    fun line9411(): String = "inputLanded9411{" + listOf(MCAP_9411, LIQ_9411, BIRTH_9411, TAPE_9411).joinToString(" ") { k ->
         val w = waits[k]?.toList().orEmpty()
         "$k{landedOnDeferred=${landed[k]?.get() ?: 0} rerun=${reruns[k]?.get() ?: 0} waitMs p50=${OnChainHolderConcentration7379.quantile9401(w, 0.5)} " +
             "p90=${OnChainHolderConcentration7379.quantile9401(w, 0.9)}}"

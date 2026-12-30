@@ -29,8 +29,16 @@ import java.util.concurrent.atomic.AtomicLong
 object ContinuationRead8348 {
     enum class Source8348 { FROM_TAPE, FROM_1H, FROM_HISTORY, FROM_LAUNCH, FROM_5M, UNOBSERVED }
 
-    data class Continuation8348(val pct: Double, val source: Source8348, val recentSwapMovePct: Double? = null) {
-        val observed: Boolean get() = source != Source8348.UNOBSERVED
+    /**
+     * V5.0.9893 (R913) — [thin9893]: the read came from the coin's own trades (its tape, or its move since the create
+     * price) while its own tape still held fewer prints than it needs to state a buy share (OwnTape9893). HNzERF read
+     * "0.4 %" on 2 prints, 6E2mMA "0.3 %" on 1 and Starknet "-4.1 %" on 3; EXPRESS refused each as NO_CONTINUATION and
+     * never asked again; all three ran from 1 to 11 minutes later. A thin read is not a continuation reading: a refusal
+     * on it is a wait that the coin's next print answers. A pass on it stands.
+     */
+    data class Continuation8348(val pct: Double, val source: Source8348, val recentSwapMovePct: Double? = null,
+                                val thin9893: Boolean = false) {
+        val observed: Boolean get() = source != Source8348.UNOBSERVED && !thin9893
     }
 
     private const val EPS_8348 = 0.000001
@@ -48,6 +56,7 @@ object ContinuationRead8348 {
     private val unobserved = AtomicLong(0L)
     private val unobservedDeferred = AtomicLong(0L)
     private val refusedObserved = AtomicLong(0L)
+    private val thin9893 = AtomicLong(0L)
 
     private fun nonZero8348(v: Double): Boolean = v.isFinite() && kotlin.math.abs(v) > EPS_8348
 
@@ -62,15 +71,22 @@ object ContinuationRead8348 {
     fun resolve8348(
         lastChange1h: Double, chgObservedAtMs: Long, chg5m: Double, histPct: Double, histPoints: Int,
         tapeChangeOverAgePct: Double?, sinceLaunchPct: Double?, ageMin: Double?,
-    ): Continuation8348 = when {
-        youngCoin8348(ageMin) && tapeChangeOverAgePct != null && tapeChangeOverAgePct.isFinite() ->
-            Continuation8348(tapeChangeOverAgePct, Source8348.FROM_TAPE)
-        nonZero8348(lastChange1h) || (chgObservedAtMs > 0L && lastChange1h.isFinite()) ->
-            Continuation8348(lastChange1h, Source8348.FROM_1H)
-        histPoints >= 2 && histPct.isFinite() -> Continuation8348(histPct, Source8348.FROM_HISTORY)
-        sinceLaunchPct != null && sinceLaunchPct.isFinite() -> Continuation8348(sinceLaunchPct, Source8348.FROM_LAUNCH)
-        nonZero8348(chg5m) -> Continuation8348(chg5m, Source8348.FROM_5M)
-        else -> Continuation8348(0.0, Source8348.UNOBSERVED)
+        // V5.0.9893 (R913) — the coin's own tape: whether it holds enough prints to state a reading, and its own move over
+        // its window (OwnTape9893), which an unknown-age or older coin with no other reading is read by.
+        ownTapeRead9893: Boolean = true, ownWindowChangePct9893: Double? = null,
+    ): Continuation8348 {
+        val c = when {
+            youngCoin8348(ageMin) && tapeChangeOverAgePct != null && tapeChangeOverAgePct.isFinite() ->
+                Continuation8348(tapeChangeOverAgePct, Source8348.FROM_TAPE)
+            nonZero8348(lastChange1h) || (chgObservedAtMs > 0L && lastChange1h.isFinite()) ->
+                Continuation8348(lastChange1h, Source8348.FROM_1H)
+            histPoints >= 2 && histPct.isFinite() -> Continuation8348(histPct, Source8348.FROM_HISTORY)
+            sinceLaunchPct != null && sinceLaunchPct.isFinite() -> Continuation8348(sinceLaunchPct, Source8348.FROM_LAUNCH)
+            ownWindowChangePct9893 != null && ownWindowChangePct9893.isFinite() -> Continuation8348(ownWindowChangePct9893, Source8348.FROM_TAPE)
+            nonZero8348(chg5m) -> Continuation8348(chg5m, Source8348.FROM_5M)
+            else -> Continuation8348(0.0, Source8348.UNOBSERVED)
+        }
+        return if (!ownTapeRead9893 && (c.source == Source8348.FROM_TAPE || c.source == Source8348.FROM_LAUNCH)) c.copy(thin9893 = true) else c
     }
 
     /** The tape's change over the coin's own age (its 1 h base is the launch price inside the launch hour), or null when it cannot state one. */
@@ -102,7 +118,10 @@ object ContinuationRead8348 {
             else -> row?.priceChangeH1Pct ?: Double.NaN
         }
         val five = LaneInputTruth8236.change5m8491(ts, nowMs) ?: Double.NaN
-        val c = resolve8348(hour, hourAt, five, histPct, histPoints, tape, sinceLaunchPct, ageMin)
+        val own9893 = com.lifecyclebot.engine.truth.OwnTape9893.read9893(ts.mint, nowMs)
+        val c = resolve8348(hour, hourAt, five, histPct, histPoints, tape, sinceLaunchPct, ageMin,
+            own9893.read, own9893.windowChangePct)
+        if (c.thin9893) thin9893.incrementAndGet()
         when (c.source) {
             Source8348.FROM_TAPE -> fromTape.incrementAndGet()
             Source8348.FROM_1H -> from1h.incrementAndGet()
@@ -119,7 +138,7 @@ object ContinuationRead8348 {
      * change field, a non-zero 5 m change, two history points, or the tape read that stands in for an empty history.
      */
     fun momentumObserved8348(chg5m: Double, chgObservedAtMs: Long, histPoints: Int, c: Continuation8348): Boolean =
-        nonZero8348(chg5m) || chgObservedAtMs > 0L || histPoints >= 2 || c.source == Source8348.FROM_TAPE
+        nonZero8348(chg5m) || chgObservedAtMs > 0L || histPoints >= 2 || (c.observed && c.source == Source8348.FROM_TAPE)
 
     /** Pure: is [reason] a momentum-mandate refusal this read may answer (never safety / liquidity, never an existing DEFER)? */
     private fun momentumRule8348(reason: String): Boolean {
@@ -134,7 +153,8 @@ object ContinuationRead8348 {
     /** Pure: a data deferral the hydration re-evaluation answers — 8343's UNHYDRATED (liquidity / mcap) or this momentum deferral. */
     fun dataDefer8348(reason: String?): Boolean =
         (reason != null && com.lifecyclebot.engine.truth.OnChainDepth8038.reserveCause8385(reason.removePrefix("DEFERRED_")) != null) ||
-        HydrationReeval8343.unhydratedDefer8343(reason) || reason?.uppercase()?.contains("MOMENTUM_UNOBSERVED_DEFER") == true
+        HydrationReeval8343.unhydratedDefer8343(reason) || reason?.uppercase()?.contains("MOMENTUM_UNOBSERVED_DEFER") == true ||
+        com.lifecyclebot.engine.truth.OwnTape9893.tapeWait9893(reason)   // V5.0.9893 (R910) — a wait on the coin's own tape
 
     /**
      * SpecialistBrainBridge7542.evaluate, after the 8236 mapping: every authoritative refusal on a momentum mandate is
@@ -158,15 +178,15 @@ object ContinuationRead8348 {
     /** " continuation8348[fromTape=.. from1h=.. fromHistory=.. fromLaunch=.. from5m=.. unobserved=.. unobservedDeferred=.. refusedObserved=..]" */
     fun statusLine8348(): String =
         " continuation8348[fromTape=${fromTape.get()} from1h=${from1h.get()} fromHistory=${fromHistory.get()} fromLaunch=${fromLaunch.get()} " +
-            "from5m=${from5m.get()} unobserved=${unobserved.get()} unobservedDeferred=${unobservedDeferred.get()} refusedObserved=${refusedObserved.get()}]"
+            "from5m=${from5m.get()} unobserved=${unobserved.get()} thinOwnTape9893=${thin9893.get()} unobservedDeferred=${unobservedDeferred.get()} refusedObserved=${refusedObserved.get()}]"
 
     fun counts8348(): Map<String, Long> = linkedMapOf(
         "fromTape" to fromTape.get(), "from1h" to from1h.get(), "fromHistory" to fromHistory.get(), "fromLaunch" to fromLaunch.get(),
-        "from5m" to from5m.get(), "unobserved" to unobserved.get(), "unobservedDeferred" to unobservedDeferred.get(), "refusedObserved" to refusedObserved.get(),
+        "from5m" to from5m.get(), "unobserved" to unobserved.get(), "thinOwnTape9893" to thin9893.get(), "unobservedDeferred" to unobservedDeferred.get(), "refusedObserved" to refusedObserved.get(),
     )
 
     internal fun resetForTests8348() {
         fromTape.set(0L); from1h.set(0L); fromHistory.set(0L); fromLaunch.set(0L); from5m.set(0L)
-        unobserved.set(0L); unobservedDeferred.set(0L); refusedObserved.set(0L)
+        unobserved.set(0L); unobservedDeferred.set(0L); refusedObserved.set(0L); thin9893.set(0L)
     }
 }

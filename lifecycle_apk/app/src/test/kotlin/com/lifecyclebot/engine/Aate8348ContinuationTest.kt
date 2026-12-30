@@ -160,7 +160,8 @@ class Aate8348ContinuationTest {
         assertTrue(b.contains("val expressMomentum7555 = cont8348.pct"))
         assertTrue(inputs.contains("ContinuationRead8348.Source8348.FROM_TAPE && it.pct.isFinite()"))
         // superseded by V5.0.8492 — momentum counts as observed from a fresh 5 m change, 2+ prices or the coin's own tape
-        val review = "ContinuationRead8348.reviewMomentum8348(out, cont8348.observed, observedChange8491 != null || recentPrices.size >= 2 || cont8348.source == ContinuationRead8348.Source8348.FROM_TAPE)"
+        // V5.0.9893 (R913) — the coin's own tape counts only once it holds enough prints to state a reading
+        val review = "ContinuationRead8348.reviewMomentum8348(out, cont8348.observed, observedChange8491 != null || recentPrices.size >= 2 || (cont8348.observed && cont8348.source == ContinuationRead8348.Source8348.FROM_TAPE))"
         assertTrue(b.contains(review))
         val i8236 = b.indexOf("LaneInputTruth8236.deferFor8236(lane, o.reason, inputs8236)")
         val i8348 = b.indexOf(review)

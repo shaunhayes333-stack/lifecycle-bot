@@ -65,17 +65,21 @@ class Aate8555LaneSweepTest {
         assertTrue(ManipulatedTraderAI.manipulationEntry8555(45.0, 2.0))
         assertFalse("the spike route is gone", ManipulatedTraderAI.manipulationEntry8555(10.0, 25.0))
         assertFalse("a bundle already spiking is not entered", ManipulatedTraderAI.manipulationEntry8555(45.0, 12.0))
-        assertEquals(-10, ShitCoinTraderAI.momentumScore8555(25.0))
-        assertEquals(0, ShitCoinTraderAI.momentumScore8555(12.0))
-        assertEquals(5, ShitCoinTraderAI.momentumScore8555(4.0))
-        assertEquals("A shallow pullback scores like flat", 3, ShitCoinTraderAI.momentumScore8555(-3.0))
-        assertEquals("PAPER scores a held pullback like flat", 3, ShitCoinTraderAI.momentumScore8555(-3.0))
-        assertEquals(-15, ShitCoinTraderAI.momentumScore8555(-9.0))
+        // superseded by V5.0.9893 (R912) — a run over +20 % is docked only when the coin's own trades are not taking it
+        val sold = com.lifecyclebot.engine.truth.OwnTape9893.Control9893.SELLERS
+        assertEquals(-10, ShitCoinTraderAI.momentumScore9893(25.0, sold))
+        assertEquals(-10, ShitCoinTraderAI.momentumScore9893(25.0, null))
+        assertEquals(0, ShitCoinTraderAI.momentumScore9893(25.0, com.lifecyclebot.engine.truth.OwnTape9893.Control9893.BUYERS))
+        assertEquals(0, ShitCoinTraderAI.momentumScore9893(12.0, sold))
+        assertEquals(5, ShitCoinTraderAI.momentumScore9893(4.0, sold))
+        assertEquals("A shallow pullback scores like flat", 3, ShitCoinTraderAI.momentumScore9893(-3.0, sold))
+        assertEquals(-15, ShitCoinTraderAI.momentumScore9893(-9.0, sold))
+        assertEquals("unread momentum scores nothing", 0, ShitCoinTraderAI.momentumScore9893(Double.NaN, null))
     }
 
     @Test fun paperExitsDoNotBankNetLosses() {
         assertEquals(90L to -8.0, ShitCoinTraderAI.neverGreenCut8555())   // superseded by V5.0.9155; was: 30L to -3.5
-        assertEquals(-15, ShitCoinTraderAI.momentumScore8555(-6.01))
+        assertEquals(-15, ShitCoinTraderAI.momentumScore9893(-6.01, null))
         assertFalse(LaneSweep8555.profitExitAllowed(0.5))
         assertFalse(LaneSweep8555.profitExitAllowed(2.0))
         assertTrue(LaneSweep8555.profitExitAllowed(4.5))

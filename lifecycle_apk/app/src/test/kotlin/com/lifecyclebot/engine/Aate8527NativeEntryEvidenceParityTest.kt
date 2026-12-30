@@ -17,8 +17,9 @@ class Aate8527NativeEntryEvidenceParityTest {
         val actual = SpecialistInputParity8527.shitcoinInputs8527(qualified, 0.0)
         assertEquals(native, actual)
         assertEquals(-5.0, actual.momentumPct, 0.0)
-        assertEquals(0.0, SpecialistInputParity8527.shitcoinInputs8527(read(null), 0.0).momentumPct, 0.0)
-        assertEquals(0.0, SpecialistInputParity8527.shitcoinInputs8527(read(Double.NaN), 0.0).momentumPct, 0.0)
+        // superseded by V5.0.9893 (R914) — unread momentum stays unread (NaN), never a flat 0.0
+        assertTrue(SpecialistInputParity8527.shitcoinInputs8527(read(null), 0.0).momentumPct.isNaN())
+        assertTrue(SpecialistInputParity8527.shitcoinInputs8527(read(Double.NaN), 0.0).momentumPct.isNaN())
     }
 
     @Test fun unknownOrZeroBundleCannotBecomeSyntheticTenFiftyOrEightyPercent() {
@@ -31,8 +32,11 @@ class Aate8527NativeEntryEvidenceParityTest {
 
     @Test fun unavailableVolumeCannotReceiveTheV3TotalsVolumeBonus() {
         val unknown = SpecialistInputParity8527.moonshotInputs8527(80.0, false, "PRE_IGNITION")
-        assertEquals(0, unknown.volumeScore)
-        assertEquals(0, SpecialistInputParity8527.moonshotInputs8527(Double.NaN, true, "IGNITION").volumeScore)
+        // superseded by V5.0.9893 (R910) — an unread volume is unread (VOLUME_UNREAD_9893), not 0 points of a refusal
+        assertEquals(SpecialistInputParity8527.VOLUME_UNREAD_9893, unknown.volumeScore)
+        assertEquals(SpecialistInputParity8527.VOLUME_UNREAD_9893, SpecialistInputParity8527.moonshotInputs8527(Double.NaN, true, "IGNITION").volumeScore)
+        assertEquals("the coin's own tape volume stands in", 45, SpecialistInputParity8527.moonshotInputs8527(80.0, false, "PRE_IGNITION", 45.0).volumeScore)
+        assertEquals("a provider's stated volume comes first", 80, SpecialistInputParity8527.moonshotInputs8527(80.0, true, "PRE_IGNITION", 30.0).volumeScore)
         assertEquals(0, SpecialistInputParity8527.moonshotInputs8527(0.0, true, "IGNITION").volumeScore)
         assertEquals(80, SpecialistInputParity8527.moonshotInputs8527(80.0, true, "IGNITION").volumeScore)
     }

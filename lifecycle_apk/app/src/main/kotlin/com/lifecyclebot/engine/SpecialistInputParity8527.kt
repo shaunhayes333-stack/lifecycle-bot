@@ -18,8 +18,9 @@ internal object SpecialistInputParity8527 {
     data class ShitcoinInputs(val momentumPct: Double, val bundlePct: Double)
 
     /** Signed, dated momentum and measured first-block concentration; a risk category is not a percentage. */
+    // V5.0.9893 (R914) — unread momentum is NaN (unread), not 0.0 (a flat coin): ShitCoinTraderAI scores it as unread.
     fun shitcoinInputs8527(read: SpecialistMarketInputs8522.Read, measuredBundlePct: Double): ShitcoinInputs =
-        ShitcoinInputs(read.momentumPct?.takeIf { it.isFinite() } ?: 0.0,
+        ShitcoinInputs(read.momentumPct?.takeIf { it.isFinite() } ?: Double.NaN,
             measuredBundlePct.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0)
 
 
@@ -61,23 +62,47 @@ internal object SpecialistInputParity8527 {
 
     data class MoonshotInputs(val volumeScore: Int, val phase: String)
 
+    /**
+     * V5.0.9893 (R910) — MOONSHOT's volume input. A provider's 5 m volume score when it stated one; else the coin's own
+     * tape volume on the same scale (OwnTape9893.ownVolumeScore9893); else [VOLUME_UNREAD_9893] — unread, which
+     * MoonshotTraderAI scores as a wait it could still pass, not as 0 points of a refusal. 9ZhVhB, HNzERF, 6E2mMA and
+     * 2TLmZs each scored "21 below 30" with this input unread.
+     */
+    const val VOLUME_UNREAD_9893 = -1
+
     internal fun moonshotInputs8527(measuredVolumeScore: Double, volumeObserved: Boolean,
-                                   canonicalPhase: String?): MoonshotInputs =
-        MoonshotInputs(if (volumeObserved && measuredVolumeScore.isFinite())
-            measuredVolumeScore.toInt().coerceIn(0, 100) else 0,
+                                   canonicalPhase: String?, ownVolumeScore9893: Double? = null): MoonshotInputs =
+        MoonshotInputs(moonshotVolume9893(measuredVolumeScore, volumeObserved, ownVolumeScore9893),
             canonicalPhase?.takeIf { it.isNotBlank() } ?: "MATURE_OR_UNKNOWN")
 
+    /** Pure: the provider's stated volume score, else the coin's own, else unread. */
+    internal fun moonshotVolume9893(measuredVolumeScore: Double, volumeObserved: Boolean, ownVolumeScore9893: Double?): Int = when {
+        volumeObserved && measuredVolumeScore.isFinite() -> measuredVolumeScore.toInt().coerceIn(0, 100)
+        ownVolumeScore9893 != null && ownVolumeScore9893.isFinite() -> ownVolumeScore9893.toInt().coerceIn(0, 100)
+        else -> VOLUME_UNREAD_9893
+    }
+
+    private fun ownVolume9893(ts: TokenState): Double? = try {
+        com.lifecyclebot.engine.truth.OwnTape9893.ownVolumeScore9893(com.lifecyclebot.engine.truth.OwnTape9893.read9893(ts.mint),
+            WalletManager.lastKnownSolPrice)
+    } catch (_: Throwable) { null }
+
+    private fun volumeObserved9893(ts: TokenState): Boolean =
+        try { com.lifecyclebot.v3.bridge.V3Adapter.dataKnowledge7327(ts).volume } catch (_: Throwable) { false }
+
     /** No V3-total-as-volume substitution and no stale textual phase on the execution side. */
-    fun moonshotInputs8527(ts: TokenState): MoonshotInputs = moonshotInputs8527(
-        ts.meta.volScore,
-        try { com.lifecyclebot.v3.bridge.V3Adapter.dataKnowledge7327(ts).volume } catch (_: Throwable) { false },
-        try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts).phase.name }
-        catch (_: Throwable) { null })
+    fun moonshotInputs8527(ts: TokenState): MoonshotInputs {
+        val observed = volumeObserved9893(ts)
+        return moonshotInputs8527(ts.meta.volScore, observed,
+            try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts).phase.name }
+            catch (_: Throwable) { null },
+            if (observed && ts.meta.volScore.isFinite()) null else ownVolume9893(ts))
+    }
 
     /** V5.0.9655 — exact same Int as [moonshotInputs8527](ts).hashCode() without allocating MoonshotInputs. */
     internal fun moonshotInputsHash9655(ts: TokenState): Int {
-        val observed = try { com.lifecyclebot.v3.bridge.V3Adapter.dataKnowledge7327(ts).volume } catch (_: Throwable) { false }
-        val vol = if (observed && ts.meta.volScore.isFinite()) ts.meta.volScore.toInt().coerceIn(0, 100) else 0
+        val observed = volumeObserved9893(ts)
+        val vol = moonshotVolume9893(ts.meta.volScore, observed, if (observed && ts.meta.volScore.isFinite()) null else ownVolume9893(ts))
         val phase = try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts).phase.name }
             catch (_: Throwable) { null }
         val phaseText = if (!phase.isNullOrBlank()) phase else "MATURE_OR_UNKNOWN"
@@ -93,17 +118,26 @@ internal object SpecialistInputParity8527 {
     fun namedDevSelling8527(ts: TokenState): Boolean = namedDevSelling8527(
         ts.safety.summary, ts.safety.bundleReason, ts.safety.hardBlockReasons.joinToString(" "))
 
-    internal fun topHolderPct8527(tokenPct: Double?, mapPct: Double?, safetyPct: Double,
-                                  safetyObservedAtMs: Long, nowMs: Long): Double =
+    /** V5.0.9893 (R914) — Pure: the measured top-holder share, or null when none was read (no value is filled in). */
+    internal fun observedTopHolderPct9893(tokenPct: Double?, mapPct: Double?, safetyPct: Double,
+                                         safetyObservedAtMs: Long, nowMs: Long): Double? =
         tokenPct?.takeIf { it.isFinite() && it in 0.0..100.0 }
             ?: mapPct?.takeIf { it.isFinite() && it in 0.0..100.0 }
             ?: safetyPct.takeIf { safetyObservedAtMs in 1L..nowMs && it.isFinite() && it in 0.0..100.0 }
-            ?: 20.0
+
+    internal fun topHolderPct8527(tokenPct: Double?, mapPct: Double?, safetyPct: Double,
+                                  safetyObservedAtMs: Long, nowMs: Long): Double =
+        observedTopHolderPct9893(tokenPct, mapPct, safetyPct, safetyObservedAtMs, nowMs) ?: 20.0
 
     /** Same native neutral fallback in both modes; a default safety zero is not a measured distribution. */
     fun topHolderPct8527(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Double =
         topHolderPct8527(ts.topHolderPct, ts.tokenMap.topHolderConcentrationPct, ts.safety.topHolderPct,
             ts.safety.topHolderObservedAtMs8522, nowMs)
+
+    /** V5.0.9893 (R914) — whether [ts]'s top-holder share was measured (SHITCOIN reads an unmeasured share as unknown, not 20 %). */
+    fun topHolderObserved9893(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Boolean =
+        observedTopHolderPct9893(ts.topHolderPct, ts.tokenMap.topHolderConcentrationPct, ts.safety.topHolderPct,
+            ts.safety.topHolderObservedAtMs8522, nowMs) != null
 
     /** Preserve stronger native structural refusals; apply precisely the same birth contract as the preview. */
     internal fun ageDecision8527(lane: String, eligible: Boolean, reason: String,

@@ -457,6 +457,27 @@ object MoonshotTraderAI {
     fun nearHighRefused8555(pxPeak: Double, runupPct: Double): Boolean =
         pxPeak.isFinite() && pxPeak >= 0.92 && runupPct.isFinite() && runupPct > 40.0
 
+    /**
+     * V5.0.9893 (R911) — Pure: the answer at the high, on the coin's own trades. Superseded the 8555 blanket refusal ("buys
+     * within 8 % of the peak were the worst bucket of every export"), a pooled band: 6n4ev4 was refused at its high after
+     * +221 % with 28.0 SOL bought against 13.9 SOL sold in its last minute, and went x187. At its high after a run, a coin
+     * its own buyers are still taking is open; one being sold into is refused by name; with its tape unread it waits for
+     * its next print (R910). Null = not at its high, or bought there.
+     */
+    fun nearHighReason9893(pxPeak: Double, runupPct: Double, control: com.lifecyclebot.engine.truth.OwnTape9893.Control9893): String? {
+        if (!nearHighRefused8555(pxPeak, runupPct)) return null
+        val at = "px${"%.2f".format(pxPeak)}_run${runupPct.toInt()}"
+        return when (control) {
+            com.lifecyclebot.engine.truth.OwnTape9893.Control9893.BUYERS -> null
+            com.lifecyclebot.engine.truth.OwnTape9893.Control9893.SELLERS -> "near_high_sold_into_R911_$at"
+            com.lifecyclebot.engine.truth.OwnTape9893.Control9893.UNREAD -> com.lifecyclebot.engine.truth.OwnTape9893.waitReason9893("MOONSHOT", "near_high_$at")
+        }
+    }
+
+    /** Pure (R910): the points MOONSHOT could still gain from inputs not read yet (volume up to 20, buy share up to 10). */
+    internal fun unreadPotential9893(volumeScore: Int, buyPressurePct: Double): Int =
+        (if (volumeScore < 0) 20 else 0) + (if (!buyPressurePct.isFinite()) 10 else 0)
+
     private fun alternateScoreFloor(bootstrap: Int): Int {
         val minScoreFluid7267 = com.lifecyclebot.engine.truth.NativeScoreFloor8528.resolve("MOONSHOT", bootstrap, false)
         val minScore = (minScoreFluid7267 * com.lifecyclebot.engine.LiveLayerGateRelaxer.floorMultiplier("MOONSHOT")).toInt()
@@ -509,11 +530,15 @@ object MoonshotTraderAI {
         // V5.0.8555 §LANE_SWEEP — a runner is not bought at its high: price within 8 % of the peak after a run-up of more than
         // 40 % is refused (both modes; a refusal). 5 of 6 MOONSHOT live closes were LOSS_BOUGHT_TOP; buys within 8 % of the
         // peak were the worst bucket of every export (pxPeak 0.92-0.98 PF 0.05). A base (run-up <= 40 %) at its high stays open.
+        // V5.0.9893 (R911) — at its high, the coin's own trades decide (nearHighReason9893).
         try {
             com.lifecyclebot.engine.BotService.status.tokens[mint]?.let { ts8555 ->
                 val f8555 = com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts8555, System.currentTimeMillis())
-                if (nearHighRefused8555(f8555.pxPeak, f8555.runup))
-                    return MoonshotScore(false, 0, 0.0, "near_high_8555_px${"%.2f".format(f8555.pxPeak)}_run${f8555.runup.toInt()}")
+                if (nearHighRefused8555(f8555.pxPeak, f8555.runup)) {
+                    val own9893 = com.lifecyclebot.engine.truth.OwnTape9893.read9893(mint)
+                    nearHighReason9893(f8555.pxPeak, f8555.runup, own9893.control)?.let { return MoonshotScore(false, 0, 0.0, it) }
+                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MOONSHOT_HIGH_BOUGHT_OPEN_9893") } catch (_: Throwable) {}
+                }
             }
         } catch (_: Throwable) {}
 
@@ -623,6 +648,8 @@ object MoonshotTraderAI {
         score += liqScore
         
         // Volume momentum - CRITICAL for moonshots
+        // V5.0.9893 (R910) — volumeScore < 0 is unread (SpecialistInputParity8527.VOLUME_UNREAD_9893): 0 points here, and
+        // the wait check at the bar asks whether it could still carry the coin over.
         val volScore = when {
             volumeScore > 40 -> 20
             volumeScore > 30 -> 16
@@ -749,6 +776,12 @@ object MoonshotTraderAI {
         val nudgedMinScore9515 = (maxOf(minScore, wrFloor) + personalityFloorBias + moonshotAdaptiveBias).coerceAtLeast(0)
         val effectiveMinScore = if (memeOnly) minScoreFluid7267 else com.lifecyclebot.engine.truth.LearntBars9515.scoreBar9515(maxOf(minScore, wrFloor), personalityFloorBias + moonshotAdaptiveBias)
         try { com.lifecyclebot.engine.truth.LearntBars9515.noteScore9515(score, effectiveMinScore, nudgedMinScore9515) } catch (_: Throwable) {}
+        // V5.0.9893 (R910) — below the bar with its volume or buy share still unread, and those at their best would carry it
+        // over: the coin waits for its next print (InputLanded9411 TAPE) instead of "score_21_below_30" on unread inputs.
+        if (memeOnly && com.lifecyclebot.engine.truth.OwnTape9893.waitsOnUnread9893(score, effectiveMinScore, unreadPotential9893(volumeScore, buyPressurePct)))
+            return MoonshotScore(false, score, 0.0, com.lifecyclebot.engine.truth.OwnTape9893.waitReason9893("MOONSHOT",
+                "score=${score}/${effectiveMinScore}_vol=${if (volumeScore < 0) "unread" else volumeScore.toString()}_bp=${if (buyPressurePct.isFinite()) buyPressurePct.toInt().toString() else "unread"}"),
+                effectiveFloor8535 = effectiveMinScore)
         if (score < effectiveMinScore) {
             val gateTag = if (memeOnly) "own_mint" else try { com.lifecyclebot.engine.MoonshotAdaptiveGate.phaseTag() } catch (_: Throwable) { "gate_off" }
             val tag = if (wrFloor > 0 && score < wrFloor) "wr_recovery_score_floor" else "score"

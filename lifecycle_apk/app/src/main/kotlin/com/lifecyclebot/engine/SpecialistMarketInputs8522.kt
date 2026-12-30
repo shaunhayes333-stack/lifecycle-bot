@@ -61,7 +61,7 @@ object SpecialistMarketInputs8522 {
         continuation.recentSwapMovePct?.takeIf { it.isFinite() }
             ?: change5m?.takeIf { it.isFinite() }
             ?: historyPct?.takeIf { it.isFinite() }
-            ?: continuation.takeIf { it.source == ContinuationRead8348.Source8348.FROM_TAPE && it.pct.isFinite() }?.pct
+            ?: continuation.takeIf { it.observed && it.source == ContinuationRead8348.Source8348.FROM_TAPE && it.pct.isFinite() }?.pct   // V5.0.9893 (R913) — a thin own tape is unread
 
     /** A newly observed risk must invalidate qualification even when the price and check timestamp did not move. */
     internal fun riskFingerprint8522(ts: TokenState): Int {

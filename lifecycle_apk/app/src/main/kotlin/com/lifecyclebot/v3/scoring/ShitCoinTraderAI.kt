@@ -59,13 +59,43 @@ object ShitCoinTraderAI {
     //    -8.9..-15.7 % then printed +25..+214 % within the hour (8JDn5TSG -13.7 %, never lower, then +214 %). Both books: 90 s / -8 %.
     fun neverGreenCut8555(): Pair<Long, Double> = 90L to -8.0
 
-    fun momentumScore8555(momentum: Double): Int = when {
-        momentum > 20.0 -> -10
+    /**
+     * V5.0.9893 (R912) — superseded momentumScore8555(momentum), which docked every move over +20 % by 10 from other coins'
+     * closes (SHITCOIN BREAKOUT -15.9 %, 8555). This coin's own trades decide it: a run its buyers are still taking
+     * ([control] BUYERS) is not docked; a run being sold into, or one whose tape is unread or absent, keeps the dock.
+     * Unread momentum (NaN) scores nothing. 6n4ev4 was read at +233 % with 28.0 SOL bought against 13.9 SOL sold in its
+     * last minute, docked 10 here and 30 more as overheated, scored 6 against a bar of 15, and ran x187.
+     */
+    fun momentumScore9893(momentum: Double, control: com.lifecyclebot.engine.truth.OwnTape9893.Control9893?): Int = when {
+        !momentum.isFinite() -> 0
+        momentum > 20.0 -> if (control == com.lifecyclebot.engine.truth.OwnTape9893.Control9893.BUYERS) 0 else -10
         momentum >= 8.0 -> 0
         momentum >= 2.0 -> 5
         momentum >= -6.0 -> 3
         else -> -15
     }
+
+    /**
+     * V5.0.9893 (R912) — Pure: buy-share points rise with the coin's own buy share. Superseded the V5.9.1426 curve that
+     * docked 78 %+ (-3) and 85 %+ (-8) as a "blow-off top" from a pooled score-band backtest: whether a high is being sold
+     * into is the coin's own control read (the overheat check below), not a share band. Unread (NaN) scores nothing.
+     */
+    fun buyShareScore9893(buyPressurePct: Double): Int = when {
+        !buyPressurePct.isFinite() -> 0
+        buyPressurePct >= 60 -> 18
+        buyPressurePct >= 55 -> 16
+        buyPressurePct >= 50 -> 11
+        buyPressurePct >= 45 -> 6
+        else -> 0
+    }
+
+    /** Pure (R910): the points the score could still gain from inputs not read yet (each at its best). */
+    internal fun unreadScorePotential9893(bpRead: Boolean, momentumRead: Boolean, controlUnreadOnRun: Boolean): Int =
+        (if (bpRead) 0 else 18) + (if (momentumRead) 0 else 5) + (if (controlUnreadOnRun) 10 else 0)
+
+    /** Pure (R910): the confidence it could still gain from inputs not read yet. */
+    internal fun unreadConfidencePotential9893(bpRead: Boolean, momentumRead: Boolean): Int =
+        (if (bpRead) 0 else 20) + (if (momentumRead) 0 else 20)
 
     private const val TAG = "ShitCoinAI"
     
@@ -795,6 +825,8 @@ object ShitCoinTraderAI {
         // is unchanged; Crypto passes false to score without contaminating.
         recordEducationScores: Boolean = true,
         tokenState8077: com.lifecyclebot.data.TokenState? = null,
+        // V5.0.9893 — the coin's own trades, when the caller already read them (tests); null reads them here.
+        ownTapeRead9893: com.lifecyclebot.engine.truth.OwnTape9893.Read9893? = null,
     ): ShitCoinSignal {
         
         // Check current mode
@@ -876,7 +908,18 @@ object ShitCoinTraderAI {
         var riskLevel = RiskLevel.MEDIUM
         var bundleWarning = false
         var graduationImminent = false
-        
+
+        // V5.0.9893 (R912/R914) — this coin's own inputs: its own trades (who is taking its move now), whether its buy share
+        // and momentum were read at all (NaN = unread, never a flat 0), and whether its holder share was measured. The alt
+        // scanner (no own mint) keeps its supplied numbers.
+        val ownTape9893 = if (memeOnly) (ownTapeRead9893 ?: com.lifecyclebot.engine.truth.OwnTape9893.read9893(mint)) else null
+        val control9893 = ownTape9893?.control
+        val bpRead9893 = buyPressurePct.isFinite()
+        val momentumRead9893 = momentum.isFinite()
+        val holderRead9893 = !memeOnly || tokenState8077 == null ||
+            com.lifecyclebot.engine.SpecialistInputParity8527.topHolderObserved9893(tokenState8077)
+        val holderPct9893 = if (holderRead9893) topHolderPct else 0.0
+
         // 1. LIQUIDITY SCORE (0-15 pts)
         val liqScore = when {
             liquidityUsd >= 20_000 -> 15
@@ -896,16 +939,7 @@ object ShitCoinTraderAI {
         // i.e. the LOCAL TOP. The old curve paid the most (+20) for exactly the
         // worst entries. New curve rewards the ACCUMULATION zone (55-70%: real
         // demand, two-sided book, room left to run) and DOCKS the >78% FOMO peak.
-        val buyScore = when {
-            buyPressurePct >= 85 -> -8    // parabolic one-sided blow-off = buying the top
-            buyPressurePct >= 78 -> -3    // overheated tilt
-            buyPressurePct >= 70 -> 12    // strong but not blow-off
-            buyPressurePct >= 60 -> 18    // ACCUMULATION sweet spot — best forward edge
-            buyPressurePct >= 55 -> 16
-            buyPressurePct >= 50 -> 11
-            buyPressurePct >= 45 -> 6
-            else -> 0
-        }
+        val buyScore = buyShareScore9893(buyPressurePct)   // V5.0.9893 (R912)
         shitScore += buyScore
         scoreReasons.add("buy${if(buyScore>=0)"+" else ""}$buyScore")
         
@@ -920,7 +954,7 @@ object ShitCoinTraderAI {
         // rewards real upward movement, but doesn't double-pay for "already pumped".
         // V5.0.8555 §LANE_SWEEP — superseded (>=20 → +10, >=10 → +8, >=5 → +7): the curve still paid for the breakout
         // (SHITCOIN BREAKOUT -15.9 %, PEAK -21.0 %, 5 m > +20 % -10.1 % at 5 minutes; BASE +18.7 %).
-        val momentumScore = momentumScore8555(momentum)
+        val momentumScore = momentumScore9893(momentum, control9893)   // V5.0.9893 (R912)
         shitScore += momentumScore
         if (momentumScore != 0) scoreReasons.add("mom${if(momentumScore>0)"+" else ""}$momentumScore")
 
@@ -933,7 +967,19 @@ object ShitCoinTraderAI {
         // V5.9.1426 — OVERHEATED dump-trap. The post-peak dump is the dominant
         // SHITCOIN loss path; a -10 dock was too weak to move a top-buy below the
         // floor. Tiered, sharper penalty so blow-off candles fail the gate.
-        val overheatPenalty = when {
+        // V5.0.9893 (R912) — superseded for the coin's own mint: a move over +40 % is judged on its own trades. Bought
+        // (BUYERS) it is not docked; sold into (SELLERS) it is refused by name; with its tape unread it waits for the next
+        // print (R910). The 30/22/14 dock from other coins' round trips stays only for the alt scanner, which has no tape.
+        if (memeOnly && momentumRead9893 && momentum > 40.0) when (control9893) {
+            com.lifecyclebot.engine.truth.OwnTape9893.Control9893.SELLERS -> return rejectSignal(
+                "OVERHEAT_SOLD_INTO_R912:mom=${momentum.toInt()}%_buySol=${"%.2f".format(ownTape9893?.buySol ?: 0.0)}_sellSol=${"%.2f".format(ownTape9893?.sellSol ?: 0.0)}",
+                mode, launchPlatform)
+            com.lifecyclebot.engine.truth.OwnTape9893.Control9893.UNREAD -> return rejectSignal(
+                com.lifecyclebot.engine.truth.OwnTape9893.waitReason9893("SHITCOIN", "overheat_mom=${momentum.toInt()}%_prints=${ownTape9893?.prints ?: 0}"),
+                mode, launchPlatform)
+            else -> try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SHITCOIN_RUN_BOUGHT_NOT_DOCKED_9893") } catch (_: Throwable) {}
+        }
+        val overheatPenalty = if (memeOnly) 0 else when {
             momentum > 80.0 -> 30   // parabolic — almost always round-trips to zero
             momentum > 55.0 -> 22
             momentum > 40.0 -> 14
@@ -1024,8 +1070,8 @@ object ShitCoinTraderAI {
                 riskLevel = RiskLevel.HIGH
                 -15  // Too much dev control
             }
-            topHolderPct > 30 -> -10  // Whale risk
-            topHolderPct > 20 -> -5
+            holderPct9893 > 30 -> -10  // Whale risk
+            holderPct9893 > 20 -> -5
             // V5.0.6993 §ABSENT_HOLDER_DATA_IS_NOT_PERFECT_DISTRIBUTION.
             //
             // This was `topHolderPct <= 10 -> 10`, so a topHolderPct of exactly
@@ -1046,8 +1092,8 @@ object ShitCoinTraderAI {
             //
             // Unknown now scores 0 — no bonus, no penalty — and only a real,
             // populated, healthy spread is rewarded. Matches the block below.
-            topHolderPct in 0.01..10.0 -> 10   // genuinely well distributed
-            topHolderPct <= 0.0 -> 0           // NO holder data — earns nothing
+            holderPct9893 in 0.01..10.0 -> 10   // genuinely well distributed
+            holderPct9893 <= 0.0 -> 0           // NO holder data — earns nothing (V5.0.9893: an unmeasured share reads 0 here, never the 20 % default)
             else -> 0
         }
         shitScore += holderScore
@@ -1096,9 +1142,12 @@ object ShitCoinTraderAI {
         // be genuinely PRESENT (positive) to earn points; absent/dead data earns
         // 0, and a missing-data penalty is applied. This NEVER rejects a trade —
         // it only lowers confidence, so it cannot throttle the lane.
+        // V5.0.9893 (R914) — superseded the -8 per missing input and the 20 % holder default's +10: an input not read yet
+        // earns nothing and costs nothing; whether the coin may still pass on it is the wait check at the bar (R910).
+        // 9ZhVhB read liq $194, buy share and momentum unread, holder unmeasured: 0 + 0 + 0 + 10 (default) - 16 = 0, a
+        // THRESHOLD_FAIL "no" on two inputs nobody had measured yet.
         run {
             var conf = 0
-            var missing = 0
             // Liquidity confidence (present = real pool depth)
             conf += when {
                 liquidityUsd >= 10_000 -> 20
@@ -1106,35 +1155,29 @@ object ShitCoinTraderAI {
                 liquidityUsd >= 2_500  -> 8
                 else                   -> 0      // dust = no liq confidence
             }
-            // Orderflow confidence — buyPressurePct==0 means NO orderflow data,
-            // not "balanced". Must be a real positive imbalance to count.
+            // Orderflow confidence — read from the coin's own trades; a read share of 0 (all sells) earns nothing.
             conf += when {
+                !bpRead9893            -> 0
                 buyPressurePct >= 60.0 -> 20
                 buyPressurePct >= 50.0 -> 12
                 buyPressurePct > 0.0   -> 5
-                else                   -> { missing++; 0 }   // no orderflow
+                else                   -> 0
             }
-            // Movement confidence — momentum<=0 (flat/dead/missing) earns nothing.
+            // Movement confidence — a read flat or falling move earns nothing.
             conf += when {
-                momentum >= 10.0 -> 20
-                momentum > 0.0   -> 10
-                else             -> { missing++; 0 }
+                !momentumRead9893 -> 0
+                momentum >= 10.0  -> 20
+                momentum > 0.0    -> 10
+                else              -> 0
             }
-            // Distribution confidence — topHolderPct==0 means NO holder data,
-            // which must NOT read as perfect distribution. Only a real, populated,
-            // healthy spread earns points.
+            // Distribution confidence — only a measured, healthy spread earns points.
             conf += when {
-                topHolderPct in 0.01..15.0 -> 20   // genuinely well-distributed
-                topHolderPct in 0.01..30.0 -> 10
-                topHolderPct > 30.0        -> 0    // whale-heavy
-                else                       -> { missing++; 0 }  // ==0 → unknown
+                holderPct9893 in 0.01..15.0 -> 20   // genuinely well-distributed
+                holderPct9893 in 0.01..30.0 -> 10
+                else                        -> 0    // whale-heavy or not measured
             }
             // Social/narrative confidence (already a real bonus when present)
             conf += if (socialBonus > 5) 15 else 0
-
-            // Missing-data penalty: each absent core signal (orderflow, movement,
-            // holders) drags confidence down rather than leaving it neutral.
-            conf -= missing * 8
 
             shitConfidence = conf.coerceIn(0, 100)
         }
@@ -1334,6 +1377,17 @@ object ShitCoinTraderAI {
         val passesScore = shitScore >= effectiveMinScore
         val passesConf = shitConfidence >= minConf
         
+        // V5.0.9893 (R910) — below the bar with the coin's own inputs still unread, and those inputs at their best would carry
+        // it over: it waits for its next print (InputLanded9411 TAPE), it is not refused on what nobody measured yet.
+        if ((!passesScore || !passesConf) && memeOnly) {
+            val scorePot9893 = unreadScorePotential9893(bpRead9893, momentumRead9893,
+                momentumRead9893 && momentum > 20.0 && control9893 == com.lifecyclebot.engine.truth.OwnTape9893.Control9893.UNREAD)
+            val confPot9893 = unreadConfidencePotential9893(bpRead9893, momentumRead9893)
+            val scoreCould = passesScore || com.lifecyclebot.engine.truth.OwnTape9893.waitsOnUnread9893(shitScore, effectiveMinScore, scorePot9893)
+            val confCould = passesConf || com.lifecyclebot.engine.truth.OwnTape9893.waitsOnUnread9893(shitConfidence, minConf, confPot9893)
+            if (scoreCould && confCould) return rejectSignal(com.lifecyclebot.engine.truth.OwnTape9893.waitReason9893("SHITCOIN",
+                "score=${shitScore}/${effectiveMinScore}_conf=${shitConfidence}/${minConf}_prints=${ownTape9893?.prints ?: 0}"), mode, launchPlatform)
+        }
         if (!passesScore || !passesConf) {
             val failTag = "THRESHOLD_FAIL"
             // V5.0.7948 — print the operator that actually holds for each pair (was always '<').

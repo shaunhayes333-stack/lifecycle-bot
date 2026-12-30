@@ -32,11 +32,11 @@ object TradeTape8100 {
     private const val KEEP_MS = 65L * 60_000L
     private const val MAX_TRADES = 800
     private const val MAX_MINTS = 400
-    private const val MIN_TRADES_BP = 6
+    internal const val MIN_TRADES_BP = 6
     // V5.0.8317 — 120 s → 300 s, matching [BP_WINDOW_MS]: a read two minutes after the last print returned null (STALE)
     // while its own buy-pressure window still held five minutes of prints (8314: swaps missing tape8100:STALE 2,491).
     private const val FRESH_MS = 300_000L
-    private const val BP_WINDOW_MS = 5L * 60_000L
+    internal const val BP_WINDOW_MS = 5L * 60_000L
 
     // V5.0.8169 — [priceOnly]: a pool-state price (bonding-curve account / PumpSwap vault pair) with no side or size.
     // It states price (change, shape) but never buy pressure and never an executed print for the local bars.
@@ -701,6 +701,8 @@ object TradeTape8100 {
             // V5.0.8285 FEATURE_ARRIVED_TAPE(mint)
             try { FeatureRevision8283.bumpThrottled8286(mint, FeatureKind8283.TAPE) } catch (_: Throwable) {}  // V5.0.8286
             executed8285.incrementAndGet()
+            // V5.0.9893 (R910) — a lane that waited on this coin's own tape is asked again on its next executed print
+            if (!inferred) try { InputLanded9411.landed9411(mint, InputLanded9411.TAPE_9411, recvMs) } catch (_: Throwable) {}
         }
         notes.incrementAndGet()
         bySource8169.computeIfAbsent(source.ifBlank { "other" }) { AtomicLong(0) }.incrementAndGet()
