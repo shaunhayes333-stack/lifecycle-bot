@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9932",
-  "baseline": "3572e89de1568d471a6fe00a5f595cab342e7038",
+  "version": "5.0.9933",
+  "baseline": "41d0cedac40a8e032f7f9ed7de75bcc1ed760b6d",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin first heard hours after birth is read from its whole life, not the part the phone heard, once its gap's trades are read from the chain.",
+  "hypothesis": "A late-heard coin judged on half its life can be bought under a peak made before the phone heard it; waiting for the chain gap read keeps the past-peak refusal honest for those coins.",
   "authority": {
-    "entry": "No gate changes; the coin's record (peak, first trade, trades) gains its gap's trades.",
+    "entry": "CoinLife9603.pending9603 holds a live coin while its ChainGap9932 read is queued (<= 9 min).",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "Free-node calls share the keyless governors with other market reads (one call every 450 ms, one coin at a time)"
+    "A late-heard coin that runs inside the gap read's minutes is bought later or not at all (owner: rather miss a little than buy losers)."
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One background thread, off the trading path; the lane's first look only queues the coin.",
+      "mechanism": "No change to the trading path; one record read per pending check.",
       "measure": "chainGap9932 in CoinLife9603's status line (filled, partial, failed, calls, tx, trades) and the late-heard runners' peak and stage per coin.",
       "acceptance": "A late-heard runner's record holds its trades from birth (FILLED) before its stage is read.",
-      "missing": "No phone run of 5.0.9932 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9933 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,9 +56,9 @@
     }
   },
   "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,19 +69,16 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8354CurveTapeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9933LifeWaitsForTheGapTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9933LifeWaitsForTheGapTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9933LifeWaitsForTheGapTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9933LifeWaitsForTheGapTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "020dcb06c12c7bc611e277690840ada92c5d6e8c42359e7140f6deef2fcf93b9",
+    "tested_change": "a06e797976d7e593bbbd5b4fca52dab036f85864de559875d45addd0f2997ad5",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

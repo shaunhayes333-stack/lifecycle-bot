@@ -13489,3 +13489,11 @@ New code. engine/truth/ChainGap9932.kt. When a lane first looks at a pump.fun co
 Bounds. One coin at a time; a queue of 64; at most 800 transactions a coin (past that the first 400 and the last 400 are read and the gap is PARTIAL); 8 minutes a coin; only the last 47 h (LaunchHour8628 keeps 48 h, no new store, no new table). The coin's record says what was done: CoinRecord9909.gapState9932 = FILLED (every trade of the gap is on record, or the coin was heard from birth), PARTIAL, FAILED (asked again after 30 min) or QUEUED. Counts in CoinLife9603's status line (chainGap9932). No Helius fallback for a coin about to be bought yet.
 
 Checked: Aate9932ChainGapTest. No phone run of 5.0.9932 exists.
+
+## 5.0.9933. A coin heard after its birth waits for its gap's trades before its life is judged (R408)
+
+Owner 31 Dec 2026: "id rather it miss a little than keep buying losers"; his token manager design (05:26-05:39): the coin's record is filled in full on the first read, birth from chain, its own trades and peak.
+
+Before: a coin the phone first heard hours after its birth (CZ64Zh 21.6 h, 6mP1gz 21.6 h, EoVeHc 4.8 h, 8Z9DXC 2.6 h, prGVMC 2.5 h, 4EFfD8 2.4 h, MOLLOP 2.3 h on 5.0.9902) had its life judged on the trades it was heard with, so a peak made before it was heard was invisible to the past-peak refusal (R174).
+After: while the Rust worker's gap read (ChainGap9932, R612, 5.0.9932) is queued, the first live look waits (LIFE_LOOKUP_9603, not a recorded no), at most 9 minutes; then the life read judges the coin on its trades from birth. A partial or failed read ends the wait as before.
+Changed code: truth/CoinLife9603.kt (gapPending9933), truth/ChainGap9932.kt (GAP_QUEUED_9932 readable), truth/CandidateAdmission8136.kt (comment). Test: Aate9933LifeWaitsForTheGapTest. No phone run of 5.0.9933 exists.

@@ -655,6 +655,7 @@ object CandidateAdmission8136 {
             return done(Terminal8136.REFUSE, CoinLife9603.REASON_9603, true, c.selectedSetup)
         }
         // The first live look at a coin old enough to have a past waits once, at most 5 s, for the tape's read of that past.
+        // V5.0.9933 (R408): a coin first heard after its birth also waits while the chain read of its gap is queued, at most 9 min.
         if (c.live && c.lifePending9603) {
             trace += "lifePending9603"
             return done(Terminal8136.REFUSE, CoinLife9603.PENDING_9603, false, c.selectedSetup)

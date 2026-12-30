@@ -13255,6 +13255,31 @@
           "approval": "Owner 31 Dec 2026: \"we should literally be able to build a full chart from birth on any token that hits aate by all rights\"; \"anyone can read from the block chain tho. the data is free\"; \"make sure the database doesn't become a huge issue. we can store it on phone but it must not become a new problem\" (relayed by the coordinator: backfill only the gap, free nodes, once per coin, bounded)."
         }
       ]
+    },
+    {
+      "id": "R408_LIFE_WAITS_FOR_THE_GAP_9933",
+      "rule": "A live coin old enough for the life read (10 min) whose gap read (ChainGap9932, R612: the trades between its chain birth and the first one heard) is queued is not judged on its heard trades alone: CoinLife9603.pending9603 holds it (LIFE_LOOKUP_9603, not a recorded no) while the read is queued, at most 9 minutes from the queueing. A filled, partial or failed read ends the wait.",
+      "owner": "Owner 31 Dec 2026 (Brisbane): \"id rather it miss a little than keep buying losers\"; 05:26-05:39 his design: the token manager's per-coin record is filled in full on the first read (birth from chain, own trades, peak); 23 Dec 2026: no code built on aggregate data.",
+      "evidence": "31 Dec 05:12 report (5.0.9902): CZ64Zh +5180 % first heard 21.6 h after birth (refused LIFE_LOOKUP_9603 while CORE said yes), 6mP1gz 21.6 h, EoVeHc 4.8 h, 8Z9DXC 2.6 h, prGVMC 2.5 h, 4EFfD8 2.4 h, MOLLOP 2.3 h: each read only on the trades it was heard with. Aate9933LifeWaitsForTheGapTest.",
+      "datamap": "## 5.0.9933. A coin heard after its birth waits for its gap's trades before its life is judged (R408)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "        if (gapPending9933(mint, nowMs)) return true"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "return state == ChainGap9932.GAP_QUEUED_9932 && at[0] > 0L && nowMs - at[0] in 0L until GAP_WAIT_MS_9933"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9933",
+          "change": "Added.",
+          "datamap": "## 5.0.9933. A coin heard after its birth waits for its gap's trades before its life is judged (R408)",
+          "approval": "Owner 31 Dec 2026 (Brisbane): \"id rather it miss a little than keep buying losers\"; 05:26-05:39 his design: the token manager's per-coin record is filled in full on the first read (birth from chain, own trades, peak); 23 Dec 2026: no code built on aggregate data."
+        }
+      ]
     }
   ]
 }

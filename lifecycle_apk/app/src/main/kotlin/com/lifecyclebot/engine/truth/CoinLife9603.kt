@@ -293,12 +293,28 @@ object CoinLife9603 {
      */
     fun pending9603(mint: String, ageMin: Double, nowMs: Long): Boolean {
         if (ageMin.isFinite() && ageMin < DEEP_PEAK_AGE_MIN_9603) return false
+        if (gapPending9933(mint, nowMs)) return true
         val rec = recs[mint] ?: return false
         return synchronized(rec) {
             if (rec.seed == SEED_NONE && !CoinRecord9909.seeded9909(mint) && NativeCore9765.loaded()) { ask(mint, rec, nowMs, urgent = true); rec.seed == SEED_ASKED }
             else rec.seed == SEED_ASKED && nowMs - rec.askedAt in 0L until SEED_WAIT_MS_9603
         }
     }
+
+    /**
+     * V5.0.9933 (R408) — a coin first heard after its birth is not judged on half a life. While its gap (the trades between its
+     * chain birth and the first one this phone heard, ChainGap9932, R612) is being read, its life is unknown: the peak it may
+     * already have made sits in that gap. 31 Dec 05:12 report (5.0.9902): CZ64Zh +5180 % was first heard 21.6 h after its birth,
+     * 6mP1gz 21.6 h, EoVeHc 4.8 h, 8Z9DXC 2.6 h, prGVMC 2.5 h, 4EFfD8 2.4 h, MOLLOP 2.3 h; each was read on the trades it was heard
+     * with. The first live look waits while the read is queued, at most [GAP_WAIT_MS_9933] (the read's own 8-minute budget plus
+     * a minute); a filled, partial or failed read ends the wait and the life read judges what is on record.
+     */
+    internal fun gapPending9933(mint: String, nowMs: Long): Boolean {
+        val at = LongArray(1)
+        val state = try { CoinRecord9909.gapState9932(mint, at) } catch (_: Throwable) { return false }
+        return state == ChainGap9932.GAP_QUEUED_9932 && at[0] > 0L && nowMs - at[0] in 0L until GAP_WAIT_MS_9933
+    }
+    internal const val GAP_WAIT_MS_9933 = 9L * 60_000L
 
     private fun ask(mint: String, rec: Rec, nowMs: Long, urgent: Boolean) {
         val queued = if (urgent) queue.offerFirst(mint) else queue.offerLast(mint)

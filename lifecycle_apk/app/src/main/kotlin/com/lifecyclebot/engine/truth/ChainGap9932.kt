@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object ChainGap9932 {
     private const val GAP_NONE_9932 = 0
-    private const val GAP_QUEUED_9932 = 1
+    const val GAP_QUEUED_9932 = 1   // V5.0.9933: read by CoinLife9603.gapPending9933
     /** Every trade from the chain birth to the first heard one is on record (or the phone heard the coin from its birth). */
     const val GAP_FILLED_9932 = 2
     /** Part of the gap was read: the caps were reached, or the history did not reach the birth. */
