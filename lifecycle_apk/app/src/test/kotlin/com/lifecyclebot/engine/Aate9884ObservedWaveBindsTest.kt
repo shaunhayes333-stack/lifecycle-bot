@@ -69,6 +69,6 @@ class Aate9884ObservedWaveBindsTest {
         assertNull(cd.executionChartWait9882(cd.RED_REASON_9607))
         assertNull(cd.executionChartWait9882("CHART_RED_60S_9607"))
         assertTrue(src.contains("wave == null || wave === failedTape -> false"))
-        assertTrue(src.contains("observed9884(wave, unheardMove9760(read)))"))
+        assertTrue(src.contains("observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD))"))
     }
 }

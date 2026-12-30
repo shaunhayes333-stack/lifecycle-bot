@@ -92,20 +92,23 @@ class Aate9320QuoteIdentityTest {
         } finally { f.parentFile.deleteRecursively() }
     }
 
-    @Test fun malformedRegistryPublishesNoPrefixAndRemainsRetryable() {
+    // V5.0.9902 — superseded by V5.0.9896 (R950): one bad line is skipped and counted, never a failed book. 9320 refused the
+    // whole file for one bad row, so every good pair in it stayed unread (LOAD_FAILED, retried every second) and those coins
+    // had no quote basis. The good row loads; the bad row is counted and is not written back.
+    @Test fun malformedRowIsSkippedAndCountedWhileTheGoodRowsLoad() {
         val f = checkpoint()
         try {
             f.writeText("$mint $quote\ninvalid-row\n")
             unread()
-            assertFalse(QuoteTruth8952.restorePairs9320(f))
-            assertNull(QuoteTruth8952.quoteMintOf9105(mint))
-            assertFalse(QuoteTruth8952.quoteIdentityReady9320(mint))
-            assertFalse(QuoteTruth8952.savePairs9320(f, 5_000L))
-            assertEquals("$mint $quote\ninvalid-row\n", f.readText())
-            f.writeText("$mint $quote\n")
             assertTrue(QuoteTruth8952.restorePairs9320(f))
             assertEquals(quote, QuoteTruth8952.quoteMintOf9105(mint))
+            assertTrue(QuoteTruth8952.quoteIdentityReady9320(mint))
             assertTrue(QuoteTruth8952.nonSol8952(mint))
+            assertEquals(1, field("restoreSkipped9896").getInt(QuoteTruth8952))
+            assertTrue(QuoteTruth8952.statusLine8952().contains("skipped9896=1"))
+            assertTrue(QuoteTruth8952.savePairs9320(f, 5_000L))
+            assertFalse(f.readText().contains("invalid-row"))
+            assertTrue(f.readText().contains("$mint $quote"))
         } finally { f.parentFile.deleteRecursively() }
     }
 

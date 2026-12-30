@@ -610,6 +610,6 @@ object QuoteTruth8952 {
         nonSol.clear(); convertedPx.clear(); byKind.clear(); legacyLayout.set(0L); quoteLayout.set(0L); curveWritesRefused.set(0L)
         byQuote9105.clear(); quoteOf9105.clear(); lamportReadsConverted9106.set(0L); lamportReadsUnpriced9106.set(0L); unpricedWhy9738.clear()
         loaded9107 = true; loading9107.set(true); savedAt9107 = Long.MAX_VALUE / 2
-        dirty9107 = false; saveAttempt9320 = 0L; loadAttempt9320 = 0L; pairFailure9320 = null
+        dirty9107 = false; saveAttempt9320 = 0L; loadAttempt9320 = 0L; pairFailure9320 = null; restoreSkipped9896 = 0
     }
 }

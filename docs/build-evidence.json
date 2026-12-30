@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9901",
-  "baseline": "b804d6f410ca023d4c5d358cde8b0bd74b0e224e",
+  "version": "5.0.9902",
+  "baseline": "0ab6f94845d28148b7ccbd06a5cc1cffdb6df64c",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A chart wait at a coin's own top woke only on a turn to GREEN, so a coin already green at its top (ELONGATE +1528 %, FpC2Ng +457 % on 5.0.9891) stayed refused while it ran; waking on the print that clears its own top read makes the chart a wait, not a refusal. Separately, 5.0.9891 held a coin with nothing read at all as a seen silence (Aate9762 red on main).",
+  "hypothesis": "5.0.9901's GitHub run (52790136989) failed five tests that pinned words, not trading: 9896's own superseded-comment named the record reads its R950 pins forbid, 9901 gave observed9884 a third argument its R930 pin did not follow, and 9896's skip-and-count pair restore (R950) was still tested as a whole-file refusal.",
   "authority": {
-    "entry": "ChartTurn9727: a top wait (thin buyers, no pullback, stalled) also wakes the ordinary full pass when the coin's own wave clears it; ChartDirection9607.observed9884: no trade heard and no price read is unread.",
+    "entry": "No change.",
     "exit": "No change.",
-    "accounting": "No change."
+    "accounting": "No change. QuoteTruth8952's test reset also clears the restore's skipped-row count."
   },
   "regression_risks": [
-    "A coin that clears its top read for one print and fails it again on the next spends one of its six wakes per window",
-    "A coin with no trade heard and no price read is no longer held on no buyers; its trades are still asked for"
+    "None in trading: one comment reworded and one test-reset line; the rest are test pins brought to the code on main"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One extra tape walk (two windows) on prints of a coin waiting at its top, at most every 500 ms.",
+      "mechanism": "No trading change.",
       "measure": "chartTurn9727 woken counts and cycleClock9238 ENTRY_CHECKS p90, same device and mode, before and after.",
       "acceptance": "No rise in ENTRY_CHECKS p90 or tapeReader9208 readerBusy against the 5.0.9891 report.",
-      "missing": "No phone run of 5.0.9901 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9902 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,8 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,24 +68,26 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9901TopWaitWakesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320QuoteIdentityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8755StrategyLabTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9023StructureRunnerShareTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9896RegressionsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9901TopWaitWakesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9896RegressionsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320QuoteIdentityTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "97b7ce83d23e891a84eebabd65862b8315e6c0e0d2f1a5341a4f0995c6015e83",
+    "tested_change": "302e1fa7a789fe048300815a12354500a3ad3856cd4f6aab5ded0986ab0dd260",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "ELONGATE and FpC2Ng (5.0.9891 report): refused at their tops and never woken; on 5.0.9901 their clearing print wakes the full pass. SPEED's thin top still waits (Aate9901TopWaitWakesTest).",
-    "No phone run of 5.0.9901 exists."
+    "Run 52790136989 on 5.0.9901: 15624 tests, 5 failed (Aate8755:105, Aate9023:24, Aate9320:100, Aate9884:72, Aate9896:36); each now reads the code on main.",
+    "No phone run of 5.0.9902 exists."
   ]
 }

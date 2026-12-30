@@ -727,8 +727,8 @@ object CandidateAdmission8136 {
         c.structuralRisk?.let {
             val isLaunchLearned = it.startsWith("FRESH_LAUNCH_")
             // V5.0.9896 (R950) — the coin's own facts decide, never a pooled record. superseded: 8696 / 8755 let the lane's (or all
-            // lanes') record of graded refusals turn this refusal on and off (GateOutcome8418.selectionGateRetired8696 /
-            // structureBindsByRecord8755), a pooled grade deciding a live coin, which the owner's hard rule bans ("never grade or
+            // lanes') record of graded refusals turn this refusal on and off (the retired-gate and record-binds reads, both
+            // removed), a pooled grade deciding a live coin, which the owner's hard rule bans ("never grade or
             // score a token with aggregate data"; R194). The stage itself is read per coin (TokenMetricStageRouter, where an active
             // curve is now known by its curve key, not only by a fresh reserve read: 14 of the 17 runners it refused on 9842 were
             // curve coins staged as thin pools). A thin pool that ran and is still at its high (THIN_LIQ_RUNUP alone) is a chase:
