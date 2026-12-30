@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicLong
  * coins' read times.
  */
 object CoinCortex9926 {
-    const val OUT_9926 = 18
+    const val OUT_9926 = 19   // V5.0.9943 — 18: the move over 300 s (was 18 values)
     private const val MIN_GAP_MS_9926 = 15_000L
     private const val GRADE_AFTER_MS_9926 = 15 * 60_000L
     private const val LOOKBACK_MS_9926 = 6 * 3_600_000L
@@ -111,6 +111,8 @@ object CoinCortex9926 {
             st.readAt = nowMs; st.perMin = out[15].takeIf { it.isFinite() } ?: 0.0
             val score = score9926(v, out)
             CoinRecord9909.cortex9926(mint, v, score, nowMs)
+            // V5.0.9943 (R616) — the lanes read the coin's 5 minute change and buy share from this same read of its own trades
+            CoinRecord9909.flow9943(mint, out[18], out[11], if (out[2].isFinite()) nowMs - (out[2] * 1_000.0).toLong() else 0L, nowMs)
             synchronized(counts) { counts[v]++ }
             if (v == 0) return
             // one read a minute per coin is graded: the grade is the coin's next 15 min, not every second of it
@@ -198,24 +200,25 @@ object CoinCortex9926 {
         val firstSeen = HashMap<Int, Int>()       // wallet -> dense index, in order of first appearance
         val flags = ArrayList<Int>()              // bit 0 opened with a buy, bit 1 counted as a 300 s buyer
         var count = 0L; var firstAt = Long.MAX_VALUE; var newestAt = Long.MIN_VALUE; var newestPx = Double.NaN
+        var firstPx = Double.NaN
         var bPx = 0.0; var bAt = 0L; var bSlot = Long.MIN_VALUE
         var rPx = 0.0; var rAt = 0L; var rSlot = Long.MIN_VALUE
-        val before = doubleArrayOf(Double.NaN, Double.NaN, Double.NaN)
-        val ago = longArrayOf(30_000L, 120_000L, 600_000L)
+        val before = doubleArrayOf(Double.NaN, Double.NaN, Double.NaN, Double.NaN)
+        val ago = longArrayOf(30_000L, 120_000L, 600_000L, 300_000L)
         var buy60 = 0.0; var all60 = 0.0; var buy300 = 0.0; var all300 = 0.0; var sell300 = 0.0; var early300 = 0.0
         var buyers300 = 0L; var new120 = 0L; var last120 = 0L; var prev120 = 0L
         for (i in 0 until n) {
             val t = at[i]; val p = px[i]; val s = sol[i]; val b = buy[i].toInt() == 1; val w = wid[i]
             if (t > now || t <= 0L || !(p.isFinite() && p > 0.0)) continue
             count++
-            if (t < firstAt) firstAt = t
+            if (t < firstAt) { firstAt = t; firstPx = p }
             if (t > newestAt || (t == newestAt && p > newestPx)) { newestAt = t; newestPx = p }
             val sl = (t.toDouble() / SLOT_MS_9926.toDouble()).toLong()
             if (sl == bSlot) { if (p >= bPx) { bPx = p; bAt = t } }
             else if (p > bPx) { if (bPx > 0.0) { rPx = bPx; rAt = bAt; rSlot = bSlot }; bPx = p; bAt = t; bSlot = sl }
             else if (sl == rSlot) { if (p >= rPx) { rPx = p; rAt = t } }
             else if (p > rPx) { rPx = p; rAt = t; rSlot = sl }
-            for (k in 0 until 3) if (t <= now - ago[k]) before[k] = p
+            for (k in 0 until 4) if (t <= now - ago[k]) before[k] = p
             val age = now - t
             val sv = if (s.isFinite() && s > 0.0) s else 0.0
             var d = -1; var fresh = false
@@ -255,6 +258,8 @@ object CoinCortex9926 {
         out[15] = last120.toDouble() / 2.0
         out[16] = last120.toDouble() / maxOf(prev120, 1L).toDouble()
         out[17] = all300
+        if (before[3] > 0.0) out[18] = newestPx / before[3] - 1.0
+        else if (count >= 3 && firstPx > 0.0) out[18] = newestPx / firstPx - 1.0
         return verdict9926(out)
     }
 

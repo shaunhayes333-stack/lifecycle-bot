@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 /** V5.0.9765 — native/aate_core (Rust, about 6 KB, no libc): the entry points. It makes no Java object: every buffer is the caller's and is reused where it can be. */
 object NativeCore9765 {
-    const val ABI = 9926   // V5.0.9926: coinRead (CoinCortex9926); 9909: lifeMark, lifeFold, lifeRead (CoinRecord9909); 9866: addressBatch; 9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
+    const val ABI = 9943   // V5.0.9943: coinRead writes 19 values (the 300 s move); 9926: coinRead (CoinCortex9926); 9909: lifeMark, lifeFold, lifeRead (CoinRecord9909); 9866: addressBatch; 9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
     external fun abi(): Int
     /** ABI 9866: encode at most 512 public addresses, 4 BE words per address. The output
      * stride is 45 bytes: length 32..44 and ASCII base58. No private keys, price or trading decisions. */

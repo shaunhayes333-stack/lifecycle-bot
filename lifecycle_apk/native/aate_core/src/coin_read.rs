@@ -7,7 +7,7 @@
 //! Wallets come in as the caller's ids (0 for none). They are made dense here, in order of first appearance, in the caller's
 //! table (2 * cap i32, cap a power of two, filled with i32::MIN), with one flag byte per wallet in the caller's `first_buy`.
 
-pub const OUT: usize = 18;
+pub const OUT: usize = 19;
 /// A high needs the coin's own trades in two different slots of this length (CoinRecord9909's and CoinLife9603's rule).
 pub const SLOT_MS: i64 = 5_000;
 /// The first buyers whose selling is read as the launch's own supply coming back.
@@ -49,7 +49,8 @@ fn dense(t: &mut [i32], w: i32, next: &mut usize) -> Option<(usize, bool)> {
 ///   10 buy share of SOL over 60 s, 11 over 300 s, 12 distinct buyers over 300 s, 13 brand-new buyers over 120 s
 ///   (wallets whose first trade on this coin is a buy in that window), 14 share of the 300 s sell SOL sold by the coin's
 ///   first EARLY_WALLETS wallets that opened with a buy, 15 trades a minute over 120 s, 16 trades in the last 120 s over
-///   the 120 s before (at least 1 below), 17 SOL traded over 300 s.
+///   the 120 s before (at least 1 below), 17 SOL traded over 300 s, 18 move over 300 s, or since its first trade when
+///   it has traded under 300 s and 3+ times (V5.0.9943: the lanes' own-trade 5 minute change).
 /// The high is the top of the coin's best slot when another slot traded within 2 % of it, else the top of its second-best slot:
 /// one trade, or one 5 s burst, never sets the high on its own. Returns the verdict (THIN .. FADED), or -1 on bad input.
 #[allow(clippy::too_many_arguments)]
@@ -61,11 +62,12 @@ pub fn read(at: &[i64], px: &[f64], sol: &[f64], buy: &[u8], wid: &[i32], n: usi
     for v in out.iter_mut().take(OUT) { *v = f64::NAN; }
     let mut next = 0usize;
     let (mut count, mut first_at, mut newest_at, mut newest_px) = (0i64, i64::MAX, i64::MIN, f64::NAN);
+    let mut first_px = f64::NAN;
     // best and second-best 5 s slots: (top price, its time, slot)
     let (mut b_px, mut b_at, mut b_slot) = (0.0f64, 0i64, i64::MIN);
     let (mut r_px, mut r_at, mut r_slot) = (0.0f64, 0i64, i64::MIN);
-    let mut before = [f64::NAN; 3];
-    let ago = [30_000i64, 120_000, 600_000];
+    let mut before = [f64::NAN; 4];
+    let ago = [30_000i64, 120_000, 600_000, 300_000];
     let (mut buy60, mut all60, mut buy300, mut all300, mut sell300, mut early_sell300) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     let (mut buyers300, mut new120, mut last120, mut prev120) = (0i64, 0i64, 0i64, 0i64);
     // first_buy per dense wallet: bit 0 its first trade on this coin was a buy, bit 1 already counted as a 300 s buyer
@@ -75,14 +77,14 @@ pub fn read(at: &[i64], px: &[f64], sol: &[f64], buy: &[u8], wid: &[i32], n: usi
         i += 1;
         if t > now || t <= 0 || !(p.is_finite() && p > 0.0) { continue; }
         count += 1;
-        if t < first_at { first_at = t; }
+        if t < first_at { first_at = t; first_px = p; }
         if t > newest_at || (t == newest_at && p > newest_px) { newest_at = t; newest_px = p; }
         let sl = slot_of(t);
         if sl == b_slot { if p >= b_px { b_px = p; b_at = t; } }
         else if p > b_px { if b_px > 0.0 { r_px = b_px; r_at = b_at; r_slot = b_slot; } b_px = p; b_at = t; b_slot = sl; }
         else if sl == r_slot { if p >= r_px { r_px = p; r_at = t; } }
         else if p > r_px { r_px = p; r_at = t; r_slot = sl; }
-        for k in 0..3 { if t <= now - ago[k] { before[k] = p; } }
+        for k in 0..4 { if t <= now - ago[k] { before[k] = p; } }
         let age = now - t;
         let sv = if s.is_finite() && s > 0.0 { s } else { 0.0 };
         let mut d: Option<usize> = None;
@@ -129,6 +131,8 @@ pub fn read(at: &[i64], px: &[f64], sol: &[f64], buy: &[u8], wid: &[i32], n: usi
     out[15] = last120 as f64 / 2.0;
     out[16] = last120 as f64 / (prev120.max(1)) as f64;
     out[17] = all300;
+    if before[3] > 0.0 { out[18] = newest_px / before[3] - 1.0; }
+    else if count >= 3 && first_px > 0.0 { out[18] = newest_px / first_px - 1.0; }
     verdict(out)
 }
 

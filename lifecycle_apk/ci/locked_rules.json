@@ -13560,6 +13560,43 @@
           "approval": "Owner 17 Dec 2026: \"we have to relook at coins\"; 31 Dec 2026: \"build anything thats common sense as you come across it\"."
         }
       ]
+    },
+    {
+      "id": "R616_MOMENTUM_FROM_THE_COINS_OWN_TRADES_9943",
+      "rule": "When the lanes' trade tape has no fresh 5 minute change or buy pressure for a coin and no provider observation stands, the lanes read the coin's own record: its move over the last 300 s (since its first trade while younger, 3+ trades) and its 300 s buy share, from its own trades, only from a read under 60 s old of a coin that traded in the last 5 minutes.",
+      "owner": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\"",
+      "evidence": "5.0.9902: 5J1jLq, 8TPMc2, TOKENS, zuzqTt, HbRcia, 2VbLWt, EoVeHc, 6mP1gz waited NATIVE_MOMENTUM_UNOBSERVED.",
+      "datamap": "## 5.0.9943. The lanes' 5 minute change and buy pressure come from the coin's own trades when the tape holds no fresh read (R616)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneInputTruth8236.kt",
+          "contains": "?: return ownFlow9943(ts.mint, nowMs)?.first"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneInputTruth8236.kt",
+          "contains": "?: return provider ?: ownFlow9943(ts.mint, nowMs)?.second"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneInputTruth8236.kt",
+          "contains": "internal const val OWN_FLOW_READ_MS_9943 = 60_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
+          "contains": "CoinRecord9909.flow9943(mint, out[18], out[11],"
+        },
+        {
+          "file": "native/aate_core/src/coin_read.rs",
+          "contains": "else if count >= 3 && first_px > 0.0 { out[18] = newest_px / first_px - 1.0; }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9943",
+          "change": "Added.",
+          "datamap": "## 5.0.9943. The lanes' 5 minute change and buy pressure come from the coin's own trades when the tape holds no fresh read (R616)",
+          "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (coordinator: a curve coin's momentum from its own trades the moment it has a few)."
+        }
+      ]
     }
   ]
 }

@@ -79,10 +79,10 @@ object LaneInputTruth8236 {
         val provider = ts.lastBuyPressurePct.takeIf {
             prior?.source != "TAPE_8100" && fresh8491(observed, nowMs) && it.isFinite() && it in 0.0..100.0
         }
-        val tape = try { TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return provider
+        val tape = try { TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return provider ?: ownFlow9943(ts.mint, nowMs)?.second
         // A new mark or a lone transaction cannot displace a provider observation.
         if (provider != null && !newerExecutedPressure9883(tape, observed, nowMs)) return provider
-        val bp = tape.executedBp?.takeIf { fresh8491(tape.flowAtMs, nowMs) && it.isFinite() && it in 0.0..100.0 } ?: return provider
+        val bp = tape.executedBp?.takeIf { fresh8491(tape.flowAtMs, nowMs) && it.isFinite() && it in 0.0..100.0 } ?: return provider ?: ownFlow9943(ts.mint, nowMs)?.second
         if (prior?.observedAtMs != tape.flowAtMs || prior.value != bp)
             TokenFacts.noteTapeRead(ts, bp, null, tape.flowAtMs, nowMs)
         return bp
@@ -92,12 +92,34 @@ object LaneInputTruth8236 {
         val prior = TokenFacts.fact(ts, TokenFacts.Field.CHANGE_5M_PCT)
         if (prior?.source != "TAPE_8100" && fresh8491(ts.priceChangeObservedAtMs8084, nowMs))
             ts.lastPriceChange5m.takeIf { it.isFinite() }?.let { return it }
-        val tape = try { TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return null
-        val change = tape.chg?.first?.takeIf { fresh8491(tape.markAtMs, nowMs) && it.isFinite() } ?: return null
+        val tape = try { TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return ownFlow9943(ts.mint, nowMs)?.first
+        val change = tape.chg?.first?.takeIf { fresh8491(tape.markAtMs, nowMs) && it.isFinite() } ?: return ownFlow9943(ts.mint, nowMs)?.first
         if (prior?.observedAtMs != tape.markAtMs || prior.value != change)
             TokenFacts.noteTapeRead(ts, null, change, tape.markAtMs, nowMs)
         return change
     }
+
+    /**
+     * V5.0.9943 (R616) §MOMENTUM_FROM_THE_COINS_OWN_TRADES — when the lanes' trade tape holds no fresh read of the coin, its 5 minute
+     * change (%) and buy pressure (%) as its own record read them from its own trades (CoinRecord9909.flow9943, CoinCortex9926's read
+     * in Rust, kept from its chain birth by R612): the move over the last 300 s, or since its first trade while it has traded
+     * under 300 s and 3+ times. Only a read made in the last [OWN_FLOW_READ_MS_9943] of a coin whose newest trade is fresh
+     * ([fresh8491]); either value null when unread. 5.0.9902: 8 runners waited NATIVE_MOMENTUM_UNOBSERVED (5J1jLq, 8TPMc2, TOKENS,
+     * zuzqTt, HbRcia, 2VbLWt, EoVeHc, 6mP1gz) on a tape window that held no fresh read of them.
+     */
+    internal fun ownFlow9943(mint: String, nowMs: Long): Pair<Double?, Double?>? {
+        val f: com.lifecyclebot.engine.truth.CoinRecord9909.Flow9943 = try { com.lifecyclebot.engine.truth.CoinRecord9909.flowRead9943(mint) } catch (_: Throwable) { null } ?: return null
+        return own9943(f.move5m, f.buyShare300, f.newestTradeMs, f.readAtMs, nowMs)
+    }
+
+    /** Pure (V5.0.9943): the record's own-trade flow as (5 m change %, buy pressure %), or null when the read is stale or empty. */
+    internal fun own9943(move5m: Double, buyShare300: Double, newestTradeMs: Long, readAtMs: Long, nowMs: Long): Pair<Double?, Double?>? {
+        if (nowMs - readAtMs !in 0L..OWN_FLOW_READ_MS_9943 || !fresh8491(newestTradeMs, nowMs)) return null
+        val chg = (move5m * 100.0).takeIf { it.isFinite() }
+        val bp = (buyShare300 * 100.0).takeIf { it.isFinite() && it in 0.0..100.0 }
+        return if (chg == null && bp == null) null else chg to bp
+    }
+    internal const val OWN_FLOW_READ_MS_9943 = 60_000L
 
     private val MCAP_RULES = listOf("MCAP_TOO_LOW", "MCAP TOO LOW", "MCAP_TOO_LOW_", "MCAP=UNKNOWN")
     private val MOMENTUM_RULES = listOf("NO_CONTINUATION", "NO_MOMENTUM", "MOMENTUM_TOO_LOW", "WEAK_MOMENTUM:", "MOM=")

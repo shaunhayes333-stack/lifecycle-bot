@@ -55,6 +55,11 @@ object CoinRecord9909 {
     // V5.0.9932 (R612) — whether the coin's trades from its chain birth to the first one this phone heard are on record (ChainGap9932)
     private val gapState = ByteArray(CAP_9909)
     private val gapAt = LongArray(CAP_9909)
+    // V5.0.9943 (R616) — the coin's own-trade 5 minute change and 300 s buy share (CoinCortex9926's read), its newest trade, the read
+    private val flMove = DoubleArray(CAP_9909)
+    private val flBuy = DoubleArray(CAP_9909)
+    private val flTrade = LongArray(CAP_9909)
+    private val flAt = LongArray(CAP_9909)
     private val slots = ConcurrentHashMap<String, Int>()
     private val stripes = Array(STRIPES) { Any() }
     private val alloc = Any()
@@ -93,6 +98,7 @@ object CoinRecord9909 {
                 cxVerdict[s] = 0; cxAt[s] = 0L; cxScore[s] = 0.0
                 gVerdict[s] = 0; gMax[s] = 0.0; gMin[s] = 0.0; gAt[s] = 0L; gOld[s] = 0
                 gapState[s] = 0; gapAt[s] = 0L
+                flMove[s] = Double.NaN; flBuy[s] = Double.NaN; flTrade[s] = 0L; flAt[s] = 0L
                 owner[s] = mint
                 slots[mint] = s
             }
@@ -280,6 +286,30 @@ object CoinRecord9909 {
         return synchronized(stripe(s)) { if (owner[s] != mint) 0L else l[s * NL_9909 + 4].takeIf { it > 0L } ?: l[s * NL_9909 + 3] }
     }
 
+    /**
+     * V5.0.9943 (R616) — the coin's own-trade flow as CoinCortex9926 read it at [readAtMs]: its move over the last 300 s (since its
+     * first trade while it has traded under 300 s and 3+ times; NaN unread), the buy share of its SOL over 300 s (0..1, NaN
+     * unread) and its newest trade's chain time. Written by CoinCortex9926 only; the newest read wins.
+     */
+    fun flow9943(mint: String, move5m: Double, buyShare300: Double, newestTradeMs: Long, readAtMs: Long) {
+        if (mint.isBlank() || readAtMs <= 0L) return
+        val s = slotFor(mint)
+        synchronized(stripe(s)) {
+            if (owner[s] != mint || readAtMs < flAt[s]) return
+            flMove[s] = if (move5m.isFinite()) move5m else Double.NaN
+            flBuy[s] = if (buyShare300.isFinite() && buyShare300 in 0.0..1.0) buyShare300 else Double.NaN
+            flTrade[s] = newestTradeMs; flAt[s] = readAtMs
+        }
+    }
+
+    /** V5.0.9943 (R616) — (move over 300 s as a fraction, buy share 0..1, newest trade ms, read ms), or null when never read. */
+    class Flow9943(val move5m: Double, val buyShare300: Double, val newestTradeMs: Long, val readAtMs: Long)
+
+    fun flowRead9943(mint: String): Flow9943? {
+        val s = slots[mint] ?: return null
+        return synchronized(stripe(s)) { if (owner[s] != mint || flAt[s] <= 0L) null else Flow9943(flMove[s], flBuy[s], flTrade[s], flAt[s]) }
+    }
+
     /** V5.0.9932 — the coin's chain birth and its first trade on record (0 where unread), one array read. */
     fun birthAndFirst9932(mint: String): LongArray? {
         val s = slots[mint] ?: return null
@@ -314,6 +344,7 @@ object CoinRecord9909 {
             java.util.Arrays.fill(cxVerdict, 0); java.util.Arrays.fill(cxAt, 0L); java.util.Arrays.fill(cxScore, 0.0)
             java.util.Arrays.fill(gVerdict, 0); java.util.Arrays.fill(gMax, 0.0); java.util.Arrays.fill(gMin, 0.0); java.util.Arrays.fill(gAt, 0L); java.util.Arrays.fill(gOld, 0)
             java.util.Arrays.fill(gapState, 0); java.util.Arrays.fill(gapAt, 0L)
+            java.util.Arrays.fill(flMove, Double.NaN); java.util.Arrays.fill(flBuy, Double.NaN); java.util.Arrays.fill(flTrade, 0L); java.util.Arrays.fill(flAt, 0L)
         }
         trades.set(0); ignored.set(0); nativeAbsent.set(0); seeds.set(0); evicted.set(0); births.set(0)
     }
