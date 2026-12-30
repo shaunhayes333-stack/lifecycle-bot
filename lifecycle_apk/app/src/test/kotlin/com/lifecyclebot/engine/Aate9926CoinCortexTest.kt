@@ -123,25 +123,39 @@ class Aate9926CoinCortexTest {
             }
         }
         val readAt = x.t.last() + 1_000L
-        CoinCortex9926.runForTest9926(mint, "GRADE", readAt)
+        CoinCortex9926.oldForTest9926(mint, "SOME_RULE")          // what the old Cortex would have refused, kept with the read
+        CoinCortex9926.runForTest9926(mint, readAt)
         assertEquals(1, CoinRecord9909.cortexRead9926(mint)?.first)   // BUILDING lands in the coin's record
-        CoinCortex9926.runForTest9926("Other9926", "OTHER", later)    // the next read grades what is due
-        val g: CoinCortex9926.Graded9926 = CoinCortex9926.gradedForTest9926(mint).single()
+        CoinCortex9926.runForTest9926("Other9926", later)    // the next read grades what is due
+        val g: CoinRecord9909.Grade9926 = CoinRecord9909.gradeRead9926(mint)!!
         assertEquals("BUILDING", CoinCortex9926.VERDICTS_9926[g.verdict])
-        assertEquals(100.0, g.maxAfterPct, 1e-6)
-        assertEquals(50.0, g.minAfterPct, 1e-6)
-        assertEquals(50.0, g.lastAfterPct, 1e-6)
-        assertTrue(CoinCortex9926.section9926().contains("GRADE $mint"))
+        assertEquals(100.0, g.maxPct, 1e-6)
+        assertEquals(50.0, g.minPct, 1e-6)
+        assertEquals(1, g.old)
+        assertEquals(" cortex=BUILDING,graded:BUILDING+100%/+50%,oldCortex:refuse", CoinCortex9926.field9926(mint))
+        assertEquals("", CoinCortex9926.field9926("NeverRead9926"))
+    }
+
+    @Test fun aYoungCoinIsReadOnEveryTradeAndAnOlderOneByItsOwnTapeSpeed() {
+        val now = 1_798_000_000_000L
+        assertEquals(1_000L, CoinCortex9926.gap9926(now - 60_000L, 0.0, now))           // first 5 min from birth
+        assertEquals(1_000L, CoinCortex9926.gap9926(0L, 0.0, now))                      // birth unknown
+        assertEquals(3_000L, CoinCortex9926.gap9926(now - 3_600_000L, 45.0, now))
+        assertEquals(8_000L, CoinCortex9926.gap9926(now - 3_600_000L, 12.0, now))
+        assertEquals(15_000L, CoinCortex9926.gap9926(now - 3_600_000L, 2.0, now))
+        val rec = File("src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt").readText()
+        assertTrue(rec.contains("if (r == 1) CoinCortex9926.onTrade9926(mint)"))
     }
 
     @Test fun itIsAskedAtTheGateAndDecidesNothing() {
         val cx = File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText()
         val gate = cx.substringAfter("fun entryRefusal(").substringBefore("fun strongSetupNegative8094(")
-        assertTrue(gate.contains("com.lifecyclebot.engine.truth.CoinCortex9926.ask9926(ts.mint, ts.symbol, rule)"))
+        assertTrue(gate.contains("com.lifecyclebot.engine.truth.CoinCortex9926.ask9926(ts.mint, rule)"))
         assertTrue(gate.contains("return null\n    }"))
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt").readText()
         assertFalse(src.contains("ForwardReturnLabeler7731") || src.contains("LanePlaybook7907") || src.contains("CortexScoreboard7885"))
-        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt").readText()
-            .contains("com.lifecyclebot.engine.truth.CoinCortex9926.section9926()"))
+        // no report section of its own: one field on the coin's runner row
+        assertFalse(File("src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt").readText().contains("CoinCortex9926"))
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt").readText().contains("CoinCortex9926.field9926(mint)"))
     }
 }

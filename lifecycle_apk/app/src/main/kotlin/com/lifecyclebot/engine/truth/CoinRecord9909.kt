@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicLong
  * read as top + 5 s). A mark from one feed beside a mark from another became a "peak" seconds old; a stored candle row became a
  * peak days old. The record has none of those inputs.
  *
- * Memory: fixed arrays, [CAP_9909] coins x 185 bytes (1.5 MB with 9912, 9918 and 9926), no object per trade or per read.
+ * Memory: fixed arrays, [CAP_9909] coins x 210 bytes (1.7 MB with 9912, 9918 and 9926), no object per trade or per read.
  */
 object CoinRecord9909 {
     private const val ND_9909 = 4
@@ -46,6 +46,12 @@ object CoinRecord9909 {
     private val cxVerdict = ByteArray(CAP_9909)
     private val cxAt = LongArray(CAP_9909)
     private val cxScore = DoubleArray(CAP_9909)
+    // V5.0.9926 — the newest graded read: its verdict, the coin's own high and low (%) in the 15 min after it, and the read's time
+    private val gVerdict = ByteArray(CAP_9909)
+    private val gMax = DoubleArray(CAP_9909)
+    private val gMin = DoubleArray(CAP_9909)
+    private val gAt = LongArray(CAP_9909)
+    private val gOld = ByteArray(CAP_9909)   // what the old Cortex's read said at that moment: 0 nothing, 1 would refuse, 2 no read
     private val slots = ConcurrentHashMap<String, Int>()
     private val stripes = Array(STRIPES) { Any() }
     private val alloc = Any()
@@ -82,6 +88,7 @@ object CoinRecord9909 {
                 buyPx[s] = 0.0; buyAt[s] = 0L
                 resReal[s] = 0.0; resVSol[s] = 0.0; resVTok[s] = 0.0; resAt[s] = 0L
                 cxVerdict[s] = 0; cxAt[s] = 0L; cxScore[s] = 0.0
+                gVerdict[s] = 0; gMax[s] = 0.0; gMin[s] = 0.0; gAt[s] = 0L; gOld[s] = 0
                 owner[s] = mint
                 slots[mint] = s
             }
@@ -115,6 +122,7 @@ object CoinRecord9909 {
         }
         if (r == 1) trades.incrementAndGet() else ignored.incrementAndGet()
         CoinLife9603.afterTrade9909(mint, px, atMs)
+        if (r == 1) CoinCortex9926.onTrade9926(mint)   // V5.0.9926 — the Cortex reads a coin as it trades (off this thread)
     }
 
     /** True once the coin's stored trades were folded in (or found empty) since its slot was given to it. */
@@ -245,6 +253,29 @@ object CoinRecord9909 {
         return synchronized(stripe(s)) { if (owner[s] != mint || cxAt[s] <= 0L) null else Triple(cxVerdict[s].toInt(), cxScore[s], cxAt[s]) }
     }
 
+    /** V5.0.9926 — the grade of the Cortex read made at [readAtMs]: the coin's own high and low (%) in the 15 min after it. */
+    fun grade9926(mint: String, verdict: Int, maxPct: Double, minPct: Double, readAtMs: Long, old: Int = 0) {
+        val s = slots[mint] ?: return
+        synchronized(stripe(s)) {
+            if (owner[s] != mint || readAtMs < gAt[s] || verdict !in 0..127) return
+            gVerdict[s] = verdict.toByte(); gMax[s] = maxPct; gMin[s] = minPct; gAt[s] = readAtMs; gOld[s] = old.coerceIn(0, 2).toByte()
+        }
+    }
+
+    /** V5.0.9926 — the newest graded read of [mint]: verdict, the coin's high and low (%) in the 15 min after it, the old Cortex then. */
+    class Grade9926(val verdict: Int, val maxPct: Double, val minPct: Double, val old: Int)
+
+    fun gradeRead9926(mint: String): Grade9926? {
+        val s = slots[mint] ?: return null
+        return synchronized(stripe(s)) { if (owner[s] != mint || gAt[s] <= 0L) null else Grade9926(gVerdict[s].toInt(), gMax[s], gMin[s], gOld[s].toInt()) }
+    }
+
+    /** V5.0.9926 — the coin's chain birth, else its first traded time (0 when it has neither): one array read, no native call. */
+    fun startAt9926(mint: String): Long {
+        val s = slots[mint] ?: return 0L
+        return synchronized(stripe(s)) { if (owner[s] != mint) 0L else l[s * NL_9909 + 4].takeIf { it > 0L } ?: l[s * NL_9909 + 3] }
+    }
+
     fun statusLine9909(): String =
         "coinRecord9909{coins=${slots.size}/$CAP_9909 trades=${trades.get()} ignored=${ignored.get()} seeds=${seeds.get()} " +
             "births=${births.get()} reserves9918=${reservesNoted9918.get()} evicted=${evicted.get()} nativeAbsent=${nativeAbsent.get()}}"
@@ -256,6 +287,7 @@ object CoinRecord9909 {
             java.util.Arrays.fill(buyPx, 0.0); java.util.Arrays.fill(buyAt, 0L)
             java.util.Arrays.fill(resReal, 0.0); java.util.Arrays.fill(resVSol, 0.0); java.util.Arrays.fill(resVTok, 0.0); java.util.Arrays.fill(resAt, 0L)
             java.util.Arrays.fill(cxVerdict, 0); java.util.Arrays.fill(cxAt, 0L); java.util.Arrays.fill(cxScore, 0.0)
+            java.util.Arrays.fill(gVerdict, 0); java.util.Arrays.fill(gMax, 0.0); java.util.Arrays.fill(gMin, 0.0); java.util.Arrays.fill(gAt, 0L); java.util.Arrays.fill(gOld, 0)
         }
         trades.set(0); ignored.set(0); nativeAbsent.set(0); seeds.set(0); evicted.set(0); births.set(0)
     }

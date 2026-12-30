@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9926",
-  "baseline": "1d622db9fd426962f4834dd6d67f1061f7ffb8fe",
+  "version": "5.0.9927",
+  "baseline": "3a38fa1ca51f206d41db1c7cf0f97e46ea049c2c",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A Cortex read from one coin's own trades (where it stands against its own high, which way it moves, who buys, whether its first buyers sell) predicts that coin's next 15 minutes better than the old pooled Cortex; graded per coin before it gets any say.",
+  "hypothesis": "Reading a launch on every trade in its first minutes gives the Cortex the moment that decides it; keeping the grade in the coin's record adds no report.",
   "authority": {
     "entry": "No change: the read is advisory.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "One worker thread opens the trade store for each read (a coin at most every 15 s, queue 64): store reads per hour",
-    "0.8 MB of reused buffers"
+    "More trade-store reads for young coins (one worker, a coin queued at most once, at most once a second each)"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "The gate only enqueues; the read runs in Rust on one worker thread.",
-      "measure": "coinCortex reads/failed per hour, the worker's queue, and each coin's graded rows against the old Cortex's refusal.",
-      "acceptance": "No gate time added; graded rows show per named coin whether BUILDING reads were followed by highs and DISTRIBUTING/FADED by lows.",
-      "missing": "No phone run of 5.0.9926 exists. No measured operational or financial gain."
+      "mechanism": "The trade path adds two map look-ups; the read runs on the Cortex's worker.",
+      "measure": "coinCortex9926 reads, skipped and queueFull per hour in CoinLife9603's status line; the runner rows' cortex field.",
+      "acceptance": "No added time on the trade path; young runners show a cortex read from their first seconds.",
+      "missing": "No phone run of 5.0.9927 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,9 +56,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/native/aate_core/src/coin_read.rs",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt"
   ],
   "tests": [
@@ -73,28 +72,26 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9866NativeAddressBatchTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9395EveryRunnerOnItsOwnLineTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "7de342808bbf21e00f94c5eb2c471c9de254ed7412ad21ae61d0c03f3fd34d6d",
+    "tested_change": "55c569d4c33f1b67fb8a6c54de1cf4fce79a2c9c739a350e686638593ee50874",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Rust and Kotlin reads equal to the bit on 200 random tapes.",
-    "No phone run of 5.0.9926 exists."
+    "5.0.9926: at most one read per 15 s per coin.",
+    "No phone run of 5.0.9927 exists."
   ]
 }

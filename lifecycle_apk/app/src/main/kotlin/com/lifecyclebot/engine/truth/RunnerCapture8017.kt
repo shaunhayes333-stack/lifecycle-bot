@@ -349,7 +349,7 @@ object RunnerCapture8017 {
     internal fun coinLine9395(mint: String, symbol: String, peakPct: Double, lane: String, stage: String, gate: String, down: String,
                               heldText: String, t: AdmissionRunnerTrace8144.Trace8144?, nowMs: Long, runAtMs9412: Long = 0L): String {
         fun n(v: Double, d: Int = 0) = if (v.isFinite()) "%.${d}f".format(java.util.Locale.US, v) else "-"
-        val head = "  $mint ${symbol.take(12)} +${n(peakPct)}% lane=$lane stage=$stage gate=${gate.ifBlank { "-" }.take(60)} downstream=${down.ifBlank { "-" }.take(40)}$heldText"
+        val head = "  $mint ${symbol.take(12)} +${n(peakPct)}% lane=$lane stage=$stage gate=${gate.ifBlank { "-" }.take(60)} downstream=${down.ifBlank { "-" }.take(40)}$heldText${try { CoinCortex9926.field9926(mint) } catch (_: Throwable) { "" }}"
         if (t == null) return "$head | trace=none"
         // V5.0.9412 — a trace restored without its first-seen time printed seen=29948768minAgo (101 of 196 rows): it now says
         // so, and the run record's own first time stands in, marked (run)

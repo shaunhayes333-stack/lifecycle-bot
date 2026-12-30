@@ -440,7 +440,7 @@ object CoinLife9603 {
         appendLine("  flat hour (9724): a LIVE buy also waits while the coin's own prices of the last hour (4+ five-minute slots over 20+ min, by the price's own clock) stay inside $FLAT_RANGE_PCT_9724 %; the first move out of it ends the wait; waits=${flats.get()} (each is graded in the rows below)")
         appendLine("  coinsRead=${recs.size} refusals=${refusals.get()} waitedForTape=${pendings.get()} tapeSeeds: read=${seedsDone.get()} " +
             "noPrints=${seedsEmpty.get()} failed=${seedsFailed.get()} queueFull=${seedsDropped.get()} waiting=${queue.size} " +
-            "record=${CoinRecord9909.statusLine9909()} ${CoinTrades9914.statusLine9914()}")
+            "record=${CoinRecord9909.statusLine9909()} ${CoinTrades9914.statusLine9914()} ${CoinCortex9926.statusLine9926()}")
         val rows = synchronized(refused) { refused.values.map { r -> gradeLine9603(r, nowMs) } }
         if (rows.isEmpty()) { appendLine("  no live buy refused as past its peak in this session"); return@buildString }
         appendLine("  coins refused as past their peak, and what each did after the refusal (highest and latest of its own trades):")

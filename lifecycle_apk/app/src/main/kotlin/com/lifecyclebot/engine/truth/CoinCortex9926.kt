@@ -17,12 +17,16 @@ import java.util.concurrent.atomic.AtomicLong
  * FADED and lands in the coin's record (CoinRecord9909.cortex9926).
  *
  * It decides nothing yet. Each read is graded on the same coin's own trades 15 minutes later (its highest and lowest trade since
- * the read), beside the refusal the old Cortex would have made at the same moment, and the report lists that coin by coin. It gets
- * a say only once those rows show it reads named coins better, and that change will be its own locked rule.
+ * the read), and that grade stays in the coin's record (CoinRecord9909.grade9926) beside its read; the runner row shows it in one
+ * field ([field9926]). The refusal the old Cortex would have made at the same moment is kept with each read until it is graded.
+ * It gets a say only once those grades show it reads named coins better, and that change will be its own locked rule.
  *
- * Off the trading thread: the gate's call only enqueues (one map look-up), one worker reads, a coin at most every [MIN_GAP_MS_9926].
- * Memory: one reused set of buffers (about 0.8 MB), at most [MAX_PENDING_9926] reads waiting to be graded and [MAX_COINS_9926]
- * coins' last [ROWS_PER_COIN_9926] graded reads.
+ * When it reads: as the coin trades (CoinRecord9909.trade9909 calls [onTrade9926]). In the coin's first [YOUNG_MS_9926] from its
+ * chain birth every trade asks, at most once a second; after that the gap follows the coin's own tape speed, 3 s at 30+ trades a
+ * minute, 8 s at 10+, else [MIN_GAP_MS_9926]. The gate also asks ([ask9926]). Off the trading thread: an ask is two map look-ups;
+ * one worker reads, a coin queued at most once.
+ * Memory: one reused set of buffers (about 0.8 MB), at most [MAX_PENDING_9926] reads waiting to be graded and [MAX_STATE_9926]
+ * coins' read times.
  */
 object CoinCortex9926 {
     const val OUT_9926 = 18
@@ -30,30 +34,28 @@ object CoinCortex9926 {
     private const val GRADE_AFTER_MS_9926 = 15 * 60_000L
     private const val LOOKBACK_MS_9926 = 6 * 3_600_000L
     private const val MAX_PENDING_9926 = 2_000
-    private const val MAX_COINS_9926 = 400
-    private const val ROWS_PER_COIN_9926 = 6
+    private const val MAX_STATE_9926 = 4_096
+    private const val YOUNG_MS_9926 = 5 * 60_000L
     private const val TABLE_CAP_9926 = 32_768   // a power of two over the most distinct wallets one read can hold (20,000 rows)
     private const val EARLY_WALLETS_9926 = 20
     private const val SLOT_MS_9926 = 5_000L
 
     val VERDICTS_9926 = arrayOf("THIN", "BUILDING", "NEUTRAL", "DISTRIBUTING", "FADED")
 
-    class Graded9926(val mint: String, val symbol: String, val atMs: Long, val verdict: Int, val px: Double, val share: Double,
-                     val chg120: Double, val buyShare60: Double, val newBuyers120: Int, val oldCortex: String?,
-                     val maxAfterPct: Double, val minAfterPct: Double, val lastAfterPct: Double)
+    private class Pending9926(val mint: String, val atMs: Long, val verdict: Int, val px: Double, val oldCortex: String?)
 
-    private class Pending9926(val mint: String, val symbol: String, val atMs: Long, val verdict: Int, val px: Double,
-                              val share: Double, val chg120: Double, val buyShare60: Double, val newBuyers120: Int, val oldCortex: String?)
+    /** A coin's last read time and its own tape speed then (trades a minute over 2 min). */
+    private class State9926(@Volatile var readAt: Long, @Volatile var perMin: Double, @Volatile var pendAt: Long = 0L)
 
-    private val lastAsked = ConcurrentHashMap<String, Long>()
+    private val state = ConcurrentHashMap<String, State9926>()
+    private val queued = ConcurrentHashMap.newKeySet<String>()
     private val oldVerdict = ConcurrentHashMap<String, String>()
     private val pending = java.util.ArrayDeque<Pending9926>()
-    private val graded = LinkedHashMap<String, java.util.ArrayDeque<Graded9926>>(64, 0.75f, true)
     private val counts = LongArray(VERDICTS_9926.size)
     private val asked = AtomicLong(); private val skipped = AtomicLong(); private val dropped = AtomicLong()
     private val reads = AtomicLong(); private val failed = AtomicLong(); private val nativeReads = AtomicLong(); private val gradedN = AtomicLong()
 
-    private val worker = ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, ArrayBlockingQueue(64)) { r ->
+    private val worker = ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, ArrayBlockingQueue(256)) { r ->
         Thread(r, "coin-cortex-9926").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
     }.apply { allowCoreThreadTimeOut(true) }
 
@@ -66,38 +68,60 @@ object CoinCortex9926 {
     private val out = DoubleArray(OUT_9926)
     private val walletIds = HashMap<String, Int>()
 
+    /** Pure: the gap between two reads of a coin: 1 s while it is young, then by its own tape speed. */
+    internal fun gap9926(startAt: Long, perMin: Double, nowMs: Long): Long = when {
+        startAt <= 0L || nowMs - startAt < YOUNG_MS_9926 -> 1_000L
+        perMin >= 30.0 -> 3_000L
+        perMin >= 10.0 -> 8_000L
+        else -> MIN_GAP_MS_9926
+    }
+
+    /** A trade of [mint] was folded into its record: read it again when its gap has passed. Cheap and never blocking. */
+    fun onTrade9926(mint: String, nowMs: Long = System.currentTimeMillis()) {
+        if (mint.isBlank()) return
+        val st = state[mint]
+        if (st != null && nowMs - st.readAt in 0 until gap9926(CoinRecord9909.startAt9926(mint), st.perMin, nowMs)) { skipped.incrementAndGet(); return }
+        enqueue(mint, nowMs)
+    }
+
     /**
-     * The gate asks for [mint]'s read; [oldCortex] is the refusal the old Cortex would have made at this moment (null for none).
-     * Cheap and never blocking: a coin read in the last [MIN_GAP_MS_9926] or a full queue is skipped.
+     * The gate asks for [mint]'s read; [oldCortex] is the refusal the old Cortex would have made at this moment (null for none),
+     * kept with the read until it is graded.
      */
-    fun ask9926(mint: String, symbol: String, oldCortex: String?, nowMs: Long = System.currentTimeMillis()) {
+    fun ask9926(mint: String, oldCortex: String?, nowMs: Long = System.currentTimeMillis()) {
         if (mint.isBlank()) return
         asked.incrementAndGet()
         oldVerdict[mint] = oldCortex ?: "-"
-        val prev = lastAsked[mint]
-        if (prev != null && nowMs - prev in 0 until MIN_GAP_MS_9926) { skipped.incrementAndGet(); return }
-        lastAsked[mint] = nowMs
-        if (lastAsked.size > 4 * MAX_COINS_9926) lastAsked.entries.removeIf { nowMs - it.value > GRADE_AFTER_MS_9926 }
-        if (oldVerdict.size > 4 * MAX_COINS_9926) oldVerdict.keys.retainAll(lastAsked.keys)
-        try { worker.execute { runOne(mint, symbol, nowMs) } } catch (_: Throwable) { dropped.incrementAndGet() }
+        onTrade9926(mint, nowMs)
     }
 
-    private fun runOne(mint: String, symbol: String, nowMs: Long) {
+    private fun enqueue(mint: String, nowMs: Long) {
+        if (!queued.add(mint)) { skipped.incrementAndGet(); return }
+        if (state.size > MAX_STATE_9926) state.entries.removeIf { nowMs - it.value.readAt > GRADE_AFTER_MS_9926 }
+        if (oldVerdict.size > MAX_STATE_9926) oldVerdict.keys.retainAll(state.keys)
+        try { worker.execute { try { runOne(mint, System.currentTimeMillis()) } finally { queued.remove(mint) } } }
+        catch (_: Throwable) { queued.remove(mint); dropped.incrementAndGet() }
+    }
+
+    private fun runOne(mint: String, nowMs: Long) {
         try {
             gradeDue(nowMs)
             val v = readNow(mint, nowMs) ?: return
+            val st = state.getOrPut(mint) { State9926(0L, 0.0) }
+            st.readAt = nowMs; st.perMin = out[15].takeIf { it.isFinite() } ?: 0.0
             val score = score9926(v, out)
             CoinRecord9909.cortex9926(mint, v, score, nowMs)
             synchronized(counts) { counts[v]++ }
             if (v == 0) return
+            // one read a minute per coin is graded: the grade is the coin's next 15 min, not every second of it
+            if (nowMs - st.pendAt in 0 until 60_000L) return
+            st.pendAt = nowMs
             synchronized(pending) {
                 if (pending.size >= MAX_PENDING_9926) pending.pollFirst()
-                pending.addLast(Pending9926(mint, symbol, nowMs, v, out[3], out[6], out[8], out[10], out[13].toIntOrZero(), oldVerdict[mint]))
+                pending.addLast(Pending9926(mint, nowMs, v, out[3], oldVerdict[mint]))
             }
         } catch (_: Throwable) { failed.incrementAndGet() }
     }
-
-    private fun Double.toIntOrZero(): Int = if (isFinite()) toInt() else 0
 
     /** The coin's read at [nowMs] into [out]: its verdict, or null when its trades cannot be read. Worker thread only. */
     private fun readNow(mint: String, nowMs: Long): Int? {
@@ -123,23 +147,16 @@ object CoinCortex9926 {
             val p = synchronized(pending) { pending.peekFirst()?.takeIf { nowMs - it.atMs >= GRADE_AFTER_MS_9926 }?.also { pending.pollFirst() } } ?: return
             val n = CoinTrades9914.read9914(p.mint, p.atMs + 1, rows)
             if (n < 0 || !(p.px > 0.0)) continue
-            var hi = Double.NaN; var lo = Double.NaN; var last = Double.NaN; var lastAt = Long.MIN_VALUE
+            var hi = Double.NaN; var lo = Double.NaN
             for (i in 0 until n) {
-                val t = rows.t[i]; val px = rows.p[i]
-                if (t > p.atMs + GRADE_AFTER_MS_9926 || !(px > 0.0)) continue
+                val px = rows.p[i]
+                if (rows.t[i] > p.atMs + GRADE_AFTER_MS_9926 || !(px > 0.0)) continue
                 if (!(px <= hi)) hi = px
                 if (!(px >= lo)) lo = px
-                if (t >= lastAt) { lastAt = t; last = px }
             }
-            val g = Graded9926(p.mint, p.symbol, p.atMs, p.verdict, p.px, p.share, p.chg120, p.buyShare60, p.newBuyers120, p.oldCortex,
-                pct(hi, p.px), pct(lo, p.px), pct(last, p.px))
+            val old = when (p.oldCortex) { null, "-" -> 0; "NO_READ" -> 2; else -> 1 }
+            CoinRecord9909.grade9926(p.mint, p.verdict, pct(hi, p.px), pct(lo, p.px), p.atMs, old)
             gradedN.incrementAndGet()
-            synchronized(graded) {
-                val q = graded.getOrPut(p.mint) { java.util.ArrayDeque() }
-                if (q.size >= ROWS_PER_COIN_9926) q.pollFirst()
-                q.addLast(g)
-                if (graded.size > MAX_COINS_9926) graded.keys.iterator().let { it.next(); it.remove() }
-            }
         }
     }
 
@@ -241,35 +258,37 @@ object CoinCortex9926 {
         return verdict9926(out)
     }
 
-    /** The report: each coin's graded reads, the coin's own trades 15 min after each read, beside the old Cortex's refusal. */
-    fun section9926(): String = buildString {
-        val byVerdict = synchronized(counts) { VERDICTS_9926.indices.joinToString(" ") { "${VERDICTS_9926[it]}=${counts[it]}" } }
-        appendLine("===== CORTEX ON THE COIN'S OWN TRADES (9926, advisory: decides nothing) =====")
-        appendLine("  asked=${asked.get()} skippedRecent=${skipped.get()} queueFull=${dropped.get()} reads=${reads.get()} native=${nativeReads.get()} " +
-            "failed=${failed.get()} graded=${gradedN.get()} waiting=${synchronized(pending) { pending.size }} reads: $byVerdict")
-        appendLine("  row: coin | read time | verdict | price vs own high | 2 min move | minute buy share | new buyers 2 min | old Cortex would | next 15 min of the coin's own trades: high / low / last")
-        val rowsNow = synchronized(graded) { graded.values.flatMap { it.toList() } }.sortedByDescending { it.atMs }.take(120)
-        if (rowsNow.isEmpty()) { appendLine("  no read graded yet (a read is graded 15 min after it)"); return@buildString }
-        val fmt = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
-        for (g in rowsNow) {
-            appendLine("  ${g.symbol.take(12)} ${g.mint} | ${fmt.format(java.util.Date(g.atMs))} | ${VERDICTS_9926[g.verdict]} | " +
-                "${f2(g.share)} | ${p1(g.chg120 * 100.0)} | ${f2(g.buyShare60)} | ${g.newBuyers120} | ${g.oldCortex ?: "-"} | " +
-                "${p1(g.maxAfterPct)} / ${p1(g.minAfterPct)} / ${p1(g.lastAfterPct)}")
-        }
+    /**
+     * The one field on the coin's runner row: its newest read, and its newest graded read with the coin's own high and low (%)
+     * in the 15 min after it and what the old Cortex's read said then; empty when the coin has no read.
+     */
+    fun field9926(mint: String): String {
+        val now = CoinRecord9909.cortexRead9926(mint) ?: return ""
+        val g = CoinRecord9909.gradeRead9926(mint)
+        return " cortex=${VERDICTS_9926[now.first.coerceIn(0, VERDICTS_9926.size - 1)]}" +
+            (g?.let { ",graded:${VERDICTS_9926[it.verdict.coerceIn(0, VERDICTS_9926.size - 1)]}${p0(it.maxPct)}/${p0(it.minPct)}" +
+                ",oldCortex:${when (it.old) { 1 -> "refuse"; 2 -> "noRead"; else -> "pass" }}" } ?: "")
     }
 
-    private fun f2(x: Double) = if (x.isFinite()) "%.2f".format(java.util.Locale.US, x) else "-"
-    private fun p1(x: Double) = if (x.isFinite()) "%+.1f%%".format(java.util.Locale.US, x) else "-"
+    fun statusLine9926(): String {
+        val byVerdict = synchronized(counts) { VERDICTS_9926.indices.joinToString(",") { "${VERDICTS_9926[it]}=${counts[it]}" } }
+        return "coinCortex9926{asked=${asked.get()} skipped=${skipped.get()} queueFull=${dropped.get()} reads=${reads.get()} native=${nativeReads.get()} " +
+            "failed=${failed.get()} graded=${gradedN.get()} waiting=${synchronized(pending) { pending.size }} $byVerdict}"
+    }
+
+    private fun p0(x: Double) = if (x.isFinite()) "%+.0f%%".format(java.util.Locale.US, x) else "-"
+
 
     internal fun resetForTest9926() {
-        lastAsked.clear(); oldVerdict.clear()
+        state.clear(); queued.clear(); oldVerdict.clear()
         synchronized(pending) { pending.clear() }
-        synchronized(graded) { graded.clear() }
         synchronized(counts) { java.util.Arrays.fill(counts, 0L) }
         asked.set(0); skipped.set(0); dropped.set(0); reads.set(0); failed.set(0); nativeReads.set(0); gradedN.set(0)
     }
 
-    /** Test hook: run one ask on the caller's thread and grade what is due (no worker). */
-    internal fun runForTest9926(mint: String, symbol: String, nowMs: Long) = runOne(mint, symbol, nowMs)
-    internal fun gradedForTest9926(mint: String): List<Graded9926> = synchronized(graded) { graded[mint]?.toList().orEmpty() }
+    /** Test hook: what the old Cortex said for [mint], as the gate's ask records it, without queueing a read. */
+    internal fun oldForTest9926(mint: String, oldCortex: String?) { oldVerdict[mint] = oldCortex ?: "-" }
+
+    /** Test hook: run one read on the caller's thread and grade what is due (no worker). */
+    internal fun runForTest9926(mint: String, nowMs: Long) = runOne(mint, nowMs)
 }

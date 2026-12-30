@@ -13117,7 +13117,7 @@
     },
     {
       "id": "R610_THE_CORTEX_READS_THE_COIN_9926",
-      "rule": "The Cortex's read of a coin uses only that coin's own executed trades (coin_read.rs, CoinCortex9926), runs off the trading thread, lands in the coin's record and is graded 15 min later on the same coin's trades; it refuses, admits and sizes nothing.",
+      "rule": "The Cortex's read of a coin uses only that coin's own executed trades (coin_read.rs, CoinCortex9926), runs off the trading thread on every trade in the coin's first 5 min and then by its own tape speed, lands in the coin's record and is graded 15 min later on the same coin's trades, the grade kept in the record; it refuses, admits and sizes nothing.",
       "owner": "Owner 31 Dec 2026: \"the Cortex is garbage\"; owner 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\"",
       "evidence": "5.0.9902: the old Cortex fused ~120 voters judged on lanes' pooled STRONG records; it refused and overruled nothing (9917, 9923).",
       "datamap": "## 5.0.9926. The Cortex reads each coin from its own trades, in Rust, and is graded on what that coin did next (R610)",
@@ -13140,7 +13140,23 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
-          "contains": "com.lifecyclebot.engine.truth.CoinCortex9926.ask9926(ts.mint, ts.symbol, rule)"
+          "contains": "com.lifecyclebot.engine.truth.CoinCortex9926.ask9926(ts.mint, rule)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+          "contains": "if (r == 1) CoinCortex9926.onTrade9926(mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
+          "contains": "startAt <= 0L || nowMs - startAt < YOUNG_MS_9926 -> 1_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
+          "contains": "CoinRecord9909.grade9926(p.mint, p.verdict, pct(hi, p.px), pct(lo, p.px), p.atMs, old)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+          "absent": "CoinCortex9926"
         }
       ],
       "history": [
@@ -13149,6 +13165,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9926. The Cortex reads each coin from its own trades, in Rust, and is graded on what that coin did next (R610)",
           "approval": "Owner 31 Dec 2026: \"the Cortex is garbage\"; owner 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\" (relayed by the coordinator: rebuild the Cortex in Rust on the per-coin record, no pooled inputs, no veto until it replays better on named coins)."
+        },
+        {
+          "version": "5.0.9927",
+          "change": "Before: read at most every 15 s per coin when the gate asked; grades listed in a report section of their own. After: read on every trade in the coin's first 5 min (at most once a second), then 3 s / 8 s / 15 s by its own tape speed; the grade lives in the coin's record and shows as one field on its runner row. Coins: a launch decides in its first minute (Ck1sZx was refused 1 s after birth on 5.0.9902).",
+          "datamap": "## 5.0.9927. The Cortex reads a coin as it trades, and its grade stays in the coin's record (R610 amended)",
+          "approval": "Owner 28 Dec 2026: \"too many reports and not enough physical positive changes to the code. keep that in mind\" (relayed by the coordinator: grade in the record, one field on the runner row; event-driven read for young coins)."
         }
       ]
     }
