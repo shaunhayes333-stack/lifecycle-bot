@@ -1895,7 +1895,8 @@ object CandidateAdmission8136 {
     private const val MEMO_MS_8153 = 1_500L
     /** [candidate] is the adapter's already-normalized cache identity; don't copy a full feature record a second time. */
     internal fun memoDecision8870(key: String, candidate: Candidate8136, nowMs: Long): Decision8136? =
-        memos8153[candidate.mint, key]?.takeIf { nowMs - it.atMs in 0L..MEMO_MS_8153 &&
+        memos8153[candidate.mint, key]?.takeIf { it.decision.reason != ShortObservation9884.REASON &&
+            (!candidate.live || !ShortObservation9884.parked(candidate.mint, nowMs)) && nowMs - it.atMs in 0L..MEMO_MS_8153 &&
             it.evidenceRevision8870 == FeatureRevision8283.revision8283(candidate.mint) &&
             it.buyerStamp == buyerRevision(candidate.mint) && it.candidate == candidate }?.decision
 
@@ -2253,8 +2254,9 @@ object CandidateAdmission8136 {
             return d
         }
         try {
-            com.lifecyclebot.engine.SafetyRefreshQueue.request(ts.mint)
             com.lifecyclebot.engine.SafetyProofPriority8310.noteDeferred8310(ts.mint, "ADMISSION_$wait", nowMs)
+            com.lifecyclebot.engine.PreTradeHardGate.requestDeferredHolders9883(ts.mint, door8717?.pendingProofs.orEmpty())
+            com.lifecyclebot.engine.SafetyRefreshQueue.request(ts.mint)
             PipelineHealthCollector.labelInc("ADMISSION_AWAITS_BUY_DOOR_PROOF_8703_$wait")
         } catch (_: Throwable) {}
         return proofDeferred8703(d, wait, door8717?.pendingProofs.orEmpty())
@@ -2654,7 +2656,15 @@ object CandidateAdmission8136 {
             .let { VerdictLedger9455.bindHeldNo9455(ts, candidate, it, nowMs) }   // V5.0.9455 — a later check's held no is answered once, here
             .let { CopyLaunch9844.gate9844(ts, candidate, it, nowMs) }   // V5.0.9844 (R306, R307) — a farm copy or a war follower is refused (before the launch edge, which lifts only learned doors)
             .let { SameLeg9847.gate9847(ts, candidate, it, nowMs) }   // V5.0.9851 (R310) — no buy on a leg past its distribution window, paper and live
-            .let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {   // V5.0.9275 — a launch answers for its creator and snipers
+            .let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }
+            .let { d -> // Owner 30 Dec: short, thin, observed launch candidates watch before money is spent.
+                if (!candidate.live || !d.admitted || FdgGate8365.shadowOnly8393()) d
+                else ShortObservation9884.review(ts, nowMs)?.let { reason ->
+                    d.copy(terminal = Terminal8136.REFUSE, reason = reason, specific = true,
+                        trace = d.trace + "probation9884=SHORT_EXECUTED_OBSERVATION wouldAdmit=${d.reason}",
+                        nativePhaseWitness8528 = false, strategyClockWitness8535 = false)
+                } ?: d
+            }.also {   // V5.0.9275 — a launch answers for its creator and snipers
             // V5.0.9729 — a remembered answer (same facts, same evidence) is not a new decision: it was recorded when it was made. Every
             // repeat wrote its own JSON row and ran two database reads, for ten lanes a pass; the same refusal in new numbers is written
             // every 30 s, every admission and every change of verdict at once.
@@ -2754,7 +2764,7 @@ object CandidateAdmission8136 {
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try { MemePaperTrader8544.consider8544(ts, candidate, nowMs) } catch (_: Throwable) {}
             if (memos8153.size > 4_000) memos8153.trim { nowMs - it.atMs > MEMO_MS_8153 }
             rememberMemo8870(key, identity, it, nowMs, evidenceRevision8870, buyerStamp)
-            if (cryptoNative8871 == null && it.terminal == Terminal8136.REFUSE && it.reason != CoinLife9603.PENDING_9603) refusals9729.get()!!.keep(ts, ask9729, it, nowMs)
+            if (cryptoNative8871 == null && it.terminal == Terminal8136.REFUSE && it.reason != CoinLife9603.PENDING_9603 && it.reason != ShortObservation9884.REASON) refusals9729.get()!!.keep(ts, ask9729, it, nowMs)
         }
     } catch (_: Throwable) { null }
 

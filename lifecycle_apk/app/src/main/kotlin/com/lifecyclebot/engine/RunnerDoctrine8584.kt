@@ -263,10 +263,12 @@ object RunnerDoctrine8584 {
                 else -> null
             }
             if (label != null && stop.isFinite() && stop > 0.0 && !label.startsWith("trail +")) {
-                val nativeStop = if (foldLane8630(lane) == "MOONSHOT")
-                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts, pos) else null
-                val sl = nativeStop?.takeIf { it.isFinite() && it < 0.0 } ?: -stop
-                "SL ${sl.toInt()}% · $label"
+                // The trail distance is not the ordinary stop and net PnL is
+                // not a price return. Show only the actual matched price floor.
+                val sl = HeldProtectionEvidence.checks.comparedStopPct9883(
+                    pos.positionId, ts.mint, pos.entryTime, pos.entryPrice, System.currentTimeMillis())
+                val priceStop = sl?.let { "SL ${"%.1f".format(java.util.Locale.US, it)}% price" } ?: "SL awaiting check"
+                "$priceStop · $label"
             } else label
         } catch (_: Throwable) { if (pos.isPaperPosition) null else "lock unverified" }
     }

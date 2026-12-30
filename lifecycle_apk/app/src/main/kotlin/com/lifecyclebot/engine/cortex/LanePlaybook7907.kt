@@ -978,7 +978,9 @@ object LanePlaybook7907 {
         // candidate with no evidence escaped the NO_TRIGGER refusal. Unobserved = NaN.
         // V5.0.8084 — validity from observation metadata, not value guesses: a stamped 50/50 tape and a stamped 0% move
         // are real readings; an unstamped default is not; three points must be time-ordered, spaced, sane and fresh.
-        val bpRaw = s?.buyPressurePct ?: ts.lastBuyPressurePct
+        // Read the value from the same observation as its timestamp, not a
+        // potentially older router snapshot whose pressure has no matching stamp.
+        val bpRaw = ts.lastBuyPressurePct
         // V5.0.8407 — a thin history is first filled from the exchange's own reported 5m/1h changes (DiscoveryCapture8400).
         if (ts.history.size < 3) try { com.lifecyclebot.engine.truth.DiscoveryCapture8400.seedShape8407(ts, nowMs) } catch (_: Throwable) {}
         val shapeObs = try { shapeObs8084(com.lifecyclebot.engine.SignalHistory9302.tail(ts.history, 64), nowMs) } catch (_: Throwable) { Obs8084.UNKNOWN }
@@ -992,11 +994,12 @@ object LanePlaybook7907 {
         // "classified" fresh tokens the minute history could not, and LIVE_PROVEN_SETUP_ONLY then admitted them
         // (live WR 15-35%). Unobserved shape / change stays unobserved (DATA_INCOMPLETE), as through 8093.
         val shapeKnown = shapeObs == Obs8084.OBSERVED
-        val bpKnown = bpObs == Obs8084.OBSERVED
         val chgKnown = chgObs == Obs8084.OBSERVED
-        // V5.0.8100 — an input its usual source (DexScreener row, provider candles) left unobserved is read from the
-        // coin's own EXECUTED pump trades (TradeTape8100, one source, one-minute bars). Never overrides a reading.
+        // A new complete execution window can also supersede older external
+        // pressure, as on the native lane. This is evidence selection, not a veto.
         val tape8100 = try { com.lifecyclebot.engine.truth.TradeTape8100.read8100(ts.mint, nowMs) } catch (_: Throwable) { null }
+        val bpKnown = bpObs == Obs8084.OBSERVED &&
+            !com.lifecyclebot.engine.LaneInputTruth8236.newerExecutedPressure9883(tape8100, ts.buyPressureObservedAtMs8084, nowMs)
         val tapeShape8100 = if (!shapeKnown) tape8100?.shape else null
         val tapeBp8100 = if (!bpKnown) tape8100?.executedBp else null
         val tapeChg8100 = if (!chgKnown) tape8100?.chg else null

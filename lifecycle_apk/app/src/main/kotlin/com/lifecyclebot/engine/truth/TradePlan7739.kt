@@ -630,6 +630,11 @@ object TradePlan7739 {
         // R237 restored: quiet/chart reads are evidence, not a second signing gate.
         // Do not spend a synchronous read turn just to obtain an advisory observation.
         val nowMs = seenAtMs
+        // A concurrent lane cannot sign an old admission while this same mint is on the short-observation watch.
+        if (com.lifecyclebot.engine.RuntimeModeAuthority.isLive() && ShortObservation9884.holds(ts.mint, nowMs)) {
+            ChartTurn9727.refused(ts.mint, ShortObservation9884.REASON, nowMs)
+            return ShortObservation9884.REASON
+        }
         ChartDirection9607.quietOf9771(ts, nowMs)?.let {
             try { PipelineHealthCollector.labelInc("ENTRY_QUIET_ADVISORY_9882") } catch (_: Throwable) {}
         }

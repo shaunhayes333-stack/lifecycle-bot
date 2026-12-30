@@ -30,7 +30,9 @@ class ProbationObservationTest {
         assertEquals("PROBATION_EXPIRED", observed(t + chart.WINDOW_MS + 1))
         assertEquals(before, chart.line())
         chart.admitted(m)
-        assertEquals("PROBATION_NO_WAIT", observed(t))
+        assertEquals("PROBATION_UNARMED", observed(t))
+        chart.watchProbation9764(m, t + 1, live = true)
+        assertEquals(member, observed(t + 1))
     }
 
     @Test fun pendingRetriedSpentAndCappedAreNotInterchangeable() {
@@ -47,6 +49,12 @@ class ProbationObservationTest {
             assertTrue(chart.onTrade(m, at) { _, _ -> true })
             handoffs.last().taken()
             assertEquals(if (index + 1 == chart.MAX_WAKES) "PROBATION_CAPPED" else "PROBATION_UNARMED", observed(at))
+            if (index + 1 == chart.MAX_WAKES) {
+                chart.admitted(m)
+                chart.watchProbation9764(m, at + 1, live = true)
+                assertEquals("PROBATION_CAPPED", observed(at + 1))
+                assertFalse(chart.onTrade(m, at + 2000L) { _, _ -> true })
+            }
         }
         assertEquals(chart.MAX_WAKES + 1, handoffs.size)
     }

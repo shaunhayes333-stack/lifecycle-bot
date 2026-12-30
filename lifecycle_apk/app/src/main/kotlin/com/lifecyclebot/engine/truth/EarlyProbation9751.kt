@@ -29,6 +29,7 @@ object EarlyProbation9751 {
 
     /** Is [mint] still held? One map lookup for any other coin. The answer lapses at an hour old or when its money came. */
     fun holds(mint: String, nowMs: Long, came9751: (String, Long) -> Boolean = ChartDirection9607::moneyCame9751): Boolean {
+        if (com.lifecyclebot.engine.RuntimeModeAuthority.isLive() && ShortObservation9884.holds(mint, nowMs)) return true
         val born = bornAt[mint] ?: return false
         if (nowMs - born in 0L..HOUR_MS && !came9751(mint, nowMs)) return true
         if (bornAt.remove(mint, born) && nowMs - born in 0L..HOUR_MS) came.incrementAndGet()
@@ -36,7 +37,7 @@ object EarlyProbation9751 {
     }
 
     /** Was [mint] parked here? True also for a row a full probation lane pushed out: its trigger still brings it back. */
-    fun parked(mint: String): Boolean = bornAt.containsKey(mint)
+    fun parked(mint: String): Boolean = bornAt.containsKey(mint) || ShortObservation9884.parked(mint, System.currentTimeMillis())
 
     /** A pass, promotion or armed call that a held coin did not need. */
     fun spare() { spared.incrementAndGet() }

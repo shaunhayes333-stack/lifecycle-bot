@@ -780,7 +780,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-          "contains": ".let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {"
+          "contains": ".let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
@@ -837,6 +837,12 @@
           "change": "changed",
           "datamap": "## 5.0.9735. A live buy is not taken high, flat or dying (R227)",
           "approval": "Owner, 26 December 2026 00:31: \"I want you to change any rule costing money.\"; \"you built it to buy high flat or dying coins\"."
+        },
+        {
+          "version": "5.0.9884",
+          "change": "Preserve the R20 call and its known-birth creator/sniper authority; the pin follows the same production call before the owner's scoped unknown-birth short-observation probation.",
+          "datamap": "## 5.0.9884. Short execution observation before spending (candidate)",
+          "approval": "Owner, 30 December 2026: a longer probation on unstable coins would fix the immediate buy/sell churn."
         }
       ]
     },
