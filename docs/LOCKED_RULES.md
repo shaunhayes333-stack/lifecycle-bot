@@ -1707,3 +1707,9 @@ The coin's record keeps the curve's reserves as the chain last stated them, from
 
 ## R608. CORE waits while its voters wait on the coin's own data (5.0.9919)
 When no specialist took a coin and at least one specialist is waiting on the coin's own data (an unhydrated, reserve or own-tape wait), CORE waits too (`CORE_VOTERS_UNHYDRATED_DEFER_9919`) and is asked again when the data lands; CORE's own bar refuses only a coin its voters have read. Owner, 31 December 2026: "build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer". Evidence: 5.0.9902, Ck1sZx (+6,380 %) refused by CORE's bar 1 s after birth with no voter having read it. Test: Aate9919CoreVotersWaitTest.
+
+## R506. A filled curve is not sold on its kept route (5.0.9920)
+
+Owner 31 Dec 05:55: "build anything thats common sense as you come across it mate".
+
+Before: a held coin's sale, when the chain read took more than 1.2 s, was built on the route kept from its buy; for a coin bought on its curve that is a curve hop, and once the curve filled and stopped trading its last streamed row still read as fresh. UXK6kw: the curve filled about 1,047 s after the buy, and the floor's sale landed through the pool at 1,077 s, about 20 s after the coin fell, -2.1 %. After: a kept curve hop whose streamed row shows the curve filled is not built; the sale waits for the fresh read, which names the pool. Downside: such a sale waits for the chain read (it no longer has the 1.2 s cut-off).

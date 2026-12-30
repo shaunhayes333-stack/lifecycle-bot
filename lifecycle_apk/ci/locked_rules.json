@@ -12962,6 +12962,35 @@
           "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (relayed by the coordinator: CORE's ensemble bar refused runners no voter had read)."
         }
       ]
+    },
+    {
+      "id": "R506_A_FILLED_CURVE_IS_NOT_SOLD_ON_ITS_KEPT_ROUTE_9920",
+      "rule": "A held pump.fun coin's sale built from its kept route (PumpRoute9118.fromFile9730, R226) is not built on a kept bonding-curve hop once the streamed curve row shows the curve filled (virtual tokens at or under the curve's fixed virtual-less-real floor, PumpRoute9118.curveFilled9920): the sale waits for the fresh chain read, which names the PumpSwap pool. The kept curve's tokens left follow its streamed reserves (was: the buy's read).",
+      "owner": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; the coordinator relayed the UXK6kw slow sale for a fix.",
+      "evidence": "UXK6kw (5.0.9902 live): bought on its curve (slot 487902896); its curve's last trades at about +1,047 s; the floor's sale landed through the PumpSwap pool as a local multi_hop_swap at +1,077 s (slot 487907839, 0.04682 SOL back on 0.04783 paid, -2.1 %), about 20 s after the coin fell. The stream's unchanged last curve row reads as fresh after the curve stops trading (CurveReserves7951.knownAt9729), so the kept curve hop was a route the program refuses on a complete curve.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt",
+          "contains": "?.takeIf { obs -> !curveFilled9920(k.hop.curve, obs.virtualTokens).also { if (it) filledRefused9920.incrementAndGet() } }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt",
+          "contains": "return floorRaw > 0L && virtualTokensUi.isFinite() && (virtualTokensUi * 1e6).toLong() <= floorRaw"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt",
+          "contains": "(raw - (c.virtualTokens - c.realTokens)).coerceAtLeast(0L), false,"
+        }
+      ],
+      "datamap": "## 5.0.9920. A filled curve is not sold on its kept route (R506)",
+      "history": [
+        {
+          "version": "5.0.9920",
+          "change": "Added.",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\".",
+          "datamap": "## 5.0.9920. A filled curve is not sold on its kept route (R506)"
+        }
+      ]
     }
   ]
 }

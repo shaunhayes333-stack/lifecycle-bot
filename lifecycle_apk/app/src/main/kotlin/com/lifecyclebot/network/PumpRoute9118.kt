@@ -403,7 +403,10 @@ object PumpRoute9118 {
         if (!sol.isFinite() || !tokens.isFinite() || sol <= 0.0 || tokens <= 0.0) return null
         val lamports = (sol * 1e9).toLong(); val raw = (tokens * 1e6).toLong()
         return when (hop) {
-            is Hop9118.Curve -> hop.curve.let { c -> Hop9118.Curve(hop.base, hop.quote, PumpLocalTx9117.Curve9117(raw, lamports, c.realTokens, false,
+            // V5.0.9920 — the curve's tokens left move with its reserves (virtual less real is fixed for a curve's life); they were
+            // kept at the buy's read
+            is Hop9118.Curve -> hop.curve.let { c -> Hop9118.Curve(hop.base, hop.quote, PumpLocalTx9117.Curve9117(raw, lamports,
+                (raw - (c.virtualTokens - c.realTokens)).coerceAtLeast(0L), false,
                 c.mayhem, c.cashback, c.quoteMint, c.creatorFeeBps, c.realQuote), hop.baseProgram, hop.curveBaseAmount, hop.global) }
             is Hop9118.Pool -> Hop9118.Pool(hop.base, hop.quote, hop.pool, hop.state, raw, lamports, hop.baseProgram)
         }
@@ -414,13 +417,29 @@ object PumpRoute9118 {
         val k = kept9730[mint] ?: return null
         val maxAge = com.lifecyclebot.engine.truth.HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198
         val hop = when (k.hop) {
+            // V5.0.9920 (R506) — a curve its last trade filled has migrated: the kept curve route is not built (fresh read only)
             is Hop9118.Curve -> com.lifecyclebot.engine.truth.CurveReserves7951.activeExitObservation(mint, nowMs, maxAge)
+                ?.takeIf { obs -> !curveFilled9920(k.hop.curve, obs.virtualTokens).also { if (it) filledRefused9920.incrementAndGet() } }
                 ?.let { withReserves9730(k.hop, it.virtualSol, it.virtualTokens) }
             is Hop9118.Pool -> com.lifecyclebot.engine.truth.OnChainDepth8038.freshRead8198(mint, maxAge, nowMs)
                 ?.takeIf { it.pool == k.hop.pool }?.let { withReserves9730(k.hop, it.vaultSol, it.baseTokens) }
         } ?: return null
         return k.program to listOf(hop)
     }
+
+    /**
+     * V5.0.9920 §R506_A_FILLED_CURVE_IS_NOT_SOLD_ON_ITS_KEPT_ROUTE — 5.0.9902 live, UXK6kw (bought on its curve): the curve
+     * filled about 1,047 s after the buy and the coin moved to its PumpSwap pool; the floor's sell landed through the pool
+     * (multi_hop_swap, slot 487907839) at 1,077 s, about 20 s after the coin fell, -2.1 %. With its curve no longer trading, the
+     * stream's last curve row stays "unchanged" and so fresh (CurveReserves7951.knownAt9729), and [fromFile9730] built the sale
+     * on the kept curve hop, which the program refuses once the curve is complete; only a fresh read names the pool. A curve's
+     * virtual less real tokens is fixed for its life, so a row at or under that floor is a filled curve. Pure.
+     */
+    internal fun curveFilled9920(kept: PumpLocalTx9117.Curve9117, virtualTokensUi: Double): Boolean {
+        val floorRaw = kept.virtualTokens - kept.realTokens
+        return floorRaw > 0L && virtualTokensUi.isFinite() && (virtualTokensUi * 1e6).toLong() <= floorRaw
+    }
+    private val filledRefused9920 = java.util.concurrent.atomic.AtomicLong()
 
     /** [resolve9118] for a sale: a held coin whose route and reserves are on file does not wait longer than [SELL_READ_MS_9730] for the node. */
     internal fun resolveSell9730(wallet: SolanaWallet, mint: String): Pair<String, List<Hop9118>>? {
@@ -433,6 +452,6 @@ object PumpRoute9118 {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LOCAL_SELL_FROM_KEPT_ROUTE_9730") } catch (_: Throwable) {}
         }
     }
-    fun line9730(): String = "sellRouteOnFile9730{kept=${kept9730.size} used=${keptUsed9730.get()} rule=a held coin's sale is built from its kept route " +
+    fun line9730(): String = "sellRouteOnFile9730{kept=${kept9730.size} used=${keptUsed9730.get()} filledCurveRefused9920=${filledRefused9920.get()} rule=a held coin's sale is built from its kept route " +
         "and streamed reserves when the node has not answered in ${SELL_READ_MS_9730} ms}"
 }

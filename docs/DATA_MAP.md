@@ -13390,3 +13390,7 @@ Owner, 31 December 2026 (Brisbane): "build anything thats common sense as you co
 What was wrong. On 5.0.9902 (report 31 Dec 05:12) CORE refused Ck1sZx (Supertrump, +6,380 %) with CORE_OWN_ENSEMBLE_BELOW_BAR 1 s after its birth while SHITCOIN, EXPRESS, MOONSHOT and MANIPULATED were all still waiting on its liquidity (LANE_LIQ_UNHYDRATED_DEFER) and the read said core=NO_VOTERS(). RunnerGrabLane8343.coreYieldReason8343 treated "no specialist took the coin" the same whether the specialists had read the coin and said no, or had not read it yet.
 
 Replaced code. When no specialist took the coin and one or more of them is waiting on the coin's own data (ContinuationRead8348.dataDefer8348), CORE answers CORE_VOTERS_UNHYDRATED_DEFER_9919, an unhydrated defer the hydration re-evaluation asks again when the data lands. A coin the specialists read and turned away (MIL's THRESHOLD_FAIL and score refusals) keeps CORE's own bar. Checked: Aate9919CoreVotersWaitTest, Aate8343RunnerGrabTest. No phone run of 5.0.9919 exists.
+
+## 5.0.9920. A filled curve is not sold on its kept route (R506)
+
+Changed code: network/PumpRoute9118 (curveFilled9920, pure; fromFile9730 refuses a kept curve hop whose streamed row is at the curve's fixed floor and counts it, filledCurveRefused9920 in line9730; withReserves9730 moves the curve's tokens left with the streamed reserves instead of keeping the buy's). Chain record of UXK6kw read from the public RPC (wallet's own signatures, the curve's signatures, the sale's instructions). No phone run exists.

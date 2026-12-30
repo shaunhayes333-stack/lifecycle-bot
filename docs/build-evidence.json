@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9919",
-  "baseline": "8328fced9b6f02eb7533b24a7ead91b1108d0a79",
+  "version": "5.0.9920",
+  "baseline": "9c614f327a223663cef95b6f0cddb5840c3c8cc4",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "CORE refused coins its voters had not read yet; waiting with them until the coin's data lands lets CORE judge the coin on its voters' reads.",
+  "hypothesis": "A coin that migrates while held is sold through its pool on the first build, not after a refused curve build.",
   "authority": {
-    "entry": "CORE waits instead of refusing a coin whose specialists are waiting on its data.",
-    "exit": "No change.",
+    "entry": "No change.",
+    "exit": "A held coin's kept curve route is not used once its curve has filled.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin whose data never lands stays waiting in CORE until the hydration re-evaluation window ends, where before it was refused at once"
+    "A sale on a just-filled curve waits for the chain read instead of the 1.2 s kept-route cut-off."
   ],
   "metrics": {
     "discovery": {
@@ -56,7 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,22 +67,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8343RunnerGrabTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9920FilledCurveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730StopFromFileTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9920FilledCurveTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b395df2560b5305c6a2b36af56e6bec62c00227a873934e81fbced42d8f5ad39",
+    "tested_change": "f11f0f8be56ee8db02317d65b0bd80009f18f271b068729c58f7a7f867c4a0f9",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902: Ck1sZx refused by CORE's bar with core=NO_VOTERS().",
-    "No phone run of 5.0.9919 exists."
+    "UXK6kw (5.0.9902 live): curve filled ~1,047 s, sale landed through the pool at 1,077 s, -2.1 %.",
+    "No phone run of 5.0.9920 exists."
   ]
 }
