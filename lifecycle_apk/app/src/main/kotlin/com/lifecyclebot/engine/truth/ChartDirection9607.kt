@@ -87,7 +87,9 @@ object ChartDirection9607 {
                         val lifeBuySol: Double = Double.NaN, val lifeSellSol: Double = Double.NaN, val lifeSpanMs: Long = 0L,
                         val flowMs: Long = 0L, val observedSol9878: Boolean = buySol > 0.0 || sellSol > 0.0,
                         /** V5.0.9910 (R936): the coin's own signed wallets carry it at its high ([topSupport9910]). */
-                        val supported9910: Boolean = false)
+                        val supported9910: Boolean = false,
+                        /** V5.0.9928 (R936): the largest single buy print in the flow window (one buy is one wallet). */
+                        val maxBuySol9928: Double = 0.0)
     internal const val TURN_WAIT_9750 = "${SELLERS_REASON_9735}_FRESH_TURN_9750"
     private const val FLOW_BAR_MS = 15_000L
     private const val FRESH_TRADE_MS = 3_000L
@@ -107,6 +109,7 @@ object ChartDirection9607 {
         // with a falling executed price. A single seller, a quote or a stale move is insufficient.
         var recentBuys = 0; var recentSells = 0
         var bought = 0.0; var sold = 0.0
+        var maxBuy = 0.0
         var firstPx = 0.0; var newestPx = 0.0
         var firstAt = 0L; var newestAt = 0L
         var inFlow = true
@@ -132,7 +135,7 @@ object ChartDirection9607 {
                     val sol = q.solAt(i)
                     if (sol.isFinite() && sol > 0.0) {
                         val isBuy = q.isBuyAt(i)
-                        if (isBuy) { buys++; buySol += sol } else sellSol += sol
+                        if (isBuy) { buys++; buySol += sol; if (sol > maxBuy) maxBuy = sol } else sellSol += sol
                         if (age <= FLOW_BAR_MS && at > 0L && !q.isInferredAt(i)) {
                             if (newestAt == 0L) { newestPx = px; newestAt = at }
                             firstPx = px; firstAt = at
@@ -164,8 +167,9 @@ object ChartDirection9607 {
             }
             lifeSpan = if (oldest > 0L) nowMs - oldest else 0L
         }
-        return if (high > 0.0) Wave9735(buys, buySol, sellSol, last / high, 1.0 - low / high, selling, lifeBuy, lifeSell, lifeSpan, flowMs)
-            else Wave9735(buys, buySol, sellSol, Double.NaN, Double.NaN, selling, lifeBuy, lifeSell, lifeSpan, flowMs)
+        return if (high > 0.0) Wave9735(buys, buySol, sellSol, last / high, 1.0 - low / high, selling, lifeBuy, lifeSell, lifeSpan, flowMs,
+                maxBuySol9928 = maxBuy)
+            else Wave9735(buys, buySol, sellSol, Double.NaN, Double.NaN, selling, lifeBuy, lifeSell, lifeSpan, flowMs, maxBuySol9928 = maxBuy)
     }
 
     /**
@@ -746,14 +750,21 @@ object ChartDirection9607 {
      */
     internal const val TOP_NET_SHARE_9910 = 0.10
     internal const val TOP_PACE_X_9911 = 2.0
+    internal const val ONE_BUY_SHARE_9928 = 0.5
     internal fun topSupport9910(w: Wave9735, distinctBuyers60s: Int, viewAtMs: Long, mcapSol: Double, nowMs: Long): Boolean {
         if (viewAtMs <= 0L || nowMs - viewAtMs !in 0L..OWN_BUYERS_FRESH_MS_9826) return false
         if (w.buys < MIN_BUYS_9735 || distinctBuyers60s < MIN_BUYS_9735) return false
-        val buy = w.buySol; val sell = w.sellSol
-        if (!buy.isFinite() || !sell.isFinite() || buy <= sell || w.flowMs <= 0L) return false
+        val all = w.buySol; val sell = w.sellSol
+        if (!all.isFinite() || !sell.isFinite() || w.flowMs <= 0L) return false
+        // V5.0.9928: one buy is one wallet, and one wallet is not the coin's buyers. The largest buy may not be most of the
+        // wave, and the support is read without it (mimbo: the creator's 15.98 SOL at birth, then one wallet's 59.0 SOL)
+        val top = w.maxBuySol9928.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        if (top > ONE_BUY_SHARE_9928 * all) return false
+        val buy = all - top
+        if (buy <= sell) return false
         val priorMs = w.lifeSpanMs - w.flowMs
         if (priorMs >= w.flowMs && w.lifeBuySol.isFinite() && w.lifeSellSol.isFinite()) {
-            val priorBuy = (w.lifeBuySol - buy).coerceAtLeast(0.0)
+            val priorBuy = (w.lifeBuySol - all).coerceAtLeast(0.0)
             val priorSell = (w.lifeSellSol - sell).coerceAtLeast(0.0)
             val pace = buy / w.flowMs >= TOP_PACE_X_9911 * priorBuy / priorMs
             val share = priorBuy + priorSell <= 0.0 || buy / (buy + sell) >= priorBuy / (priorBuy + priorSell)

@@ -16,8 +16,8 @@ import java.io.File
 class Aate9910TopSupportTest {
     private val cd = ChartDirection9607
     private val now = 10_000_000L
-    private fun wave(buys: Int, buy: Double, sell: Double, lifeBuy: Double, lifeSell: Double, lifeMs: Long, flowMs: Long) =
-        ChartDirection9607.Wave9735(buys, buy, sell, 1.0, 0.0, false, lifeBuy, lifeSell, lifeMs, flowMs)
+    private fun wave(buys: Int, buy: Double, sell: Double, lifeBuy: Double, lifeSell: Double, lifeMs: Long, flowMs: Long, maxBuy: Double = 0.0) =
+        ChartDirection9607.Wave9735(buys, buy, sell, 1.0, 0.0, false, lifeBuy, lifeSell, lifeMs, flowMs, maxBuySol9928 = maxBuy)
     private fun s(w: ChartDirection9607.Wave9735, wallets: Int = 10, cap: Double = Double.NaN, seenMs: Long = 2_000L) =
         cd.topSupport9910(w, wallets, now - seenMs, cap, now)
 
@@ -51,6 +51,20 @@ class Aate9910TopSupportTest {
         val top = ChartDirection9607.Wave9735(6, 3.4, 0.0, 1.0, 0.0)
         assertEquals(cd.TOP_REASON_9735, cd.waveWait9735(top, Double.NaN))
         assertNull(cd.waveWait9735(top.copy(supported9910 = true), Double.NaN))
+    }
+
+    /** V5.0.9928 — mimbo's own chain tape (pump.fun TradeEvents, tools/chain_tape_9915.py): of the 87.07 SOL bought on its
+     *  curve, the creator bought 15.98 at birth and one wallet 59.0 at 31 s. Neither is the coin's buyers carrying it. */
+    @Test fun oneWalletsBuyIsNotSupport() {
+        val cap = 67.0
+        // mimbo at 14 s: 16.54 bought, 15.98 of it the creator's one buy at birth
+        assertFalse(s(wave(20, 16.54, 0.10, 16.54, 0.10, 14_000L, 60_000L, maxBuy = 15.98), wallets = 20, cap = cap))
+        // mimbo at 31 s: 75.8 bought in its minute, 59.0 of it one wallet
+        assertFalse(s(wave(25, 75.82, 0.28, 75.82, 0.28, 31_000L, 60_000L, maxBuy = 59.0), wallets = 25, cap = 345.0))
+        // the same minute spread over its buyers is support
+        assertTrue(s(wave(25, 75.82, 0.28, 75.82, 0.28, 31_000L, 60_000L, maxBuy = 3.0), wallets = 25, cap = 345.0))
+        // and the pace is read without the largest buy: FpC2Ng-like window, 24.89 bought, one 20.0 buy
+        assertFalse(s(wave(44, 24.89, 2.55, 26.97, 4.12, 60_000L, 30_000L, maxBuy = 20.0)))
     }
 
     @Test fun thinBuyersAtTheTopStillWait() {

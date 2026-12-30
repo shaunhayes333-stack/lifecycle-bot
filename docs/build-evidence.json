@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9927",
-  "baseline": "3a38fa1ca51f206d41db1c7cf0f97e46ea049c2c",
+  "version": "5.0.9928",
+  "baseline": "4e190196316425e953f8ae57fd3055ebf61ed486",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Reading a launch on every trade in its first minutes gives the Cortex the moment that decides it; keeping the grade in the coin's record adds no report.",
+  "hypothesis": "5.0.9911's support at a coin's high counted every buy's SOL. mimbo's own chain tape shows two wallets bought 75.0 of its 87.07 SOL on the curve (the creator 15.98 at birth, one wallet 59.0 at 31 s), so its 'support' was one wallet each time. Support is now read without the wave's largest single buy, which may not be half of it.",
   "authority": {
-    "entry": "No change: the read is advisory.",
+    "entry": "ChartDirection9607.topSupport9910: spread buying only.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "More trade-store reads for young coins (one worker, a coin queued at most once, at most once a second each)"
+    "A coin carried by one large buyer now waits at its high (mimbo at 14 s and 31 s)",
+    "Coins with one large early buy and real spread buying still pass if the spread part meets the bar"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "The trade path adds two map look-ups; the read runs on the Cortex's worker.",
+      "mechanism": "One comparison per buy print in the existing wave walk.",
       "measure": "coinCortex9926 reads, skipped and queueFull per hour in CoinLife9603's status line; the runner rows' cortex field.",
       "acceptance": "No added time on the trade path; young runners show a cortex read from their first seconds.",
-      "missing": "No phone run of 5.0.9927 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9928 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,10 +57,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -72,19 +70,15 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9395EveryRunnerOnItsOwnLineTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9395EveryRunnerOnItsOwnLineTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "55c569d4c33f1b67fb8a6c54de1cf4fce79a2c9c739a350e686638593ee50874",
+    "tested_change": "4f6c1fc3278dad7c2d26c2d2449ca079dfb5a6222dbd3a91fdfe7852e8415d5b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -12683,7 +12683,7 @@
     },
     {
       "id": "R936_AT_ITS_HIGH_ITS_OWN_BUYERS_CARRY_IT_9910",
-      "rule": "At 95 %+ of its own high a LIVE coin unpulled from its high is not held for a pullback when the coin itself supports it. Always: in its last minute (BuyerFlow8666, under a minute old) three or more distinct buying wallets, a wave that keeps three buys after the wallet cap and the graduation boost, and more SOL bought than sold. With a full window of its own tape before this one, its wave buys at twice or more its own earlier pace with a buyer share no lower than its own earlier share; in its first minute (no earlier pace), its net SOL in is at least 10 % of its own cap in SOL. Read through ownBuyers9826 at the admission, the signing door and the top-wait wake. Unread wallets, cap or SOL price lift nothing. R311, the fresh selling turn and the stall still bind.",
+      "rule": "At 95 %+ of its own high a LIVE coin unpulled from its high is not held for a pullback when the coin itself supports it. Always: in its last minute (BuyerFlow8666, under a minute old) three or more distinct buying wallets, a wave that keeps three buys after the wallet cap and the graduation boost, and more SOL bought than sold, read without the wave's largest single buy, which may not be more than half of its buying. With a full window of its own tape before this one, its wave buys at twice or more its own earlier pace with a buyer share no lower than its own earlier share; in its first minute (no earlier pace), its net SOL in is at least 10 % of its own cap in SOL. Read through ownBuyers9826 at the admission, the signing door and the top-wait wake. Unread wallets, cap or SOL price lift nothing. R311, the fresh selling turn and the stall still bind.",
       "owner": "Owner 31 Dec 2026 06:00 Brisbane, on the wait at a coin's own high: \"1 is ok if the token supports it\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
       "evidence": "5.0.9902 report 31 Dec 05:12 Brisbane: mimbo (pAbky8) held AT_TOP_NO_PULLBACK_9735 118 times while it ran +740 %; at its first decision 20 buys, 16.54 SOL bought against 0.10 sold, cap $3,924 (about 67 SOL): 24 % of its cap net in. 71yxWD (x1.28 with no dip, six buys, -28 %; test tape 3.4 SOL, no wallet read) still waits. The 10 % share rests on mimbo alone. 5.0.9911 replay on the 5.0.9902 runner-chart buckets at a new high: FpC2Ng 30-60 s 24.89/2.55 SOL against 2.08 bought before (12x, supported; then x4.53); Dittmann 15-30 s 53.65/36.73 against 20.17 (2.7x, supported; then x3.05); FELON 30-60 s 20.10/7.74 against 25.39 (0.8x, waits; then x22.3, a miss); Hovericius 1-2 m sellers ahead (waits).",
       "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
@@ -12703,6 +12703,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "if (w.buys < MIN_BUYS_9735 || distinctBuyers60s < MIN_BUYS_9735) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "if (top > ONE_BUY_SHARE_9928 * all) return false"
         }
       ],
       "history": [
@@ -12717,6 +12721,12 @@
           "change": "Support reads the coin's own earlier pace once it has a full window of it; the share of cap only in its first minute (9910's one share of cap would need ~3,400 SOL net in a minute of a $2M coin).",
           "datamap": "## 5.0.9911. At its own high, support is the coin's own pace once it has one; its size only in its first minute (R936 amended)",
           "approval": "Owner 31 Dec 2026: \"1 is ok if the token supports it\"; \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\"; \"if any suggestion looks to be in conflict with the design or intent then deep research a better smarter more profitable way to do it\"."
+        },
+        {
+          "version": "5.0.9928",
+          "change": "Support read without the wave's largest single buy (at most half of it). mimbo's chain tape: creator 15.98 SOL at birth and one wallet 59.0 SOL at 31 s made 75.0 of its 87.07 SOL.",
+          "datamap": "## 5.0.9928. One wallet's buy is not the coin's buyers: support at the high is read without its largest buy (R936 amended)",
+          "approval": "Owner 31 Dec 2026: \"1 is ok if the token supports it\"; \"build anything thats common sense as you come across it\"."
         }
       ]
     },

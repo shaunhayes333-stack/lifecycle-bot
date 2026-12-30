@@ -13442,3 +13442,17 @@ Owner, 28 December 2026: "too many reports and not enough physical positive chan
 What was wrong in 5.0.9926. The read ran at most every 15 s per coin and only when the gate asked, so a launch's first minute got four reads at best; and it added a report section of its own.
 
 Replaced code. CoinRecord9909.trade9909 now asks CoinCortex9926.onTrade9926 after every folded trade (two map look-ups on the caller's thread; the read itself runs on the Cortex's one worker, a coin queued at most once). The gap between a coin's reads is 1 s in its first 5 min from its chain birth (or its first trade when the birth is unknown), then 3 s at 30+ trades a minute, 8 s at 10+, else 15 s, by the coin's own tape speed at its last read (gap9926). One read a minute per coin is kept for grading. The grade (the coin's own high and low in the 15 min after the read, and whether the old Cortex's read would have refused then) is written into the coin's record (CoinRecord9909.grade9926 / gradeRead9926), not a report. The report section is gone: the runner row (RunnerCapture8017.coinLine9395) carries one field, cortex=<newest read>,graded:<read><high>/<low>,oldCortex:<refuse|pass|noRead>, and the counts sit in CoinLife9603's existing status line. Checked: Aate9926CoinCortexTest. No phone run of 5.0.9927 exists.
+
+## 5.0.9928. One wallet's buy is not the coin's buyers: support at the high is read without its largest buy (R936 amended)
+
+Source: the coin's own pump.fun TradeEvents from the chain (tools/chain_tape_9915.py, from its bonding-curve account; decoded tapes in /mnt/project-files/aate/chain_tapes/), not the phone's buckets.
+mimbo (pAbky8RWKtpF1GvXB61GVHwVsLk489iSj76tGAupump), whole curve life, 102 trades, 87.07 SOL bought:
+- 0 s: wallet 8oi3cD (the creator's buy at birth) 15.98 SOL. 0 to 18 s: 36 more trades by 21 wallets, 0.69 SOL net.
+- 31 s: wallet HXos9G 59.0 SOL in one buy, price x5.2 (6.70e-8 to 3.46e-7 SOL per token).
+- 75 s: a burst of ~0.8 SOL buys in one slot completed the curve (85.0 SOL real reserve), graduation to PumpSwap pool urFFkx at x6.7.
+- Two wallets bought 75.0 of its 87.07 SOL. 5.0.9911's first-minute support (net SOL >= 10 % of cap) passed at 14 s on the creator's 15.98 SOL alone; the wallet cap (R284) caps the count of buys, not their SOL.
+Before (9911): support = net SOL (all buys) against its own earlier pace, or in its first minute against its own size.
+After: the largest single buy in the wave may not be more than half of its buying, and the support (pace, share and first-minute size) is read without that buy. A single print is a single wallet, so no new data is needed.
+Replay on the chain tapes: mimbo at 14 s (largest 15.98 of 16.54) and at 31 s (largest 59.0 of 75.8) waits; the same 31 s minute spread over its 25 buyers would be supported. FpC2Ng (FpC2NgWpM8zuKunav8CXfj5G5YGYbDperZgd8zdspump), first 30 s on chain: 31.28 SOL bought by 46 wallets, 24.3 by one (8PBgYb); its 30-60 s bucket (5.0.9911's case) is not yet decoded. FELON, Hovericius, SPEED: unchanged (they already waited). Protected winners and locked losers: their recorded buy reads carry no largest-buy value (0), so their replay is unchanged.
+Not yet read: mimbo's PumpSwap life after 92 s (25,000 transactions in its first 10 minutes there; the free node gives under 1 a second), so whether waiting cost mimbo's later move is not measured.
+Changed code: truth/ChartDirection9607.kt (Wave9735.maxBuySol9928, waveOf9735, topSupport9910). Test: Aate9910TopSupportTest. Tool: tools/chain_tape_9915.py. No phone run of 5.0.9928 exists.
