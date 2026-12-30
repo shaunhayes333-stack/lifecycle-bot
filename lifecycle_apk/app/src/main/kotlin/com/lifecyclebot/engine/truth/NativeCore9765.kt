@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 /** V5.0.9765 — native/aate_core (Rust, about 6 KB, no libc): the entry points. It makes no Java object: every buffer is the caller's and is reused where it can be. */
 object NativeCore9765 {
-    const val ABI = 9909   // V5.0.9909: lifeMark, lifeFold, lifeRead (CoinRecord9909); 9866: addressBatch; 9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
+    const val ABI = 9926   // V5.0.9926: coinRead (CoinCortex9926); 9909: lifeMark, lifeFold, lifeRead (CoinRecord9909); 9866: addressBatch; 9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
     external fun abi(): Int
     /** ABI 9866: encode at most 512 public addresses, 4 BE words per address. The output
      * stride is 45 bytes: length 32..44 and ASCII base58. No private keys, price or trading decisions. */
@@ -44,6 +44,11 @@ object NativeCore9765 {
     /** V5.0.9909 — the coin's life at [now] (life.rs): share, peak age min, birth age min, s since newest trade, peak, newest,
      *  min since first trade, trades; 1 with a corroborated peak, 0 traded without one, -1 untraded, negative on bad input. */
     external fun lifeRead(d: DoubleArray, l: LongArray, slot: Int, now: Long, out: DoubleArray): Int
+    /** V5.0.9926 — the Cortex's read of one coin from its own [n] trades, oldest first (coin_read.rs): [out] (18 values, NaN where
+     *  unread) and the verdict 0 THIN, 1 BUILDING, 2 NEUTRAL, 3 DISTRIBUTING, 4 FADED; negative on bad input. [buy] 1 for a buy,
+     *  [wid] the caller's wallet ids (0 none); [table] (2 x a power of two, Int.MIN_VALUE filled) and [firstBuy] are the caller's. */
+    external fun coinRead(at: LongArray, px: DoubleArray, sol: DoubleArray, buy: ByteArray, wid: IntArray, n: Int, now: Long,
+                          table: IntArray, firstBuy: ByteArray, out: DoubleArray): Int
     /** Exact V3 coin window. Input rows: clock offset, price bits, SOL bits, side. Caller-owned scratch/output. */
     external fun coinWindow(input: LongArray, n: Int, sizes: DoubleArray, out: DoubleArray): Int
     /** One tree of TreeRanker8737, grown in the caller's buffers; the node count, or -1. */

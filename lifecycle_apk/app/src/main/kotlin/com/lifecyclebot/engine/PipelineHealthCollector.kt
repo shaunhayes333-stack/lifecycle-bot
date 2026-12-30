@@ -1798,6 +1798,9 @@ object PipelineHealthCollector {
         sb.append("\n===== COIN LIFE (§9603) — a live buy is refused when the coin is well under its own older peak; each refused coin is graded by what it did next =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.CoinLife9603.section()) }
         catch (t: Throwable) { sb.append("  COIN LIFE FAILED ").append(t.javaClass.simpleName).append('\n') }
+        sb.append('\n')
+        try { sb.append(com.lifecyclebot.engine.truth.CoinCortex9926.section9926()) }   // V5.0.9926 (R610)
+        catch (t: Throwable) { sb.append("  COIN CORTEX FAILED ").append(t.javaClass.simpleName).append('\n') }
         sb.append("\n===== CHART DIRECTION (§9607) — read from the coin's own trade history; RED waits for buyer-led recovery (9879); each coin that read weak is graded by its price since =====\n")
         try { sb.append(com.lifecyclebot.engine.truth.ChartDirection9607.section()) }
         catch (t: Throwable) { sb.append("  CHART DIRECTION FAILED ").append(t.javaClass.simpleName).append('\n') }

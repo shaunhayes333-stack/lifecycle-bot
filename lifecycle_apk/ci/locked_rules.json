@@ -13114,6 +13114,43 @@
           "datamap": "## 5.0.9925. A floor sale's row says how late the floor saw the fall (R507)"
         }
       ]
+    },
+    {
+      "id": "R610_THE_CORTEX_READS_THE_COIN_9926",
+      "rule": "The Cortex's read of a coin uses only that coin's own executed trades (coin_read.rs, CoinCortex9926), runs off the trading thread, lands in the coin's record and is graded 15 min later on the same coin's trades; it refuses, admits and sizes nothing.",
+      "owner": "Owner 31 Dec 2026: \"the Cortex is garbage\"; owner 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\"",
+      "evidence": "5.0.9902: the old Cortex fused ~120 voters judged on lanes' pooled STRONG records; it refused and overruled nothing (9917, 9923).",
+      "datamap": "## 5.0.9926. The Cortex reads each coin from its own trades, in Rust, and is graded on what that coin did next (R610)",
+      "checks": [
+        {
+          "file": "native/aate_core/src/coin_read.rs",
+          "contains": "pub fn verdict(o: &[f64]) -> i32 {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
+          "contains": "CoinRecord9909.cortex9926(mint, v, score, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
+          "contains": "const val GRADE_AFTER_MS_9926 = 15 * 60_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
+          "absent": "ForwardReturnLabeler7731"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "contains": "com.lifecyclebot.engine.truth.CoinCortex9926.ask9926(ts.mint, ts.symbol, rule)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9926",
+          "change": "Added.",
+          "datamap": "## 5.0.9926. The Cortex reads each coin from its own trades, in Rust, and is graded on what that coin did next (R610)",
+          "approval": "Owner 31 Dec 2026: \"the Cortex is garbage\"; owner 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\" (relayed by the coordinator: rebuild the Cortex in Rust on the per-coin record, no pooled inputs, no veto until it replays better on named coins)."
+        }
+      ]
     }
   ]
 }

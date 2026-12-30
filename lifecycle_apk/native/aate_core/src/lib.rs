@@ -8,6 +8,7 @@ use core::ffi::c_void;
 mod cases;
 mod chain;
 mod copies;
+mod coin_read;
 mod coin_window;
 mod curve;
 mod flow;
@@ -213,7 +214,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9909 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9926 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -399,5 +400,26 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_lifeRea
         let ll = match Pinned::<i64>::open(env, l, lengths[1]) { Some(v) => v, None => return -4 };
         let o = match Pinned::<f64>::open(env, out, lengths[2]) { Some(v) => v, None => return -4 };
         life::read(dd.all(), ll.all(), slot as usize, now, o.all())
+    }
+}
+
+/// V5.0.9926 — the Cortex's read of one coin from its own trades (coin_read.rs): the verdict (0 THIN .. 4 FADED), -1 on bad input,
+/// -2 when an array cannot be read.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_coinRead(
+    env: Env, _c: *mut c_void, at: *mut c_void, px: *mut c_void, sol: *mut c_void, buy: *mut c_void, wid: *mut c_void, n: i32,
+    now: i64, table: *mut c_void, first_buy: *mut c_void, out: *mut c_void) -> i32 {
+    if n < 0 { return -1; }
+    unsafe {
+        let lengths = match array_lengths(env, [at, px, sol, buy, wid, table, first_buy, out]) { Some(v) => v, None => return -2 };
+        let a = match Pinned::<i64>::open(env, at, lengths[0]) { Some(v) => v, None => return -2 };
+        let p = match Pinned::<f64>::open(env, px, lengths[1]) { Some(v) => v, None => return -2 };
+        let s = match Pinned::<f64>::open(env, sol, lengths[2]) { Some(v) => v, None => return -2 };
+        let b = match Pinned::<u8>::open(env, buy, lengths[3]) { Some(v) => v, None => return -2 };
+        let w = match Pinned::<i32>::open(env, wid, lengths[4]) { Some(v) => v, None => return -2 };
+        let t = match Pinned::<i32>::open(env, table, lengths[5]) { Some(v) => v, None => return -2 };
+        let fb = match Pinned::<u8>::open(env, first_buy, lengths[6]) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<f64>::open(env, out, lengths[7]) { Some(v) => v, None => return -2 };
+        coin_read::read(a.all(), p.all(), s.all(), b.all(), w.all(), n as usize, now, t.all(), fb.all(), o.all())
     }
 }

@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9925",
-  "baseline": "083c8c4a3a2495599cd32be88ce2ebbd001dd02a",
+  "version": "5.0.9926",
+  "baseline": "1d622db9fd426962f4834dd6d67f1061f7ffb8fe",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The next floor sale names where its delay sits: late marks (markGap), the floor waiting (firstRedMark->sale), or the send (sellTiming9497).",
+  "hypothesis": "A Cortex read from one coin's own trades (where it stands against its own high, which way it moves, who buys, whether its first buyers sell) predicts that coin's next 15 minutes better than the old pooled Cortex; graded per coin before it gets any say.",
   "authority": {
-    "entry": "No change.",
+    "entry": "No change: the read is advisory.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None to trading: a line on an existing row."
+    "One worker thread opens the trade store for each read (a coin at most every 15 s, queue 64): store reads per hour",
+    "0.8 MB of reused buffers"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Six Cortex calls and their cache reads leave the decision path; about 450 lines removed.",
-      "measure": "Cortex audit row and LIVE_EDGE_REFUSED_7877 per named coin, same device and mode; BUNDLE_SCAN credits per hour.",
-      "acceptance": "No runner refused that 5.0.9902 admitted through a Cortex door (it admitted none); BUNDLE_SCAN within the data budget.",
-      "missing": "No phone run of 5.0.9923 exists. No measured operational or financial gain."
+      "mechanism": "The gate only enqueues; the read runs in Rust on one worker thread.",
+      "measure": "coinCortex reads/failed per hour, the worker's queue, and each coin's graded rows against the old Cortex's refusal.",
+      "acceptance": "No gate time added; graded rows show per named coin whether BUILDING reads were followed by highs and DISTRIBUTING/FADED by lows.",
+      "missing": "No phone run of 5.0.9926 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,8 +57,10 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt"
+    "lifecycle_apk/native/aate_core/src/coin_read.rs",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,22 +71,30 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9925FloorClockTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9866NativeAddressBatchTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9925FloorClockTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9925FloorClockTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c1119ff40fd33b123f9d46230bf6bead08dfa69d0a939aaa611a579b7ab2fe20",
+    "tested_change": "7de342808bbf21e00f94c5eb2c471c9de254ed7412ad21ae61d0c03f3fd34d6d",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "UXK6kw (5.0.9902 live): fell +14 % to +4 % in 5 s, sale landed about 15 s later; its row showed no floor clock.",
-    "No phone run of 5.0.9925 exists."
+    "Rust and Kotlin reads equal to the bit on 200 random tapes.",
+    "No phone run of 5.0.9926 exists."
   ]
 }

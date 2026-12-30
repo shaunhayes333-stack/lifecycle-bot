@@ -4529,6 +4529,7 @@ object Cortex7885 {
             CortexAudit8169.call("ENTRY_REFUSAL")
             val a = cachedOrSchedule(ts, laneRaw) ?: run {
                 CortexAudit8169.noteGate(canon(laneRaw), read = false, refuseBucket = false, authority = false, refused = false)
+                com.lifecyclebot.engine.truth.CoinCortex9926.ask9926(ts.mint, ts.symbol, "NO_READ")   // V5.0.9926 (R610)
                 return null
             }
             val operatorTake8522 = operatorDecision8522(ts.mint, laneRaw, ts)?.action == com.lifecyclebot.engine.NativeOpportunityPolicy8522.Action.TAKE_CANDIDATE
@@ -4538,6 +4539,8 @@ object Cortex7885 {
             val rule = constitutionRefusal(a, ts, paper, proven && !operatorTake8522, operatorTake8522)
                 ?: try { CortexTiming7900.waitRefusal(a) } catch (_: Throwable) { null }
             CortexAudit8169.noteGate(a.lane, true, a.bucket == CortexScoreboard7885.Bucket.REFUSE, proven, false)
+            // V5.0.9926 (R610) — the coin's own read, graded beside what this read would have refused
+            com.lifecyclebot.engine.truth.CoinCortex9926.ask9926(ts.mint, ts.symbol, rule)
             if (rule != null) inc("ADVISORY_WOULD_REFUSE_${if (paper) "PAPER" else "LIVE"}_$rule")
             else if (a.bucket == CortexScoreboard7885.Bucket.REFUSE) inc(if (paper) "SHADOW_REFUSE_PAPER" else "SHADOW_REFUSE_LIVE")
             noteEntryRead(ts.mint, paper, a)

@@ -134,6 +134,7 @@ class Aate9909CoinRecordTest {
         val tape = src("engine/truth/TradeTape8100.kt")
         assertEquals("the two witnessed routes that file a trade write the record", 2, Regex("CoinRecord9909\\.trade9909\\(mint, priceSol, eventMs, isBuy\\)").findAll(tape).count())
         val sums = src("engine/truth/NativeCore9765.kt")
-        assertTrue(sums.contains("const val ABI = 9909"))
+        assertTrue(sums.contains("const val ABI = 99"))   // 9909 added the life calls; later builds raise it (9926: coinRead)
+        assertTrue(sums.contains("external fun lifeRead("))
     }
 }

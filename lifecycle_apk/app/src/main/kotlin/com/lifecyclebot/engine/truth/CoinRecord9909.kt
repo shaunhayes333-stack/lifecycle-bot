@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicLong
  * read as top + 5 s). A mark from one feed beside a mark from another became a "peak" seconds old; a stored candle row became a
  * peak days old. The record has none of those inputs.
  *
- * Memory: two fixed arrays, [CAP_9909] coins x 96 bytes (786 KB), no object per trade or per read.
+ * Memory: fixed arrays, [CAP_9909] coins x 185 bytes (1.5 MB with 9912, 9918 and 9926), no object per trade or per read.
  */
 object CoinRecord9909 {
     private const val ND_9909 = 4
@@ -42,6 +42,10 @@ object CoinRecord9909 {
     private val resVSol = DoubleArray(CAP_9909)
     private val resVTok = DoubleArray(CAP_9909)
     private val resAt = LongArray(CAP_9909)
+    // V5.0.9926 — the Cortex's newest read of the coin from its own trades (CoinCortex9926): verdict code, read time, score
+    private val cxVerdict = ByteArray(CAP_9909)
+    private val cxAt = LongArray(CAP_9909)
+    private val cxScore = DoubleArray(CAP_9909)
     private val slots = ConcurrentHashMap<String, Int>()
     private val stripes = Array(STRIPES) { Any() }
     private val alloc = Any()
@@ -77,6 +81,7 @@ object CoinRecord9909 {
                 java.util.Arrays.fill(l, s * NL_9909, (s + 1) * NL_9909, 0L)
                 buyPx[s] = 0.0; buyAt[s] = 0L
                 resReal[s] = 0.0; resVSol[s] = 0.0; resVTok[s] = 0.0; resAt[s] = 0L
+                cxVerdict[s] = 0; cxAt[s] = 0L; cxScore[s] = 0.0
                 owner[s] = mint
                 slots[mint] = s
             }
@@ -224,6 +229,22 @@ object CoinRecord9909 {
         }
     }
 
+    /** V5.0.9926 — the Cortex's read of [mint] from its own trades: written by CoinCortex9926 only, the newest read wins. */
+    fun cortex9926(mint: String, verdict: Int, score: Double, atMs: Long) {
+        if (mint.isBlank() || atMs <= 0L || verdict !in 0..127) return
+        val s = slotFor(mint)
+        synchronized(stripe(s)) {
+            if (owner[s] != mint || atMs < cxAt[s]) return
+            cxVerdict[s] = verdict.toByte(); cxScore[s] = if (score.isFinite()) score else 0.0; cxAt[s] = atMs
+        }
+    }
+
+    /** V5.0.9926 — the Cortex's newest read of [mint]: (verdict, score, read time), or null when it has none. */
+    fun cortexRead9926(mint: String): Triple<Int, Double, Long>? {
+        val s = slots[mint] ?: return null
+        return synchronized(stripe(s)) { if (owner[s] != mint || cxAt[s] <= 0L) null else Triple(cxVerdict[s].toInt(), cxScore[s], cxAt[s]) }
+    }
+
     fun statusLine9909(): String =
         "coinRecord9909{coins=${slots.size}/$CAP_9909 trades=${trades.get()} ignored=${ignored.get()} seeds=${seeds.get()} " +
             "births=${births.get()} reserves9918=${reservesNoted9918.get()} evicted=${evicted.get()} nativeAbsent=${nativeAbsent.get()}}"
@@ -234,6 +255,7 @@ object CoinRecord9909 {
             java.util.Arrays.fill(d, 0.0); java.util.Arrays.fill(l, 0L)
             java.util.Arrays.fill(buyPx, 0.0); java.util.Arrays.fill(buyAt, 0L)
             java.util.Arrays.fill(resReal, 0.0); java.util.Arrays.fill(resVSol, 0.0); java.util.Arrays.fill(resVTok, 0.0); java.util.Arrays.fill(resAt, 0L)
+            java.util.Arrays.fill(cxVerdict, 0); java.util.Arrays.fill(cxAt, 0L); java.util.Arrays.fill(cxScore, 0.0)
         }
         trades.set(0); ignored.set(0); nativeAbsent.set(0); seeds.set(0); evicted.set(0); births.set(0)
     }
