@@ -13046,3 +13046,7 @@ Parent: 5.0.9881, 4671cd53310cc1b33ad0819057ecfc2e6a5a1d4b. Owner runtime report
 ## 5.0.9883. Correct the rejected 9882 boundaries (candidate)
 
 A real holder wait is requested after its typed door verdict and priority; a probe cannot consume background queue capacity. Newer complete executed pressure and older provider facts use the native time boundary at the setup playbook in both directions, and incomplete/readable seller-led samples cannot consume a native wake. No generic chart gate, no change to hard checks, stake, stop distance, trail, sell or route. The displayed ordinary price stop is the last fresh matched lot comparison, or unknown, not the doctrine's separate trail distance or net liquidation percent. Retain the reference tests and rejected controls. Actual named-mint matched fill, latency and after-cost outcomes are not established.
+
+## 5.0.9884. A wave read binds only when the coin's own trades were seen
+
+5.0.9882 made every chart and wave read advisory; 9816 before it held unread coins. ChartDirection9607.executionWait9884 holds a LIVE buy on the launch probation and, only with the coin's trades seen in the window, on nobody buying, the same run bought late, and a top read at 95 %+ of its own high. Colour and an unread tape hold nothing. Replay on the saved 20 Dec tape (163 coins, 1,184 decisions): every decision -3.0 %; the four losing reads waiting n349 +9.9 % (+12.0 / +7.9 by coin half). Not phone-tested.

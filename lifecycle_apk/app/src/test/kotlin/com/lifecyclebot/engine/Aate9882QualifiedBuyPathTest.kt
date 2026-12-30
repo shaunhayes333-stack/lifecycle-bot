@@ -30,7 +30,8 @@ class Aate9882QualifiedBuyPathTest {
         try {
             for ((i, observation) in observations.withIndex()) {
                 val mint = "qualified9882-$i"
-                val c = candidate(mint, observation)
+                // V5.0.9884 — these coins' trades were not read: no wave reading holds an unread tape
+                val c = candidate(mint, Chart.executionWait9884(observation, 0.99, false))
                 val admission = Admission.decide8136(c)
                 assertEquals("$observation ${admission.trace}", Admission.Terminal8136.ADMIT, admission.terminal)
                 assertNull(observation, LiveEdgeGate7877.liveNo9746(admission))

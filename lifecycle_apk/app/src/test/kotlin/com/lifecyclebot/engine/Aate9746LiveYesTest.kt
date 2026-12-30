@@ -44,7 +44,7 @@ class Aate9746LiveYesTest {
         assertNotEquals("the unread flow no longer parks it", Terminal8136.DEFER_DATA, d.terminal)
         assertTrue(d.trace.any { it.startsWith("confirmedRun9746 optionalFlow=") })
         // Independent safety and spent-life refusals still stand. Chart is advisory.
-        assertEquals(d.terminal to d.reason, CandidateAdmission8136.decide8136(run.copy(chartWait9607 = ChartDirection9607.SELLERS_REASON_9735)).let { it.terminal to it.reason })
+        assertEquals(d.terminal to d.reason, CandidateAdmission8136.decide8136(run.copy(chartWait9607 = ChartDirection9607.executionWait9884(ChartDirection9607.SELLERS_REASON_9735, 0.89, true))).let { it.terminal to it.reason })
         for ((why, c) in listOf(
             CoinLife9603.REASON_9603 to run.copy(pastPeak9603 = "0.44@225m"),
             "SAFETY_REFUSED_8136" to run.copy(safetyRefusal = "HONEYPOT"))) {

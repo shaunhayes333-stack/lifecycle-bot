@@ -97,7 +97,8 @@ class Aate9607GreenChartAndSavedRowsTest {
             mint = "chart-9607", lane = lane, selectedSetup = null, priceAgeMs = 500L, expectedGrossPct = 40.0, costPct = 5.0,
             live = live, stage = "MID_ACCUMULATION", chartWait9607 = wait, chartRead9607 = "RED 60s=-4.8% 5m=-9.1% high=0.71")
         for (lane in listOf("CORE", "PROJECT_SNIPER", "QUALITY", "EXPRESS", "MOONSHOT", "CASHGEN", "SHITCOIN", "DIP_HUNTER")) {
-            val d = CandidateAdmission8136.decide8136(cand(true, lane, ChartDirection9607.RED_REASON_9607))
+            // V5.0.9884 — the admission is handed what the read binds; colour binds nothing, seen or not
+            val d = CandidateAdmission8136.decide8136(cand(true, lane, ChartDirection9607.executionWait9884(ChartDirection9607.RED_REASON_9607, 0.71, true)))
             val noChart = CandidateAdmission8136.decide8136(cand(true, lane, null))
             assertEquals(lane, noChart.terminal, d.terminal)
             assertEquals(lane, noChart.reason, d.reason)

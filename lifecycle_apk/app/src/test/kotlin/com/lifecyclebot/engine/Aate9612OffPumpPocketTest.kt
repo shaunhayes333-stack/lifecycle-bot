@@ -52,7 +52,7 @@ class Aate9612OffPumpPocketTest {
         assertNotEquals("critical fact unread", CandidateAdmission8136.OFF_PUMP_POCKET_9612,
             CandidateAdmission8136.decide8136(cand(missing = listOf("liquidity"))).reason)
         val c = cand()
-        assertEquals(CandidateAdmission8136.offPumpPocket9612(c, true), CandidateAdmission8136.offPumpPocket9612(c.copy(chartWait9607 = "CHART_NOT_GREEN_9607_RED"), true))
+        assertEquals(CandidateAdmission8136.offPumpPocket9612(c, true), CandidateAdmission8136.offPumpPocket9612(c.copy(chartWait9607 = com.lifecyclebot.engine.truth.ChartDirection9607.executionWait9884("CHART_NOT_GREEN_9607_RED", 0.8, true)), true))
         assertFalse(CandidateAdmission8136.offPumpPocket9612(c.copy(pastPeak9603 = "0.44@225m"), true))
         assertFalse(CandidateAdmission8136.offPumpPocket9612(c.copy(freshTopFading9606 = "x"), true))
         assertFalse(CandidateAdmission8136.offPumpPocket9612(c.copy(safetyRefusal = "LP_UNLOCKED"), true))

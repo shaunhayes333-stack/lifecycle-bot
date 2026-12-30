@@ -87,7 +87,7 @@ class Aate9769SeenBeforeBoughtTest {
         val door = src("engine/truth/ChartDirection9607.kt").substringAfter("internal fun demandBeforeSigning(").substringBefore("\n    }\n")
         // V5.0.9805 (R265) — the launch probation, and at the coin's own high its at-top read, refuse at the send
         assertTrue(door.contains("ownBuyers9826(w, ts.mint, nowMs)"))
-        assertTrue("the launch probation and the at-top read", door.trimEnd().endsWith("return early ?: executionChartWait9882(wait)"))
+        assertTrue("the launch probation and the at-top read", door.trimEnd().endsWith("return early ?: executionWait9884(wait, share, seen9884).also { noteAtTop9805(it) }"))
         assertTrue(src("engine/DataOrchestrator.kt").contains("ChartDirection9607.askBuying9769 = { mint ->"))
         assertTrue(src("engine/truth/HeliusSwapCandles7819.kt").contains("reserveStage9727(HeliusCreditEconomy7881.Consumer.SWAP_CANDLES, 100.0, nowMs)"))
     }
