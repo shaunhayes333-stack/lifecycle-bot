@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9902",
-  "baseline": "0ab6f94845d28148b7ccbd06a5cc1cffdb6df64c",
+  "version": "5.0.9903",
+  "baseline": "66a044f59114bf7ff3a7d3358c5d27df8ad62c40",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9901's GitHub run (52790136989) failed five tests that pinned words, not trading: 9896's own superseded-comment named the record reads its R950 pins forbid, 9901 gave observed9884 a third argument its R930 pin did not follow, and 9896's skip-and-count pair restore (R950) was still tested as a whole-file refusal.",
+  "hypothesis": "The exit's R collapsed to a fraction of a percent because it was measured from two moves right after the fill; measured from the coin's own pre-buy trades it is the coin's real wobble, so a fresh buy is not sold on noise.",
   "authority": {
     "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change. QuoteTruth8952's test reset also clears the restore's skipped-row count."
+    "exit": "A fresh position's stop and trail room starts from the coin's own pre-buy 10 s trades.",
+    "accounting": "No change."
   },
   "regression_risks": [
-    "None in trading: one comment reworded and one test-reset line; the rest are test pins brought to the code on main"
+    "A coin that swung hard before the buy gets a wide stop at once; a real dump then costs more before it sells."
   ],
   "metrics": {
     "discovery": {
@@ -56,8 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,26 +67,21 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320QuoteIdentityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8755StrategyLabTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9023StructureRunnerShareTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9896RegressionsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9903PreBuyRoomTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9896RegressionsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320QuoteIdentityTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9903PreBuyRoomTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "302e1fa7a789fe048300815a12354500a3ad3856cd4f6aab5ded0986ab0dd260",
+    "tested_change": "4ff49db8536b26f6c5c268ea4c75f9349b5f04a81d85b0832edd3e2a9e70fa28",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Run 52790136989 on 5.0.9901: 15624 tests, 5 failed (Aate8755:105, Aate9023:24, Aate9320:100, Aate9884:72, Aate9896:36); each now reads the code on main.",
-    "No phone run of 5.0.9902 exists."
+    "5.0.9902 live: seven closes by this exit at R 0.10 to 3.13 %, all losses.",
+    "No phone run of 5.0.9903 exists."
   ]
 }

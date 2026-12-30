@@ -10368,7 +10368,7 @@
     },
     {
       "id": "R289_EVERY_LINE_MOVES_WITH_ITS_COIN_9833",
-      "rule": "CoinExit9452 sets every level from the coin itself: R is the wider of 3 x its median 10 s move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room; no 8 % floor, 15 % cap, 15 % doctrine start or 25 % cap. Stop at -R until the coin has shown +R; from then the trail line is the higher of its own last swing low (a pullback at least 3 x its own move that a new high followed) and its peak less R; half at +2R. The trail and the half wait while its own buyers arrive and it holds its own higher low (RunnerHold9807).",
+      "rule": "CoinExit9452 sets every level from the coin itself: R is the wider of 3 x its median 10 s move and its deepest recovered dip plus one move, never under its own pre-buy minute chart's room; no 8 % floor, 15 % cap, 15 % doctrine start or 25 % cap. Stop at -R until the coin has shown +R; from then the trail line is the higher of its own last swing low (a pullback at least 3 x its own move that a new high followed) and its peak less R; half at +2R. The trail and the half wait while its own buyers arrive and it holds its own higher low (RunnerHold9807). Amended 5.0.9903 (R502): its 10 s closes start with the coin's own traded bars before the buy.",
       "owner": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
       "evidence": "The 26 coins the 15 % stop sold below +25 % that then ran past +100 % (true path file 29 Dec 02:11: CzjTDATm +1,108 %, F82FiXMA +445 %, G7zPcjd8 +438 %) and the 40 of 136 trail-sold coins that made new highs after the sale (F3jihPaC +5.7 % then +1,138 %): one fixed stop and one fixed trail share for every coin. The saved charts are 5-60 minute buckets, too coarse to replay these coins second by second; the pure functions are tested on the dip shapes the owner named.",
       "checks": [
@@ -10412,6 +10412,12 @@
           "change": "Unchanged levels: R and the stop still move with the coin. Through R163 (5.0.9897) a held stop no longer waits under that line on later marks of the same pool, so a loss is held to the coin's own stop. Coins: HyzRYs -22.4 %, C44Mhq -24.3 %, E9TE8T -24.5 % past their own stops.",
           "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
           "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
+        },
+        {
+          "version": "5.0.9903",
+          "change": "The closes R is measured from start with the coin's own traded 10 s bars before the buy (R502).",
+          "approval": "Owner 31 Dec 2026 05:20 (Brisbane): \"it buys and then sells things 30 seconds later a longer probation wait is needed\".",
+          "datamap": "## 5.0.9903. A fresh buy's stop room is its own pre-buy pace (R502)"
         }
       ]
     },
@@ -12225,6 +12231,35 @@
           "change": "Added.",
           "datamap": "## 5.0.9901. A top wait wakes when the coin's own wave clears it; nothing heard and nothing priced is unread (R931, R930)",
           "approval": "Owner 27 Dec 2026: \"thete a green chart gate that will never work it needs to be removed\"; 30 Dec 2026 15:16 UTC: \"stack and fix the last one to fail\" (main's run on 5.0.9894 failed Aate9762ChartGateRemovedTest)."
+        }
+      ]
+    },
+    {
+      "id": "R502_A_FRESH_BUYS_ROOM_IS_ITS_OWN_PRE_BUY_PACE_9903",
+      "rule": "CoinExit9452's first closes for a new position are the coin's own executed trades before the buy (TradeTape8100, price-only prints left out): one per 10 s bar that traded, the bar's last price as gross % of the last traded price before the buy, up to the exit's own memory (MAX_CLOSES_9452). Its R (R289) is then measured from its own pace from the first mark, not from the first three 10 s closes after the fill. A bar with no trade is not a close. A coin with no trade on the tape before the buy is unchanged.",
+      "owner": "Owner 31 Dec 2026 05:20 (Brisbane): \"it buys and then sells things 30 seconds later a longer probation wait is needed\"; 29 Dec 02:23: \"they need to move fluidly with each coin\".",
+      "evidence": "5.0.9902 live, 31 Dec 05:03-05:18 (journal and aate_pipeline_20261231_051226.txt): seven live closes, all by this exit with R measured from the first closes after the fill: Genie COINEXIT_9452_HARD_STOP_R1.03 at -1 % after 38 s; 20267 R3.13 at -3 % after 100 s (it touched +0.3 % at 48 s; its tape printed +11 % 32 s after the buy); Max STOP_FLOOR_TRAIL R1.48 peak +2 % at 0 %; NEO R0.57 at -8 %; PLAY R0.52 at 0 %; TRENCHES R0.10 at -4 %. A median of two 10 s moves on a just-filled coin is its quiet first seconds, not its pace.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "fun preCloses9903(atMs: LongArray, pxSol: DoubleArray, n: Int, entryMs: Long): List<Double> {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val pre = try { preBuyCloses9903(ts.mint, pos.entryTime) } catch (_: Throwable) { emptyList() }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (pre.isNotEmpty()) { it.closes.addAll(pre.takeLast(MAX_CLOSES_9452)); preSeeded9903.incrementAndGet() }"
+        }
+      ],
+      "datamap": "## 5.0.9903. A fresh buy's stop room is its own pre-buy pace (R502)",
+      "history": [
+        {
+          "version": "5.0.9903",
+          "change": "Added.",
+          "approval": "Owner 31 Dec 2026 05:20 (Brisbane): \"it buys and then sells things 30 seconds later a longer probation wait is needed\".",
+          "datamap": "## 5.0.9903. A fresh buy's stop room is its own pre-buy pace (R502)"
         }
       ]
     }

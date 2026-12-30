@@ -1616,3 +1616,9 @@ Amended in 5.0.9897 on the owner's "fix it all" (31 Dec 01:44 Brisbane), each wi
 Owner 27 Dec 2026: "thete a green chart gate that will never work it needs to be removed"; 30 Dec 2026 15:16 UTC: "stack and fix the last one to fail".
 
 Before: a coin waiting at its own top (thin buyers, no pullback, stalled) was woken only by a turn to GREEN, so a coin already green at its top stayed refused while it ran: ELONGATE (+1528 %), FpC2Ng (+457 %). After: the print that clears its own top read wakes the ordinary full pass. SPEED (-78.3 %) still waits while its wave is thin. R930 amended: a coin with no trade heard and no price read is unread, not a seen silence.
+
+## R502. A fresh buy's stop room is its own pre-buy pace (5.0.9903)
+
+Owner 31 Dec 2026 05:20 (Brisbane): "it buys and then sells things 30 seconds later a longer probation wait is needed".
+
+Before: the per-coin exit measured R from the first three 10 s closes after the fill, so a just-bought coin with a quiet first half minute got R 0.1 % to 3 % and its normal wobble sold it (5.0.9902 live: Genie -1 % after 38 s, 20267 -3 % after 100 s, Max trail at 0 %, NEO, PLAY at 0 %, TRENCHES; all seven closes losses). After: the coin's own traded 10 s bars before the buy are its first closes, so R is its own pace from the first mark. Downside: a coin that swung hard before the buy gets wide room at once. R289 amended.

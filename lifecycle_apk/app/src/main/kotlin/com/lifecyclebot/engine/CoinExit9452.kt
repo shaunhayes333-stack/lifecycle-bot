@@ -149,6 +149,48 @@ object CoinExit9452 {
         if (target < armed && peak <= -target && previousGross > -armed &&
             gross >= previousGross && gross <= peak) armed else target
 
+    /**
+     * V5.0.9903 §R502_A_FRESH_BUYS_ROOM_IS_ITS_OWN_PRE_BUY_PACE — owner, 31 Dec 05:20 (Brisbane): "it buys and then sells things
+     * 30 seconds later a longer probation wait is needed". 5.0.9902 live, seven trades: the per-coin stop measured R from the
+     * first three 10 s closes after the fill (median of two moves), so a coin that had just been bought, with its price barely
+     * moving yet, got an R of 0.1 % to 3 % and its normal wobble sold it: Genie R1.03 at -1 % after 38 s, 20267 R3.13 at -3 % after
+     * 100 s (it had touched +0.3 % and printed +11 % on its tape 32 s after the buy), Max R1.48 trail at 0 %, NEO R0.57, PLAY R0.52
+     * at 0 %, TRENCHES R0.10. The coin's own executed trades before the buy (TradeTape8100) are now its first closes: the same
+     * 10 s bars, each the last traded price, as gross % of the last traded price before the buy, up to the exit's own memory
+     * ([MAX_CLOSES_9452]). Its R is then 3 x its own median move and its deepest recovered dip, as R289 says, from the start. A
+     * bar with no trade is not a close (no flat bars invented). A coin with no trades on the tape before the buy is unchanged.
+     */
+    fun preCloses9903(atMs: LongArray, pxSol: DoubleArray, n: Int, entryMs: Long): List<Double> {
+        var last = -1
+        for (i in 0 until n) if (atMs[i] < entryMs && pxSol[i].isFinite() && pxSol[i] > 0.0 && (last < 0 || atMs[i] >= atMs[last])) last = i
+        if (last < 0) return emptyList()
+        val ref = pxSol[last]
+        val bars = java.util.TreeMap<Long, Pair<Long, Double>>()
+        for (i in 0 until n) {
+            val at = atMs[i]; val px = pxSol[i]
+            if (at >= entryMs || !px.isFinite() || px <= 0.0) continue
+            val b = at / BAR_MS_9452
+            val cur = bars[b]
+            if (cur == null || at >= cur.first) bars[b] = at to px
+        }
+        return bars.values.map { (it.second / ref - 1.0) * 100.0 }
+    }
+
+    private fun preBuyCloses9903(mint: String, entryMs: Long): List<Double> {
+        if (entryMs <= 0L) return emptyList()
+        return com.lifecyclebot.engine.truth.TradeTape8100.onTape9737(mint) { q ->
+            val n = q.size
+            val at = LongArray(n); val px = DoubleArray(n)
+            var m = 0
+            for (i in 0 until n) {
+                if (q.isPriceOnlyAt(i)) continue
+                at[m] = q.atMsAt(i); px[m] = q.priceSolAt(i); m++
+            }
+            preCloses9903(at, px, m, entryMs)
+        } ?: emptyList()
+    }
+    private val preSeeded9903 = AtomicLong(0)
+
     /** Pure (V5.0.9833): the deepest pullback (% of its high) the coin later climbed back over; 0 with none. */
     fun recoveredDip9832(closes: List<Double>): Double {
         var high = Double.NaN; var low = Double.NaN; var deepest = 0.0
@@ -600,7 +642,12 @@ object CoinExit9452 {
                     states.entries.removeIf { nowMs - it.value.seenAt > 3_600_000L }
                     if (states.size >= 2_000) states.minByOrNull { it.value.seenAt }?.let { states.remove(it.key, it.value) }
                 }
-                State(R_DEFAULT_PCT_9452, savedPeak9727(pos, ts.mint, g)).also { states[k] = it }
+                State(R_DEFAULT_PCT_9452, savedPeak9727(pos, ts.mint, g)).also {
+                    // V5.0.9903 (R502) — the coin's own 10 s closes before the buy, so its R starts from its own pace
+                    val pre = try { preBuyCloses9903(ts.mint, pos.entryTime) } catch (_: Throwable) { emptyList() }
+                    if (pre.isNotEmpty()) { it.closes.addAll(pre.takeLast(MAX_CLOSES_9452)); preSeeded9903.incrementAndGet() }
+                    states[k] = it
+                }
             }
         }
         val taken = halfTaken9452(pos.partialSoldPct)
@@ -695,7 +742,7 @@ object CoinExit9452 {
     fun statusLine9452(): String =
         "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} ownVenueMarks9727=${venueMarks9727.get()} " +
             "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} greenPassed9829=${greenPassed9829.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
-            "stop9832{basis=THIS_COIN_SWING_DIPS_PIVOT} ownLineHeld9887=${ownLineHeld9887.get()} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
+            "stop9832{basis=THIS_COIN_SWING_DIPS_PIVOT} preBuySeeded9903=${preSeeded9903.get()} ownLineHeld9887=${ownLineHeld9887.get()} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
             LiveProfitLock9499.report() + " " + com.lifecyclebot.engine.truth.RunnerHold9807.line9807() + " " +
             com.lifecyclebot.engine.truth.DistributionExit9835.line9835() + " " + com.lifecyclebot.engine.truth.FuelFade9844.line9844()
 }

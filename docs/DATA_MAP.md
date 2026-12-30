@@ -13221,3 +13221,9 @@ Report 31 Dec 01:44 Brisbane (5.0.9891), coin by coin:
 - SPEED (5ikSNV8p, -78.3 %, the R311 case): its wave bought 0.29 SOL against its own ~80 SOL a minute at its top, so it stays waiting.
 Main's run on 5.0.9894 failed Aate9762ChartGateRemovedTest.aRisingCoinWithNoTradesReadIsNotRefused: 5.0.9891 counted a coin with no trade heard and no price read as a seen silence and held it on no buyers. A silence needs something read: a tape, or a price that did not move. C44Mhq (no trade heard, price flat) still waits; a coin with nothing read is not held (R237).
 Changed code: ChartDirection9607 (observed9884 priceSeen), ChartTurn9727 (needsTopClear, topClear9901, topCleared9901). No phone run of 5.0.9901 exists.
+
+## 5.0.9903. A fresh buy's stop room is its own pre-buy pace (R502)
+
+Owner 31 Dec 2026 05:20 (Brisbane): "it buys and then sells things 30 seconds later a longer probation wait is needed".
+
+Changed code: CoinExit9452 (preCloses9903 pure; preBuyCloses9903 reads TradeTape8100 when the position's state is made and adds the traded bars before the buy as its first closes; status preBuySeeded9903). No phone run exists.
