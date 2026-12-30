@@ -13266,3 +13266,16 @@ Changed code: truth/ChartDirection9607.kt (executionWait9884 order; executionCha
 Owner 31 Dec 2026 05:20 (Brisbane): "it buys and then sells things 30 seconds later a longer probation wait is needed".
 
 Changed code: BuyPath9623 (watchReady9906 pure; watchWaits9906 keeps each coin's watch start and price, reads its tape, wakes its next pass through ChartTurn9727.watchProbation9764; line9623 counts waited/sent/watching), Executor.liveBuy (an admitted watch-only ticket asks watchWaits9906 before the advisory shape; waiting = observed only), ci/test_mint_watch_boundary_9565.py (runs the waiting branch). Also: BuyRouteSafety8522.METEORA_BARRED_9905 made private (only its own file reads it), which fixes main's 5.0.9905 new_dead_code CI failure. No phone run exists.
+
+## 5.0.9907. An admitted coin on its own positive evidence is bought at the minimum when the exploration slot is taken (R935)
+
+Owner 31 Dec 2026: "build anything thats common sense as you come across it mate"; 14 Dec: "Small stake" (minimum buy when the learnt stake says skip); 4 Dec: more open position slots, "open it up"; 28 Dec: lock known-good code and build forward from it.
+
+His 05:12 report (5.0.9902), runners refused after admission with SIZE_NO_EDGE_7877 (the minimum-size promotion refused):
+- 6kB76i (+618 %): refused at 7.31e-6, its first qualified price; x3.16 within 4 min 30 s.
+- 5cFEkJ (+349 %): refused at 3.44e-6, its first qualified price; then x4.5.
+- MOLLOP (+694 %), Claudius (+581 %), GYJMiP (+397 %), 8Z9DXC (+365 %): the same downstream stop earlier in the day.
+
+Before (5.0.9879 to 5.0.9906): a live order shaped under the route minimum was promoted only with AdmissionEdge8180's measured proof or a free lane exploration slot; 9879 removed 5.0.9793's other paths, a positive-evidence admit by the edge gate (LiveEdgeGate7877.positiveAdmit7975) and the edge gate's own allow, and pinned their absence in a test.
+After: 5.0.9793's test again (liveEdgeAllows9907): the positive admit, the measured proof, or the edge gate's allow promotes; a coin with none of these and no free slot is still refused. MinPromotion8188 still reprices every promotion at the minimum (loss budget, edge after cost, drawdown); hard caps and the cash check stand.
+Changed code: truth/OrderSizeResolver6441.kt. Tests: Aate9907MinPromotionTest (new), Aate8047GoodTradesTest (pin follows). No phone run of 5.0.9907 exists.

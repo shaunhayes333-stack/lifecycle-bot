@@ -12474,6 +12474,31 @@
           "datamap": "## 5.0.9906. A watch-only coin waits for its own trades before the buy is sent (R503, amends R187)"
         }
       ]
+    },
+    {
+      "id": "R935_ADMITTED_COIN_PROMOTED_TO_MINIMUM_9907",
+      "rule": "A LIVE order shaped under the route minimum is promoted to the minimum when this coin was just admitted on its own positive evidence (LiveEdgeGate7877.positiveAdmit7975), carries this lane's measured admission proof (AdmissionEdge8180.admittedNow8198), or the edge gate allows it, or the lane's exploration slot is free (5.0.9793's test). MinPromotion8188 still reprices every promotion at the minimum; hard caps stand.",
+      "owner": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; 14 Dec 2026: \"Small stake\" (minimum buy when the learnt stake says skip); 28 Dec 2026: \"lock known good code and trading logic and build forward off that\".",
+      "evidence": "5.0.9902 report 31 Dec 05:12 Brisbane: 6kB76i (+618 %) refused SIZE_NO_EDGE_7877 at 7.31e-6, its first qualified price, then x3.16 in 4.5 min; 5cFEkJ (+349 %) refused at 3.44e-6, then x4.5; MOLLOP, Claudius, GYJMiP, 8Z9DXC the same in the day. 5.0.9879 removed the positive-admit path that 5.0.9793 had.",
+      "datamap": "## 5.0.9907. An admitted coin on its own positive evidence is bought at the minimum when the exploration slot is taken (R935)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt",
+          "contains": "{ liveEdgeAllows9907(mint, laneName) },"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt",
+          "contains": "else if (LiveEdgeGate7877.positiveAdmit7975(mint) || AdmissionEdge8180.admittedNow8198(false, mint, laneName)) true"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9907",
+          "change": "Added.",
+          "datamap": "## 5.0.9907. An admitted coin on its own positive evidence is bought at the minimum when the exploration slot is taken (R935)",
+          "approval": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; 14 Dec 2026: \"Small stake\" (minimum buy when the learnt stake says skip); 28 Dec 2026: \"lock known good code and trading logic and build forward off that\"."
+        }
+      ]
     }
   ]
 }

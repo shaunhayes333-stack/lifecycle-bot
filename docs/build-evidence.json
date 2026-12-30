@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9906",
-  "baseline": "dffa9babefe974d45ae9bef3b201319eab4ed3ef",
+  "version": "5.0.9907",
+  "baseline": "81250ffb397ad37cbcefb6444f2aab700ed30950",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The watch verdict was right on these coins; sending at once bought them into their next leg down. Waiting for the coin's own buyers to hold the watch price buys the ones that confirm and skips the ones that fall.",
+  "hypothesis": "5.0.9879 narrowed the live minimum-size promotion to one proof, so coins admitted on their own positive evidence were refused SIZE_NO_EDGE_7877 whenever the lane's exploration slot was taken (6kB76i +618 %, 5cFEkJ +349 % refused at their first qualified prices on 5.0.9902). 5.0.9793's promotion test brings them back to the minimum, still repriced by MinPromotion8188.",
   "authority": {
-    "entry": "An admitted watch-only LIVE ticket waits for the coin's own trades before it is sent.",
+    "entry": "OrderSizeResolver6441: a sub-minimum live order is promoted on a positive admit, the measured proof or the edge gate's allow (5.0.9793), else the free exploration slot.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin that runs straight up from the watch is bought a few of its own bars later, at a higher price.",
-    "A watch-only coin with no trades on its tape is never bought."
+    "More minimum-size live positions can be open at once in a lane; MinPromotion8188's loss budget, edge after cost and drawdown, and the hard caps and cash check still bound each"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One string compare per buy route; no new reads.",
+      "mechanism": "Two map lookups per sub-minimum order.",
       "measure": "chartTurn9727 woken counts and cycleClock9238 ENTRY_CHECKS p90, same device and mode, before and after.",
       "acceptance": "No rise in ENTRY_CHECKS p90 or tapeReader9208 readerBusy against the 5.0.9891 report.",
-      "missing": "No phone run of 5.0.9905 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9907 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,8 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyPath9623.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,18 +67,16 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9906WatchWaitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9623BuyPathTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9905FallAndMeteoraTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9907MinPromotionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8047GoodTradesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9879CoinRepairTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyPath9623.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9906WatchWaitsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9906WatchWaitsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9905FallAndMeteoraTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9907MinPromotionTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "2312af8b8cf84b7ba992209a0d175238e59066871e5497044bf06f32c9522be3",
+    "tested_change": "a487a9a53940bdd7b7586b1edae15dc42c8a9fc9c006276676d0c66b2475135a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

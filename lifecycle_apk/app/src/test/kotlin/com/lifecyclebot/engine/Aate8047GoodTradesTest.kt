@@ -28,7 +28,9 @@ class Aate8047GoodTradesTest {
 
     @Test fun wiring() {
         val sizer = File("src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt").readText()
-        assertFalse(sizer.contains("LiveEdgeGate7877.positiveAdmit7975(mint)"))
+        // V5.0.9907 (R935): 5.0.9793's promotion test restored; 9879 had removed the positive-evidence admit
+        assertTrue(sizer.contains("LiveEdgeGate7877.positiveAdmit7975(mint) || AdmissionEdge8180.admittedNow8198(false, mint, laneName)"))
+        assertTrue(sizer.contains("{ liveEdgeAllows9907(mint, laneName) },"))
         assertTrue(sizer.contains("AdmissionEdge8180.admittedNow8198(false, mint, laneName)"))
         assertTrue(sizer.contains("RunnerCapture8017.noteDownstream8047(mint"))
         val exec = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()

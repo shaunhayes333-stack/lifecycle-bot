@@ -1645,3 +1645,10 @@ After: every live buy route is checked before signing; a Meteora venue on the ro
 Owner 31 Dec 2026 05:20 (Brisbane): "it buys and then sells things 30 seconds later a longer probation wait is needed".
 
 Before (R187): the style router's watch-only verdict was advisory on an admitted LIVE ticket, so the buy went out at once. 5.0.9902 live: Genie (-4.1 % within 35 s, sold at 39 s), 20267 (-6.5 % at 87 s, sold at 100 s) and PLAY (-2.3 %, sold at 140 s) were all bought on that verdict. After: such a ticket waits for the coin's own trades since the watch began: 3 of its own traded 10 s bars, the last at or above its price when the watch began, more SOL bought than sold. The wait is the coin's own pace, not a clock; its trades wake its next pass. A coin that never shows it is not bought. Downside: a coin that runs straight up from the watch is bought a few of its own bars later, at a higher price.
+
+## R935. An admitted coin on its own positive evidence is promoted to the minimum (5.0.9907)
+
+Owner 31 Dec 2026: "build anything thats common sense as you come across it"; 14 Dec: "Small stake"; 28 Dec: lock known-good code and build forward.
+
+Before: from 5.0.9879 only a measured admission proof or a free exploration slot promoted a sub-minimum live order; 6kB76i (+618 %) and 5cFEkJ (+349 %) were refused SIZE_NO_EDGE_7877 at their first qualified prices.
+After: 5.0.9793's test: a positive-evidence admit, the measured proof or the edge gate's allow promotes; MinPromotion8188 still reprices at the minimum.

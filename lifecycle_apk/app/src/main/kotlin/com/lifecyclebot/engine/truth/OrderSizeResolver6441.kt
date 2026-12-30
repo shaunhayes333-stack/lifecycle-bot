@@ -510,7 +510,7 @@ object OrderSizeResolver6441 {
         // existing exploration slot. No second cell vote, stale mint flag or other lane.
         val promotion9879 = Promotion9879.review(paperMode, requestedLamports6491, minExecLamports6491,
             canFundMinimum6600, convictionCollapsed6909,
-            { AdmissionEdge8180.admittedNow8198(false, mint, laneName) },
+            { liveEdgeAllows9907(mint, laneName) },
             { MinPromotion8188.explorationSlotFree8316(laneName) })
         val edgeRefusesPromotion7877 = promotion9879 == Promotion9879.NO_EDGE
         val refuseMinPromotion6909 = promotion9879 != Promotion9879.CONTINUE
@@ -761,4 +761,19 @@ object OrderSizeResolver6441 {
             "read=a_LIVE_resolve_showing_the_paper_bankroll_is_the_7211_latch_in_a_third_consumer"
     }
 
+
+    /*
+     * V5.0.9907 §AN_ADMITTED_COIN_IS_BOUGHT_AT_THE_MINIMUM (R935) — 5.0.9793's promotion test, restored. 5.0.9879 (not a
+     * Claude build) cut it to one proof (AdmissionEdge8180.admittedNow8198), so a coin the edge gate had just admitted on
+     * its own positive evidence (positiveAdmit7975) was refused SIZE_NO_EDGE_7877 whenever the lane's one exploration slot
+     * was taken. Owner's 31 Dec 05:12 report (5.0.9902), coin by coin: 6kB76i refused at 7.31e-6, its first qualified price,
+     * then x3.16 in 4 min (+618 %); 5cFEkJ refused at 3.44e-6, then x4.5 (+349 %); MOLLOP, Claudius, GYJMiP and 8Z9DXC the
+     * same in the day. Owner 14 Dec: "Small stake" (minimum buy when the learnt stake says skip); 4 Dec "open it up" (slots).
+     * MinPromotion8188 still reprices every promotion at the minimum (loss budget, edge after cost, drawdown).
+     */
+    private fun liveEdgeAllows9907(mint: String, laneName: String): Boolean = try {
+        if (mint.isBlank()) false
+        else if (LiveEdgeGate7877.positiveAdmit7975(mint) || AdmissionEdge8180.admittedNow8198(false, mint, laneName)) true
+        else com.lifecyclebot.engine.BotService.status.tokens[mint]?.let { LiveEdgeGate7877.verdictFor(it, laneName).allow } == true
+    } catch (_: Throwable) { false }
 }
