@@ -21,11 +21,11 @@ class Aate9907MinPromotionTest {
 
     @Test fun theSizerAsksTheKnownGoodTest() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt").readText()
-        assertTrue(src.contains("{ liveEdgeAllows9907(mint, laneName) },"))
+        assertTrue(src.contains("{ AdmissionEdge8180.admittedNow8198(false, mint, laneName) || (!convictionCollapsed6909 && liveEdgeAllows9907(mint, laneName)) },"))
         val fn = src.substring(src.indexOf("private fun liveEdgeAllows9907("))
         assertTrue(fn.contains("LiveEdgeGate7877.positiveAdmit7975(mint)"))
         assertTrue(fn.contains("AdmissionEdge8180.admittedNow8198(false, mint, laneName)"))
-        assertTrue(fn.contains("LiveEdgeGate7877.verdictFor(it, laneName).allow"))
+        assertTrue("no pooled lane or cohort record promotes", !fn.substring(0, fn.indexOf("catch")).contains("verdictFor"))
         // the minimum is still repriced on its own economics after the promotion
         assertTrue(src.contains("MinPromotion8188"))
     }

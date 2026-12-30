@@ -8180,7 +8180,7 @@
     },
     {
       "id": "R227_NOT_HIGH_NOT_FLAT_NOT_DYING_9735",
-      "rule": "A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it. Since 5.0.9742 a launch flat at its own high answers for its buyers and sellers as well (STALLED_AT_HIGH, which R20 passes, no longer hides them); with buyers ahead R20 passes it as before and the pullback check is not asked of it. Changed in 5.0.9744: a pump.fun coin of known birth under an hour old, 30 seconds or more past its third buy, also waits until its run has reset. Since 5.0.9751 that clock starts when 2 SOL of outside money was first in, if later than the third buy. Superseded in 5.0.9762 by R237: the reading described here is taken and recorded and no longer refuses or holds a buy.",
+      "rule": "A LIVE buy, launches and launch fires included, waits (CHART_NOT_GREEN_9607_...) while the coin has under 3 buys, or no more SOL bought than sold, on its own trades in the last 60 seconds (10 minutes once the coin is proven over an hour old), and while it is within 5 % of its own high without having pulled back 10 % from it. A coin with no trades on the tape waits. No lane, pick, rank, fire or launch pass goes round it. Since 5.0.9742 a launch flat at its own high answers for its buyers and sellers as well (STALLED_AT_HIGH, which R20 passes, no longer hides them); with buyers ahead R20 passes it as before and the pullback check is not asked of it. Changed in 5.0.9744: a pump.fun coin of known birth under an hour old, 30 seconds or more past its third buy, also waits until its run has reset. Since 5.0.9751 that clock starts when 2 SOL of outside money was first in, if later than the third buy. Superseded in 5.0.9762 by R237: the reading described here is taken and recorded and no longer refuses or holds a buy. Amended 5.0.9910 (R936): the top wait is lifted for a coin its own wallets carry.",
       "owner": "Owner, 26 December 2026 00:31: \"I want you to change any rule costing money.\"; \"you built it to buy high flat or dying coins\".",
       "evidence": "His 344 closed live buys of 15 to 25 December, each read on its own chart bars that had ended before the buy: 280 were one of the three (71 won, -0.418 SOL; -0.086 to the 21st, -0.331 from the 22nd). The other 64 also lost (22 won, -0.136 SOL). Stopped losers include ESDSyW -78 %, 6gXPdM -61 %, E55wwj -52 %; stopped winners include 84CcPq +379 %, HtZLTV +118 %, 4Ry24R +58 %, DCzzug +43 %. Aate9735NotHighFlatOrDyingTest.",
       "datamap": "## 5.0.9735. A live buy is not taken high, flat or dying (R227)",
@@ -8256,6 +8256,12 @@
           "change": "Superseded in 5.0.9762 by R237: the reading described here is taken and recorded and no longer refuses or holds a buy.",
           "datamap": "## 5.0.9762. The green chart gate is removed (R237), and a start no longer studies old charts",
           "approval": "Owner, 27 December 2026, on the 5.0.9759 report: \"new pipeline. it no longer trades at all. thete a green chart gate that will never work it needs to be removed.\" Standing word: \"you can modify anyrule that is costing money and good trades\"."
+        },
+        {
+          "version": "5.0.9910",
+          "change": "Rule text amended by R936.",
+          "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
+          "approval": "Owner 31 Dec 2026 06:00 Brisbane, on the wait at a coin's own high: \"1 is ok if the token supports it\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\"."
         }
       ]
     },
@@ -9482,7 +9488,7 @@
     },
     {
       "id": "R265_AT_ITS_HIGH_A_BUY_NEEDS_BUYERS_9805",
-      "rule": "At admission and signing, a top wait requires observed trading plus a finite share of at least 95% of this coin’s own high. A red chart alone never binds.",
+      "rule": "At admission and signing, a top wait requires observed trading plus a finite share of at least 95% of this coin’s own high. A red chart alone never binds. Amended 5.0.9910 (R936): the no-pullback wait at the coin's own high is lifted when the coin's own wallets carry it (three or more buying wallets and net SOL of at least 10 % of its own cap in SOL in its last minute).",
       "owner": "Owner 28 Dec 2026 (phone time) 22:48: \"immediately gone back to buying tokens that are immediately in negative the moment it hits my wallet\"; 22:50 \"we cant keep building blindly over what is working without preserving it\"; 22:54 \"all now\" to the fix and the protected replay put to him.",
       "evidence": "10:47 PM report (5.0.9803): 94gHQf bought at its high with 0 buys in its wave, -13.2 % open; 8pyD4T bought stalled at its high, -3.3 %. Kept: 613w3AVZ, bought 11 % under its high, +33.5 %. Owner-accepted downside: CM8HcX49 (+0.5 %, at its high, 1 buy) waits.",
       "datamap": "## 5.0.9805. At its own high a live buy needs buyers arriving (R265); the protected replay and every buy's tape (R266); a quiet refusal holds (R243)",
@@ -9540,6 +9546,12 @@
           "change": "Restored as approved on 28 Dec: sellers ahead is not a top wait (5.0.9884 had added it, pinned by the line now dropped); the live verdict and the replay are one function, executionWait9884, which carries the approved line.",
           "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
           "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
+        },
+        {
+          "version": "5.0.9910",
+          "change": "Rule text amended by R936. Checks unchanged.",
+          "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
+          "approval": "Owner 31 Dec 2026 06:00 Brisbane, on the wait at a coin's own high: \"1 is ok if the token supports it\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\"."
         }
       ]
     },
@@ -10050,7 +10062,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "return boostless9819(walletCapped9826(w, v?.distinctBuyers60s, v?.atMs, nowMs), mint, nowMs)"
+          "contains": "val own = boostless9819(walletCapped9826(w, v?.distinctBuyers60s, v?.atMs, nowMs), mint, nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -10075,6 +10087,12 @@
           "change": "Before: buyers blanked for a fixed 5 minutes after graduation. After: the coin's own boost window from its chain events answers first (R402); with no record the 5 minutes stay.",
           "datamap": "## 5.0.9861 — Each graduated coin's own boost window from its chain events, and boost buys are never buyers (R402)",
           "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\""
+        },
+        {
+          "version": "5.0.9910",
+          "change": "Pin follows R936: the wallet-capped, boost-free wave is now named before its support read; the rule is unchanged.",
+          "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
+          "approval": "Owner 31 Dec 2026: \"1 is ok if the token supports it\"."
         }
       ]
     },
@@ -10258,7 +10276,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "return boostless9819(walletCapped9826(w, v?.distinctBuyers60s, v?.atMs, nowMs), mint, nowMs)"
+          "contains": "val own = boostless9819(walletCapped9826(w, v?.distinctBuyers60s, v?.atMs, nowMs), mint, nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -10293,6 +10311,12 @@
           "change": "Wallet-capped buyer reading unchanged; it informs diagnostics and independently owned proof, not a generic chart veto.",
           "datamap": "## 5.0.9882. Restore chart advisory authority and unstarve qualified live proof",
           "approval": "Owner, 30 December 2026: \"go thru and method8cally fix all issues one by one. repairs must prove qualifying tokens are able to pass gates as they qualify and make trades. we basically keep going in fucking circles dude! the chart gate was killed!!!\""
+        },
+        {
+          "version": "5.0.9910",
+          "change": "Pin follows R936: the wallet-capped, boost-free wave is now named before its support read; the rule is unchanged.",
+          "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
+          "approval": "Owner 31 Dec 2026: \"1 is ok if the token supports it\"."
         }
       ]
     },
@@ -12489,18 +12513,18 @@
     },
     {
       "id": "R935_ADMITTED_COIN_PROMOTED_TO_MINIMUM_9907",
-      "rule": "A LIVE order shaped under the route minimum is promoted to the minimum when this coin was just admitted on its own positive evidence (LiveEdgeGate7877.positiveAdmit7975), carries this lane's measured admission proof (AdmissionEdge8180.admittedNow8198), or the edge gate allows it, or the lane's exploration slot is free (5.0.9793's test). MinPromotion8188 still reprices every promotion at the minimum; hard caps stand.",
+      "rule": "A LIVE order shaped under the route minimum is promoted to the minimum when this lane holds the coin's measured admission proof (AdmissionEdge8180.admittedNow8198), or, while the coin's conviction has not collapsed, when the coin was just admitted on its own positive evidence (LiveEdgeGate7877.positiveAdmit7975), or the lane's exploration slot is free. The edge gate's pooled lane and cohort records promote nothing. MinPromotion8188 still reprices every promotion at the minimum; hard caps stand.",
       "owner": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; 14 Dec 2026: \"Small stake\" (minimum buy when the learnt stake says skip); 28 Dec 2026: \"lock known good code and trading logic and build forward off that\".",
       "evidence": "5.0.9902 report 31 Dec 05:12 Brisbane: 6kB76i (+618 %) refused SIZE_NO_EDGE_7877 at 7.31e-6, its first qualified price, then x3.16 in 4.5 min; 5cFEkJ (+349 %) refused at 3.44e-6, then x4.5; MOLLOP, Claudius, GYJMiP, 8Z9DXC the same in the day. 5.0.9879 removed the positive-admit path that 5.0.9793 had.",
       "datamap": "## 5.0.9907. An admitted coin on its own positive evidence is bought at the minimum when the exploration slot is taken (R935)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt",
-          "contains": "{ liveEdgeAllows9907(mint, laneName) },"
+          "contains": "{ AdmissionEdge8180.admittedNow8198(false, mint, laneName) || (!convictionCollapsed6909 && liveEdgeAllows9907(mint, laneName)) },"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt",
-          "contains": "else if (LiveEdgeGate7877.positiveAdmit7975(mint) || AdmissionEdge8180.admittedNow8198(false, mint, laneName)) true"
+          "contains": "else LiveEdgeGate7877.positiveAdmit7975(mint) || AdmissionEdge8180.admittedNow8198(false, mint, laneName)"
         }
       ],
       "history": [
@@ -12509,6 +12533,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9907. An admitted coin on its own positive evidence is bought at the minimum when the exploration slot is taken (R935)",
           "approval": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; 14 Dec 2026: \"Small stake\" (minimum buy when the learnt stake says skip); 28 Dec 2026: \"lock known good code and trading logic and build forward off that\"."
+        },
+        {
+          "version": "5.0.9910",
+          "change": "Collapsed conviction passed only by the measured proof (5.0.9793's order); the edge gate's pooled allow removed.",
+          "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
+          "approval": "Owner 23 Dec 2026 (hard rule): \"stop fucking grading and building any code on aggregate fucking data\"; 31 Dec 2026: \"build anything thats common sense as you come across it\". Regressions worker's read of 5.0.9907."
         }
       ]
     },
@@ -12583,6 +12613,35 @@
           "change": "Added.",
           "datamap": "## 5.0.9909. A coin's life is its own trades, kept in its own record and read in Rust (R603)",
           "approval": "Owner 31 Dec 2026: \"its making up the tokrn lifecycles again\"; \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\"; \"literally can get launch time stamp from the block chain\"; \"we literally have an on board token manager thats supposed to database all that shit. if its not there make it in rust\" (relayed by the coordinator: the coin's lifecycle built only from its own trades and chain reads, in a Rust per-coin record)."
+        }
+      ]
+    },
+    {
+      "id": "R936_AT_ITS_HIGH_ITS_OWN_BUYERS_CARRY_IT_9910",
+      "rule": "At 95 %+ of its own high a LIVE coin unpulled from its high is not held for a pullback when its own signed wallets carry it: in its last minute (BuyerFlow8666, under a minute old) three or more distinct buying wallets, a wave that keeps three buys after the wallet cap and the graduation boost, and net SOL bought at least 10 % of its own market cap in SOL. Read through ownBuyers9826 at the admission, the signing door and the top-wait wake. Unread wallets, cap or SOL price lift nothing. Thin buyers against its own pace (R311), the fresh selling turn and the stall still bind.",
+      "owner": "Owner 31 Dec 2026 06:00 Brisbane, on the wait at a coin's own high: \"1 is ok if the token supports it\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
+      "evidence": "5.0.9902 report 31 Dec 05:12 Brisbane: mimbo (pAbky8) held AT_TOP_NO_PULLBACK_9735 118 times while it ran +740 %; at its first decision 20 buys, 16.54 SOL bought against 0.10 sold, cap $3,924 (about 67 SOL): 24 % of its cap net in. 71yxWD (x1.28 with no dip, six buys, -28 %; test tape 3.4 SOL, no wallet read) still waits. The 10 % share rests on mimbo alone.",
+      "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "!w.supported9910 -> TOP_REASON_9735"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val supported = topSupport9910(own.buys, v.distinctBuyers60s, v.netSol60s, v.atMs, mcapSol, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "waveBuys >= MIN_BUYS_9735 && distinctBuyers60s >= MIN_BUYS_9735 &&"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9910",
+          "change": "Added.",
+          "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
+          "approval": "Owner 31 Dec 2026 06:00 Brisbane, on the wait at a coin's own high: \"1 is ok if the token supports it\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\"."
         }
       ]
     }

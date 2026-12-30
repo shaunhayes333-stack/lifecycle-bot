@@ -1661,3 +1661,12 @@ Before: 5.0.9880 scaled every meme buy in the decision gate by the wallet's draw
 
 ## R603. A coin's life is its own trades, in its own record (5.0.9909)
 Each coin has one record (`CoinRecord9909`), written only by its own witnessed executed trades at the chain's time (the same call that files the trade with LaunchHour8628) and by its chain birth, and folded and read in Rust (life.rs). The life peak is the higher trade of its two best 5 s slots (ties to the later trade, so arrival order never changes it); one trade or one burst is not a peak. CoinLife9603 and every check that reads it (the stage read, LIFE_SPENT_9603, the fresh-top wait, the refusal grades, SameLeg9847's peak time) read the record; no USD mark, stored candle row, phone-clock stamp, invented slot or SOL-rate crossing reaches it. The seed reads the two best slots and the first and newest trade. Owner, 31 December 2026: "its making up the tokrn lifecycles again"; "all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues". Evidence: 5.0.9902 report, 9pzDNj refused x14 at 0.88 of a peak 0 min old, EPdynH and 2is7Hz peaks 2,820 and 2,288 min old. Test: Aate9909CoinRecordTest, Aate9603CoinLifeTest.
+
+## R936. At its own high, a coin its own buyers carry is bought (5.0.9910; amends R265 and R227's top wait)
+
+Owner 31 Dec 2026: "1 is ok if the token supports it"; "you don't treat a 2k market cap fresh launch like you treat a coin at 2 million".
+
+Before: at 95 %+ of its own high a LIVE buy waited for a 10 % pullback. mimbo (+740 %) waited 118 times; 71yxWD (-28 %, x1.28 with no dip) was the reason it was kept.
+After: the pullback wait is lifted when the coin's own last minute shows three or more buying wallets and net SOL of at least 10 % of its own cap in SOL. mimbo (16.4 of 67 SOL) is bought; 71yxWD's recorded tape (no wallet read) still waits. Thin buyers at its own pace (R311), the fresh selling turn and the stall still bind.
+
+R935 amended (5.0.9910): a collapsed conviction is passed only by the measured admission proof; the edge gate's pooled lane and cohort allow no longer promotes.
