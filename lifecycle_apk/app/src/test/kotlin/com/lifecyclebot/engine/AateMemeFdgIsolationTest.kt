@@ -45,7 +45,7 @@ class AateMemeFdgIsolationTest {
             assertFalse(fdgOwnSetupClears(d.copy(tokenNetAtSizedCost9553 = net)))
         }
         val code = File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
-        val helper = code.substringAfter("private fun playbookClearsFloor7937(").substringBefore("ladderProven7932(ts)")
+        val helper = code.substringAfter("private fun playbookClearsFloor7937(").substringBefore("private fun floorNo9455(")
         assertTrue(helper.contains("if (meme && candidateAdmission == null) return false"))
         assertTrue(helper.contains("if (meme) return fdgOwnSetupClears(candidateAdmission)"))
     }

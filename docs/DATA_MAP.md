@@ -13358,3 +13358,11 @@ New code. engine/truth/CoinTrades9914.read9914(mint, fromMs, rows): one bounded,
 Owner 31 Dec 2026 05:32 (Brisbane): "shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?"; 05:54: "Build the lock"; 05:57: "you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between".
 
 Changed code: CoinExit9452 (lockLevel9915, lockPart9915, lockFloor9915, lockPartExit9915, lockFloorExit9915, decideDoctrine9915; decide9832's +2R half replaced by the lock; onMark reads the coin's round trip, closes and move each mark; the lock no longer waits on RunnerHold9807; report line lock9915{banked, floored}), Exits8363 (GreenFloor8363.costPct8363 internal, read by CoinExit9452). HunterShadow9375.perCoinNet9452 replays the live per-coin exit with the lock (level, part, floor), so its shadow grade matches live. Replaced: decide9832's TAKE_R x R half (KIND_TAKE TAKE_PROFIT_2R -> TAKE_PROFIT_LOCK_9915), the doctrine lane's loss-only decide (decideLoss9456 alone) and the take's RunnerHold9807 wait. No phone run exists.
+
+## 5.0.9916. The score floor is answered by the coin's own admission and setup in every lane (R406)
+
+Owner 31 Dec 2026: "if you see old out dated modules, coding, script that be upgraded so a newer better faster version do it"; "id rather it miss a little than keep buying losers"; 23 Dec: no code built on aggregate data.
+
+Before: after the coin's own admission, a non-meme coin under the generic V3 floor could be let through on other coins' records: a ladder cell proven on other launches (7932), the lane's forward labels (7941), a refused population proven to win (8112), the floor's own refused-vs-admitted record (9462) or its setup's cohort net (7937). None of them fired in the 5.0.9842 and two 5.0.9902 reports.
+After: every lane reads as the meme lanes already did: the admission's answer, then the coin's own fired setup at a positive net at its sized cost, else the floor holds it.
+Changed code: FinalDecisionGate.kt (playbookClearsFloor7937). Tests: Aate9916ScoreFloorOwnSetupTest (new); AateMemeFdgIsolationTest, Aate8136AdmissionRecordTest, Aate8094ClosedPositionAndPretradeTest (pins follow). R109 and R102 amended. No phone run of 5.0.9916 exists.

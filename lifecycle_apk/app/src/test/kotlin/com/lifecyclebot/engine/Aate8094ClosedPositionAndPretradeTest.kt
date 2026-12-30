@@ -772,7 +772,8 @@ class Aate8094ClosedPositionAndPretradeTest {
         assertFalse(SpecialistBrainBridge7542.nativeRetiredFor8112("noSnapshot8112", "MANIPULATED"))   // no snapshot: floor stands
         val f = src("engine/FinalDecisionGate.kt")
         val helper = f.substringAfter("private fun playbookClearsFloor7937(").substringBefore("private fun cortexPaperChoice7915(")
-        assertTrue(helper.contains("SpecialistBrainBridge7542.nativeRetiredFor8112(ts.mint, lane)"))
+        // superseded by V5.0.9916 (R406): a refused population's record no longer clears the floor; the coin's own setup does
+        assertFalse(helper.contains("SpecialistBrainBridge7542.nativeRetiredFor8112(ts.mint, lane)"))
         // The floor helper receives the same candidate generation and admission as the live gate.
         assertTrue(f.contains("!playbookClearsFloor7937(ts, floorLane7266, waitFloor7266, candidateVersion7623, candidateAdmission8136)"))
     }

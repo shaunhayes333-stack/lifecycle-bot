@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9915",
-  "baseline": "5823f468c1ca6b0aa63d1f926a14cab14a17b79c",
+  "version": "5.0.9916",
+  "baseline": "25ecefda2c69001618e7a4b6a013019f80ad0a6b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Fresh pump coins give back fast (UXK6kw 14 points in 11 s); banking a part at +10-20 % net and flooring the rest above costs turns those round trips into small wins, while the rest still runs.",
+  "hypothesis": "FinalDecisionGate's score floor still let non-meme coins past on other coins' records. Answering it in every lane from the coin's own admission and own setup removes five pooled reads from a live gate; in the three reports read, the admission answered every floor read, so no coin changes verdict there.",
   "authority": {
-    "entry": "No change.",
-    "exit": "CoinExit9452 banks an early lock part and floors the rest on every live meme lane.",
+    "entry": "FinalDecisionGate.playbookClearsFloor7937: admission answer, then fdgOwnSetupClears, in every lane.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A runner sells 30-70 % at +10-20 % net.",
-    "A coin whose round trip is unread gets the lock at its R band without costs, a few points lower."
+    "A non-meme coin with no admission answer and no own setup at a positive sized net is now held by the floor where a pooled record could have passed it (none did in the 5.0.9842 and 5.0.9902 reports)."
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One indexed read per call into reused arrays; nothing runs until a reader calls it.",
+      "mechanism": "Up to five pooled reads fewer per floor read.",
       "measure": "coinTrades9914 reads and rows per run.",
       "acceptance": "No read on the trading thread; rows per read at or under the caller's capacity.",
-      "missing": "No phone run of 5.0.9914 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9916 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,9 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -70,18 +67,17 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9915EarlyLockTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9886StopCrossingTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9916ScoreFloorOwnSetupTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeFdgIsolationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8136AdmissionRecordTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8094ClosedPositionAndPretradeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9915EarlyLockTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9915EarlyLockTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9452CoinExitTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9916ScoreFloorOwnSetupTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "218855fad6b87926af5007683e1d7eb193e6658cdb5af19553d3d40d75f794b5",
+    "tested_change": "e3de62972f5f26426d3fc37c36bd22f34635ccc2af5bb2e34bdd5d70720910cb",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

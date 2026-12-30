@@ -1692,3 +1692,9 @@ After: every lane banks a part at its round trip plus 30 - 2R net, held to 10-20
 ## R505. Every level moves with the coin's stage (5.0.9915)
 
 Owner 31 Dec 05:57: "you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between". Every CoinExit9452 level is re-read from the coin's own trades on each mark; no one number for all coins.
+
+## R406. The score floor reads the coin's own setup in every lane (5.0.9916)
+
+Owner 31 Dec 2026: "if you see old out dated modules ... do it"; 23 Dec: no code built on aggregate data.
+
+Before: non-meme lanes could clear the generic V3 floor on five pooled records (7932, 7941, 8112, 9462, 7937), none of which fired in the 5.0.9842 and 5.0.9902 reports. After: the admission's answer, then the coin's own fired setup at a positive sized net, in every lane. Also amended: R109 (no record door on the floor; its pooled sides had no authority already) and R102 (its pin follows the floor's last line).

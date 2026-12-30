@@ -266,7 +266,7 @@ object FinalDecisionGate {
         }
     }
 
-    // V5.0.9907 (R406) — a meme buy's size is not scaled by the wallet's drawdown (9880 put DrawdownCircuitAgg here, a figure
+    // V5.0.9908 (R405) — a meme buy's size is not scaled by the wallet's drawdown (9880 put DrawdownCircuitAgg here, a figure
     // over every coin). A live buy is R200's balance stake and LiveRiskPolicy7807 replaces this size with it, so only paper
     // was shrunk, down to 0.2x after a losing run; paper now sizes as live does. Non-meme lanes are unchanged.
     private fun symbolicSizeForEntry(symCtx: SymbolicContext?, memeOnly: Boolean): Double = try {
@@ -1322,45 +1322,12 @@ object FinalDecisionGate {
         floorFromAdmission8136(ts, lane, waitFloor, candidateVersion, candidateAdmission)?.let { return it }
         // A refusal, missing read or weak WAIT cannot be overturned by other mints' records.
         if (meme) return fdgOwnSetupClears(candidateAdmission).also { if (!it) floorNo9455(ts, lane, candidateAdmission) }
-        if (com.lifecyclebot.engine.truth.FreshLaunchSelector7737.ladderProven7932(ts)) {
-            try { PipelineHealthCollector.labelInc("FDG_SCORE_FLOOR_OVERRULED_BY_LADDER_7932") } catch (_: Throwable) {}
-            return true
-        }
-        // V5.0.7941 — learning that admits: a lane whose own forward labels prove its
-        // candidate pool pays (5.0.7937 SHITCOIN n=2485 +4.4%, refused 1,343 times by this
-        // floor) is not held back by the generic V3 floor; playbook, stage, shape, cohort
-        // and Cortex refusals still filter it.
-        val laneStat7941 = try { com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.laneStatFor7737(lane.uppercase()) } catch (_: Throwable) { null }
-        if (com.lifecyclebot.engine.truth.LiveEdgeGate7877.laneProvenPositive7941(laneStat7941)) {
-            try { PipelineHealthCollector.labelInc("FDG_SCORE_FLOOR_LANE_PROVEN_7941_$lane") } catch (_: Throwable) {}
-            return true
-        }
-        // V5.0.8112 — 5.0.8111: MANIPULATED buy doors passed coins whose MCAP_TOO_LOW veto the audit retired (2,056),
-        // then this generic floor refused them 1,002 times on a V3 score of ~2 (the same tiny caps the audit graded as
-        // winners). A coin in a refused population proven to win in this lane is not held back by the generic floor;
-        // the edge gate, Cortex, playbook, stage, shape, cohort and buy-door refusals still filter it.
-        if (SpecialistBrainBridge7542.nativeRetiredFor8112(ts.mint, lane)) {
-            try { PipelineHealthCollector.labelInc("FDG_SCORE_FLOOR_RETIRED_VETO_POPULATION_8112_$lane") } catch (_: Throwable) {}
-            return true
-        }
-        // V5.0.8535 §C05 — the playbook answers on its native scale: a positive expected NET record (not a display score
-        // above 50 that saturated at +5 %) and a display at least the WAIT bar. +5 % and +50 % no longer tie at 100.
-        // V5.0.9462 §THE_SCORE_FLOOR_IS_A_LEARNED_DOOR — the 00:46 report (5.0.9460): CANONICAL_V3_SCORE_FLOOR_7243 is the largest
-        // block reason (603) and the first binding gate on 31 of the day's 205 runners of 4x+. It is a tuned number judging
-        // whether a coin will pay, kept binding in 9455 on a first-decision 15-minute backtest (the lens R104 rejects). For a
-        // coin its own admission passed, the floor is now a record door (PerCoinTruth9256.FLUID_TIMING_9461): the coins it
-        // refuses are filed and graded on their own paths under the target exit, and it refuses once that record proves they
-        // lose. Safety, structure, cost and the admission's own specific refusals are untouched (they answered above).
-        if (candidateAdmission?.terminal == com.lifecyclebot.engine.truth.CandidateAdmission8136.Terminal8136.ADMIT &&
-            (try { com.lifecyclebot.engine.truth.PerCoinTruth9256.asideAt9256("CANONICAL_V3_SCORE_FLOOR_7243", ts.mint, lane) } catch (_: Throwable) { false })) {
-            try { PipelineHealthCollector.labelInc("FDG_SCORE_FLOOR_STOOD_ASIDE_9462_$lane") } catch (_: Throwable) {}
-            return true
-        }
-        val edge8535 = com.lifecyclebot.engine.cortex.LanePlaybook7907.playbookEdge8535(ts, lane) ?: return false.also { floorNo9455(ts, lane, candidateAdmission) }
-        val clears = edge8535.expectedNetPct > 0.0 && edge8535.displayScore >= waitFloor
-        if (clears) try { PipelineHealthCollector.labelInc("FDG_SCORE_FLOOR_PLAYBOOK_SCORE_7937_$lane") } catch (_: Throwable) {}
-        else floorNo9455(ts, lane, candidateAdmission)
-        return clears
+        // V5.0.9916 (R406) — every lane as the meme lanes: when the coin's own admission did not answer, its own fired setup
+        // with its own positive net at its sized cost clears the floor, else the floor holds it. 7932 (a ladder cell proven
+        // on other launches), 7941 (the lane's forward labels), 8112 (a refused population proven to win), 9462 (the
+        // floor's own refused-vs-admitted record) and 7937's setup net all graded other coins; none fired in the 29 Dec
+        // (5.0.9842), 31 Dec 01:44 and 05:12 (5.0.9902) reports, where every floor read was answered by the admission.
+        return fdgOwnSetupClears(candidateAdmission).also { if (!it) floorNo9455(ts, lane, candidateAdmission) }
     }
 
     /**

@@ -3509,7 +3509,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-          "contains": "else floorNo9455(ts, lane, candidateAdmission)"
+          "contains": "        return fdgOwnSetupClears(candidateAdmission).also { if (!it) floorNo9455(ts, lane, candidateAdmission) }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
@@ -3536,6 +3536,12 @@
           "change": "Amended: the held no is measured, not bound. Its evidence was a first-decision, 15-minute backtest (the lens the owner rejected 12 Dec 22:48 / 23:02).",
           "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
           "approval": "Owner 13 Dec 00:33 \"everything is meant to be built from a first trade mindset and then self improve from there ... instead of it staying fluid ... 0 exceptions\""
+        },
+        {
+          "version": "5.0.9916",
+          "change": "Pin follows R406: the floor's later no is still recorded (floorNo9455) when the coin's own setup does not clear it.",
+          "datamap": "## 5.0.9916. The score floor is answered by the coin's own admission and setup in every lane (R406)",
+          "approval": "Owner 31 Dec 2026 (Brisbane): \"if you see old out dated modules, coding, script that be upgraded so a newer better faster version do it\"; \"build anything thats common sense as you come across it mate\"; \"id rather it miss a little than keep buying losers\"; 23 Dec 2026: no code built on aggregate data."
         }
       ]
     },
@@ -3823,7 +3829,7 @@
     },
     {
       "id": "R109_OWNERS_SELF_TRAIN_FLUID_EXITS_9462",
-      "rule": "Every coroutine scope carries an allocation owner. The runner hunter serves self-trained trees only while the newer held-out full-mint/day cohort of its own compatible graded receipts pays, beats first qualifying baseline selections and is no worse than shipped first picks; training labels must have been available before that cohort, and unknown first selections cannot be replaced by later winners. The same default fitter and paying comparison remain controls; absent challenger proof keeps shipped first-trade behavior. On a runner-doctrine lane the per-coin stop starts at 15 % and every lane's stop and +2R take follow that lane's exit regret. A learned door binds only on its target-exit record; the V3 score floor is a record door for a coin its own admission passed.",
+      "rule": "Every coroutine scope carries an allocation owner. The runner hunter serves self-trained trees only while the newer held-out full-mint/day cohort of its own compatible graded receipts pays, beats first qualifying baseline selections and is no worse than shipped first picks; training labels must have been available before that cohort, and unknown first selections cannot be replaced by later winners. The same default fitter and paying comparison remain controls; absent challenger proof keeps shipped first-trade behavior. On a runner-doctrine lane the per-coin stop starts at 15 % and every lane's stop and +2R take follow that lane's exit regret. A learned door binds only on its target-exit record. The V3 score floor is answered by the coin's own admission and own setup (R406), not by a record door.",
       "owner": "Owner 13 Dec 01:14 \"do all 4 now plus the issues you find in the data logs\"; 00:33 \"built from a first trade mindset and then self improve from there\"",
       "evidence": "00:46 report (5.0.9460): GC blocked 64 %, two thirds of allocation unowned; 6/6 closes HARD_STOP at R8; PICK:VENUE_NOT_EXIT_SAFE 30; hunter forward picks +3.3 % vs every cross +3.6 %; V3 floor first gate on 31 of 205 runners",
       "datamap": "## 5.0.9462. Every byte has an owner; the hunter trains itself on the tape it trades; stops, takes, the score floor and learned doors start at the design and follow their own target-exit record (9462)",
@@ -3843,10 +3849,6 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GateOutcome8418.kt",
           "contains": "val own = if (lane.isNotBlank()) targetStat9462(gate, lane) else null"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-          "contains": "PerCoinTruth9256.asideAt9256(\"CANONICAL_V3_SCORE_FLOOR_7243\", ts.mint, lane)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
@@ -3902,6 +3904,12 @@
           "change": "The doctrine lane's fixed 15 % start and 25 % cap (liveRisk9462) are removed: R is the coin's own on every lane (R289).",
           "approval": "Owner 29 Dec 2026 02:23 (Brisbane): \"they need to move fluidly with each coin\"; 02:23: \"ensure tbe already built trading tools are actually put to use\".",
           "datamap": "## 5.0.9833. Every line of the per-coin exit moves with its coin (R289)"
+        },
+        {
+          "version": "5.0.9916",
+          "change": "The score floor's record door is removed (R406). Its pooled sides had no authority already (PerCoinTruth9256 reports legacyAggregateAuthority=false and the floor's door observational only), so the floor holds the same coins.",
+          "datamap": "## 5.0.9916. The score floor is answered by the coin's own admission and setup in every lane (R406)",
+          "approval": "Owner 31 Dec 2026 (Brisbane): \"if you see old out dated modules, coding, script that be upgraded so a newer better faster version do it\"; \"build anything thats common sense as you come across it mate\"; \"id rather it miss a little than keep buying losers\"; 23 Dec 2026: no code built on aggregate data."
         }
       ]
     },
@@ -12829,6 +12837,27 @@
           "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
           "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
           "change": "Added."
+        }
+      ]
+    },
+    {
+      "id": "R406_SCORE_FLOOR_READS_THE_COINS_OWN_SETUP_9916",
+      "rule": "The generic V3 score floor (CANONICAL_V3_SCORE_FLOOR_7243) is answered first by the coin's own admission (floorFromAdmission8136), then, in every lane, by the coin's own fired setup at a positive net at its sized cost (fdgOwnSetupClears); otherwise it holds the coin. No ladder cell, lane forward record, refused population, the floor's own refused-vs-admitted record or setup cohort net clears it.",
+      "owner": "Owner 31 Dec 2026 (Brisbane): \"if you see old out dated modules, coding, script that be upgraded so a newer better faster version do it\"; \"build anything thats common sense as you come across it mate\"; \"id rather it miss a little than keep buying losers\"; 23 Dec 2026: no code built on aggregate data.",
+      "evidence": "FinalDecisionGate.playbookClearsFloor7937 let non-meme lanes past the floor on other coins' records (7932, 7941, 8112, 9462, 7937). None fired in the 29 Dec (5.0.9842), 31 Dec 01:44 or 05:12 (5.0.9902) reports: every floor read was answered by the admission (FDG_SCORE_FLOOR_ADMISSION_8136 30, 30, 171). Claudius (35SDi6, +581 %) was held by the floor after a generic-prior admit with no setup of its own; it is still held. Aate9916ScoreFloorOwnSetupTest.",
+      "datamap": "## 5.0.9916. The score floor is answered by the coin's own admission and setup in every lane (R406)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "        return fdgOwnSetupClears(candidateAdmission).also { if (!it) floorNo9455(ts, lane, candidateAdmission) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9916",
+          "change": "Added.",
+          "datamap": "## 5.0.9916. The score floor is answered by the coin's own admission and setup in every lane (R406)",
+          "approval": "Owner 31 Dec 2026 (Brisbane): \"if you see old out dated modules, coding, script that be upgraded so a newer better faster version do it\"; \"build anything thats common sense as you come across it mate\"; \"id rather it miss a little than keep buying losers\"; 23 Dec 2026: no code built on aggregate data."
         }
       ]
     }

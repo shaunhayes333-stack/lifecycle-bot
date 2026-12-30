@@ -183,7 +183,9 @@ class Aate8136AdmissionRecordTest {
             CandidateAdmission8136.ledgerKey8136("PLAN", Terminal8136.DEFER_DATA, "PLAN_TOO_FEW_BARS"))
         val fdg = src("engine/FinalDecisionGate.kt")
         val helper = fdg.substringAfter("private fun playbookClearsFloor7937(").substringBefore("private fun cortexPaperChoice7915(")
-        assertTrue(helper.indexOf("floorFromAdmission8136(ts, lane, waitFloor, candidateVersion, candidateAdmission)?.let { return it }") in 0 until helper.indexOf("ladderProven7932(ts)"))
+        // superseded by V5.0.9916 (R406): no ladder, lane, population or record bypass follows the admission's answer
+        assertTrue(helper.contains("floorFromAdmission8136(ts, lane, waitFloor, candidateVersion, candidateAdmission)?.let { return it }"))
+        assertFalse(helper.contains("ladderProven7932("))
         assertTrue(fdg.contains("recordLaneAdmission7932(ts, lane, waitFloor.coerceIn(0.0, 100.0), false, candidateVersion)"))
         val gate = src("engine/truth/LiveEdgeGate7877.kt")
         // superseded (8480, owner directive "no evidence is not proven bad"): the proven-only door and its data defer are removed (CandidateAdmission8136 still defers on missing data)
