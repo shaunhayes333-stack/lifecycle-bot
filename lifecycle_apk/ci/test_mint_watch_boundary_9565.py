@@ -24,7 +24,9 @@ def main():
         kotlin = root / "Boundary.kt"
         kotlin.write_text("""
 private data class Decision(val originalLane:String,val decision:String,val mintWatchOnly:Boolean)
+private data class Ts(val mint:String)
 private fun enter(liveEntryDecision:Decision, out:MutableList<String>, admitted9623:Boolean = false): Boolean {
+    val ts = Ts("MINT")
     fun emitLiveEntryDecision() { out.add("decision") }
     fun noteAdmittedWatch9623() { out.add("admitted-watch") }
     fun observeOnlyLiveEntry(reason:String,lane:String,label:String):Boolean {
@@ -47,18 +49,33 @@ fun main() {
         check(enter(Decision(lane,"DEFER",true),out,admitted9623=true))
         check(out == listOf("admitted-watch","existing-path"))
     }
+    // V5.0.9906 (R503): an admitted watch-only ticket still waiting for the coin's own trades is observed only
+    com.lifecyclebot.engine.truth.BuyPath9623.waits = true
+    for (lane in listOf("MOONSHOT","DIP_HUNTER","MANIPULATED")) {
+        val out=mutableListOf<String>()
+        check(!enter(Decision(lane,"DEFER",true),out,admitted9623=true))
+        check(out == listOf("decision","${lane}_WATCH_WAITS_OWN_TRADES_9906:$lane:DEFER"))
+    }
+    com.lifecyclebot.engine.truth.BuyPath9623.waits = false
     for (label in listOf("DEFER","BUY")) {
         val out=mutableListOf<String>()
         check(enter(Decision("QUALITY",label,false),out))
         check(out == listOf("existing-path"))
     }
-    println("mint watch: 3 observe-only, 3 admitted advisory and 2 unchanged existing-path controls passed")
+    println("mint watch: 3 observe-only, 3 admitted advisory, 3 admitted waiting and 2 unchanged existing-path controls passed")
+}
+""")
+        stub = root / "Stub.kt"
+        stub.write_text("""package com.lifecyclebot.engine.truth
+object BuyPath9623 {
+    var waits = false
+    fun watchWaits9906(mint: String): Boolean = waits && mint == "MINT"
 }
 """)
         stdlib = deps / "kotlin-stdlib-1.9.24.jar"
         output = root / "test.jar"
         subprocess.run(["java", "-cp", str(deps / "*"), "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
-                        "-no-stdlib", "-no-reflect", "-classpath", str(stdlib), "-d", str(output), str(kotlin)], check=True)
+                        "-no-stdlib", "-no-reflect", "-classpath", str(stdlib), "-d", str(output), str(kotlin), str(stub)], check=True)
         subprocess.run(["java", "-cp", f"{output}:{stdlib}", "BoundaryKt"], check=True)
 
 if __name__ == "__main__":

@@ -13260,3 +13260,9 @@ After: R933 — RED waits unless the coin's own wave shows buyers reclaiming, he
 
 Not changed here (named for their owners): stops and floors (exits worker); the AT_TOP_NO_PULLBACK wait (R265) that held mimbo (pAbky8, +740 %) 118 times is the owner's call, since 71yxWD (-28 %, x1.28 with no dip, six buys) is the same shape; Max's 18.2 s call->send (a pre-submission reserve wait, LIVE_BUY_DEFERRED_RETRY_NEXT_CYCLE_8094) and 11 older coins bought with their trades unread (olderUnread9771=11, Helius reads 123 of 214 unanswered, worker_full 872).
 Changed code: truth/ChartDirection9607.kt (executionWait9884 order; executionChartWait9882 keeps RED), BuyRouteSafety8522.kt (meteora9905, requireRoute9767). Tests: Aate9905FallAndMeteoraTest (new), Aate9884ObservedWaveBindsTest, ci/test_buy_authority_9882.py. No phone run of 5.0.9905 exists.
+
+## 5.0.9906. A watch-only coin waits for its own trades before the buy is sent (R503, amends R187)
+
+Owner 31 Dec 2026 05:20 (Brisbane): "it buys and then sells things 30 seconds later a longer probation wait is needed".
+
+Changed code: BuyPath9623 (watchReady9906 pure; watchWaits9906 keeps each coin's watch start and price, reads its tape, wakes its next pass through ChartTurn9727.watchProbation9764; line9623 counts waited/sent/watching), Executor.liveBuy (an admitted watch-only ticket asks watchWaits9906 before the advisory shape; waiting = observed only), ci/test_mint_watch_boundary_9565.py (runs the waiting branch). Also: BuyRouteSafety8522.METEORA_BARRED_9905 made private (only its own file reads it), which fixes main's 5.0.9905 new_dead_code CI failure. No phone run exists.

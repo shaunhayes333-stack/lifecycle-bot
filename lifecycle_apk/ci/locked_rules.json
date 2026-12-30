@@ -6861,7 +6861,7 @@
     },
     {
       "id": "R187_ADMITTED_TICKET_NOT_REDECIDED_AT_SEND_9623",
-      "rule": "A LIVE ticket with CandidateAdmission8136's admission proof is not observed-only by LiveStylePivotRouter / MoonshotPivotArbiter (advisory shape) and its send judges the move, not the trip (BuyPath9623.sendMove9623); price band, chase cap, slippage, route, quote and wallet bind; un-admitted tickets unchanged.",
+      "rule": "A LIVE ticket with CandidateAdmission8136's admission proof is not observed-only by LiveStylePivotRouter / MoonshotPivotArbiter (advisory shape) and its send judges the move, not the trip (BuyPath9623.sendMove9623); price band, chase cap, slippage, route, quote and wallet bind; un-admitted tickets unchanged. Amended 5.0.9906 (R503): a watch-only verdict on an admitted ticket waits for the coin's own trades (3 of its own traded 10 s bars since the watch, the last at or above the watch price, more SOL bought than sold) before the buy is sent.",
       "owner": "Owner, 18 December 18:45: \"it needs a trading pathway clean up. tools much stacked on tokens to get to a buy\"; asked which part first: \"All four in one build\"; pinned vetoes: \"Yes, with a replay\".",
       "evidence": "18 Dec 18:29 report (5.0.9621): LIVE_ENTRY_OBSERVED_ONLY 131; MOONSHOT 39 tickets, 1 sent, 35 MOONSHOT_MINT_WATCH_ONLY; ENTRY_CHASE_CONSUMED_8329 3 at move 0.00 % (2FW6N6 expected 8.28 % cost 14.80 %).",
       "datamap": "## 5.0.9623. An admitted LIVE ticket is not re-decided at the send (R187)",
@@ -6885,6 +6885,12 @@
           "change": "New.",
           "datamap": "## 5.0.9623. An admitted LIVE ticket is not re-decided at the send (R187)",
           "approval": "Owner, 18 December 18:45: \"it needs a trading pathway clean up. tools much stacked on tokens to get to a buy\"; asked which part first: \"All four in one build\"; pinned vetoes: \"Yes, with a replay\"."
+        },
+        {
+          "version": "5.0.9906",
+          "change": "Before: an admitted watch-only ticket was sent at once (advisory). After: it waits for the coin's own trades (R503). Coins: Genie, 20267, PLAY (5.0.9902 live, bought on the watch verdict, sold within 39 to 140 s).",
+          "approval": "Owner 31 Dec 2026 05:20 (Brisbane): \"it buys and then sells things 30 seconds later a longer probation wait is needed\".",
+          "datamap": "## 5.0.9906. A watch-only coin waits for its own trades before the buy is sent (R503, amends R187)"
         }
       ]
     },
@@ -12437,6 +12443,35 @@
           "change": "Added.",
           "datamap": "## 5.0.9905. A fall waits for its own buyers whether its trades were heard or not, at the admission too; no Meteora buy (R933, R934)",
           "approval": "Owner 3 Dec 2026: no Meteora-based buying or pockets for AATE, \"we just get rugged\"; 31 Dec 2026 on 5.0.9902: \"bro theres more wrong than that\"."
+        }
+      ]
+    },
+    {
+      "id": "R503_A_WATCH_ONLY_COIN_WAITS_FOR_ITS_OWN_TRADES_9906",
+      "rule": "An admitted LIVE ticket that the style router (LiveStylePivotRouter / MoonshotPivotArbiter) calls watch-only is not sent at once: it waits for the coin's own trades from the moment the watch began (BuyPath9623.watchWaits9906). It is sent once the coin has traded through 3 of its own 10 s bars since then, the last of them closing at or above its last traded price when the watch began, with more SOL bought than sold across them. Until then the ticket is observed only (<lane>_WATCH_WAITS_OWN_TRADES_9906) and the coin's own trades wake its next pass (ChartTurn9727.watchProbation9764). A coin with no trades on its tape is not sent. A watch older than an hour starts again. Un-admitted tickets: observed only, unchanged.",
+      "owner": "Owner 31 Dec 2026 05:20 (Brisbane): \"it buys and then sells things 30 seconds later a longer probation wait is needed\".",
+      "evidence": "5.0.9902 live (journal, aate_pipeline_20261231_051226.txt): Genie (MOONSHOT, WATCH_PROBATION) bought 05:03:53, -3.7 % at 5 s, -4.1 % at 35 s, sold 39 s; 20267 (MOONSHOT, WATCH_PROBATION) bought 05:09:29, -3.1 % at 10 s, +0.3 % at 48 s, -6.5 % at 87 s, sold at 100 s; PLAY (MOONSHOT, WATCH_PROBATION) bought 05:14:38, -2.3 % at 86 s, sold 140 s. Each was sent on the watch verdict because R187 made it advisory on an admitted ticket.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "if (try { com.lifecyclebot.engine.truth.BuyPath9623.watchWaits9906(ts.mint) } catch (_: Throwable) { false }) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyPath9623.kt",
+          "contains": "return bars.lastEntry().value.second >= startPx && bought > sold"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyPath9623.kt",
+          "contains": "try { ChartTurn9727.watchProbation9764(mint, nowMs) } catch (_: Throwable) {}"
+        }
+      ],
+      "datamap": "## 5.0.9906. A watch-only coin waits for its own trades before the buy is sent (R503, amends R187)",
+      "history": [
+        {
+          "version": "5.0.9906",
+          "change": "Added.",
+          "approval": "Owner 31 Dec 2026 05:20 (Brisbane): \"it buys and then sells things 30 seconds later a longer probation wait is needed\".",
+          "datamap": "## 5.0.9906. A watch-only coin waits for its own trades before the buy is sent (R503, amends R187)"
         }
       ]
     }

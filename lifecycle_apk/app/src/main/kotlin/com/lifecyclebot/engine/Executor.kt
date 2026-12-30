@@ -20473,6 +20473,11 @@ class Executor(
             emitLiveEntryDecision()
             return observeOnlyLiveEntry("${liveEntryDecision.originalLane}_MINT_WATCH_ONLY", liveEntryDecision.originalLane, liveEntryDecision.decision)
             }
+            // V5.0.9906 (R503, amends R187) — an admitted watch-only ticket waits for the coin's own trades before it is sent
+            if (try { com.lifecyclebot.engine.truth.BuyPath9623.watchWaits9906(ts.mint) } catch (_: Throwable) { false }) {
+                emitLiveEntryDecision()
+                return observeOnlyLiveEntry("${liveEntryDecision.originalLane}_WATCH_WAITS_OWN_TRADES_9906", liveEntryDecision.originalLane, liveEntryDecision.decision)
+            }
             noteAdmittedWatch9623()
         }
         val stylePivotAdvisory = liveEntryDecision.decision == "DEFER" || (liveEntryDecision.mintWatchOnly && admitted9623)

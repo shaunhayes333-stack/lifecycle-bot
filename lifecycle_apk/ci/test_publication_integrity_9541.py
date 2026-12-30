@@ -43,9 +43,9 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # 9885. Entry-stop handoff, canonical cash-event ordering and unsigned fallback. Full forward and reverse comparisons against 9884.
 # 9886. Guarded unsigned protective build rescue. Four hunks reconstructed forward and reversed against 9885.
 # 9897. The paper quarter bank (PaperRunnerBank9864) removed from the partial door (R279; -440 bytes, -5 lines). Four hunks, reversed byte for byte against 9896.
-EXPECTED_BYTES = 2_261_110
-EXPECTED_LINES = 34_056
-EXPECTED_SHA256 = '8031cf313279e6d264d196cb8c73a013b2545f4da460428982b6997118c0724f'
+EXPECTED_BYTES = 2_261_586
+EXPECTED_LINES = 34_061
+EXPECTED_SHA256 = '5cfe0044ede5339fb9972c0cfb3d7e11282d6f3289892e076b09b038653c0277'
 
 
 def main() -> None:

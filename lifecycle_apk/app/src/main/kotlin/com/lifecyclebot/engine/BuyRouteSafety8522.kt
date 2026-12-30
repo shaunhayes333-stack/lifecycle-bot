@@ -257,7 +257,7 @@ object BuyRouteSafety8522 {
      * DBC build), so this is the one place: a route through a Meteora venue, the local Meteora DBC build, or a coin whose own
      * price is read from a Meteora pool is refused. Pure on what the route and the coin say; a sale is never touched.
      */
-    const val METEORA_BARRED_9905 = "BUY_ROUTE_METEORA_BARRED_9905"
+    private const val METEORA_BARRED_9905 = "BUY_ROUTE_METEORA_BARRED_9905"
     // A pump.fun coin is judged by its route alone: someone else's Meteora pool of a pump.fun coin does not make the coin a
     // Meteora coin, and a buy of it that routes around that pool is a pump.fun buy (pump.fun is never sidelined).
     internal fun meteora9905(routeSource: String, venueLabels: Collection<String>, coinPriceSource: String?, coinPriceDex: String?,

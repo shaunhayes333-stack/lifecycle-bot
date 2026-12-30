@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9905",
-  "baseline": "1f6168be651dc454e4a76240c1d5bbe286a31aff",
+  "version": "5.0.9906",
+  "baseline": "dffa9babefe974d45ae9bef3b201319eab4ed3ef",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "On 5.0.9902 LIVE three of seven live buys (20267 -4.9 %, Genie -3.4 %, NEO -9.5 %) were made on a RED read with none of their trades heard, because a fall waited only when trades were heard and the admission filter dropped RED altogether (the locked loser 6tnF34 was held by the replay and passed by the admission). PLAY was bought on its own Meteora DAMM v2 pool though Meteora buys are barred. A fall that its own buyers do not reclaim now waits at every door, and no buy route through Meteora is signed.",
+  "hypothesis": "The watch verdict was right on these coins; sending at once bought them into their next leg down. Waiting for the coin's own buyers to hold the watch price buys the ones that confirm and skips the ones that fall.",
   "authority": {
-    "entry": "ChartDirection9607.executionWait9884: RED waits unless the coin's own wave reclaims, heard or not; executionChartWait9882 keeps RED. BuyRouteSafety8522.requireRoute9767: a Meteora route, the local DBC build or a non-pump.fun coin priced from a Meteora pool is refused before signing.",
+    "entry": "An admitted watch-only LIVE ticket waits for the coin's own trades before it is sent.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A polled RED read with no trades heard now waits until the read is no longer RED or its own buyers reclaim; a coin falling then running can be bought later than before",
-    "A non-pump.fun coin whose latest price came from a Meteora pool is refused even if its buy would route elsewhere"
+    "A coin that runs straight up from the watch is bought a few of its own bars later, at a higher price.",
+    "A watch-only coin with no trades on its tape is never bought."
   ],
   "metrics": {
     "discovery": {
@@ -57,8 +57,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyPath9623.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,25 +69,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9905FallAndMeteoraTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-    "lifecycle_apk/ci/test_buy_authority_9882.py"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9906WatchWaitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9623BuyPathTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9905FallAndMeteoraTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9905FallAndMeteoraTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyPath9623.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9906WatchWaitsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9906WatchWaitsTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9905FallAndMeteoraTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ecb24c6de25257d16ca332c222af3d05efe03b84ac0e1418e6f2fb728bae8b5a",
+    "tested_change": "2312af8b8cf84b7ba992209a0d175238e59066871e5497044bf06f32c9522be3",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Run 52790136989 on 5.0.9901: 15624 tests, 5 failed (Aate8755:105, Aate9023:24, Aate9320:100, Aate9884:72, Aate9896:36); each now reads the code on main.",
-    "No phone run of 5.0.9902 exists."
+    "5.0.9902 live: Genie, 20267 and PLAY bought on the watch verdict, sold within 39 to 140 s at -3.4, -4.9 and -1.6 %.",
+    "No phone run of 5.0.9906 exists."
   ]
 }

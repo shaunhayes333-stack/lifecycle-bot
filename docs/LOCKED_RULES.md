@@ -1639,3 +1639,9 @@ Owner 3 Dec 2026: no Meteora-based buying or pockets, "we just get rugged".
 
 Before: nothing refused it; PLAY (5UPrufCV) was bought on 5.0.9902 through its own Meteora DAMM v2 pool (-1.6 %, sale late on failed quotes).
 After: every live buy route is checked before signing; a Meteora venue on the route, the local Meteora DBC build, or a non-pump.fun coin priced from a Meteora pool refuses the buy (BUY_ROUTE_METEORA_BARRED_9905). A pump.fun coin is judged by its route alone. Sales are not touched.
+
+## R503. A watch-only coin waits for its own trades before the buy is sent (5.0.9906, amends R187)
+
+Owner 31 Dec 2026 05:20 (Brisbane): "it buys and then sells things 30 seconds later a longer probation wait is needed".
+
+Before (R187): the style router's watch-only verdict was advisory on an admitted LIVE ticket, so the buy went out at once. 5.0.9902 live: Genie (-4.1 % within 35 s, sold at 39 s), 20267 (-6.5 % at 87 s, sold at 100 s) and PLAY (-2.3 %, sold at 140 s) were all bought on that verdict. After: such a ticket waits for the coin's own trades since the watch began: 3 of its own traded 10 s bars, the last at or above its price when the watch began, more SOL bought than sold. The wait is the coin's own pace, not a clock; its trades wake its next pass. A coin that never shows it is not bought. Downside: a coin that runs straight up from the watch is bought a few of its own bars later, at a higher price.
