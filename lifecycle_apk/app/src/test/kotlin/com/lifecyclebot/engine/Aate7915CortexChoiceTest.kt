@@ -13,16 +13,11 @@ import org.junit.Test
  * V5.0.7917 — Cortex v15 stops an unskilled size stack shrinking a proven STRONG read.
  */
 class Aate7915CortexChoiceTest {
-    @Test fun paperChoiceNeverOverridesHardBlocks() {
-        assertTrue(Cortex7885.softBlock(null, false))
-        assertTrue(Cortex7885.softBlock("LOW_CONFIDENCE_42", false))
-        assertTrue(Cortex7885.softBlock("EDGE_SKIP", false))
-        assertFalse(Cortex7885.softBlock("LOW_CONFIDENCE_42", true))
-        assertFalse(Cortex7885.softBlock("CONFIRMED_RUG", false))
-        assertFalse(Cortex7885.softBlock("NO_EXECUTABLE_ROUTE", false))
-        assertFalse(Cortex7885.softBlock("HARD_SAFETY", false))
-        assertFalse(Cortex7885.softBlock("freeze_authority_retained", false))
-        assertFalse(Cortex7885.softBlock("DUPLICATE_OPEN", false))
+    @Test fun theCortexChoosesNoPaperCoin9923() {
+        // V5.0.9923 (R609) — the paper choice read the lane's pooled STRONG record: it is removed with its soft-block list.
+        val fdg = java.io.File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
+        assertFalse(fdg.contains("cortexPaperChoice7915") || fdg.contains("cortex_choice_7915"))
+        assertFalse(java.io.File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText().contains("fun paperChoice("))
     }
 
     @Test fun plannerAndLlmVotersRegistered() {

@@ -3,6 +3,7 @@ package com.lifecyclebot.engine
 import com.lifecyclebot.engine.truth.AgeProof9001
 import com.lifecyclebot.engine.truth.CandidateAdmission8136
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -70,7 +71,7 @@ class Aate9001ProofReadAtOwnAgeTest {
     @Test fun wired() {
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         assertTrue(adm.contains("ageGap9001 = AgeProof9001.gapFor9001(ts, lane, live8290),"))
-        assertTrue(adm.contains("LiveAdmissionProof8290.shift8290(c.cortexStrong8200, c.pooledShortfall9001)"))
+        assertFalse(adm.contains("cortexStrong8200"))   // V5.0.9923 (R609): the pooled Cortex cohort is gone
         assertTrue(adm.contains("LiveAdmissionProof8290.shift8290(c.runnerGrab8245, c.pooledShortfall9001)"))
         assertTrue(adm.contains("LiveAdmissionProof8290.shift8290(c.marketCell8723, c.liveShortfall8290)"))   // pockets unshifted
         val edge = File("src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt").readText()

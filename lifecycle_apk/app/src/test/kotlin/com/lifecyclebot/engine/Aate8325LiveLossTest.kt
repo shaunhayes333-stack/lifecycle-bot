@@ -35,12 +35,12 @@ class Aate8325LiveLossTest {
         Evidence8136(kind, id, n, mean, se, run)
 
     private fun cand(lane: String, sel: Evidence8136, rate: Double = Double.NaN, prem: Double = Double.NaN, live: Boolean = false,
-                     cortex: Evidence8136? = null, laneR: DoubleArray? = null, laneLabel: Evidence8136? = null, cell: Evidence8136? = null) =
+                     laneR: DoubleArray? = null, laneLabel: Evidence8136? = null, cell: Evidence8136? = null) =
         Candidate8136(
             mint = "MINT8325loss", lane = lane, selectedSetup = sel.id, regime = "TRENDING", stage = "BASE_START",
             priceAgeMs = 2_000L, expectedGrossPct = 40.0, costPct = 6.0, downsidePct = 15.0,
             expectedGrossBySetup = mapOf(sel.id to 40.0), setups = listOf(sel), genericScore = 40.0, genericFloor = 30.0,
-            tailLaneRate8324 = rate, tailPremium8324 = prem, live = live, cortexStrong8200 = cortex,
+            tailLaneRate8324 = rate, tailPremium8324 = prem, live = live,
             laneRealised8325 = laneR, laneLabel8325 = laneLabel, cell = cell,
         )
 
@@ -66,22 +66,9 @@ class Aate8325LiveLossTest {
         assertFalse(clear.contains("missedRunnerPts8324"))
     }
 
-    @Test fun aCortexStrongCohortStaysAdvisoryOnLiveBuys() {
-        val cortex = ev("STRONG@X", 60, 30.0, 4.0, kind = CandidateAdmission8136.KIND_CORTEX_8200)
-        val losingSetup = ev("S", 14, -1.0, 4.0)       // a thin one-SE loser: advisory on its own, not a clear loss
-        val positiveSetup = ev("S", 14, 4.0, 4.0)
-        for (lane in lanes) {
-            // paper: unchanged (the cohort read supports)
-            assertTrue(lane, CandidateAdmission8136.decide8136(cand(lane, losingSetup, cortex = cortex)).admitted)
-            for (setup in listOf(losingSetup, positiveSetup)) {
-                val base = cand(lane, setup, live = true)
-                val b = CandidateAdmission8136.decide8136(base)
-                val c = CandidateAdmission8136.decide8136(base.copy(cortexStrong8200 = cortex))
-                assertEquals(lane, b.terminal, c.terminal)
-                assertEquals(lane, b.reason, c.reason)
-                assertEquals(lane, b.specific, c.specific)
-            }
-        }
+    @Test fun noPooledCortexCohortReachesAdmission9923() {
+        // V5.0.9923 (R609) — the lane's pooled STRONG cohort no longer exists as admission evidence
+        assertFalse(src("engine/truth/CandidateAdmission8136.kt").contains("cortexStrong8200"))
     }
 
     @Test fun aLiveAdmitNeedsTheLanesOwnEvidencePositive() {

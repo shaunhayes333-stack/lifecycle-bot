@@ -159,7 +159,7 @@ object CortexVoters7885 {
             ts.safety.topHolderPct.takeIf { it >= 0.0 && it.isFinite() }
         },
         // V5.0.7885 — a paid feature (BundleDetector, 100 Helius credits): its seat
-        // decides whether the fetch keeps being bought (Cortex7885.enrichmentWorth).
+        // decided whether the fetch kept being bought until V5.0.9923 (R609); the coin's own tape now answers it first.
         Voter(FIRST_BLOCK_SUPPLY, "SAFETY", e(5.0, 15.0, 30.0, 50.0), setOf("bundle")) { ts, _, _ ->
             ts.safety.firstBlockSupplyPct.takeIf { it >= 0.0 && it.isFinite() }
         },

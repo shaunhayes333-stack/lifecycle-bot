@@ -1256,12 +1256,6 @@ object FinalDecisionGate {
      * the verdict is WAIT; the next cycle re-reads the tape. Paper is never
      * refused. Field Manual §4/§9: no trigger and invalidation, no trade.
      */
-    /**
-     * V5.0.7915 — Cortex v13 paper choice. PAPER only: a candidate blocked on a
-     * soft reason, or declined by its lane on a soft reason, is admitted when
-     * the Cortex reads it STRONG on a lane whose STRONG record is proven
-     * (Cortex7885.paperChoice). Hard, mode and size blocks are never touched.
-     */
     /** V5.0.7308 — carry the admission score to the executor's pre-lease floor (moved out of evaluate in 7932). */
     private fun recordLaneAdmission7932(ts: TokenState, lane: String, score: Double, exploration: Boolean, candidateVersion: Long) {
         try { com.lifecyclebot.engine.truth.LaneScoreAdmission7308.record(ts.mint, lane, score, exploration = exploration, candidateVersion = candidateVersion) } catch (_: Throwable) {}
@@ -1343,33 +1337,6 @@ object FinalDecisionGate {
                 "CANONICAL_V3_SCORE_FLOOR_7243", com.lifecyclebot.engine.truth.VerdictLedger9455.metricsOf9455(ts))
         } catch (_: Throwable) {}
     }
-
-    private fun cortexPaperChoice7915(
-        ts: TokenState,
-        candidate: CandidateDecision,
-        specialistLane: String?,
-        laneName: String,
-        blockReason: String?,
-        blockLevel: BlockLevel?,
-        mismatchIgnored: Boolean,
-        tags: MutableList<String>,
-        checks: MutableList<GateCheck>,
-    ): Boolean = try {
-        val declined = !(candidate.shouldTrade || mismatchIgnored)
-        val blocked = blockReason != null && blockReason != "PROBE_ONLY"
-        val hardLevel = blockLevel == BlockLevel.HARD || blockLevel == BlockLevel.MODE || blockLevel == BlockLevel.SIZE
-        if (!blocked && !declined) false
-        else if (blocked && !com.lifecyclebot.engine.cortex.Cortex7885.softBlock(blockReason, hardLevel)) false
-        else if (declined && !com.lifecyclebot.engine.cortex.Cortex7885.softBlock(candidate.blockReason.takeIf { it.isNotBlank() }, false)) false
-        else {
-            val lane = specialistLane?.trim()?.uppercase()?.takeIf { it.isNotBlank() } ?: laneName
-            if (!com.lifecyclebot.engine.cortex.Cortex7885.paperChoice(ts, lane)) false else {
-                tags.add("cortex_choice_7915")
-                checks.add(GateCheck("cortex_choice_7915", true, "lane=$lane overrode ${(blockReason ?: candidate.blockReason).take(60)}"))
-                true
-            }
-        }
-    } catch (_: Throwable) { false }
 
     /** V5.0.7877 — LiveEdgeGate7877 as a FinalDecision; built outside evaluate() (verifier budget 7720). */
     private fun liveEdgeBlock7877(
@@ -4630,12 +4597,6 @@ object FinalDecisionGate {
             }
         }
 
-        // V5.0.7915 — Cortex v13 paper choice (v1 Phase 4); helper keeps evaluate() in budget (7720).
-        if (config.paperMode && cortexPaperChoice7915(ts, candidate, specialistLane, laneName, blockReason, blockLevel, baseSignalMismatchIgnoredForLane, tags, checks)) {
-            blockReason = null
-            blockLevel = null
-        }
-
         // V5.9.1486 — PROBE_ONLY IS AN APPROVED DUST BUY, NOT A BLOCK (matches the
         // canExecute() contract at the top of this file). Snapshot 5.0.3492 showed
         // PROBE_ONLY as the #1 reject reason (471) AND logged as SHITCOIN_FDG_HARD_VETO
@@ -4647,7 +4608,7 @@ object FinalDecisionGate {
         // as non-blocking here, identically to canExecute(). Any OTHER non-null
         // blockReason still forces shouldTrade=false; -15% floor + hardNo + genuine FDG
         // veto untouched.
-        var shouldTrade = (blockReason == null || blockReason == "PROBE_ONLY") && (candidate.shouldTrade || baseSignalMismatchIgnoredForLane || "cortex_choice_7915" in tags)
+        var shouldTrade = (blockReason == null || blockReason == "PROBE_ONLY") && (candidate.shouldTrade || baseSignalMismatchIgnoredForLane)
         // V5.0.8203 — no silent terminal: a base signal that is merely not executable (candidate.shouldTrade=false with no
         // block of its own) is a named, staged refusal, not shouldTrade=false with blockReason=null.
         if (!shouldTrade && blockReason == null) {

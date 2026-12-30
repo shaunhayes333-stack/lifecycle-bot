@@ -105,9 +105,8 @@ object CortexAudit8169 {
         sb.append("===== CORTEX / SCANNER / HUNTER AUDIT (8169) =====\n")
         sb.append("  row: component ALIVE|IDLE|UNKNOWN (own work counter this process) consumedBy=<decision path that calls it> | last output\n")
         val c = Cortex7885
-        row(sb, "Cortex core assess/fuse §7885", c.assessedCount8169(), "FDG gate+sizing calls[" +
-            "entryRefusal=${calls("ENTRY_REFUSAL")} overrule=${calls("OVERRULE")} fullAuth=${calls("FULL_AUTHORITY")} paperChoice=${calls("PAPER_CHOICE")} " +
-            "conviction=${calls("CONVICTION")} sizeShape=${calls("SIZE_SHAPE")} vetoAudit=${calls("VETO_AUDIT")}]",
+        row(sb, "Cortex core assess/fuse §7885", c.assessedCount8169(), "advisory only (9917, 9923) calls[" +
+            "entryRead=${calls("ENTRY_REFUSAL")} sizeShape=${calls("SIZE_SHAPE")} vetoAudit=${calls("VETO_AUDIT")}]",
             "assessed=${c.assessedCount8169()} avgMs=${"%.1f".format(c.avgAssessMs8169())} ${safe { c.assessLatencyLine8187() }} ${safe { CortexVoters7885.memoLine8169() }} ${captureLine()}")
         row(sb, "Cortex capture/labels §7885", c.gradedCount8169(), "ForwardReturnLabeler7731.observe/tick",
             "graded=${c.gradedCount8169()} pending=${c.pendingCount()} ${safe { c.hygieneLine8169() }}")

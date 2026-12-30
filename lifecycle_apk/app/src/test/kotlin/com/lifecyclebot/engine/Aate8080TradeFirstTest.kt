@@ -152,7 +152,7 @@ class Aate8080TradeFirstTest {
         val i = b.indexOf("§NO_DOOMED_DUST_PROBE_BUY")
         assertTrue(i > 0)
         val blk = b.substring(i, b.indexOf("aiConfidence = laneBase.aiConfidence,", i))
-        assertTrue(blk.contains("if (!cortexSignal8019 && !runTicket8025) {"))
+        assertTrue(blk.contains("if (!runTicket8025) {"))
         assertTrue(blk.contains("shouldTrade = false, blockReason = \"DUST_PROBE_SHADOW_ONLY_8080\""))
         assertTrue(blk.contains("blockReason = \"\","))
         assertFalse(blk.contains("resolveProbeSizeMult"))   // promoted signal is not dust-shrunk

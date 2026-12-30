@@ -105,10 +105,8 @@ class Aate8094EmergencyExitDeterminismTest {
         assertFalse(c.strongSetupNegative8094(n = 12.0, meanPct = -2.0, sePct = 4.0))   // not proven negative
         assertFalse(c.strongSetupNegative8094(n = 3.0, meanPct = -40.0, sePct = 1.0))   // too few reads
         val src = src("engine/cortex/Cortex7885.kt")
-        val ov = src.substringAfter("fun overrulesEdgeRefusal(").substringBefore("val cell8083 =")
-        assertTrue(ov.contains("LanePlaybook7907.provenLosingSetupRefusal8079(ts, a.lane)"))
-        assertTrue(ov.contains("CORTEX_OVERRIDE_REFUSED_NEGATIVE_SETUP_8094"))
-        assertTrue(src.contains("CORTEX_OVERRIDE_EXPLAINED_8083"))                       // every override attributed
+        // V5.0.9923 (R609) — the Cortex's pooled overrule, STRONG cohort, paper choice, seat-gated fetch and stake call are gone
+        assertFalse(src.contains("fun overrulesEdgeRefusal("))
     }
 
     // Reconciliation: a canonical LIVE token the wallet holds is re-tracked, never ignored as an orphan; a conclusive

@@ -93,7 +93,7 @@ internal object HistoricalSourceContracts9330 {
         has(p, "val v = verdictFor(ts, l, nowMs, boundSetup, if (paper) \"PAPER\" else \"LIVE\")")
         has(p, "val verdictCertified9325 = !paper && PerCoinTruth9256.certified9325(v.why, ts.mint, l, nowMs, boundSetup, \"LIVE\")")
         has(p, "if (candidateSpecificAdmission8136 && !v.allow && !verdictCertified9325 && !provenNegativeRefusal8136(v.why))")
-        has(p, "if (!verdictCertified9325 && com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, v.why)) return null")
+        assertFalse("V5.0.9923 (R609): no pooled Cortex overrule", p.contains("overrulesEdgeRefusal"))
     }
 
     fun executableProof(gate: String) {
@@ -104,7 +104,7 @@ internal object HistoricalSourceContracts9330 {
         before(watch, "val watchEarns9326 =", "if (watchEarns9326 && st != null)")
         val shape = section(gate, "val shape = try { TradeShapeLearner7883.bindingRefusal9325(ts, l, nowMs, boundSetup,", "val v = verdictFor(ts, l, nowMs, boundSetup,")
         has(shape, "val shapeCertified9325 = !paper && PerCoinTruth9256.certified9325(shape, ts.mint, l, nowMs, boundSetup, \"LIVE\")")
-        has(shape, "if (shape != null && !shapeCertified9325 && com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, shape)) return null")
+        assertFalse("V5.0.9923 (R609): no pooled Cortex overrule", shape.contains("overrulesEdgeRefusal"))
         has(shape, "val shapeYields8298 = !shapeCertified9325 && candidateSpecificAdmission8136 && RegressionRestore8298.specificStandDownEarned8298(l, nowMs)")
         has(shape, "if (shape != null && shapeYields8298)")
         has(shape, "else if (shape != null)")
@@ -143,10 +143,9 @@ internal object HistoricalSourceContracts9330 {
         has(w, "if (paper9320 != true && !watchEarns9326 && why != \"WATCH_FIRST_7994_THIN_CELL\" && cohort9325 != null)")
         has(w, "PerCoinTruth9256.certified9325(qualified9326, ts.mint, l, nowMs, candidateAdmission?.chosenSetup, \"LIVE\")")
         before(w, "return qualified9326", "RunnerTicket8073.isTicket8073(")
-        before(w, "return qualified9326", "Cortex7885.overrulesEdgeRefusal(ts, l, why)")
-        val soft = w.substring(w.indexOf(code("if (try { com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, why)")))
-        has(soft, "cortexCleared8016.incrementAndGet(); cleared7994.incrementAndGet(); notePositive7975(ts.mint, nowMs) return null")
-        before(soft, "return null", "val binding = bindingReason9325(")
+        assertFalse("V5.0.9923 (R609): no pooled Cortex clearance", w.contains("overrulesEdgeRefusal"))
+        before(w, "return qualified9326", "val binding = bindingReason9325(")
+        val soft = w.substring(w.indexOf(code("val binding = bindingReason9325(")))
         before(soft, "val binding = bindingReason9325(", "watched7994.incrementAndGet()")
         before(soft, "watched7994.incrementAndGet()", "return binding")
     }

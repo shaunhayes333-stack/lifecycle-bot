@@ -185,7 +185,7 @@ class Aate8169CortexTest {
     @Test fun theAuditIsInTheReportAndEveryEntryPointCountsItsCallers() {
         assertTrue(src("engine/PipelineHealthCollector.kt").contains("CortexAudit8169.append(sb, report.labelCounts, report.intakeBySource, report.nowMs)"))
         val cx = src("engine/cortex/Cortex7885.kt")
-        for (k in listOf("ENTRY_REFUSAL", "OVERRULE", "FULL_AUTHORITY", "PAPER_CHOICE", "CONVICTION", "SIZE_SHAPE", "VETO_AUDIT")) {
+        for (k in listOf("ENTRY_REFUSAL", "SIZE_SHAPE", "VETO_AUDIT")) {   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort / stake
             assertTrue(k, cx.contains("CortexAudit8169.call(\"$k\")"))
         }
         assertTrue(cx.contains("CortexAudit8169.noteGate(a.lane, true, a.bucket == CortexScoreboard7885.Bucket.REFUSE, proven || relative8019, rule != null)"))

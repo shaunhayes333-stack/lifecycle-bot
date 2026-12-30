@@ -109,13 +109,6 @@ object CandidateAdmission8136 {
         val live: Boolean = false,
         val cellLoss8169: Evidence8136? = null,
         val stageLoss8169: Evidence8136? = null,
-        /**
-         * V5.0.8200 — the Cortex's STRONG read on THIS candidate, as the executable-net record of that lane's STRONG reads
-         * (Cortex7885.strongCohortEvidence8200). Null when the read is not STRONG, the lane is uncalibrated / inverted /
-         * barred, or the coin is hard-blocked. It carries a lane-wide stage loss at the VALID margin and is a candidate-
-         * specific edge at the SUPPORTED margin, exactly like a fired setup; it never carries the coin's own losing cell.
-         */
-        val cortexStrong8200: Evidence8136? = null,
         /** 8213: fresh qualified, authoritative native verdict of THIS lane, not an inferred score or another lane's claim. */
         val nativeQualified8213: Boolean = false,
         /** Native's own named setup is retained when optional playbook features prevent classification. */
@@ -990,12 +983,9 @@ object CandidateAdmission8136 {
         val chosenRec = c.setups.firstOrNull { it.id == chosen }
         // V5.0.8316 — edge assembly (the SUPPORT tests) reads every record past the realised shortfall: the shifted twins.
         val chosenProof8316 = c.setupsProof8290.firstOrNull { it.id == chosen }
-        val cohort8290 = LiveAdmissionProof8290.shift8290(c.cortexStrong8200, c.pooledShortfall9001)
-        if (c.live && cohort8290 != null) trace += "cortexCohortResearchOnly=${cohort8290.compact}"
         val edge = listOfNotNull(bestSetup ?: chosenProof8316?.takeIf { supported8136(it, c.costPct) }, liveCellProof8290?.takeIf { cellSupported },
             // A pooled STRONG export can annotate a live mint but cannot award it
             // a specific buy permit or downstream timing/sizing authority on its own.
-            cohort8290.takeIf { !c.live }?.takeIf { supported8136(it, c.costPct) && !losing8136(cellLoss) },
             LiveAdmissionProof8290.shift8290(c.runnerGrab8245, c.pooledShortfall9001)?.takeIf { grabSupported8245(it) && !losing8136(cellLoss) },   // V5.0.8245 / 8316
             market8723?.takeIf { !losing8136(cellLoss) || pocketAnswersCell8971 })   // V5.0.8723; 8971: a proven pocket answers the cell
             .maxByOrNull { it.lowerPct }
@@ -1792,8 +1782,6 @@ object CandidateAdmission8136 {
     private val RUNNER_LANES_8260 = setOf("MOONSHOT", "SHITCOIN", "EXPRESS")
     /** V5.0.8270 — a lane's READY verdict is native readiness for this long; after that only a fresh verdict counts. */
     internal const val NATIVE_READY_FRESH_MS_8270 = 10L * 60_000L
-    /** V5.0.8200 — the Cortex's STRONG cohort on this candidate's lane (executable-net labels). */
-    const val KIND_CORTEX_8200 = "CORTEX"
     const val KIND_TIMING = "TIMING"
     internal const val KIND_STAGE = "STAGE"
 
@@ -3190,7 +3178,6 @@ object CandidateAdmission8136 {
             ageGap9001 = AgeProof9001.gapFor9001(ts, lane, live8290),
             cellLoss8169 = cellLoss8169,
             stageLoss8169 = stageLoss8169,
-            cortexStrong8200 = if (liveMeme) null else try { com.lifecyclebot.engine.cortex.Cortex7885.strongCohortEvidence8200(ts, lane) } catch (_: Throwable) { null },  // V5.0.8290 — shifted in decide8136
             runnerGrab8245 = try {
                 com.lifecyclebot.engine.RunnerGrab7967.grabEvidence8245(ts, nowMs)?.let { Evidence8136(KIND_RUNNER_GRAB_8245, it.key, it.n, it.meanNetPct, it.sePct) }  // V5.0.8316 — shifted in decide8136
             } catch (_: Throwable) { null },

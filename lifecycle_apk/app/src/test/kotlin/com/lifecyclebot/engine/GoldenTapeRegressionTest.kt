@@ -15610,7 +15610,7 @@ class GoldenTapeRegressionTest {
         val gate = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt").readText()
         val feed = java.io.File("src/main/kotlin/com/lifecyclebot/network/SolanaOhlcvFeed6916.kt").readText()
         assertTrue(score.contains("if (evidence >= 1.0 && lifetimeN.isFinite() && lifetimeN >= FULL_AUTHORITY_MIN_LIFETIME_8078) return 1.0"))
-        assertTrue(gate.contains("Cortex7885.fullAuthorityOverrules8078(ts, l8079, r)"))
+        org.junit.Assert.assertFalse(gate.contains("fullAuthorityOverrules8078"))   // V5.0.9923 (R609)
         // V5.0.8083 — the lane-wide live book no longer refuses on its own (bounded prior + own-setup refusal).
         assertFalse(gate.contains("LiveTruth8064.refusal8064("))
         assertTrue(feed.contains("if (lookup6982.askedProvider && lookup6982.failed8078) {"))

@@ -342,13 +342,8 @@ class Aate8144CortexTest {
         val cx = src("engine/cortex/Cortex7885.kt")
         assertTrue(cx.contains("walkForwardCapped8144(lane, null, f, realisedCapped8136(lane, f))"))
         // Historical stacked proof is diagnostic; current lane/setup exceptions share one frozen-verdict OOS proof.
-        val cell = cx.substringAfter("private fun setupCellAuthority8083(").substringBefore("\n    }\n")
-        assertTrue(cell.contains("val proof = authorityTest8366(lane, setup)"))
-        assertTrue(cell.contains("CortexAuthority8366.authority8366(proof,"))
-        assertTrue(cell.contains("calibration.uncalibrated8372(lane, executableOffset8187(lane)), n, mean)"))
-        val overrule = cx.substringAfter("fun overrulesEdgeRefusal(").substringBefore("fun fullAuthorityOverrules8078(")
-        assertTrue(overrule.contains("val fraction = maxOf(laneFraction8083, cell8083?.fraction ?: 0.0)"))
-        assertFalse(overrule.contains("walkForwardCapped8144("))
+        // V5.0.9923 (R609) — the Cortex's pooled overrule, STRONG cohort, paper choice, seat-gated fetch and stake call are gone
+        assertFalse(cx.contains("fun overrulesEdgeRefusal(") || cx.contains("fun setupCellAuthority8083("))
         assertTrue(cx.contains("routeRealised8144(env, mode, a, sealed8144, snapTag8144)"))
         assertTrue(cx.contains("AateEntryIdentityBook8136.identity8136(env.positionId)"))
         val on = cx.substringAfter("fun onLabel(mint: String, labelLane: String").substringBefore("private fun sourceOutcome8372(")
@@ -360,7 +355,7 @@ class Aate8144CortexTest {
         assertTrue(rv.indexOf("if (!exec8144) { inc(\"REVISION_PAST_EXEC_HORIZON_8144\"); return }") in 0 until rv.indexOf("reviseModelsLocked8372(id, g, newNet, newGross, proof8395?.witnessed8395() == true)"))
         assertTrue(rv.indexOf("gradeBook8144.labelOutcome8395(") in 0 until rv.indexOf("reviseModelsLocked8372(id, g, newNet, newGross,"))
         assertTrue(rv.substringAfter("private fun reviseModelsLocked8372(").contains("ledger.revise8006("))
-        assertTrue(cx.contains("FirstSight8026.grant8026(ts, a.lane, refusal, if (barred8144) -1.0 else evidence, strong, maturity)"))
+        assertFalse(cx.contains("FirstSight8026.grant8026("))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort / stake
         val pb = src("engine/cortex/LanePlaybook7907.kt")
         assertFalse(pb.substringAfter("fun selectedSetup8094(").substringBefore("fun validAlternative8144(").contains("validAlternative8144(ts, laneRaw"))
         assertTrue(pb.contains("if (setup == null || alt8144 != null) null else synchronized(this) {"))

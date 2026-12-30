@@ -44,10 +44,9 @@ class Aate8019TruthGuardsTest {
         val g = src("engine/truth/LiveEdgeGate7877.kt")
         assertTrue(g.contains("bandNegative -> \"WATCH_FIRST_8019_BAND_NEGATIVE\""))
         assertTrue(g.contains("RebuyLockout8019.refusal8019(ts.mint, nowMs)?.let { return it }"))
-        assertTrue(g.contains("Cortex7885.overrulesEdgeRefusal(ts, l, prior)) { priorsCleared8019.incrementAndGet()"))
-        assertTrue(src("engine/cortex/Cortex7885.kt").contains("refusal.contains(\"BAND_NEGATIVE\")"))
-        assertTrue(src("engine/cortex/Cortex7885.kt").contains("(provenRefusal && fraction < 1.0)"))
-        assertTrue(src("engine/BotService.kt").contains("if (!cortexSignal8019 && !runTicket8025 && !com.lifecyclebot.engine.learning.ExplorationBudget.allowProbe7951(lane, mintForProbe))"))
+        // V5.0.9923 (R609) — the Cortex's pooled overrule, STRONG cohort, paper choice, seat-gated fetch and stake call are gone
+        assertFalse(g.contains("overrulesEdgeRefusal"))
+        assertTrue(src("engine/BotService.kt").contains("if (!runTicket8025 && !com.lifecyclebot.engine.learning.ExplorationBudget.allowProbe7951(lane, mintForProbe))"))
     }
 
     @Test fun relativeRefusalEngagesWhereStrongHoldsAuthority() {

@@ -48,23 +48,12 @@ class Aate8083CortexLiveEntryTest {
         val f = CortexScoreboard7885.graduatedFraction7955(30.0, 20.0, 4.0, 0.0, 2.0, 40, false)
         assertTrue(f > 0.0 && f <= CortexScoreboard7885.GRAD_PARTIAL_CAP_7955)
         val c = src("engine/cortex/Cortex7885.kt")
-        val cell = c.substringAfter("private fun setupCellAuthority8083(").substringBefore("\n    }\n")
-        assertTrue(cell.contains("coerceAtMost(CortexScoreboard7885.GRAD_PARTIAL_CAP_7955)"))
-        // 8372: setup exceptions use the same current STRONG-vs-rest proof as lane authority. Historical bucket
-        // inversion / means cannot become an alternative proof; current calibration and realised revocation still bind.
-        assertTrue(cell.contains("authorityTest8366(lane, setup)"))
-        assertTrue(cell.contains("CortexAuthority8366.authority8366(proof,"))
-        assertTrue(cell.contains("calibration.uncalibrated8372(lane, executableOffset8187(lane)), n, mean)"))
-        assertFalse(cell.contains("jointBook7961["))
+        assertFalse(c.contains("fun setupCellAuthority8083("))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort
         // superseded by V5.0.8418 — 21d066011 flipped the board.inverted7948 pin to assertFalse with no note: inversion is again
         // a revocation, now on the CURRENT cohort, inside the one authority the setup cell reads (authorityFraction8366).
         assertFalse(cell.contains("board.inverted7948"))
         assertTrue(c.contains("if (invertedCurrent8372(lane)) { entryGrants8506.remove(lane); inc(\"AUTHORITY_REVOKED_INVERTED_8418_\$lane\"); return 0.0 }"))
-        val ov = c.substringAfter("fun overrulesEdgeRefusal(").substringBefore("fun fullAuthorityOverrules8078(")
-        assertTrue(ov.contains("if (!softBlock(refusal, false)) return false"))           // hard safety intact
-        assertTrue(ov.contains("(provenRefusal && fraction < 1.0)"))                         // own proven loser needs full
-        assertTrue(ov.contains("CORTEX_OVERRIDE_EXPLAINED_8083"))
-        assertTrue(ov.contains("superseded=${'$'}{refusal.take(80)}"))
+        assertFalse(c.contains("fun overrulesEdgeRefusal("))   // V5.0.9923 (R609): the pooled overrule is gone
     }
 
     @Test fun currentSetupProofRetainsPartialCapAndRejectsInversionOrRevocation() {

@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,13 +18,14 @@ class Aate8256GenericPriorYieldsTest {
     @Test fun aLaneShapeBinStandsDownForTheCandidatesSupportedSetup() {
         val gate = src("engine/truth/LiveEdgeGate7877.kt")
         val shape = gate.substringAfter("val shape = try { TradeShapeLearner7883.bindingRefusal9325(ts, l, nowMs, boundSetup, if (paper) \"PAPER\" else \"LIVE\") }").substringBefore("val v = verdictFor(ts, l, nowMs, boundSetup,")
-        val overrule = shape.indexOf("Cortex7885.overrulesEdgeRefusal(ts, l, shape)) return null")
+        // V5.0.9923 (R609) — the pooled Cortex overrule is gone from the shape refusal
+        assertFalse(shape.contains("overrulesEdgeRefusal"))
         // V5.0.8298 — the yield is earned by the lane's realised record (RegressionRestore8298), else the shape refuses as in 8114
         val yields = shape.indexOf("if (shape != null && shapeYields8298) {")
         assertTrue(shape.contains("val shapeYields8298 = !shapeCertified9325 && candidateSpecificAdmission8136 && RegressionRestore8298.specificStandDownEarned8298(l, nowMs)"))
         val refuse = shape.indexOf("return \"EDGE_7877_\$shape\"")
         // superseded by V5.0.8298/8290: yields only on the lane's earned realised record; otherwise binds and is counted
-        assertTrue(overrule in 0 until yields)
+        assertTrue(yields >= 0)
         assertTrue(yields < refuse)
         assertTrue(shape.contains("LIVE_EDGE_SHAPE_BINDS_OVER_ADMISSION_8290"))
         assertTrue(shape.contains("TradeShapeLearner7883.noteRefusal(l, shape)"))

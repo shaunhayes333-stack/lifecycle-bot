@@ -354,7 +354,7 @@ class Aate8366CortexTest {
         assertTrue(cx.contains("CortexAssessmentProvenance8372.decode("))
         assertTrue(cx.contains("CortexVoters7885.stampLaneBrains8366(ts, nowMs)"))
         assertTrue(cx.contains("LaneBrainVotes8366.noteWaitMs8366("))
-        assertTrue(cx.contains("nullWhy8201<CortexWalkForward8144.Stat8144>(\"AUTHORITY_8366_"))
+        assertFalse(cx.contains("nullWhy8201"))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort
         assertFalse(cx.contains("calibration.suspends8322(lane, MIN_CONSISTENT_SLOPE)) return 0.0"))
         val voters = src("engine/cortex/CortexVoters7885.kt")
         assertTrue(voters.contains("LaneBrainVotes8366.resolve8366(scopedMint(ts), laneBrainVotes8003(ts), System.currentTimeMillis(), inputAtMs)"))

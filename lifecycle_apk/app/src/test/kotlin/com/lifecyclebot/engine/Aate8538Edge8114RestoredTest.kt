@@ -48,7 +48,7 @@ class Aate8538Edge8114RestoredTest {
         val gate = src("engine/truth/LiveEdgeGate7877.kt")
         val w = gate.substringAfter("fun edge8114Live8538(").substringBefore("/** Pure (V5.0.8536)")
         for (edge in listOf("provenSetup8056(", "measuredEdge8060(", "cellOrKindProven8094(", "runnerForming8113(",
-                "RunnerTicket8073.wouldAdmit8538(", "shadowAuditAdmits8113(", "chartAdmits7950(", "Cortex7885.overrulesEdgeRefusal("))
+                "RunnerTicket8073.wouldAdmit8538(", "shadowAuditAdmits8113(", "chartAdmits7950("))
             assertTrue(edge, w.contains(edge))
         val backstop = gate.substringAfter("private fun unprovenLive8536(").substringBefore("fun edge8114Live8538(")
         assertTrue(backstop.contains("edge8114Live8538(ts, l, nowMs, ticket = false)?.let { return null }"))

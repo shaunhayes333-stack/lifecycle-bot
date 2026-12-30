@@ -135,7 +135,7 @@ object TraderSizingBridge6444 {
         )
         val requestedSol7893 = requestedSol * try {
             com.lifecyclebot.engine.cortex.FirstSight8026.sizeMult8026(mintForSeal, com.lifecyclebot.engine.RunnerPlay8018.sizeMult8018(mintForSeal, TailHunter7996.sizeMult7996(mintForSeal, com.lifecyclebot.engine.RunnerGrab7967.sizeMult7967(mintForSeal, SpecialistMiner7972.sizeMult7974(mintForSeal, com.lifecyclebot.engine.CellAllocator7962.combinedSizeMult7962(
-                com.lifecyclebot.engine.cortex.Cortex7885.convictionMult(mintForSeal, laneKey, requestedSol, walletSol7226),
+                1.0,  // V5.0.9923 (R609): the Cortex has no stake say (convictionMult answered 1.0 since 9811 and is removed)
                 mintForSeal, laneKey, paperMode, requestedSol,
             ), intent9320 = specialistIntent9320)))))  // V5.0.8026 — a first-sight probe opens at the request; V5.0.8018 — a re-entry opens at the minimum; V5.0.7967 — a grabbed runner opens at 1.5x; V5.0.7974 — a specialist admit sized by its proven floor; V5.0.7996 — a tail ticket opens at the minimum
         } catch (_: Throwable) { 1.0 }

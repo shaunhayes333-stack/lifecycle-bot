@@ -3,6 +3,7 @@ package com.lifecyclebot.engine
 import com.lifecyclebot.engine.cortex.CortexWalkForward8144
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,9 +32,7 @@ class Aate8238ProvenEvidenceOnlyTest {
         val cortex = java.io.File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText()
         // superseded by V5.0.8366 — the door is the one walk-forward test on executable labels (out-of-sample, cost-margined); the
         // 8238 walk-forward / median doors are still read for display. The evidence stays proven-only (OOS top bucket, net of cost).
-        assertTrue(cortex.contains("if (!wf.validated) return \"NOT_WALK_FORWARD_VALIDATED_${'$'}{wf.verdict.name}\""))
-        assertTrue(cortex.contains("return if (!(CortexWalkForward8144.median8238(series) > 0.0)) \"MEDIAN_NOT_POSITIVE\" else null"))
-        assertTrue(cortex.contains("if (!(authorityFraction8366(a.lane) > 0.0)) nullWhy8201<CortexWalkForward8144.Stat8144>(\"AUTHORITY_8366_"))
+        assertFalse(cortex.contains("fun strongCohortEvidence8200(") || cortex.contains("strongDoorLegacy8366"))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort
     }
 
     // V5.0.8239 — the shadow book learns from prices that existed.

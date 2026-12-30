@@ -143,8 +143,8 @@ class Aate8290PredictiveAuditTest {
         assertTrue(adapter.contains("suspect8290 = r.getOrNull(4) == 1.0"))
         assertTrue(adapter.contains("suspect8290 = it.outlierSuspect8185"))
         assertTrue(adapter.contains("ForwardReturnLabeler7731.executable8187(it, lane)"))   // the live fresh cell is read executable
-        // superseded by V5.0.9001: the Cortex cohort is pooled over every age, so it is read past the shortfall plus the age gap
-        assertTrue(a.contains("LiveAdmissionProof8290.shift8290(c.cortexStrong8200, c.pooledShortfall9001)"))
+        // V5.0.9923 (R609) — the Cortex's pooled overrule, STRONG cohort, paper choice, seat-gated fetch and stake call are gone
+        assertFalse(a.contains("cortexStrong8200"))
         assertTrue(a.contains("val pooledShortfall9001: Double get() = liveShortfall8290 + ageGap9001"))
         assertTrue(adapter.contains("liveShortfall8290 = extra8290"))
         val pb = src("engine/cortex/LanePlaybook7907.kt")
@@ -179,7 +179,7 @@ class Aate8290PredictiveAuditTest {
         // superseded by V5.0.8298: the shape yields only on the lane's earned realised record, else binds (counted 8290)
         assertTrue(shape.contains("RegressionRestore8298.specificStandDownEarned8298(l, nowMs)"))
         assertTrue(shape.contains("LIVE_EDGE_SHAPE_BINDS_OVER_ADMISSION_8290"))
-        assertTrue(shape.indexOf("Cortex7885.overrulesEdgeRefusal(ts, l, shape)) return null") < shape.indexOf("return \"EDGE_7877_\$shape\""))
+        assertFalse(shape.contains("overrulesEdgeRefusal"))
         // the 7955 graduated setup authority needs a record that survives
         assertTrue(g.contains("LanePlaybook7907.selectedSetupSurvives8290(ts, l, nowMs)"))
         // RunnerGrab's proven runner cell is never a suspect one

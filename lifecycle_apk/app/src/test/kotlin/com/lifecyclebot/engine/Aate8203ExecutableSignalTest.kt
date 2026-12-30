@@ -28,7 +28,7 @@ class Aate8203ExecutableSignalTest {
         // admission (safety > specific negative > specific positive) is assessed before the base-signal comparison
         assertTrue(fdg.indexOf("val candidateAdmission8136 = try {") < fdg.indexOf("val baseSignal8203 = baseSignalVerdict8203("))
         // the final executable signal consumes the superseded flag
-        assertTrue(fdg.contains("var shouldTrade = (blockReason == null || blockReason == \"PROBE_ONLY\") && (candidate.shouldTrade || baseSignalMismatchIgnoredForLane || \"cortex_choice_7915\" in tags)"))
+        assertTrue(fdg.contains("var shouldTrade = (blockReason == null || blockReason == \"PROBE_ONLY\") && (candidate.shouldTrade || baseSignalMismatchIgnoredForLane)"))
     }
 
     @Test fun noDeniedDecisionWithoutATerminal() {

@@ -38,7 +38,7 @@ class Aate8026FirstSightTest {
         assertFalse(FirstSight8026.coinProvenLoser8026("PLAYBOOK_NO_TRIGGER_PROVEN_LOSING_7907_MOONSHOT"))   // lane aggregate
         assertFalse(FirstSight8026.coinProvenLoser8026("EXPLORATION_BUDGET_REFUSED_DUST_PROBE_6967"))
         val c = src("engine/cortex/Cortex7885.kt")
-        assertTrue(c.contains("if (firstSight8026(a, ts, refusal)) { inc(\"FIRST_SIGHT_8026\"); return true }"))
+        assertFalse(c.contains("firstSight8026("))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort
         assertTrue(src("engine/truth/TraderSizingBridge6444.kt").contains("FirstSight8026.sizeMult8026(mintForSeal,"))
         assertTrue(src("engine/truth/CanonicalFinalizedTradeBus6464.kt").contains("FirstSight8026.onClose8026(env)"))
         assertEquals(0.5, FirstSight8026.sizeMult8026("NOTICKET", 0.5), 0.0)

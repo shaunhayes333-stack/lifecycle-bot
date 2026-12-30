@@ -49,6 +49,7 @@ class Aate9727OwnAdmissionFirstTest {
         val core = b.substringAfter("private fun laneQualifiedBuyDecisionCore(").substringBefore("CHARACTER-DRIVEN LANE ROUTING")
         assertTrue(core.indexOf("OwnAdmissionFirst9727.supersedesWait9727(") in 1 until core.indexOf("allowProbe7951("))
         assertFalse(core.contains("streakDefense6487"))
-        assertTrue(core.indexOf("val cortexSignal8019") < core.indexOf("probeShouldEmit6747(\"DUST_PROBE\")"))
+        assertTrue(core.indexOf("val runTicket8025") in 1 until core.indexOf("probeShouldEmit6747(\"DUST_PROBE\")"))
+        assertFalse(core.contains("cortexSignal8019"))   // V5.0.9923 (R609)
     }
 }

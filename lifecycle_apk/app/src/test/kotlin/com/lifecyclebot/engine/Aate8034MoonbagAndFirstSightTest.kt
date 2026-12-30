@@ -57,15 +57,7 @@ class Aate8034MoonbagAndFirstSightTest {
         // 8372 preserves the small-sample probe, but its evidence must be the current frozen predictor's cohort,
         // not an older scorer's profitable aggregate. Inconsistency / inversion still send the revocation sentinel.
         val cortex = src("engine/cortex/Cortex7885.kt")
-        val firstSight = cortex.substringAfter("private fun firstSight8026(").substringBefore("// ── Cortex v13")
-        assertTrue(firstSight.contains("cohort8372(a.lane)[CortexScoreboard7885.Bucket.STRONG.ordinal]"))
-        assertTrue(firstSight.contains("consistent(a.lane) && !invertedCurrent8372(a.lane)"))
-        assertTrue(firstSight.contains("evidenceCurrent8372(a.lane) else -1.0"))
-        assertTrue(firstSight.contains("if (barred8144) -1.0 else evidence"))
-        assertFalse(firstSight.contains("board.books"))
-        // superseded by V5.0.8418 — 21d066011 replaced the board.evidenceFor8025 pin without a note: first sight reads the
-        // current cohort; inconsistency and inversion still send the revocation sentinel (asserted above).
-        assertFalse(firstSight.contains("board.evidenceFor8025"))
+        assertFalse(cortex.contains("fun firstSight8026("))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort
     }
 
     @Test fun aSmallPositiveRecordCannotOverrideRevokedEvidence() {

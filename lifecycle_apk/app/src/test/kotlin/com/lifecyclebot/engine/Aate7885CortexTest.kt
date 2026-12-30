@@ -91,8 +91,6 @@ class Aate7885CortexTest {
         // mean +6%, sd 30% -> f* = 0.06/0.09 = 0.667, quarter = 0.1667 of equity.
         assertEquals(0.1667 * 0.3, com.lifecyclebot.engine.cortex.Cortex7885.kellyStakeSol(6.0, 900.0, 0.3), 1e-3)
         assertEquals(0.0, com.lifecyclebot.engine.cortex.Cortex7885.kellyStakeSol(-1.0, 900.0, 0.3), 1e-12)
-        // No decision-time read for this mint: no size change.
-        assertEquals(1.0, com.lifecyclebot.engine.cortex.Cortex7885.convictionMult("NoReadMint7893", "MOONSHOT", 0.05, 0.3), 1e-12)
     }
 
     @Test fun vetoReasonsMapToStableRuleIds() {
@@ -100,8 +98,11 @@ class Aate7885CortexTest {
         assertEquals("UNNAMED", com.lifecyclebot.engine.cortex.Cortex7885.vetoRuleOf("lowercase reason"))
     }
 
-    @Test fun aPaidFeatureIsBoughtWhileItIsBeingLearned() {
-        assertTrue(com.lifecyclebot.engine.cortex.Cortex7885.enrichmentWorth("VOTER_NEVER_GRADED_7885"))
+    @Test fun theFirstBlockScanIsNoLongerGatedByPooledSeats9923() {
+        // V5.0.9923 (R609) — the Cortex's pooled overrule, STRONG cohort, paper choice, seat-gated fetch and stake call are gone
+        val safety = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt").readText()
+        assertTrue(safety.contains("if (bundle7763 == null && ageMinutes <= BundleDetector.LAUNCH_VISIBLE_MINUTES_7881 && hard.isEmpty()) {"))
+        assertFalse(java.io.File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText().contains("fun enrichmentWorth("))
     }
 
     @Test fun theSymbolicMoodLayerIsObservationOnly() {

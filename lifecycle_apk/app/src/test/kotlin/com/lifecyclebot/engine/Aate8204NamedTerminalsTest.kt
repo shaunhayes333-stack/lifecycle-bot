@@ -53,8 +53,6 @@ class Aate8204NamedTerminalsTest {
 
     @Test fun cortexReportShowsTheStrongCohortDoorHistogram() {
         val c = src("cortex/Cortex7885.kt")
-        assertTrue(c.contains("strong-cohort doors (§8201): offered="))
-        assertTrue(c.contains("counters.entries.filter { it.key.startsWith(\"STRONG_COHORT_NULL_8201_\") }"))
-        assertTrue(c.indexOf("strong-cohort doors (§8201)") < c.indexOf("\"      actions: "))
+        assertFalse(c.contains("strong-cohort doors (§8201)"))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort
     }
 }

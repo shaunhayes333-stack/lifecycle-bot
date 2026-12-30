@@ -174,7 +174,8 @@ class Aate8418BrainInfluenceTest {
     @Test fun sizingChainCarriesEveryClaimedSizeBrain8418() {
         val bridge = src8418("engine/truth/TraderSizingBridge6444.kt")
         for (brain in listOf("FirstSight8026.sizeMult8026(", "RunnerPlay8018.sizeMult8018(", "TailHunter7996.sizeMult7996(",
-            "RunnerGrab7967.sizeMult7967(", "SpecialistMiner7972.sizeMult7974(", "CellAllocator7962.combinedSizeMult7962(",
-            "Cortex7885.convictionMult(")) assertTrue("size chain must carry $brain", bridge.contains(brain))
+            "RunnerGrab7967.sizeMult7967(", "SpecialistMiner7972.sizeMult7974(", "CellAllocator7962.combinedSizeMult7962("))
+            assertTrue("size chain must carry $brain", bridge.contains(brain))
+        assertFalse(bridge.contains("Cortex7885.convictionMult("))   // V5.0.9923 (R609): the Cortex has no stake say
     }
 }

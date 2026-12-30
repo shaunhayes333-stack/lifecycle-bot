@@ -59,11 +59,10 @@ class Aate8322CortexSignalTest {
         assertEquals("MEAN_NOT_POSITIVE", CortexTailDoor8322.read8322(List(10) { -3.0 }).why)
         assertEquals("EMPTY", CortexTailDoor8322.read8322(emptyList()).why)
         val cx = src("engine/cortex/Cortex7885.kt")
-        assertTrue(cx.contains("val tail8322 = if (runnerHorizon8144(a.lane)) CortexTailDoor8322.read8322(series) else null"))
+        assertFalse(cx.contains("val tail8322 = if (runnerHorizon8144(a.lane))"))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort / stake
         // superseded by V5.0.8366 — the STRONG door is the one walk-forward test (OOS top-bucket record); the tail / median doors are
         // still read and counted for display (STRONG_COHORT_LEGACY_8366_<why>).
-        assertTrue(cx.contains("return if (!(CortexWalkForward8144.median8238(series) > 0.0)) \"MEDIAN_NOT_POSITIVE\" else null"))
-        assertTrue(cx.contains("strongDoorLegacy8366(a)?.let { inc(\"STRONG_COHORT_LEGACY_8366_\$it\") }"))
+        assertFalse(cx.contains("strongDoorLegacy8366"))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort
     }
 
     // ── no clamp at ingestion; OUTLIER_SUSPECT flags, never vetoes ──

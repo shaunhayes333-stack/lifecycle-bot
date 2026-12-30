@@ -697,7 +697,7 @@ object Cortex7885 {
     // steady state), and a pending decision whose 5-minute label can no longer arrive (ForwardReturnLabeler7731 keeps
     // an observation 70 min at most) stayed for 5 hours (up to 8,000 x ~18 KB). Neither was reached by any trim.
     private const val ASSESS_PRUNE_AT_8144 = 512
-    /** The longest any reader trusts a cached assessment (cortexStake7893 and the legacy-shape read: 60 s). */
+    /** The longest any reader trusts a cached assessment (the legacy-shape read: 60 s). */
     private const val ASSESS_KEEP_MS_8144 = 60_000L
     /** Past this a pending decision cannot be graded: the labeler never holds an observation past 70 min. */
     const val DEAD_PENDING_MS_8144 = 90L * 60_000L
@@ -1478,7 +1478,6 @@ object Cortex7885 {
     private const val PENDING_PERSIST_EVERY_MS = 120_000L
     @Volatile private var lastPendingPersistMs = 0L
 
-    private fun fin0(v: Double): Double = if (v.isFinite()) kotlin.math.round(v * 1e4) / 1e4 else 0.0
 
     private fun persistPendingMaybe(nowMs: Long) {
         // V5.0.7930 — restore before the first save, or the save erases what was pending.
@@ -3208,21 +3207,6 @@ object Cortex7885 {
         observedOnly8153[key] = atMs
     }
 
-    /**
-     * Caller holds the lock. The labeler revises the observation it holds for [key] — after a hygiene-excluded label that
-     * is the excluded decision, NOT the older graded decision still retained under the same key. Until 8153 its revisions
-     * (a repeat refusal's run) re-graded that older decision's books; now they move the excluded decision's observed record.
-     */
-    private fun observedOnlyNewer8153(key: String): Boolean {
-        val at = observedOnly8153[key] ?: return false
-        return at > (graded8006[key]?.atMs ?: Long.MIN_VALUE)
-    }
-
-    /** Caller holds the lock. */
-    private fun reviseObservedOnly8153(key: String, newNet: Double, newGross: Double) {
-        val at = observedOnly8153[key] ?: return
-        if (gradeBook8144.label("$key|$at", newNet, newGross, Double.NaN, false)) inc("REVISION_OBSERVED_ONLY_8153")
-    }
 
     /** Missing outcomes become unresolved only after this decision's frozen horizon and source-mark grace. */
     private fun sweepLost8144(nowMs: Long) {
@@ -3297,16 +3281,6 @@ object Cortex7885 {
         return CortexWalkForward8144.compose8144(f, rc, minOf(CortexWalkForward8144.authorityCap8144(walkForward8144(lane, null)), ownerRealisedCap8153(lane, null)))
     }
 
-    /** Caller holds the lock. First sight never fires on a lane whose STRONG closes lost, or whose STRONG reads trail a rival. */
-    private fun firstSightBarred8144(lane: String): Boolean {
-        // The same completed current-verdict proof governs a probe and an overrule. An insufficient sample can still
-        // use FirstSight's existing bounded exploration, but a completed losing / inverted proof cannot be bypassed.
-        val (rn, rm) = realisedStrong8366(lane)
-        val r = authorityTest8366(lane)
-        return CortexAuthority8366.revokes8366(rn, rm) ||
-            (r.verdict != CortexAuthority8366.Verdict8366.INSUFFICIENT_OOS && r.verdict != CortexAuthority8366.Verdict8366.GRANTED &&
-                r.verdict != CortexAuthority8366.Verdict8366.RAMP_8399)   // V5.0.8399 — a ramping lane is not a completed losing proof
-    }
 
     /** Caller holds the lock. The pre-8366 first-sight bar (8136 realised denial or 8144 INVERTED_OOS): display only. */
     private fun firstSightBarredLegacy8366(lane: String): Boolean {
@@ -3316,61 +3290,6 @@ object Cortex7885 {
         return denied || walkForward8144(lane, null).verdict == CortexWalkForward8144.Verdict8144.INVERTED_OOS
     }
 
-    /**
-     * V5.0.8200 §THE_LOCKED_DOOR. 5.0.8199 live (40 min): FDG 0 allowed / 7,004 refused, 3,849 of them on lane-wide or
-     * cell loss records (STAGE_PROVEN_LOSING 2,251) while this lane's STRONG reads graded positive on executable-net labels
-     * (MOONSHOT n91 +37%, SHITCOIN n93 +26%, EXPRESS n99 +21%). The overrule authority waits for realised STRONG closes,
-     * which a book that never trades can never earn. The STRONG read on THIS candidate is candidate-specific evidence:
-     * returned as the lane's STRONG executable-net record for CandidateAdmission8136 to weigh at its own margins.
-     * Null unless the read is fresh STRONG, the coin is not hard-blocked or a Mayhem coin, and the lane is calibrated,
-     * not inverted and not barred (STRONG closes lost or STRONG trails a rival out of sample).
-     */
-    fun strongCohortEvidence8200(ts: TokenState, laneRaw: String): com.lifecyclebot.engine.truth.CandidateAdmission8136.Evidence8136? {
-        if (operatorDecision8522(ts.mint, laneRaw, ts) != null) return nullWhy8201("OPERATOR_OVERRIDE_8522")
-        try {
-            CortexAudit8169.call("STRONG_COHORT_8200")
-            val a = cachedOrSchedule(ts, laneRaw) ?: return nullWhy8201("NO_ASSESSMENT")
-            if (a.bucket != CortexScoreboard7885.Bucket.STRONG) return nullWhy8201("NOT_STRONG")
-            if (a.staleMark) return nullWhy8201("STALE_MARK")
-            if (ts.safety.tier == com.lifecyclebot.engine.SafetyTier.HARD_BLOCK) return nullWhy8201("HARD_BLOCK")
-            if (com.lifecyclebot.engine.MayhemMode7943.liveRefusal(ts) != null) return nullWhy8201("MAYHEM")
-            // V5.0.8366 §ONE_AUTHORITY_TEST — the door opens on the one walk-forward test (calibrated, OOS rank IC > 0, OOS top
-            // minus bottom > cost, top > 0, 100+ OOS rows, not revoked by 20+ losing realised closes); the evidence offered is
-            // the OOS TOP-bucket record (net executable, out of sample). The pre-8366 doors are counted for display.
-            val st = synchronized(this) {
-                strongDoorLegacy8366(a)?.let { inc("STRONG_COHORT_LEGACY_8366_$it") }
-                if (!(authorityFraction8366(a.lane) > 0.0)) nullWhy8201<CortexWalkForward8144.Stat8144>("AUTHORITY_8366_${authorityCode8366(a.lane)}")
-                else authorityTest8366(a.lane).let { r -> CortexWalkForward8144.Stat8144(r.topN, r.topMean, r.topSe) }
-            } ?: return null
-            if (st.n <= 0 || !st.mean.isFinite()) return nullWhy8201("NO_EXECUTABLE_COHORT")
-            inc("STRONG_COHORT_OFFERED_8200")
-            return com.lifecyclebot.engine.truth.CandidateAdmission8136.Evidence8136(
-                com.lifecyclebot.engine.truth.CandidateAdmission8136.KIND_CORTEX_8200, "STRONG@${a.lane}", st.n, st.mean, st.se, netOfCost = true,
-            )
-        } catch (_: Throwable) { return nullWhy8201("EXCEPTION") }
-    }
-
-    /** Caller holds the lock. V5.0.8366 — which pre-8366 door would have shut [a]'s STRONG cohort (null = open): display only. */
-    private fun strongDoorLegacy8366(a: Assessment): String? {
-        if (calibration.suspends8322(a.lane, MIN_CONSISTENT_SLOPE)) return "UNCALIBRATED"
-        if (board.inverted7948(a.lane, accountMode8077())) return "INVERTED"
-        if (firstSightBarredLegacy8366(a.lane)) return "BARRED"
-        val series = gradeBook8144.executableSeries(a.lane, null, CortexScoreboard7885.Bucket.STRONG.ordinal)
-        val wf = walkForward8144(a.lane, null)
-        if (!wf.validated) return "NOT_WALK_FORWARD_VALIDATED_${wf.verdict.name}"
-        val tail8322 = if (runnerHorizon8144(a.lane)) CortexTailDoor8322.read8322(series) else null
-        if (tail8322 != null) return if (tail8322.open) null else "TAIL_${tail8322.why}_8322"
-        return if (!(CortexWalkForward8144.median8238(series) > 0.0)) "MEDIAN_NOT_POSITIVE" else null
-    }
-
-    /**
-     * V5.0.8201 — why a STRONG cohort read was NOT offered as admission evidence, by name (STRONG_COHORT_NULL_8201_<why>):
-     * 5.0.8200 shipped the read and still allowed nothing, with no record of which door was shut. Returns null.
-     */
-    private fun <T> nullWhy8201(why: String): T? {
-        inc("STRONG_COHORT_NULL_8201_$why")
-        return null
-    }
 
     /** Async (pool): a Cortex-bound position opens its trade record under the entry's exact grade key. */
     private fun openTrade8144(positionId: String, mint: String, mode: String, a: Assessment, openedAtMs: Long) {
@@ -3439,12 +3358,6 @@ object Cortex7885 {
         return false
     }
 
-    /** Caller holds the lock. V5.0.8187 — "~raw+X%" when a tradeable cohort's stored mean differs from its capped read. */
-    private fun rawExec8187(lane: String, bucket: Int, robustMean: Double): String {
-        if (!robustMean.isFinite()) return ""
-        val raw = CortexWalkForward8144.stat8144(gradeBook8144.executableSeriesRaw8187(lane, bucket))
-        return if (raw.n > 0 && kotlin.math.abs(raw.mean - robustMean) > 0.05) "~raw${"%+.1f".format(raw.mean)}%" else ""
-    }
 
     /** Caller holds the lock. V5.0.8187 — an observed cohort read through the label cap, with the raw mean beside when they differ. */
     private fun fObs8187(lane: String, bucket: Int): String {
@@ -3526,20 +3439,6 @@ object Cortex7885 {
     /** V5.0.8083 — the Cortex's graduated authority on one lane x setup cell, with its evidence. */
     data class CellAuthority8083(val fraction: Double, val n: Double, val mean: Double, val se: Double, val baseline: Double)
 
-    /**
-     * V5.0.8372 — the same current-verdict authority test, scoped to this candidate's lane x setup. The historical
-     * joint book remains diagnostic; it cannot grant an alternative exception when the frozen STRONG cohort loses.
-     * A setup alone retains the existing partial-authority ceiling. Caller holds the lock.
-     */
-    private fun setupCellAuthority8083(lane: String, setup: String): CellAuthority8083? {
-        val proof = authorityTest8366(lane, setup)
-        val (n, mean) = realisedStrong8366(lane)
-        val f = CortexAuthority8366.authority8366(proof,
-            calibration.uncalibrated8372(lane, executableOffset8187(lane)), n, mean)
-        if (!(f > 0.0)) return null
-        return CellAuthority8083(f.coerceAtMost(CortexScoreboard7885.GRAD_PARTIAL_CAP_7955),
-            proof.topN.toDouble(), proof.topMean, proof.topSe, proof.bottomMean)
-    }
 
     /** Pure: a joint cell proven to pay (n >= 30, mean - SE > +2% net). */
     fun jointProvenPositive7961(st: CortexLedger7885.Stat?): Boolean {
@@ -4660,123 +4559,6 @@ object Cortex7885 {
     fun strongSetupNegative8094(n: Double, meanPct: Double, sePct: Double): Boolean =
         n >= 5.0 && meanPct.isFinite() && sePct.isFinite() && meanPct + sePct < 0.0
 
-    fun overrulesEdgeRefusal(ts: TokenState, laneRaw: String, refusal: String): Boolean {
-        if (operatorDecision8522(ts.mint, laneRaw, ts) != null) return false
-        if (nativeOwnsSelection8506(laneRaw)) return false
-        return try {
-            CortexAudit8169.call("OVERRULE")  // V5.0.8169
-            val a = cachedOrSchedule(ts, laneRaw) ?: return false
-            if (a.bucket != CortexScoreboard7885.Bucket.STRONG) return false
-            if (a.staleMark || ts.safety.tier == com.lifecyclebot.engine.SafetyTier.HARD_BLOCK) return false
-            // V5.0.7955 — partial authority overrules soft edge refusals only: never a hard
-            // safety / rug / route refusal, never a Mayhem Mode coin.
-            if (!softBlock(refusal, false)) return false
-            if (com.lifecyclebot.engine.MayhemMode7943.liveRefusal(ts) != null) return false
-            val laneFraction8083 = synchronized(this) { laneFraction7955(a.lane) }
-            // V5.0.8083 §CANDIDATE_SPECIFIC_AUTHORITY — the Cortex's record on THIS candidate's own setup (its STRONG reads
-            // in lane x setup) may carry the soft exception even where the lane-wide record is too thin or diluted
-            // (8082: SHITCOIN STRONG n72 +12.3% held lane authority 0). Same graduated, SE-aware, cost-margined test as
-            // the lane, on the setup's own cell; calibration and inversion still gate it. Never a hard refusal.
-            // V5.0.8094 — the setup this candidate TRADES as (best proven fired setup, else the classified one).
-            val setup8083 = try { LanePlaybook7907.selectedSetup8094(ts, a.lane, System.currentTimeMillis()) } catch (_: Throwable) { null }
-            // V5.0.8094 forensic — a STRONG lane read never overrules for a setup whose OWN record is negative: the
-            // playbook's proven-losing setup, or the Cortex's own STRONG reads on this lane x setup losing (8093:
-            // SHITCOIN / EXPRESS STRONG on LAUNCH_CONTINUATION negative while the lane bucket read +28% / +125%).
-            val negSetup8094 = setup8083 != null && (
-                (try { LanePlaybook7907.provenLosingSetupRefusal8079(ts, a.lane) } catch (_: Throwable) { null }) != null ||
-                    synchronized(this) { cohort8372(a.lane, setup8083)[CortexScoreboard7885.Bucket.STRONG.ordinal] }
-                        ?.let { st -> strongSetupNegative8094(st.n, st.mean(), if (st.n > 1.0) kotlin.math.sqrt(st.variance() / st.n) else Double.POSITIVE_INFINITY) } == true)
-            if (negSetup8094) {
-                inc("OVERRIDE_REFUSED_NEGATIVE_SETUP_8094")
-                try {
-                    PipelineHealthCollector.labelInc("CORTEX_OVERRIDE_REFUSED_NEGATIVE_SETUP_8094_${a.lane}")
-                    ForensicLogger.lifecycle("CORTEX_OVERRIDE_REFUSED_NEGATIVE_SETUP_8094",
-                        "candidate=${ts.mint} sym=${ts.symbol} lane=${a.lane} setup=$setup8083 superseded=${refusal.take(60)} action=refusal_stands")
-                } catch (_: Throwable) {}
-                return false
-            }
-            val cell8083 = setup8083?.let { synchronized(this) { setupCellAuthority8083(a.lane, it) } }
-            // Both paths now use the one frozen-verdict test; the historical stacked proof remains diagnostic only.
-            val fraction = maxOf(laneFraction8083, cell8083?.fraction ?: 0.0)
-            // V5.0.7955 review — a lane's own PROVEN_LOSING / PROVEN_NEGATIVE record yields only to full authority.
-            // V5.0.8016 — watch-first's measured-negative cell is a proven record too.
-            val provenRefusal = refusal.contains("PROVEN_LOSING") || refusal.contains("PROVEN_NEGATIVE") || refusal.contains("CELL_NEGATIVE") || refusal.contains("BAND_NEGATIVE")
-            if (fraction < OVERRULE_FRACTION_7955 || (provenRefusal && fraction < 1.0)) {
-                // V5.0.8026 — no override authority yet (maturity): the coin may still be bought at FIRST SIGHT as a
-                // route-minimum runner probe when evidence, EV, win rate, data integrity and the cash caps all clear.
-                if (firstSight8026(a, ts, refusal)) { inc("FIRST_SIGHT_8026"); return true }
-                inc(if (fraction < OVERRULE_FRACTION_7955) "SHADOW_OVERRULE_LIVE" else "SHADOW_OVERRULE_PROVEN_7955"); return false
-            }
-            inc("OVERRULED_LIVE")
-            if (fraction < 1.0) inc("PARTIAL_AUTHORITY_OVERRULE_7955")
-            val viaCell8083 = cell8083 != null && cell8083.fraction > laneFraction8083
-            if (viaCell8083) inc("SETUP_CELL_OVERRULE_8083")
-            // V5.0.8083 — every successful override is explained: candidate, setup, evidence, expected net edge,
-            // authority contribution and the soft rule it superseded.
-            try {
-                ForensicLogger.lifecycle(
-                    "CORTEX_OVERRIDE_EXPLAINED_8083",
-                    "candidate=${ts.mint} sym=${ts.symbol} lane=${a.lane} setup=${setup8083 ?: "UNCLASSIFIED"} " +
-                        "authority=${"%.3f".format(fraction)} source=${if (viaCell8083) "SETUP_CELL" else "LANE"} laneAuthority=${"%.3f".format(laneFraction8083)} " +
-                        "cell=${cell8083?.let { "n=${"%.0f".format(it.n)} mean=${"%+.2f".format(it.mean)}% se=${"%.2f".format(it.se)} baseline=${"%+.2f".format(it.baseline)}% expectedNetEdge=${"%+.2f".format(it.mean - it.baseline)}%" } ?: "none"} " +
-                        "fusedEdge=${"%+.2f".format(a.fused.edgePct)}% superseded=${refusal.take(80)}",
-                )
-            } catch (_: Throwable) {}
-            try {
-                PipelineHealthCollector.labelInc("CORTEX_7885_OVERRULED_EDGE_${a.lane}")
-                ForensicLogger.lifecycle(
-                    "CORTEX_7885_OVERRULED_EDGE",
-                    "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=${a.lane} edge=${"%.2f".format(a.fused.edgePct)} auth=${"%.2f".format(fraction)} was=${refusal.take(60)} top=${a.fused.top.joinToString(",")}",
-                )
-            } catch (_: Throwable) {}
-            true
-        } catch (_: Throwable) { false }
-    }
-
-    /**
-     * V5.0.8078 — the lane-wide live loss book (LiveTruth8064) yields ONLY to full, evidence-earned Cortex authority:
-     * a STRONG, fresh read on a lane that is calibrated, not inverted and holds authority 1.0 (full proof on 1,000+
-     * lifetime STRONG grades). No partial authority, no first-sight probe, never a hard safety / route / Mayhem refusal.
-     * Authority is re-read every call, so it is lost the moment the record stops supporting it.
-     */
-    fun fullAuthorityOverrules8078(ts: TokenState, laneRaw: String, refusal: String): Boolean {
-        if (operatorDecision8522(ts.mint, laneRaw, ts) != null) return false
-        if (nativeOwnsSelection8506(laneRaw)) return false
-        return try {
-            CortexAudit8169.call("FULL_AUTHORITY")  // V5.0.8169
-            val a = cachedOrSchedule(ts, laneRaw) ?: return false
-            if (a.bucket != CortexScoreboard7885.Bucket.STRONG) return false
-            if (a.staleMark || ts.safety.tier == com.lifecyclebot.engine.SafetyTier.HARD_BLOCK) return false
-            if (!softBlock(refusal, false)) return false
-            if (com.lifecyclebot.engine.MayhemMode7943.liveRefusal(ts) != null) return false
-            val fraction = synchronized(this) { laneFraction7955(a.lane) }
-            if (fraction < 1.0) { inc("SHADOW_FULL_AUTHORITY_8078"); return false }
-            inc("FULL_AUTHORITY_OVERRULED_8078")
-            try {
-                PipelineHealthCollector.labelInc("CORTEX_FULL_AUTHORITY_OVERRULED_8078_${a.lane}")
-                ForensicLogger.lifecycle(
-                    "CORTEX_FULL_AUTHORITY_OVERRULED_8078",
-                    "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=${a.lane} edge=${"%.2f".format(a.fused.edgePct)} was=${refusal.take(60)}",
-                )
-            } catch (_: Throwable) {}
-            true
-        } catch (_: Throwable) { false }
-    }
-
-    /** V5.0.8026 — FirstSight8026 with this lane's evidence, STRONG record and maturity. */
-    private fun firstSight8026(a: Assessment, ts: TokenState, refusal: String): Boolean = try {
-        val (evidence, strong, maturity) = synchronized(this) {
-            val s = cohort8372(a.lane)[CortexScoreboard7885.Bucket.STRONG.ordinal]
-            val copy = CortexLedger7885.realisedStat8187().also { c -> c.decode(s.encode()) }
-            // V5.0.8034 — -1 marks an inconsistent Cortex or an inverted lane: first sight never fires there.
-            Triple(if (consistent(a.lane) && !invertedCurrent8372(a.lane)) evidenceCurrent8372(a.lane) else -1.0,
-                copy, CortexScoreboard7885.maturity8025(s.n))
-        }
-        // V5.0.8144 — no first-sight buy where the lane's STRONG closes lost or its STRONG reads trail a rival out of sample.
-        val barred8144 = synchronized(this) { firstSightBarred8144(a.lane) }
-        if (barred8144) inc("FIRST_SIGHT_BARRED_8144")
-        FirstSight8026.grant8026(ts, a.lane, refusal, if (barred8144) -1.0 else evidence, strong, maturity)
-    } catch (_: Throwable) { false }
 
     // ── Cortex v13: paper choice (v1 Phase 4, V5.0.7915) ──
     //
@@ -4790,46 +4572,8 @@ object Cortex7885 {
     // booked as PAPER_CHOSEN on whole-position closes, so the choice itself is
     // graded on real exits before anything like it is let near live money.
     private const val CHOICE_SPACING_MS = 5L * 60_000L
-    private val lastChoiceAt = ConcurrentHashMap<String, Long>()
     private val chosen = ConcurrentHashMap<String, Long>()   // mint -> chosen at
 
-    /** Pure: is a legacy block soft enough for a proven Cortex read to override in paper? */
-    fun softBlock(blockReason: String?, hardLevel: Boolean): Boolean {
-        if (hardLevel) return false
-        val r = (blockReason ?: return true).uppercase()
-        return listOf("HARD", "RUG", "TOKEN_MAP", "ROUTE", "SAFETY", "HONEYPOT", "FREEZE", "MINT_AUTH", "KILL", "PAUSE", "WALLET", "BALANCE", "DUPLICATE", "OPEN_POSITION", "CAPACITY")
-            .none { r.contains(it) }
-    }
-
-    /** FinalDecisionGate (PAPER only): true admits this soft-blocked candidate as the Cortex's choice. */
-    fun paperChoice(ts: TokenState, laneRaw: String, nowMs: Long = System.currentTimeMillis()): Boolean {
-        if (operatorDecision8522(ts.mint, laneRaw, ts) != null) return false
-        if (nativeOwnsSelection8506(laneRaw)) return false
-        return try {
-            CortexAudit8169.call("PAPER_CHOICE")  // V5.0.8169
-            val a = cachedOrSchedule(ts, laneRaw, nowMs) ?: return false
-            if (a.bucket != CortexScoreboard7885.Bucket.STRONG) return false
-            if (a.staleMark || ts.safety.tier == com.lifecyclebot.engine.SafetyTier.HARD_BLOCK) return false
-            // V5.0.7955 — the same graduated threshold as the live overrule.
-            val proven = synchronized(this) { laneFraction7955(a.lane) >= OVERRULE_FRACTION_7955 }
-            if (!proven) { inc("SHADOW_PAPER_CHOICE"); return false }
-            val last = lastChoiceAt[a.lane] ?: 0L
-            if (nowMs - last < CHOICE_SPACING_MS) { inc("PAPER_CHOICE_SPACED"); return false }
-            lastChoiceAt[a.lane] = nowMs
-            if (chosen.size > 2_000) chosen.entries.removeIf { nowMs - it.value > PENDING_TTL_MS * 4 }
-            chosen[ts.mint] = nowMs
-            noteEntryRead(ts.mint, true, a)
-            inc("PAPER_CHOSEN_${a.lane}")
-            try {
-                PipelineHealthCollector.labelInc("CORTEX_7915_PAPER_CHOSEN_${a.lane}")
-                ForensicLogger.lifecycle(
-                    "CORTEX_7915_PAPER_CHOSEN",
-                    "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=${a.lane} edge=${"%.2f".format(a.calibratedEdge)} pWin=${"%.2f".format(a.fused.pWin)} top=${a.fused.top.joinToString(",")}",
-                )
-            } catch (_: Throwable) {}
-            true
-        } catch (_: Throwable) { false }
-    }
 
     // ── Cortex v5: interaction discovery ──
     //
@@ -4881,20 +4625,6 @@ object Cortex7885 {
         return f.coerceIn(0.0, 1.0) * equitySol
     }
 
-    /**
-     * Size multiplier for a request on (mint, lane): > 1 only when this
-     * candidate's decision-time read is STRONG AND the lane's STRONG record holds
-     * authority (V5.0.7955: graduated, scaling the Kelly multiple), or the
-     * candidate's setup / lane evidence is proven. Never below 1 (shrinking is not
-     * a learning lever at the route minimum); at most 2.5x; downstream caps still apply.
-     */
-    fun convictionMult(mint: String, laneRaw: String, requestedSol: Double, equitySol: Double): Double {
-        // V5.0.9811 (R272) — owner, 28 Dec 2026: "rebuild both in rust". The quarter-Kelly stake from a lane's STRONG record and
-        // the evidence stake (cortexStake7893, provenEvidenceStake7948) sized a coin up to 2.5x on OTHER coins' pooled mean and
-        // variance. As of 5.0.9880 the case book also has no sizing authority.
-        CortexAudit8169.call("CONVICTION")  // V5.0.8169
-        return 1.0
-    }
 
     /** Pure (V5.0.7955): the request scaled toward a Kelly stake by authority [fraction]: in [1, CONVICTION_MAX_MULT]. */
     fun graduatedMult7955(fraction: Double, kellyStakeSol: Double, requestedSol: Double): Double {
@@ -4903,82 +4633,6 @@ object Cortex7885 {
         return (1.0 + fraction.coerceAtMost(1.0) * (kellyMult - 1.0)).coerceIn(1.0, CONVICTION_MAX_MULT)
     }
 
-    /**
-     * The 7893 STRONG-record quarter-Kelly stake (SOL) on current equity and the lane's
-     * graduated authority (V5.0.7955), or (0, 0) when the read or the record does not qualify.
-     */
-    private fun cortexStake7893(mint: String, lane: String, equitySol: Double): Pair<Double, Double> {
-        val none = 0.0 to 0.0
-        val a = assessCache["$mint|$lane"] ?: return none
-        if (System.currentTimeMillis() - a.atMs > 60_000L) return none
-        if (a.bucket != CortexScoreboard7885.Bucket.STRONG || a.staleMark) return none
-        return synchronized(this) {
-            // The sizing cohort is the same immutable version-1 STRONG verdicts shown and proved by the authority test.
-            // Read at the current cost offset, including a cost refresh that did not add a new grade.
-            val strong = gradeBook8144.bucketStats8372(a.lane, scoreVersion = CortexForwardEpoch8521.SCORE_VERSION)[CortexScoreboard7885.Bucket.STRONG.ordinal]
-            // V5.0.7948 — the lane's authority (not inverted, self-consistent), not the bare STRONG record.
-            val f = laneFraction7955(a.lane)
-            if (f <= 0.0) {
-                inc(if (invertedCurrent8372(a.lane)) "SUSPENDED_INVERTED_SIZE_UP_7948" else "SHADOW_SIZE_UP"); return none
-            }
-            if (refuseShadow8310(a.lane, null) != null) { inc("SUSPENDED_REFUSE_BEATS_STRONG_SIZE_UP_8310"); CortexInversion8310.noteSizeUpSuspended8310(a.lane); return none }  // V5.0.8310
-            if (f < 1.0) inc("PARTIAL_AUTHORITY_SIZE_7955")
-            // V5.0.8372 — never exceed this same current STRONG out-of-sample proof's own quarter-Kelly stake.
-            // Keep the former size-only floor of 20 STRONG OOS observations even when bounded decision authority is
-            // earned earlier. Calibration and realised revocation remain unchanged; no legacy cohort can lend the
-            // new predictor profit or a larger stake. All downstream wallet/risk/route caps remain.
-            val proof = authorityTest8366(a.lane)
-            if (!proof.granted || proof.topN < 20 || !proof.topSe.isFinite()) {
-                inc("SIZE_UP_REFUSED_UNVALIDATED_8187_${a.lane}"); return none
-            }
-            val variance = proof.topSe * proof.topSe * proof.topN
-            minOf(kellyStakeSol(strong.mean(), strong.variance(), equitySol),
-                kellyStakeSol(proof.topMean, variance, equitySol)) to f
-        }
-    }
-
-    /**
-     * V5.0.7948 §SIZE_COMPOUNDS_WHERE_THE_EDGE_IS_PROVEN.
-     *
-     * Owner goal: exponential wallet growth. The 7893 conviction size-up never
-     * fired (5.0.7947: Cortex seated 0, size-up shadow 101, real 0), so every
-     * live order sat at the request whatever the evidence. A candidate whose lane
-     * evidence is proven positive — its classified playbook setup in this lane (30+
-     * labels, mean-SE > 0) or the lane's own forward labels (LiveEdgeGate7877.
-     * laneProvenPositive7941) — is now sized toward quarter-Kelly of that record
-     * (a pooled cross-lane cohort may admit a trade, but never sizes it up)
-     * on the CURRENT wallet: as winners' proceeds return to the wallet the stake
-     * grows with it (compounding), and as it shrinks the stake shrinks. Never
-     * below the request (so never under the route minimum the request already
-     * cleared), at most [CONVICTION_MAX_MULT]x; every downstream wallet, lane,
-     * share and liquidity cap still bounds it. Unproven evidence changes nothing.
-     */
-    private fun provenEvidenceStake7948(mint: String, lane: String, equitySol: Double): List<Pair<Double, Double>> {
-        if (!(equitySol > 0.0)) return emptyList()
-        val ts = try { com.lifecyclebot.engine.BotService.status.tokens[mint] } catch (_: Throwable) { null } ?: return emptyList()
-        val nowMs = System.currentTimeMillis()
-        val setup = try { LanePlaybook7907.provenSetupRecord7948(ts, lane, nowMs) } catch (_: Throwable) { null }
-        val laneStat = try { com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.laneStatFor7737(lane) } catch (_: Throwable) { null }
-        // V5.0.7955 — a setup record carries its graduated authority as a third element (1.0 when absent).
-        val setupStake = if (setup != null && setup.size >= 2) kellyStakeSol(setup[0], setup[1], equitySol) else 0.0
-        val setupFraction = if (setup != null && setup.size >= 3) setup[2] else 1.0
-        val laneStake = if (laneStat != null && com.lifecyclebot.engine.truth.LiveEdgeGate7877.laneProvenPositive7941(laneStat)) {
-            kellyStakeSol(laneStat.meanNet60Pct, cohortVariance7948(laneStat.stderr60Pct, laneStat.n60), equitySol)
-        } else 0.0
-        // The lane's own proven labels (100+, mean-SE > 0) carry full authority.
-        // V5.0.8187 — forward labels alone never raise size (8186: SHITCOIN forward STRONG n63 +41.9%, realised STRONG n2
-        // -27.4%, walk-forward IN_SAMPLE_ONLY, 37 size-ups). A forward stake stands only beside independently validated
-        // after-cost evidence of the same lane / setup — walk-forward out-of-sample proof or proven realised whole-position
-        // closes — and is never larger than that evidence's own Kelly stake, at that evidence's authority.
-        if (!(setupStake > 0.0) && !(laneStake > 0.0)) return emptyList()
-        val setup8187 = try { LanePlaybook7907.selectedSetup8094(ts, lane, nowMs) } catch (_: Throwable) { null }
-        val proof = synchronized(this) { validatedEvidence8187(lane, setup8187) ?: validatedEvidence8187(lane, null) }
-            ?: run { inc("SIZE_UP_REFUSED_UNVALIDATED_8187_$lane"); return emptyList() }
-        val proofStake = kellyStakeSol(proof.mean, proof.variance, equitySol)
-        if (!(proofStake > 0.0)) { inc("SIZE_UP_REFUSED_PROOF_NOT_POSITIVE_8187_$lane"); return emptyList() }
-        inc("SIZE_UP_VALIDATED_${proof.source}_8187")
-        return listOf(minOf(setupStake, proofStake) to minOf(setupFraction, proof.fraction), minOf(laneStake, proofStake) to proof.fraction)
-    }
 
     /** V5.0.8187 — independently validated after-cost evidence: robust mean %, per-trade variance %², authority, source. */
     class Proof8187(val mean: Double, val variance: Double, val fraction: Double, val source: String)
@@ -5002,9 +4656,6 @@ object Cortex7885 {
         return Proof8187(wf.oos.mean, wf.oos.se * wf.oos.se * wf.oos.n, CortexWalkForward8144.authorityCap8144(wf), "WALK_FORWARD")
     }
 
-    /** Caller holds the lock. V5.0.8187 — the validated evidence of [lane] (x [setup]) in the account mode, or null. */
-    private fun validatedEvidence8187(lane: String, setup: String?): Proof8187? =
-        walkForwardProof8187(walkForward8144(lane, setup)) ?: realisedProof8187(gradeBook8144.realisedSeries(lane, setup, null, accountMode8077()))
 
     /** Pure: a label set's per-label variance (percent^2) from its standard error and count. */
     fun cohortVariance7948(stderrPct: Double, n: Int): Double =
@@ -5066,34 +4717,6 @@ object Cortex7885 {
 
     // ── progressive enrichment (plan v2 §B): buy a paid feature only while it pays ──
 
-    private const val ENRICH_LEARNING_SCORES = 300
-    private const val ENRICH_MEMO_MS_8187 = 60_000L
-    private val enrichMemo8187 = ConcurrentHashMap<String, Pair<Long, Boolean>>()
-    private const val ENRICH_EXPLORE_RATE = 0.10
-
-    /**
-     * Should a paid feature backing [voterId] still be fetched? Yes while it is
-     * being learned (< 300 graded scores across lanes) or while any lane seats
-     * it. Once it has been measured and seats nowhere, only a 10% exploration
-     * slice is bought, so it can earn its way back. Fails open.
-     */
-    fun enrichmentWorth(voterId: String): Boolean {
-        return try {
-            ensureLoaded()
-            // V5.0.8187 — memoised per voter for a minute: every safety check scanned all ~5,000 seats under the Cortex lock.
-            val now8187 = System.currentTimeMillis()
-            val worth = enrichMemo8187[voterId]?.takeIf { now8187 - it.first in 0L until ENRICH_MEMO_MS_8187 }?.second ?: synchronized(this) {
-                val mine = ledger.seats.entries.filter { it.key.startsWith("$voterId|") }
-                val scored = mine.sumOf { it.value.scored }
-                scored < ENRICH_LEARNING_SCORES || mine.any { it.value.authority() > 0.0 }
-            }.also { enrichMemo8187[voterId] = now8187 to it }
-            if (worth) true else {
-                val explore = kotlin.random.Random.nextDouble() < ENRICH_EXPLORE_RATE
-                inc(if (explore) "ENRICH_EXPLORE_$voterId" else "ENRICH_SKIPPED_$voterId")
-                explore
-            }
-        } catch (_: Throwable) { true }
-    }
 
     // ── OutcomeTruth cross-check: entry verdict -> whole-position close ──
 
@@ -6233,9 +5856,6 @@ object Cortex7885 {
                 "      timing cortex v6 (§7900): ${ext8325["timing"]}\n" +
                 "      exit cortex v3 (§7897): ${ext8325["exit"]}\n" +
                 "      stop authority (§7887): ${ext8325["stop"]}\n" +
-                "      strong-cohort doors (§8201): offered=${counters["STRONG_COHORT_OFFERED_8200"]?.get() ?: 0L} " +
-                    counters.entries.filter { it.key.startsWith("STRONG_COHORT_NULL_8201_") }.sortedByDescending { it.value.get() }
-                        .joinToString(" ") { "${it.key.removePrefix("STRONG_COHORT_NULL_8201_")}=${it.value.get()}" }.ifBlank { "null=0" } + "\n" +
                 "      actions: ${counters.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}\n" +
                 "      seated (authority): ${seated.take(12).joinToString(" · ") { (k, s, a) -> "$k a=${"%.2f".format(a)} skill=${"%.1f".format(s.skill() * 100)}% n=${s.scored}" }.ifBlank { "none yet — a seat needs ${CortexLedger7885.MIN_SCORED} graded predictions beating the lane mean out-of-sample" }}\n" +
                 "      best skill per voter (return R² · win-prob Brier · log-loss): ${bestByVoter.take(10).joinToString(" · ") { (k, s, _) -> "$k ${"%+.1f".format(s.skill() * 100)}%/${"%+.1f".format(s.brierSkill() * 100)}%/${"%+.1f".format(s.logLossSkill() * 100)}% n${s.scored}" }.ifBlank { "-" }}\n" +

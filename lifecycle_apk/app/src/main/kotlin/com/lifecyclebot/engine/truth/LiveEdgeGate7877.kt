@@ -428,8 +428,7 @@ object LiveEdgeGate7877 {
 
     private fun measuredOverrules7930(ts: TokenState, lane: String, why: String, nowMs: Long): Boolean {
         val v = try { verdictFor(ts, lane, nowMs) } catch (_: Throwable) { null }
-        val ok = (v != null && v.allow && v.source == Source.CELL) ||
-            com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, lane, why)
+        val ok = v != null && v.allow && v.source == Source.CELL   // V5.0.9923 (R609): no pooled Cortex overrule
         if (ok) try { PipelineHealthCollector.labelInc("LIVE_PRIOR_REFUSAL_OVERRULED_BY_EVIDENCE_7930") } catch (_: Throwable) {}
         return ok
     }
@@ -731,7 +730,6 @@ object LiveEdgeGate7877 {
             ticket && (try { com.lifecyclebot.engine.RunnerTicket8073.wouldAdmit8538(ts, nowMs) } catch (_: Throwable) { false }) -> "RUNNER_TICKET"
             (try { shadowAuditAdmits8113(ts, l) } catch (_: Throwable) { false }) -> "SHADOW_AUDIT"
             (try { chartAdmits7950(ts, l, nowMs) } catch (_: Throwable) { false }) -> "CHART_BUY"
-            (try { com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, "LIVE_PROVEN_SETUP_ONLY_8059") } catch (_: Throwable) { false }) -> "CORTEX_STRONG"
             else -> null
         } ?: return null
         try { PipelineHealthCollector.labelInc("LIVE_EDGE_8114_RESTORED_8538_${name}_$l") } catch (_: Throwable) {}
@@ -1388,7 +1386,6 @@ object LiveEdgeGate7877 {
     fun cellEarnsLive7994(n: Int, meanPct: Double): Boolean = n >= WATCH_MIN_N_7994 && meanPct.isFinite() && meanPct >= 0.0
 
     private val bandRefused8019 = AtomicLong(0)
-    private val priorsCleared8019 = AtomicLong(0)
     private const val BAND_MIN_N_8019 = 20
 
     // V5.0.8505 — book-wide label coverage (admitted AND refused aggregates >= MIN_COVERAGE_8474), cached 30 s.
@@ -1528,14 +1525,7 @@ object LiveEdgeGate7877 {
             standDown8006.incrementAndGet(); cleared7994.incrementAndGet()
             return null
         }
-        // V5.0.8016 — a proven Cortex STRONG read clears watch-first like any other soft refusal. Watch-first
-        // returned before the Cortex was ever asked, so in 8014 SHITCOIN's STRONG reads went unbought 31 times
-        // at +19.4% (the lane's STRONG bucket +17.9%, authority 0.83) while thin cells held back the runners.
-        // A thin cell yields at the Cortex's overrule bar (0.5); a cell measured negative needs full authority.
-        if (try { com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, why) } catch (_: Throwable) { false }) {
-            cortexCleared8016.incrementAndGet(); cleared7994.incrementAndGet(); notePositive7975(ts.mint, nowMs)
-            return null
-        }
+        // V5.0.9923 (R609) — the 8016 Cortex STRONG clearance is gone: it read the lane's pooled STRONG record, never this coin.
         val binding = bindingReason9325(ts, l, why, nowMs, candidateAdmission?.chosenSetup,
             paper9320 == true, cohort9325 ?: return null) ?: return null
         watched7994.incrementAndGet()
@@ -1575,7 +1565,6 @@ object LiveEdgeGate7877 {
             admission != null && admission.admitted && admission.specific)
     }
     private val standDown8006 = java.util.concurrent.atomic.AtomicLong(0)
-    private val cortexCleared8016 = java.util.concurrent.atomic.AtomicLong(0)
     private val provenSetupCleared8056 = java.util.concurrent.atomic.AtomicLong(0)
     private val provenOnlyRefused8059 = java.util.concurrent.atomic.AtomicLong(0)
     private val provenOnlyAdmitted8059 = java.util.concurrent.atomic.AtomicLong(0)
@@ -1594,7 +1583,7 @@ object LiveEdgeGate7877 {
     /** V5.0.8468 — the lanes whose own-trigger record the watch line reports. */
     private val TRIGGER_LANES_8468 = listOf("MOONSHOT", "SHITCOIN", "EXPRESS", "MANIPULATED", "PROJECT_SNIPER", "DIP_HUNTER", "CORE", "CASHGEN", "QUALITY", "BLUECHIP")
 
-    fun watchLine7994(): String = "watched=${watched7994.get()} cleared=${cleared7994.get()} planWaitSkipped7995=${planSkips7995.get()} auditStoodDown8006=${standDown8006.get()} cortexCleared8016=${cortexCleared8016.get()} provenSetupCleared8056=${provenSetupCleared8056.get()} provenOnly8059[admitted=${provenOnlyAdmitted8059.get()} viaMeasuredEdge8060=${measuredEdgeAdmitted8060.get()} kindProven8063=${kindProven8063.get()} bootRecovery8074[${try { LiveBootRecovery8074.statusLine() } catch (_: Throwable) { "-" }}] chaseRefused8065=${chaseRefused8065.get()} chase5mSpikeRecorded9177=${spikeRecorded9177.get()} liveTruth8064[${try { LiveTruth8064.statusLine() } catch (_: Throwable) { "-" }}] refused=${provenOnlyRefused8059.get()}] ${try { LaneTrigger8468.statusLine8468(TRIGGER_LANES_8468) } catch (_: Throwable) { "laneTrigger8468[-]" }} bandRefused8019=${bandRefused8019.get()} priorsCleared8019=${priorsCleared8019.get()} bar=n>=$WATCH_MIN_N_7994,mean>=0"
+    fun watchLine7994(): String = "watched=${watched7994.get()} cleared=${cleared7994.get()} planWaitSkipped7995=${planSkips7995.get()} auditStoodDown8006=${standDown8006.get()} provenSetupCleared8056=${provenSetupCleared8056.get()} provenOnly8059[admitted=${provenOnlyAdmitted8059.get()} viaMeasuredEdge8060=${measuredEdgeAdmitted8060.get()} kindProven8063=${kindProven8063.get()} bootRecovery8074[${try { LiveBootRecovery8074.statusLine() } catch (_: Throwable) { "-" }}] chaseRefused8065=${chaseRefused8065.get()} chase5mSpikeRecorded9177=${spikeRecorded9177.get()} liveTruth8064[${try { LiveTruth8064.statusLine() } catch (_: Throwable) { "-" }}] refused=${provenOnlyRefused8059.get()}] ${try { LaneTrigger8468.statusLine8468(TRIGGER_LANES_8468) } catch (_: Throwable) { "laneTrigger8468[-]" }} bandRefused8019=${bandRefused8019.get()} bar=n>=$WATCH_MIN_N_7994,mean>=0"
 
     private fun liveRefusalCore7970(ts: TokenState, lane: String, paper: Boolean, nowMs: Long,
                                     candidateSpecificAdmission8136: Boolean = false, genericNative8211: Boolean = false,
@@ -1623,19 +1612,18 @@ object LiveEdgeGate7877 {
         // V5.0.8079 §NO_SIDE_DOOR_FOR_A_PROVEN_LOSER. The chart reader's BUY and a specialist match returned "admit"
         // above the playbook priors, so a setup this lane has PROVEN loses (MOONSHOT LAUNCH_CONTINUATION -32.7%,
         // EXPRESS -38.0%) still bought. It now yields only to its own setup-scoped veto audit proving the refusal
-        // refuses winners, or to full evidence-earned Cortex authority (never partial).
+        // refuses winners. V5.0.9923 (R609) — the full-authority Cortex overrule (a lane's pooled STRONG record) is gone.
         val l8079 = CanonicalLaneIdentity6506.canonical(lane).uppercase().ifBlank { lane.trim().uppercase() }
         val boundSetup = admittedSetup(admission) { try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, l8079, nowMs) } catch (_: Throwable) { null } }
         (try { com.lifecyclebot.engine.cortex.LanePlaybook7907.provenLosingNamedSetupRefusal(l8079, boundSetup) } catch (_: Throwable) { null })?.let { r ->
             val retired = try { com.lifecyclebot.engine.cortex.Cortex7885.vetoRefusesWinners8006(r, l8079) } catch (_: Throwable) { false }
-            val full = !retired && (try { com.lifecyclebot.engine.cortex.Cortex7885.fullAuthorityOverrules8078(ts, l8079, r) } catch (_: Throwable) { false })
             val binding = bindingReason9325(ts, l8079, r, nowMs, boundSetup, paper)
             val certified = PerCoinTruth9256.certified9325(binding, ts.mint, l8079, nowMs, boundSetup, if (paper) "PAPER" else "LIVE")
-            if (binding != null && (certified || (!retired && !full && Rehearsal8339.doorBindsNow8342(r, l8079)))) {
+            if (binding != null && (certified || (!retired && Rehearsal8339.doorBindsNow8342(r, l8079)))) {
                 try { PipelineHealthCollector.labelInc("LIVE_SETUP_PROVEN_LOSING_NO_SIDE_DOOR_8079_$l8079") } catch (_: Throwable) {}
                 return binding
             }
-            try { PipelineHealthCollector.labelInc("LIVE_SETUP_PROVEN_LOSING_CLEARED_8079_${if (retired) "AUDIT" else "FULL_CORTEX"}_$l8079") } catch (_: Throwable) {}
+            try { PipelineHealthCollector.labelInc("LIVE_SETUP_PROVEN_LOSING_CLEARED_8079_${if (retired) "AUDIT" else "UNBOUND"}_$l8079") } catch (_: Throwable) {}
         }
         // V5.0.7950 — the chart reader's BUY passes every learned/soft refusal; hard safety
         // (the safety tier's HARD_BLOCK, Mayhem) still refuses inside chartAdmits7950.
@@ -1696,11 +1684,6 @@ object LiveEdgeGate7877 {
             // losing is never overruled here.
             if (prior.startsWith("PLAYBOOK_NO_TRIGGER_PROVEN_LOSING") &&
                 com.lifecyclebot.engine.RunnerGrab7967.cellBeatsLane7970(ts, l, nowMs)) { notePositive7975(ts.mint, nowMs); continue }
-            // V5.0.8019 — EVERY soft prior (no-trigger, setup expectancy, plan wait) yields to a proven Cortex STRONG
-            // read, not only the proven-losing one: 8018 lost QubitCat (+1,840%) and brigitte (+481%) to the plain
-            // PLAYBOOK_NO_TRIGGER refusal while SHITCOIN's STRONG reads paid +22% at authority 0.84. Hard safety,
-            // Mayhem and a proven-losing record below full authority are still refused inside overrulesEdgeRefusal.
-            if (com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, prior)) { priorsCleared8019.incrementAndGet(); notePositive7975(ts.mint, nowMs); continue }
             val sampleN = refusalSampleN7948(ts, l, prior, nowMs)
             if (sampleN != null && cohortOverrulesSmaller7948(cohort7948, sampleN)) {
                 try { PipelineHealthCollector.labelInc("LIVE_PRIOR_REFUSAL_OUTWEIGHED_BY_COHORT_7948") } catch (_: Throwable) {}
@@ -1715,7 +1698,6 @@ object LiveEdgeGate7877 {
         val shape = try { TradeShapeLearner7883.bindingRefusal9325(ts, l, nowMs, boundSetup, if (paper) "PAPER" else "LIVE") } catch (_: Throwable) { null }
         // Shape is an independently measured loss rule and remains binding even for a positive setup/cell elsewhere.
         val shapeCertified9325 = !paper && PerCoinTruth9256.certified9325(shape, ts.mint, l, nowMs, boundSetup, "LIVE")
-        if (shape != null && !shapeCertified9325 && com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, shape)) return null
         // V5.0.8256 — 5.0.8255 (433 s): admission8136 ADMIT=244, FDG allow=0; 116 of those admits died here on
         // lane-wide shape bins (AGE_MIN_60-240 n107, PEAK_POS_0.70-0.88, AGE_MIN_3-15). A bin keyed on age / peak
         // position across the whole lane is a generic prior; the admission that reached this line is the candidate's
@@ -1746,8 +1728,6 @@ object LiveEdgeGate7877 {
             try { PipelineHealthCollector.labelInc("LIVE_EDGE_ADMIT_7877_${v.source.name}") } catch (_: Throwable) {}
             return null
         }
-        // V5.0.7885 — a proven Cortex STRONG read overrules the cohort refusal.
-        if (!verdictCertified9325 && com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, v.why)) return null
         refused.computeIfAbsent("$l|${v.why.substringBefore("_PCT").take(28)}") { AtomicLong(0) }.incrementAndGet()
         try {
             PipelineHealthCollector.labelInc("LIVE_EDGE_REFUSED_7877")

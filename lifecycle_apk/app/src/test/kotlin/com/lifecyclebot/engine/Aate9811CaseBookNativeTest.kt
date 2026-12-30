@@ -39,6 +39,7 @@ class Aate9811CaseBookNativeTest {
     }
 
     @Test fun cortexSizesNothingFromPooledRecords() {
-        assertEquals(1.0, com.lifecyclebot.engine.cortex.Cortex7885.convictionMult("AnyMint9811", "MOONSHOT", 0.05, 10.0), 0.0)
+        val bridge = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/TraderSizingBridge6444.kt").readText()
+        org.junit.Assert.assertFalse(bridge.contains("Cortex7885.convictionMult("))   // V5.0.9923 (R609)
     }
 }

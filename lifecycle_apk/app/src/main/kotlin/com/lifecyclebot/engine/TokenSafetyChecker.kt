@@ -1259,11 +1259,10 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         // V5.0.7881 — the analysis reads the token's latest 80 transactions, which
         // contain its launch block only while it is young; past ~30 minutes every
         // 100-credit call returned a first block that was not the first block.
-        // V5.0.7885 — and only while the Cortex measures first-block evidence as paying.
-        // V5.0.8187 — never for a coin already hard-blocked: its decisions are unexecutable, so the Cortex neither grades nor
-        // uses the first-block vote there (BUNDLE_SCAN was 43.3k of 65.9k credits on 5.0.8175).
-        if (bundle7763 == null && ageMinutes <= BundleDetector.LAUNCH_VISIBLE_MINUTES_7881 && hard.isEmpty() &&
-            com.lifecyclebot.engine.cortex.Cortex7885.enrichmentWorth(com.lifecyclebot.engine.cortex.CortexVoters7885.FIRST_BLOCK_SUPPLY)) {
+        // V5.0.8187 — never for a coin already hard-blocked: its decisions are unexecutable (BUNDLE_SCAN was 43.3k of 65.9k
+        // credits on 5.0.8175). V5.0.9923 (R609) — no longer gated by the Cortex's pooled voter seats: a coin whose own tape
+        // holds its first block is already answered above (BundleDetector.tape9826) and is never scanned.
+        if (bundle7763 == null && ageMinutes <= BundleDetector.LAUNCH_VISIBLE_MINUTES_7881 && hard.isEmpty()) {
             // V5.0.8418 — scanned only once the coin reaches scoring (BundleScanScope8418): deferred until then.
             try { BundleScanScope8418.requestOrDefer8418(mint, symbol, cfg().heliusApiKey) } catch (_: Throwable) {}
         }

@@ -1719,3 +1719,6 @@ Before: a held coin's sale, when the chain read took more than 1.2 s, was built 
 Owner 31 Dec 2026: "build anything thats common sense as you come across it mate"; 23 Dec: no code built on aggregate data.
 
 Before: the tape stage stopped at 20 minutes and the move read only stored price rows, so coins with hundreds of their own trades were deferred as missing data (Adobmp, CZ64Zh, prGVMC on 5.0.9902). After: both read the coin's own trades, behind the life read, under the same density bar.
+
+## R609. The Cortex has no say that comes from pooled records (5.0.9923)
+The Cortex clears no refusal, offers no admission evidence, picks no paper coin, gates no data fetch and sizes no stake. Each of those read a lane's pooled STRONG record, never the coin. Owner, 31 December 2026: "the Cortex is garbage"; owner, 23 December 2026: "stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule". Evidence: 5.0.9902 audit overrule=0 fullAuth=0 paperChoice=0 sizedUp=0, authority 0.00 on every lane. Amends R272 (convictionMult is removed, not kept at 1.0). Test: Aate9923CortexPooledDoorsGoneTest.

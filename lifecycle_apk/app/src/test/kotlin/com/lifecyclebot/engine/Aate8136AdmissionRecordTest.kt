@@ -182,7 +182,7 @@ class Aate8136AdmissionRecordTest {
         assertEquals("PLAN|DEFER_DATA:PLAN_TOO_FEW_BARS",
             CandidateAdmission8136.ledgerKey8136("PLAN", Terminal8136.DEFER_DATA, "PLAN_TOO_FEW_BARS"))
         val fdg = src("engine/FinalDecisionGate.kt")
-        val helper = fdg.substringAfter("private fun playbookClearsFloor7937(").substringBefore("private fun cortexPaperChoice7915(")
+        val helper = fdg.substringAfter("private fun playbookClearsFloor7937(").substringBefore("private fun liveEdgeBlock7877(")
         // superseded by V5.0.9916 (R406): no ladder, lane, population or record bypass follows the admission's answer
         assertTrue(helper.contains("floorFromAdmission8136(ts, lane, waitFloor, candidateVersion, candidateAdmission)?.let { return it }"))
         assertFalse(helper.contains("ladderProven7932("))

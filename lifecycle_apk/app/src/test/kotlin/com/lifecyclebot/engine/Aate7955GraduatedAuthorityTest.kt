@@ -143,9 +143,9 @@ class Aate7955GraduatedAuthorityTest {
         assertFalse(LiveEdgeGate7877.setupAdmits7955(null, 0, "CELL_EDGE_BELOW_MARGIN_1.0PCT"))
     }
 
-    @Test fun softBlockKeepsHardSafetyAndRugOutOfReach() {
-        assertFalse(Cortex7885.softBlock("RUG_PRONE_7930", false))
-        assertFalse(Cortex7885.softBlock("C1_HARD_SAFETY", false))
-        assertTrue(Cortex7885.softBlock("CELL_EDGE_BELOW_MARGIN_1.0PCT", false))
+    @Test fun noPooledCortexOverruleReachesAnyRefusal9923() {
+        // V5.0.9923 (R609) — the soft-block list existed only for the pooled Cortex overrules, which are removed
+        val c = java.io.File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText()
+        assertFalse(c.contains("fun softBlock(") || c.contains("fun overrulesEdgeRefusal(") || c.contains("fun fullAuthorityOverrules8078("))
     }
 }

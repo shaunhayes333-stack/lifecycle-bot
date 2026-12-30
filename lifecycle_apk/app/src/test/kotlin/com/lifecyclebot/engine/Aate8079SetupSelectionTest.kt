@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.cortex.Cortex7885
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -30,7 +31,7 @@ class Aate8079SetupSelectionTest {
         assertTrue(check < g.indexOf("if (chartAdmits7950(ts, lane, nowMs)) return null"))
         assertTrue(check < g.indexOf("SpecialistMiner7972.match7972(ts, l, nowMs, candidateVersion9320,"))
         assertTrue(g.contains("Cortex7885.vetoRefusesWinners8006(r, l8079)"))
-        assertTrue(g.contains("Cortex7885.fullAuthorityOverrules8078(ts, l8079, r)"))
+        assertFalse(g.contains("fullAuthorityOverrules8078"))   // V5.0.9923 (R609)
         val pb = src("engine/cortex/LanePlaybook7907.kt")
         assertTrue(pb.contains("if (losing) \"PLAYBOOK_SETUP_PROVEN_LOSING_7907_\${lane}_\$setup\" else null"))
     }

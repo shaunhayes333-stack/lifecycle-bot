@@ -352,9 +352,9 @@ class Aate8187CortexCompleteTest {
         assertTrue(cx.contains("\"      graduation (§8187): \${bindingLine8187()} authority=\${blockLine8187()} \${synchronized(this) { authorityLine8366() }}\\n\""))
         assertTrue(cx.contains("(day credits / session decisions) \${economyLine8187()}"))
         assertTrue(cx.contains("private fun fmtStat(s: CortexLedger7885.Stat): String = CortexLedger7885.fmt8187(s)"))
-        assertTrue(cx.contains("enrichMemo8187[voterId]"))
+        assertFalse(cx.contains("enrichMemo8187"))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort
         assertTrue(src("engine/LoadTelemetry8169.kt").contains("fun sessionCredits8187(): Double"))
-        assertTrue(src("engine/TokenSafetyChecker.kt").contains("ageMinutes <= BundleDetector.LAUNCH_VISIBLE_MINUTES_7881 && hard.isEmpty() &&"))
+        assertTrue(src("engine/TokenSafetyChecker.kt").contains("ageMinutes <= BundleDetector.LAUNCH_VISIBLE_MINUTES_7881 && hard.isEmpty()) {"))
         // Every Cortex label book is a robust label book.
         assertTrue(src("engine/cortex/CortexScoreboard7885.kt").contains("val byBucket = Array(Bucket.values().size) { CortexLedger7885.labelStat8187() }"))
         assertTrue(src("engine/cortex/CortexScoreboard7885.kt").contains("Array(Bucket.values().size) { CortexLedger7885.realisedStat8187() }"))
@@ -416,17 +416,8 @@ class Aate8187CortexCompleteTest {
         val inSample = CortexWalkForward8144.promote8144(List(24) { if (it % 2 == 0) 18.0 else 22.0 } + List(16) { if (it % 2 == 0) -8.0 else -12.0 })
         assertNull(Cortex7885.walkForwardProof8187(inSample))
         val cx = src("engine/cortex/Cortex7885.kt")
-        val stake = cx.substringAfter("private fun provenEvidenceStake7948(").substringBefore("class Proof8187(")
-        assertTrue(stake.contains("?: run { inc(\"SIZE_UP_REFUSED_UNVALIDATED_8187_\$lane\"); return emptyList() }"))
-        assertTrue(stake.contains("minOf(setupStake, proofStake) to minOf(setupFraction, proof.fraction)"))
-        val conviction = cx.substringAfter("private fun cortexStake7893(").substringBefore("private fun provenEvidenceStake7948(")
-        // 8372: sizing uses the same current STRONG cohort as its OOS authority, never a legacy lane-wide proof.
-        assertTrue(conviction.contains("val strong = gradeBook8144.bucketStats8372(a.lane, scoreVersion = CortexForwardEpoch8521.SCORE_VERSION)[CortexScoreboard7885.Bucket.STRONG.ordinal]"))
-        assertTrue(conviction.contains("val proof = authorityTest8366(a.lane)"))
-        assertTrue(conviction.contains("if (!proof.granted || proof.topN < 20 || !proof.topSe.isFinite())"))
-        assertTrue(conviction.contains("inc(\"SIZE_UP_REFUSED_UNVALIDATED_8187_\${a.lane}\"); return none"))
-        assertTrue(conviction.contains("minOf(kellyStakeSol(strong.mean(), strong.variance(), equitySol),"))
-        assertTrue(conviction.contains("kellyStakeSol(proof.topMean, variance, equitySol)) to f"))
+        // V5.0.9923 (R609) — the evidence and STRONG-record stakes sized on lanes' pooled records: removed with convictionMult
+        assertFalse(cx.contains("fun provenEvidenceStake7948(") || cx.contains("fun cortexStake7893("))
     }
 
     // ── 8186b: a voter time budget, and authority on executable labels ──

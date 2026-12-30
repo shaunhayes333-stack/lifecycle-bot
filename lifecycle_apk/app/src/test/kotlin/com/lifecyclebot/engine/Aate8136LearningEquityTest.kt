@@ -236,11 +236,7 @@ class Aate8136LearningEquityTest {
         assertTrue(cx.contains("realisedCapped8136(lane, f)"))
         // The legacy 8136 contract above remains available for diagnostics. Current setup authority uses the same
         // frozen-cohort proof as lane authority, with calibration and realised-loss revocation still applied.
-        val cell = cx.substringAfter("private fun setupCellAuthority8083(").substringBefore("\n    }\n")
-        assertTrue(cell.contains("val proof = authorityTest8366(lane, setup)"))
-        assertTrue(cell.contains("val (n, mean) = realisedStrong8366(lane)"))
-        assertTrue(cell.contains("CortexAuthority8366.authority8366(proof,"))
-        assertTrue(cell.contains("calibration.uncalibrated8372(lane, executableOffset8187(lane)), n, mean)"))
+        assertFalse(cx.contains("fun setupCellAuthority8083("))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort
     }
 
     @Test fun missingAttributionIsNeverANegativeStrategySample() {

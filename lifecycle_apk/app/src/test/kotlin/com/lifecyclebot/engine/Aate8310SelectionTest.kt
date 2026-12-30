@@ -108,7 +108,7 @@ class Aate8310SelectionTest {
     @Test fun wiringPins() {
         val cortex = src("engine/cortex/Cortex7885.kt")
         assertFalse(cortex.contains("shadowInvertedRefusal8310(ts, a)"))   // V5.0.9917 (R606): the Cortex refuses nothing at the gate
-        assertTrue(cortex.contains("SUSPENDED_REFUSE_BEATS_STRONG_SIZE_UP_8310"))
+        assertFalse(cortex.contains("SUSPENDED_REFUSE_BEATS_STRONG_SIZE_UP_8310"))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort / stake
         assertTrue(cortex.contains("refuseShadow8310(a.lane, null) == null) to"))
 
         val checker = src("engine/TokenSafetyChecker.kt")

@@ -9831,15 +9831,11 @@
     },
     {
       "id": "R272_NAMED_COINS_IN_RUST_OFF_THE_LOOP_9811",
-      "rule": "Cortex7885.convictionMult returns 1.0: no stake is sized up from a lane's or evidence group's pooled mean and variance. The nearest named coins in CaseBook9794 are diagnostic only. Their search runs in native/aate_core (cases.rs, caseNearest) on rows packed off the trading loop; the case book's upkeep (joining closes, packing) runs on its own thread, never inside a buy decision. The Kotlin nearest9794 is the reference: every 16th answer is compared and one difference puts the Kotlin back for good.",
+      "rule": "No stake is sized up by the Cortex (convictionMult is removed, R609) from a lane's or evidence group's pooled mean and variance. The nearest named coins in CaseBook9794 are diagnostic only. Their search runs in native/aate_core (cases.rs, caseNearest) on rows packed off the trading loop; the case book's upkeep (joining closes, packing) runs on its own thread, never inside a buy decision. The Kotlin nearest9794 is the reference: every 16th answer is compared and one difference puts the Kotlin back for good.",
       "owner": "Owner 28 Dec 2026 23:53: \"rebuild both in rust\"; 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit to learning, behaviour, drive profitable trading and logic and give an actual edge. same as the trading Oracle. pretty much useless currently. trust it the same and flip to rust\".",
       "evidence": "11:04 PM report: Cortex 'thin' on every lane while its conviction stake could size to 2.5x on pooled records. Rust selection checked against a stable-sort reference on 3,000 random queries, 0 mismatches; Aate9811CaseBookNativeTest compares Rust to the Kotlin reference coin for coin.",
       "datamap": "## 5.0.9811. Cortex sizes nothing from pooled records; the case book's nearest named coins run in Rust, off the trading loop (R272)",
       "checks": [
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
-          "contains": "CortexAudit8169.call(\"CONVICTION\")  // V5.0.8169\n        return 1.0"
-        },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
           "contains": "ensureLoaded(); upkeepBehind9811(nowMs)   // V5.0.9811 (R272) — off the loop; was refresh(nowMs) here"
@@ -9847,6 +9843,14 @@
         {
           "file": "native/aate_core/src/cases.rs",
           "contains": "pub fn nearest(q: &[f64], rows: &[f64], n: usize, now: f64, k: usize, out: &mut [i32]) -> i32"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TraderSizingBridge6444.kt",
+          "contains": "1.0,  // V5.0.9923 (R609): the Cortex has no stake say (convictionMult answered 1.0 since 9811 and is removed)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "absent": "fun convictionMult("
         }
       ],
       "history": [
@@ -9861,6 +9865,12 @@
           "change": "Keep the native search and its Kotlin reference. Neither can determine stake.",
           "datamap": "## 5.0.9880. Historical matches cannot veto a different mint or widen its stop (R257, R269, R272, R273, R289)",
           "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
+        },
+        {
+          "version": "5.0.9923",
+          "change": "Before: Cortex7885.convictionMult kept and pinned at return 1.0. After: convictionMult and the STRONG-record stake behind it are removed; the sizing chain passes 1.0. Coins: none sized up on 5.0.9902 (sizedUp=0).",
+          "datamap": "## 5.0.9923. The Cortex has no say left that comes from other coins' pooled records (R609)",
+          "approval": "Owner 31 Dec 2026: \"the Cortex is garbage\"; owner 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\" (relayed by the coordinator: rebuild the Cortex on the per-coin record, no pooled inputs)."
         }
       ]
     },
@@ -13018,6 +13028,59 @@
           "change": "Added.",
           "datamap": "## 5.0.9922. The stage and the expected move read the coin's own trades at any age (R407)",
           "approval": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; \"we should literally be able to build a full chart from birth on any token that hits aate\"; 23 Dec 2026: no code built on aggregate data."
+        }
+      ]
+    },
+    {
+      "id": "R609_THE_CORTEX_HAS_NO_POOLED_SAY_9923",
+      "rule": "The Cortex clears no refusal, offers no admission evidence, picks no paper coin, gates no data fetch and sizes no stake: each of those read a lane's pooled STRONG record, never the coin.",
+      "owner": "Owner 31 Dec 2026: \"the Cortex is garbage\"; owner 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\"",
+      "evidence": "5.0.9902 Cortex audit: overrule=0 fullAuth=0 paperChoice=0 sizedUp=0, authority 0.00 on every lane.",
+      "datamap": "## 5.0.9923. The Cortex has no say left that comes from other coins' pooled records (R609)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "absent": "fun overrulesEdgeRefusal("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "absent": "fun fullAuthorityOverrules8078("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "absent": "fun strongCohortEvidence8200("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "absent": "fun paperChoice("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "absent": "fun enrichmentWorth("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "absent": "overrulesEdgeRefusal"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "absent": "cortexStrong8200"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "absent": "cortexPaperChoice7915"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+          "contains": "if (bundle7763 == null && ageMinutes <= BundleDetector.LAUNCH_VISIBLE_MINUTES_7881 && hard.isEmpty()) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9923",
+          "change": "Added.",
+          "datamap": "## 5.0.9923. The Cortex has no say left that comes from other coins' pooled records (R609)",
+          "approval": "Owner 31 Dec 2026: \"the Cortex is garbage\"; owner 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\" (relayed by the coordinator: rebuild the Cortex on the per-coin record, no pooled inputs)."
         }
       ]
     }

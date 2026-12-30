@@ -177,13 +177,8 @@ class Aate8372CortexAuthorityTest {
 
     @Test fun runtimeSizingAndAuthorityCacheAreWiredToTheSameCurrentCostCohort() {
         val source = java.io.File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText()
-        val sizing = source.substringAfter("private fun cortexStake7893(").substringBefore("private fun provenEvidenceStake7948(")
-        assertTrue(sizing.contains("gradeBook8144.bucketStats8372(a.lane, scoreVersion = CortexForwardEpoch8521.SCORE_VERSION)[CortexScoreboard7885.Bucket.STRONG.ordinal]"))
-        assertTrue(sizing.contains("val proof = authorityTest8366(a.lane)"))
-        assertTrue(sizing.contains("!proof.granted || proof.topN < 20 || !proof.topSe.isFinite()"))
-        assertTrue(sizing.contains("kellyStakeSol(proof.topMean, variance, equitySol)"))
-        assertFalse(sizing.contains("board.books"))
-        assertFalse(sizing.contains("validatedEvidence8187("))
+        // V5.0.9923 (R609) — the STRONG-record stake (cortexStake7893) sized on the lane's pooled record: removed with convictionMult
+        assertFalse(source.contains("fun cortexStake7893(") || source.contains("fun provenEvidenceStake7948("))
         val authority = source.substringAfter("private fun authorityTest8366(").substringBefore("private fun realisedStrong8366(")
         assertTrue(authority.contains("|offset=\$offset|cost=\$cost"))
         assertTrue(authority.contains("it.gradeRevision == gradeBook8144.revision"))
