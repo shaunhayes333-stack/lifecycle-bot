@@ -13676,6 +13676,27 @@
           "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it\"; \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\"."
         }
       ]
+    },
+    {
+      "id": "R617_A_YOUNG_COINS_CHANGE_FROM_ITS_LAUNCH_BASE_9947",
+      "rule": "While a coin is younger than the 5 m or 1 h window, the trade tape's change for that window is measured from its launch base (LaunchFacts8840.launchBaseSol9946, R940), not from the create frame alone.",
+      "owner": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\"",
+      "evidence": "DRIPNODE: three wallets 37.3 SOL in the create slot, closed at 5.28x the frame; its tape change read about +400 %.",
+      "datamap": "## 5.0.9947. The trade tape measures a young coin's change from its launch base, not the create frame alone (R617)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "else try { LaunchFacts8840.launchBaseSol9946(mint, nowMs) } catch (_: Throwable) { null }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9947",
+          "change": "Added.",
+          "datamap": "## 5.0.9947. The trade tape measures a young coin's change from its launch base, not the create frame alone (R617)",
+          "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (lanes worker, R940: one launch base for every multiple of the launch)."
+        }
+      ]
     }
   ]
 }

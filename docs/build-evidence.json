@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9946",
-  "baseline": "525a09b9d7d8095bafd055ce06b5727b838168aa",
+  "version": "5.0.9947",
+  "baseline": "ccd270296e626e1d79a38bbb3f928fd86e797cb6",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "STRUCTURAL_RISK_8136 refused bundled launches at seconds old as CHASING_3X_FROM_CREATE because the launch price was the create frame's (creator's buy only), while the create slot's own bundle had already closed the curve at 5x (DRIPNODE 5.28x on chain, ran +1660 %). The move is now measured from the first block's close, from the coin's own decoded trades.",
+  "hypothesis": "A bundled launch's early momentum reads its real move since its creation second.",
   "authority": {
-    "entry": "The launch chase refusal and lifecycle multiples read the first-block close; the chase ticket floor reads the same base.",
+    "entry": "No gate changes; the tape's young change base.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin whose first block bought heavily is no longer floored or refused as a chase until it runs 3x past that close",
-    "Assumes pump.fun's standard 30 SOL / 1.073e9 virtual reserves for the close; never below the frame price"
+    "A launch whose first block the tape did not see whole still reads from the frame"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One synchronized fold read per launch-multiple read.",
-      "measure": "heliusCredits byMethod getTransactionsForAddress on the phone's report against the Helius dashboard.",
-      "acceptance": "The meter's getTransactionsForAddress credits match Helius' own count for the same day.",
-      "missing": "No phone run of 5.0.9946 exists. No measured operational or financial gain."
+      "mechanism": "One launch-base read only while a window is young.",
+      "measure": "The tape's 5 m change on bundled launches against their own trades.",
+      "acceptance": "No bundled launch reads its create slot as momentum.",
+      "missing": "No phone run of 5.0.9947 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,11 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPhaseAuthority7401.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HandoffThroughput8190.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MoonshotFreshLaunchAdmission7044.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -72,30 +67,21 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9943OwnFlowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9944MoonshotStageTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9945ManipulatedFirstBlockTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9947YoungChangeBaseTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPhaseAuthority7401.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HandoffThroughput8190.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MoonshotFreshLaunchAdmission7044.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9946FirstBlockBaseTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9947YoungChangeBaseTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "7b7024b9e4944ca1093043dac279a5b7baba637d0719dab23aa7d8526e5bfb8e",
+    "tested_change": "639da4d16ea54747966d21c8a8b35619386c2de8d35d1b2058158e1dd9c18210",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902: 8 runners deferred on unobserved momentum.",
-    "No phone run of 5.0.9943 exists."
+    "DRIPNODE: tape change about +400 % from the frame.",
+    "No phone run of 5.0.9947 exists."
   ]
 }

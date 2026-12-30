@@ -971,7 +971,11 @@ object TradeTape8100 {
         val bpTx8285 = if (flowCount9333 >= MIN_TRADES_BP) flowBuys9333 * 100.0 / flowCount9333 else null
         val chg = run {
             val launchAt = try { com.lifecyclebot.network.PumpCurveKeys7269.createdAtMs7280(mint) } catch (_: Throwable) { null }
-            val launchPx = try { com.lifecyclebot.network.PumpCurveKeys7269.createPriceSol7280(mint) } catch (_: Throwable) { null }
+            // V5.0.9947 (R617) — a young coin's change is measured from its launch base (LaunchFacts8840.launchBaseSol9946, R940): the
+            //    close of its creation second, never below the create frame. The frame alone read a bundled launch (DRIPNODE: three
+            //    wallets 37.3 SOL in the create slot, x5.28) as about +400 % in its first minutes. Read only while a window is young.
+            val launchPx = if (px5m.isFinite() && px1h.isFinite()) null
+                else try { LaunchFacts8840.launchBaseSol9946(mint, nowMs) } catch (_: Throwable) { null }
             val base5m = LaunchCohort8173.windowBase8173(px5m.takeIf { it.isFinite() }, launchPx, launchAt, nowMs, 5L * 60_000L) ?: return@run null
             val base1h = LaunchCohort8173.windowBase8173(px1h.takeIf { it.isFinite() }, launchPx, launchAt, nowMs, 60L * 60_000L) ?: return@run null
             if (launchAt != null) {

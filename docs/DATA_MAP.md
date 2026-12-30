@@ -13615,3 +13615,15 @@ Before: every "multiple of the launch" read the create frame's price (PumpCurveK
 After: all of them read LaunchFacts8840.launchBaseSol9946: the curve price at the close of the creation second, from the coin's own decoded first block (the same fold BundleDetector reads, 9826), never below the frame's price; the frame alone when the tape did not see that second whole. A 3x after the first block is still a chase.
 Not changed: TradeTape8100's 5 m / 1 h change of a coin under 5 min / 1 h still bases on the create frame (the Rust worker's record; told). Not measured: the other 3 structural refusals of the 14 (MIL and 68 have no first-block read in the report).
 Changed code: engine/truth/LaunchFacts8840.kt, engine/truth/LaunchPhaseAuthority7401.kt, engine/Executor.kt, engine/HandoffThroughput8190.kt, engine/truth/MoonshotFreshLaunchAdmission7044.kt. Test: Aate9946FirstBlockBaseTest. No phone run of 5.0.9946 exists.
+
+## 5.0.9947. The trade tape measures a young coin's change from its launch base, not the create frame alone (R617)
+
+Owner, 31 December 2026 (Brisbane): "build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer" (the lanes worker's note on 5.0.9946, R940).
+
+What was wrong. TradeTape8100.read8100 measured a coin's 5 m and 1 h change, while it was younger than the window, from PumpCurveKeys7269.createPriceSol7280, the create frame's price. A launch bought in its create slot closes that second far above it: DRIPNODE (5.0.9946's case) had three wallets buy 37.3 SOL in its create slot, closing the curve at 5.28x the frame, so its tape change read about +400 % in its first minutes. The lanes' momentum (LaneInputTruth8236.change5m8491) reads that change.
+
+Replaced code. The young base is LaunchFacts8840.launchBaseSol9946 (R940): the first block's close when the tape saw it whole, never below the frame, the frame alone otherwise. It is read only while one of the two windows is still younger than the coin.
+
+CI repair. ci/test_publication_integrity_9541.py's Executor pin refreshed for 5.0.9946's one Executor hunk (the chase ticket floor reads launchBaseSol9946; +57 bytes): main was red on it from 9946.
+
+Checked: Aate9947YoungChangeBaseTest. No phone run of 5.0.9947 exists.
