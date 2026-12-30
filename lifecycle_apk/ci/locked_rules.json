@@ -12571,14 +12571,6 @@
       "datamap": "## 5.0.9909. A coin's life is its own trades, kept in its own record and read in Rust (R603)",
       "checks": [
         {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
-          "contains": "CoinRecord9909.trade9909(mint, priceSol, eventMs)   // V5.0.9909 (R603) — the coin's own record: the same trade, the chain's time"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
-          "contains": "CoinRecord9909.trade9909(mint, priceSol, eventMs)   // V5.0.9909 (R603)\n"
-        },
-        {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
           "contains": "NativeCore9765.lifeMark(d, l, s, px, atMs)"
         },
@@ -12605,6 +12597,19 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
           "absent": "rec.peak.mark("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "CoinRecord9909.trade9909(mint, priceSol, eventMs, isBuy)   // V5.0.9909 (R603) — the coin's own record: the same trade, the chain's time"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "CoinRecord9909.trade9909(mint, priceSol, eventMs, isBuy)   // V5.0.9909 (R603)\n"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+          "number": "const val CAP_9909 = ([0-9_]+)",
+          "max": 8192
         }
       ],
       "history": [
@@ -12613,6 +12618,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9909. A coin's life is its own trades, kept in its own record and read in Rust (R603)",
           "approval": "Owner 31 Dec 2026: \"its making up the tokrn lifecycles again\"; \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\"; \"literally can get launch time stamp from the block chain\"; \"we literally have an on board token manager thats supposed to database all that shit. if its not there make it in rust\" (relayed by the coordinator: the coin's lifecycle built only from its own trades and chain reads, in a Rust per-coin record)."
+        },
+        {
+          "version": "5.0.9912",
+          "change": "The two trade calls also pass the trade's side (the newest buy, R604); the record's size is pinned at 8,192 coins at most.",
+          "datamap": "## 5.0.9912. A curve the coin's own newest buy filled is not read at $0 (R604)",
+          "approval": "Owner 31 Dec 2026: \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\" (relayed by the coordinator: lanes read data the bot already holds)."
         }
       ]
     },
@@ -12652,6 +12663,40 @@
           "change": "Support reads the coin's own earlier pace once it has a full window of it; the share of cap only in its first minute (9910's one share of cap would need ~3,400 SOL net in a minute of a $2M coin).",
           "datamap": "## 5.0.9911. At its own high, support is the coin's own pace once it has one; its size only in its first minute (R936 amended)",
           "approval": "Owner 31 Dec 2026: \"1 is ok if the token supports it\"; \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\"; \"if any suggestion looks to be in conflict with the design or intent then deep research a better smarter more profitable way to do it\"."
+        }
+      ]
+    },
+    {
+      "id": "R604_A_CURVE_ITS_OWN_BUY_FILLED_IS_NOT_ZERO_9912",
+      "rule": "On an active, SOL-quoted pump.fun curve, when the coin's own newest trade is a buy filed after the curve reading held, the curve's real SOL is read at no less than the invariant at that buy's own price with the highest fee off, at CHAIN rank and the buy's chain time; a later sell, a newer reading, a graduated or non-SOL curve, or a price beyond a complete curve gives none.",
+      "owner": "Owner 31 Dec 2026: \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\"",
+      "evidence": "5.0.9902 report: Ck1sZx (+6,380 %) and 8w3PDT (+376 %) deferred LANE_LIQ_UNHYDRATED at liq=$0, reserve read 519 ms old, own trades at about 10 SOL of curve.",
+      "datamap": "## 5.0.9912. A curve the coin's own newest buy filled is not read at $0 (R604)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt",
+          "contains": "try { buyFloor9912(ts, curveReal, now) } catch (_: Throwable) {}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt",
+          "contains": "if (!com.lifecyclebot.network.QuoteTruth8952.solCurveKnown9865(mint)) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+          "contains": "val real = CurveReserves7951.realSolFromPrice8418(buyPriceSol / (1.0 + MAX_FEE_9912))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+          "number": "const val MAX_FEE_9912 = ([0-9.]+)",
+          "min": 0.0125
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9912",
+          "change": "Added.",
+          "datamap": "## 5.0.9912. A curve the coin's own newest buy filled is not read at $0 (R604)",
+          "approval": "Owner 31 Dec 2026: \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\" (relayed by the coordinator: lanes read data the bot already holds)."
         }
       ]
     }

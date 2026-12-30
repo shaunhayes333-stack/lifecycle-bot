@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9911",
-  "baseline": "11b3560aac455d6dae8e16d76b1ce4080044cc24",
+  "version": "5.0.9912",
+  "baseline": "697fee3e4039e11af7ee565a2f63832af95eb236",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9910's support at a coin's high was one share of cap for every coin, so a $2M coin would need ~3,400 SOL net in a minute. Read against the coin's own earlier pace (twice its own buying, no lower buyer share) once it has one, and against its own size only in its first minute; replayed on mimbo, FpC2Ng, Dittmann, FELON, Hovericius and SPEED.",
+  "hypothesis": "A launch lane that reads a curve at $0 after the coin's own buyers filled it defers a coin it should judge; reading the curve at no less than its own newest buy implies lets the lane judge it on its real depth without any other source.",
   "authority": {
-    "entry": "ChartDirection9607.topSupport9910: own-pace support with a full earlier window, cap share only in the first minute.",
+    "entry": "Launch lanes read liquidity at no less than the floor the coin's own newest buy sets; the buy door still re-reads the reserves before a send.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin bought at twice its own earlier pace can still top right after (Dittmann x1.70 to x3.05, later x0.85); the exits own that",
-    "FELON-like runners at under twice their own pace still wait"
+    "A lane that judged an unbought curve as waiting now judges it on the floor when a buy is the newest trade",
+    "A buy priced above the curve's spot by a fee tier above 1.25 % would raise the floor slightly"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "A few divisions per wave read.",
-      "measure": "chartTurn9727 woken counts and cycleClock9238 ENTRY_CHECKS p90, same device and mode, before and after.",
-      "acceptance": "No rise in ENTRY_CHECKS p90 or tapeReader9208 readerBusy against the 5.0.9891 report.",
-      "missing": "No phone run of 5.0.9911 exists. No measured operational or financial gain."
+      "mechanism": "One record read per hydrate on pump.fun curves; no new fetch, no allocation beyond a thread-local long.",
+      "measure": "LANE_LIQ_UNHYDRATED_DEFER_8140 per lane, buyFloor9912 applied, coin by coin for runners, same device and mode.",
+      "acceptance": "No runner deferred LANE_LIQ_UNHYDRATED at liq=$0 while its own newest trade is a buy newer than the reading.",
+      "missing": "No phone run of 5.0.9912 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,7 +57,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,24 +70,24 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9819BoostIsNotBuyersTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "35e49ccf4fe601958d4353bb165b744e59d184c8359580ce175762eef4223809",
+    "tested_change": "4527a0806145296bd314d0a8fb7cb2c19e9afe7eb0cf385a248b92c99b55247e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902 live: Genie, 20267 and PLAY bought on the watch verdict, sold within 39 to 140 s at -3.4, -4.9 and -1.6 %.",
-    "No phone run of 5.0.9906 exists."
+    "5.0.9902: Ck1sZx and 8w3PDT at liq=$0 with fresh buys.",
+    "No phone run of 5.0.9912 exists."
   ]
 }

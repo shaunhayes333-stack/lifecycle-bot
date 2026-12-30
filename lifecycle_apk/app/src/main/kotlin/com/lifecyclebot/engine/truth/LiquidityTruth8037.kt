@@ -70,6 +70,25 @@ object LiquidityTruth8037 {
      * rule picks between them, so every reader — this function, TokenMapAuthority.observedLiquidityUsd, the raw field —
      * returns the same number. A coin whose depth is unknown or only restored from an archive gets a chain read queued.
      */
+    private val buyFloorApplied9912 = AtomicLong(0L)
+    private val buyAt9912 = ThreadLocal.withInitial { LongArray(1) }
+
+    /** V5.0.9912 (R604): writes the curve's floor from the coin's own newest buy when it beats the reading [curveReal] (SOL). */
+    private fun buyFloor9912(ts: TokenState, curveReal: Double?, now: Long) {
+        val mint = ts.mint
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint)) return
+        if (!com.lifecyclebot.network.QuoteTruth8952.solCurveKnown9865(mint)) return
+        val readAt = CurveReserves7951.readingAtMs8173(mint) ?: 0L
+        val at = buyAt9912.get()
+        val floor = CoinRecord9909.curveBuyFloorSol9912(mint, readAt, at)
+        if (floor.isNaN() || floor <= (curveReal ?: 0.0)) return
+        val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
+        if (!solUsd.isFinite() || solUsd <= 0.0) return
+        if (TokenFacts.writeLiquidity(ts, floor * solUsd, "OWN_BUY_FLOOR_9912", TokenFacts.Rank.CHAIN, at[0], now)) buyFloorApplied9912.incrementAndGet()
+    }
+
+    fun buyFloorLine9912(): String = "buyFloor9912{applied=${buyFloorApplied9912.get()}}"
+
     fun hydrate8037(ts: TokenState): Double {
         val now = System.currentTimeMillis()
         // V5.0.8046 — an active pump.fun curve's liquidity is the SOL buyers actually put in, not its 30 SOL of virtual
@@ -89,6 +108,12 @@ object LiquidityTruth8037 {
                         if (read) readAt ?: now else ts.lastPriceUpdate.takeIf { it > 0L } ?: now, now)) curveRealApplied8046.incrementAndGet()
             }
         }
+        // V5.0.9912 (R604) §A_BUY_THE_CURVE_TOOK_IS_ITS_DEPTH — the 5.0.9902 report: Ck1sZx (Supertrump, +6,380 %) and 8w3PDT
+        // (+376 %) reached SHITCOIN / EXPRESS / MOONSHOT at liq=$0 on a curve reading half a second old while the coin's own
+        // trades priced it at $3,061 cap (about 9 SOL in the curve): the reading was older on the chain than the buys after it.
+        // The coin's own newest trade, when it is a buy filed after that reading, sets a floor on the curve's real SOL from its
+        // own price (CoinRecord9909.curveBuyFloorSol9912): the lanes read that, never a $0 the trades have already disproved.
+        try { buyFloor9912(ts, curveReal, now) } catch (_: Throwable) {}
         // V5.0.8038 — a fresh on-chain read of the pool's vaults (OnChainDepth8038) is the depth, ahead of any API figure.
         val chain = try { OnChainDepth8038.chainDepthRead8551(ts.mint, now) } catch (_: Throwable) { null }
         if (chain != null && TokenFacts.writeLiquidity(ts, chain.first, "CHAIN_VAULT_8038", TokenFacts.Rank.CHAIN, chain.second, now))
@@ -230,5 +255,5 @@ object LiquidityTruth8037 {
 
     fun statusLine(): String =
         "curveReal=${curveRealApplied8046.get()} curveCapEstimateNotWritten8418=${curveCapDerived8164.get()} capFromPrice8317=${capFromPrice8317.get()} chainApplied=${chainApplied.get()} hydrated=${hydrated.get()} stillUnknown=${stillUnknown.get()} restoredAsked8551=${restoredAsked8551.get()} ${try { OnChainDepth8038.derivedPoolLine8489() } catch (_: Throwable) { "-" }} " +
-            "intakeCapDerivedRefused8418=${capDerivedRefused8418.get()} intakeLowered8418=${intakeLowered8418.get()} rule=chain vaults / curve account first (§8038), then tick, then observed (token map, curve reserves); a newer real observation replaces an older one up or down; a cap is never a depth (§8418)"
+            "intakeCapDerivedRefused8418=${capDerivedRefused8418.get()} ${buyFloorLine9912()} intakeLowered8418=${intakeLowered8418.get()} rule=chain vaults / curve account first (§8038), then tick, then observed (token map, curve reserves); a newer real observation replaces an older one up or down; a cap is never a depth (§8418)"
 }

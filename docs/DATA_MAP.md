@@ -13328,3 +13328,11 @@ Replay, coin by coin, on the 5.0.9902 report (31 Dec 05:12) runner-chart buckets
 - SPEED (5ikSNV8p, R311): 0.29 SOL after the creator's 85: waits (also thin at its own pace).
 - 71yxWD (-28 %) and the protected records: no wallet read kept, replay unchanged.
 Changed code: truth/ChartDirection9607.kt (topSupport9910). Test: Aate9910TopSupportTest. No phone run of 5.0.9911 exists.
+
+## 5.0.9912. A curve the coin's own newest buy filled is not read at $0 (R604)
+
+Owner, 31 December 2026 (Brisbane): "all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues".
+
+What was wrong. On 5.0.9902 (report 31 Dec 05:12) Ck1sZx (Supertrump, +6,380 %) reached SHITCOIN, EXPRESS and MOONSHOT at liq=$0 with a curve reading 519 ms old while its own trades priced it at $3.06e-6 ($3,061 cap at SOL $58.7, about 10 SOL in the curve); 8w3PDT (+376 %) the same. The curve row it read was older on the chain than the buys after it (a stream frame is stamped when the phone hears it, a decoded trade at its chain second), so LANE_LIQ_UNHYDRATED_DEFER_8140 held a coin its own buyers had already filled.
+
+Replaced code. CoinRecord9909 keeps each coin's newest buy (its own price and chain time) beside its life; a later sell clears it. LiquidityTruth8037.hydrate8037 now reads the record before the vault read: on an ACTIVE, not-graduated, SOL-quoted pump.fun curve, when the coin's newest trade is a buy filed after the curve reading, the curve's invariant at that buy's own price (pump.fun's highest fee taken off first) is a floor on its real SOL, written at CHAIN rank with the buy's chain time when it beats the reading. A buy's average price is at or under the curve's price after it, so the floor never passes the true depth. No supply, cap, USD price or other source is used. The status line counts buyFloor9912 writes. Checked: Aate9912BuyFloorTest. No phone run of 5.0.9912 exists.

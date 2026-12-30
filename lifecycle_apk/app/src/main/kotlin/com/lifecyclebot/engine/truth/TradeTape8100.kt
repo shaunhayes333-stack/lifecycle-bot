@@ -415,7 +415,7 @@ object TradeTape8100 {
             // V5.0.9515 — a REST backfill print is history: filed as such, never read as a live (late) print
             if (backfill9515) LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue, historyOnly = true)
             else LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue)
-            CoinRecord9909.trade9909(mint, priceSol, eventMs)   // V5.0.9909 (R603) — the coin's own record: the same trade, the chain's time
+            CoinRecord9909.trade9909(mint, priceSol, eventMs, isBuy)   // V5.0.9909 (R603) — the coin's own record: the same trade, the chain's time
             lap9209 = FanoutClock9209.lap(FanoutClock9209.LAUNCH_HOUR, lap9209)
             // V5.0.8861 — the runner model reads the print exactly as the tape stores it (the stored price, a signed print only)
             if (sig.isNotBlank()) LaunchHour8628.observedPrice8642(sol, tokenQty, priceSol)?.let { stored ->
@@ -506,7 +506,7 @@ object TradeTape8100 {
         if (historyOnly8751 && verdict8750 in setOf(PrintWitness8750.Verdict.RESERVES, PrintWitness8750.Verdict.WITNESSED)) {
             LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet,
                 resolvedPool, historyOnly = true)
-            CoinRecord9909.trade9909(mint, priceSol, eventMs)   // V5.0.9909 (R603)
+            CoinRecord9909.trade9909(mint, priceSol, eventMs, isBuy)   // V5.0.9909 (R603)
         }
         if (verdict8750 == PrintWitness8750.Verdict.OUT_OF_BAND) return false
         // Only a print that passed its independent price witness can populate

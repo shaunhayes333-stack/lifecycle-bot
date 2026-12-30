@@ -132,7 +132,7 @@ class Aate9909CoinRecordTest {
         assertFalse(src("engine/truth/CoinLifeTape9603.kt").contains("topAt + CoinLife9603.CORROBORATE_MS_9603"))
         assertTrue(src("engine/TokenMetricStageRouter.kt").contains("CoinLife9603.observe9603(ts.mint, now)"))
         val tape = src("engine/truth/TradeTape8100.kt")
-        assertEquals("the two witnessed routes that file a trade write the record", 2, Regex("CoinRecord9909\\.trade9909\\(mint, priceSol, eventMs\\)").findAll(tape).count())
+        assertEquals("the two witnessed routes that file a trade write the record", 2, Regex("CoinRecord9909\\.trade9909\\(mint, priceSol, eventMs, isBuy\\)").findAll(tape).count())
         val sums = src("engine/truth/NativeCore9765.kt")
         assertTrue(sums.contains("const val ABI = 9909"))
     }

@@ -33,6 +33,9 @@ object CoinRecord9909 {
     private val d = DoubleArray(CAP_9909 * ND_9909)
     private val l = LongArray(CAP_9909 * NL_9909)
     private val owner = arrayOfNulls<String>(CAP_9909)
+    /** V5.0.9912 (R604) — the coin's newest buy (its own price, chain time); 0 when its newest trade is not a buy. */
+    private val buyPx = DoubleArray(CAP_9909)
+    private val buyAt = LongArray(CAP_9909)
     private val slots = ConcurrentHashMap<String, Int>()
     private val stripes = Array(STRIPES) { Any() }
     private val alloc = Any()
@@ -66,6 +69,7 @@ object CoinRecord9909 {
                 owner[s]?.let { slots.remove(it); evicted.incrementAndGet() }
                 java.util.Arrays.fill(d, s * ND_9909, (s + 1) * ND_9909, 0.0)
                 java.util.Arrays.fill(l, s * NL_9909, (s + 1) * NL_9909, 0L)
+                buyPx[s] = 0.0; buyAt[s] = 0L
                 owner[s] = mint
                 slots[mint] = s
             }
@@ -85,11 +89,18 @@ object CoinRecord9909 {
     }
 
     /** One executed trade of [mint]: price in the coin's own quote per token, the chain's time. */
-    fun trade9909(mint: String, px: Double, atMs: Long) {
+    fun trade9909(mint: String, px: Double, atMs: Long, isBuy: Boolean = false) {
         if (mint.isBlank() || !px.isFinite() || px <= 0.0 || atMs <= 0L) { ignored.incrementAndGet(); return }
         if (!NativeCore9765.loaded()) { nativeAbsent.incrementAndGet(); return }
         val s = slotFor(mint)
-        val r = synchronized(stripe(s)) { if (owner[s] == mint) NativeCore9765.lifeMark(d, l, s, px, atMs) else 0 }
+        val r = synchronized(stripe(s)) {
+            if (owner[s] != mint) return@synchronized 0
+            val newest = l[s * NL_9909 + 2]
+            val k = NativeCore9765.lifeMark(d, l, s, px, atMs)
+            // the newest trade decides: a buy at or after it is the newest buy; a later sell clears it
+            if (k == 1 && atMs >= newest) { if (isBuy) { buyPx[s] = px; buyAt[s] = atMs } else if (atMs > buyAt[s]) { buyPx[s] = 0.0; buyAt[s] = 0L } }
+            k
+        }
         if (r == 1) trades.incrementAndGet() else ignored.incrementAndGet()
         CoinLife9603.afterTrade9909(mint, px, atMs)
     }
@@ -146,6 +157,38 @@ object CoinRecord9909 {
         }
     }
 
+    /**
+     * V5.0.9912 (R604) — the real SOL an ACTIVE, SOL-quoted pump.fun curve holds at least, from the coin's own newest trade when
+     * that trade is a buy filed after [readingAtMs] (the curve reading the caller holds): a buy's average price is at or under the
+     * curve's price after it, so the curve's invariant read at that price (fees taken off at the highest tier) is a floor, not a
+     * guess. NaN when the newest trade is not a buy, is not newer than the reading, or the price is beyond an active curve.
+     * [atOut] gets the buy's chain time.
+     */
+    fun curveBuyFloorSol9912(mint: String, readingAtMs: Long, atOut: LongArray? = null): Double {
+        val s = slots[mint] ?: return Double.NaN
+        val (px, at) = synchronized(stripe(s)) {
+            if (owner[s] != mint || buyAt[s] <= 0L || buyAt[s] < l[s * NL_9909 + 2]) return Double.NaN
+            buyPx[s] to buyAt[s]
+        }
+        if (at <= readingAtMs) return Double.NaN
+        val real = curveFloorOf9912(px)
+        if (real.isNaN()) return Double.NaN
+        atOut?.let { if (it.isNotEmpty()) it[0] = at }
+        return real
+    }
+
+    /** pump.fun's highest fee tier: a buy's SOL may include it, so the floor takes it off the price first. */
+    const val MAX_FEE_9912 = 0.0125
+    /** A curve completes near 85 real SOL; a price beyond it is not an active curve's. */
+    private const val MAX_ACTIVE_REAL_SOL_9912 = 85.02
+
+    /** Pure (V5.0.9912): the curve floor in SOL for a buy's own average price (SOL per token), or NaN. */
+    fun curveFloorOf9912(buyPriceSol: Double): Double {
+        if (!buyPriceSol.isFinite() || buyPriceSol <= 0.0) return Double.NaN
+        val real = CurveReserves7951.realSolFromPrice8418(buyPriceSol / (1.0 + MAX_FEE_9912))
+        return if (real > 0.0 && real <= MAX_ACTIVE_REAL_SOL_9912) real else Double.NaN
+    }
+
     fun statusLine9909(): String =
         "coinRecord9909{coins=${slots.size}/$CAP_9909 trades=${trades.get()} ignored=${ignored.get()} seeds=${seeds.get()} " +
             "births=${births.get()} evicted=${evicted.get()} nativeAbsent=${nativeAbsent.get()}}"
@@ -154,6 +197,7 @@ object CoinRecord9909 {
         synchronized(alloc) {
             slots.clear(); java.util.Arrays.fill(owner, null); next = 0
             java.util.Arrays.fill(d, 0.0); java.util.Arrays.fill(l, 0L)
+            java.util.Arrays.fill(buyPx, 0.0); java.util.Arrays.fill(buyAt, 0L)
         }
         trades.set(0); ignored.set(0); nativeAbsent.set(0); seeds.set(0); evicted.set(0); births.set(0)
     }
