@@ -266,9 +266,11 @@ object FinalDecisionGate {
         }
     }
 
-    // Preserve the account drawdown constraint without mood, consensus or funding multipliers.
+    // V5.0.9907 (R406) — a meme buy's size is not scaled by the wallet's drawdown (9880 put DrawdownCircuitAgg here, a figure
+    // over every coin). A live buy is R200's balance stake and LiveRiskPolicy7807 replaces this size with it, so only paper
+    // was shrunk, down to 0.2x after a losing run; paper now sizes as live does. Non-meme lanes are unchanged.
     private fun symbolicSizeForEntry(symCtx: SymbolicContext?, memeOnly: Boolean): Double = try {
-        if (memeOnly) symCtx?.getSignal("DrawdownCircuitAgg", 1.0)?.coerceIn(0.2, 1.0) ?: 1.0
+        if (memeOnly) 1.0
         else symCtx?.getSizeAdjustment() ?: 1.0
     } catch (_: Exception) { 1.0 }
 

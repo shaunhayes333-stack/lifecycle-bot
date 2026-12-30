@@ -13279,3 +13279,11 @@ His 05:12 report (5.0.9902), runners refused after admission with SIZE_NO_EDGE_7
 Before (5.0.9879 to 5.0.9906): a live order shaped under the route minimum was promoted only with AdmissionEdge8180's measured proof or a free lane exploration slot; 9879 removed 5.0.9793's other paths, a positive-evidence admit by the edge gate (LiveEdgeGate7877.positiveAdmit7975) and the edge gate's own allow, and pinned their absence in a test.
 After: 5.0.9793's test again (liveEdgeAllows9907): the positive admit, the measured proof, or the edge gate's allow promotes; a coin with none of these and no free slot is still refused. MinPromotion8188 still reprices every promotion at the minimum (loss budget, edge after cost, drawdown); hard caps and the cash check stand.
 Changed code: truth/OrderSizeResolver6441.kt. Tests: Aate9907MinPromotionTest (new), Aate8047GoodTradesTest (pin follows). No phone run of 5.0.9907 exists.
+
+## 5.0.9908. A meme buy's size is not cut by the wallet's drawdown; paper sizes as live (R405)
+
+Owner 31 Dec 2026: "build anything thats common sense as you come across it mate"; "you don't treat a 2k market cap fresh launch like you treat a coin at 2 million"; 23 Dec: no code built on aggregate data; 24 Dec (R200): "17% of balance".
+
+Before (5.0.9880 to 5.0.9907): FinalDecisionGate.symbolicSizeForEntry multiplied every meme buy by DrawdownCircuitAgg (0.2x to 1.0x), a figure over every coin the wallet traded. A live buy is replaced by R200's balance stake in LiveRiskPolicy7807, so live was not cut (5.0.9902 live buys 0.038 to 0.047 SOL); paper was, so after a losing run paper sized smaller than live.
+After: 1.0 for meme lanes; live unchanged (balance stake after every hard cap); paper sized as live. Non-meme lanes unchanged.
+Changed code: FinalDecisionGate.kt (symbolicSizeForEntry). Tests: Aate9908PaperMemeSizeTest (new). No phone run of 5.0.9908 exists.

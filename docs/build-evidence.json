@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9907",
-  "baseline": "81250ffb397ad37cbcefb6444f2aab700ed30950",
+  "version": "5.0.9908",
+  "baseline": "cf40d4eb23fe88fb51dd1dafc4407612f74b02ce",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9879 narrowed the live minimum-size promotion to one proof, so coins admitted on their own positive evidence were refused SIZE_NO_EDGE_7877 whenever the lane's exploration slot was taken (6kB76i +618 %, 5cFEkJ +349 % refused at their first qualified prices on 5.0.9902). 5.0.9793's promotion test brings them back to the minimum, still repriced by MinPromotion8188.",
+  "hypothesis": "5.0.9880 cut every meme buy in the decision gate by the wallet's drawdown, a figure over every coin. Live buys are R200's balance stake, so only paper was cut and paper stopped sizing as live after a losing run. Sizing each meme buy without the wallet-wide scale makes paper match live and removes an aggregate input.",
   "authority": {
-    "entry": "OrderSizeResolver6441: a sub-minimum live order is promoted on a positive admit, the measured proof or the edge gate's allow (5.0.9793), else the free exploration slot.",
+    "entry": "No change to what is bought.",
     "exit": "No change.",
-    "accounting": "No change."
+    "accounting": "No change.",
+    "sizing": "FinalDecisionGate.symbolicSizeForEntry: 1.0 for meme lanes (was DrawdownCircuitAgg, 0.2x to 1.0x); live stays the R200 balance stake."
   },
   "regression_risks": [
-    "More minimum-size live positions can be open at once in a lane; MinPromotion8188's loss budget, edge after cost and drawdown, and the hard caps and cash check still bound each"
+    "Paper meme positions after a losing run are larger than before (the same size live would take); paper loss per losing trade rises by up to 5x versus 5.0.9907 paper."
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Two map lookups per sub-minimum order.",
+      "mechanism": "One fewer map read per meme decision.",
       "measure": "chartTurn9727 woken counts and cycleClock9238 ENTRY_CHECKS p90, same device and mode, before and after.",
       "acceptance": "No rise in ENTRY_CHECKS p90 or tapeReader9208 readerBusy against the 5.0.9891 report.",
-      "missing": "No phone run of 5.0.9907 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9908 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +57,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,16 +68,14 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9907MinPromotionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8047GoodTradesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9879CoinRepairTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9908PaperMemeSizeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9907MinPromotionTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9908PaperMemeSizeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a487a9a53940bdd7b7586b1edae15dc42c8a9fc9c006276676d0c66b2475135a",
+    "tested_change": "b116ed98565795cf31adfaaa67b18cf8a1625011123d4fea69886ebc52474c06",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

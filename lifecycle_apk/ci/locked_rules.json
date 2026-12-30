@@ -12499,6 +12499,27 @@
           "approval": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; 14 Dec 2026: \"Small stake\" (minimum buy when the learnt stake says skip); 28 Dec 2026: \"lock known good code and trading logic and build forward off that\"."
         }
       ]
+    },
+    {
+      "id": "R405_MEME_SIZE_NOT_CUT_BY_THE_WALLET_9908",
+      "rule": "In the decision gate a meme buy's size is not scaled by the wallet's drawdown or mood (FinalDecisionGate.symbolicSizeForEntry returns 1.0 for meme lanes). A live buy stays R200's balance stake after every hard cap; paper is sized the same way, not shrunk by how other coins went. Non-meme lanes are unchanged.",
+      "owner": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\"; 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data\"; 24 Dec 2026 (R200): \"17% of balance\".",
+      "evidence": "5.0.9880 (not a Claude build) multiplied every meme buy by DrawdownCircuitAgg, 0.2x to 1.0x of a figure over every coin the wallet traded. LiveRiskPolicy7807 sets a live buy to the balance stake (R200), so the 5.0.9902 live buys (0.038 to 0.047 SOL) were not cut; paper buys were, so paper no longer matched live after a losing run. Aate9908PaperMemeSizeTest.",
+      "datamap": "## 5.0.9908. A meme buy's size is not cut by the wallet's drawdown; paper sizes as live (R405)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "        if (memeOnly) 1.0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9908",
+          "change": "Added.",
+          "datamap": "## 5.0.9908. A meme buy's size is not cut by the wallet's drawdown; paper sizes as live (R405)",
+          "approval": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\"; 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data\"; 24 Dec 2026 (R200): \"17% of balance\"."
+        }
+      ]
     }
   ]
 }

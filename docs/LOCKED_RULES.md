@@ -1652,3 +1652,9 @@ Owner 31 Dec 2026: "build anything thats common sense as you come across it"; 14
 
 Before: from 5.0.9879 only a measured admission proof or a free exploration slot promoted a sub-minimum live order; 6kB76i (+618 %) and 5cFEkJ (+349 %) were refused SIZE_NO_EDGE_7877 at their first qualified prices.
 After: 5.0.9793's test: a positive-evidence admit, the measured proof or the edge gate's allow promotes; MinPromotion8188 still reprices at the minimum.
+
+## R405. A meme buy's size is not cut by the wallet's drawdown (5.0.9908)
+
+Owner 31 Dec 2026: "build anything thats common sense as you come across it mate"; 23 Dec: no code built on aggregate data.
+
+Before: 5.0.9880 scaled every meme buy in the decision gate by the wallet's drawdown (DrawdownCircuitAgg, 0.2x to 1.0x). Live buys were already set to R200's balance stake, so only paper was cut. After: no wallet-wide scale on a meme buy; paper sizes as live.
