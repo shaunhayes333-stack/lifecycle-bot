@@ -12937,6 +12937,31 @@
           "approval": "Owner 31 Dec 2026: \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\" (relayed by the coordinator: take the curve's exact reserves from the newest trade event, the floor only as fallback)."
         }
       ]
+    },
+    {
+      "id": "R608_CORE_WAITS_WHILE_ITS_VOTERS_WAIT_9919",
+      "rule": "When no specialist took a coin and at least one is waiting on the coin's own data, CORE waits (CORE_VOTERS_UNHYDRATED_DEFER_9919) and is asked again when the data lands; CORE's own bar refuses only a coin its voters have read.",
+      "owner": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\"",
+      "evidence": "5.0.9902: Ck1sZx (+6,380 %) refused CORE_OWN_ENSEMBLE_BELOW_BAR 1 s after birth, specialists all LANE_LIQ_UNHYDRATED_DEFER, core=NO_VOTERS().",
+      "datamap": "## 5.0.9919. CORE waits while its voters wait on the coin's own data (R608)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+          "contains": "if (noEligibleSpecialist && refusals.any { ContinuationRead8348.dataDefer8348(it) }) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+          "contains": "const val CORE_VOTERS_WAIT_9919 = \"CORE_VOTERS_UNHYDRATED_DEFER_9919\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9919",
+          "change": "Added.",
+          "datamap": "## 5.0.9919. CORE waits while its voters wait on the coin's own data (R608)",
+          "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (relayed by the coordinator: CORE's ensemble bar refused runners no voter had read)."
+        }
+      ]
     }
   ]
 }

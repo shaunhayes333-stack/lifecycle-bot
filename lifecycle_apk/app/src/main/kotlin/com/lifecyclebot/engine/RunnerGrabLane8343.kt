@@ -462,9 +462,26 @@ object RunnerGrabLane8343 {
         HydrationReeval8343.onEvaluated8343(ts.mint, out, nowMs)
     }
 
+    /**
+     * V5.0.9919 (R608) §CORE_WAITS_WHILE_ITS_VOTERS_WAIT — 5.0.9902: CORE refused Ck1sZx (Supertrump, +6,380 %) with
+     * CORE_OWN_ENSEMBLE_BELOW_BAR 1 s after birth while SHITCOIN, EXPRESS, MOONSHOT and MANIPULATED were all still waiting on its
+     * liquidity (LANE_LIQ_UNHYDRATED_DEFER) and the read held core=NO_VOTERS(): an ensemble of voters that have not read the coin
+     * is not an ensemble below its bar. When no specialist took the coin and one or more of them is waiting on the coin's own data,
+     * CORE waits with them ([CORE_VOTERS_WAIT_9919], an unhydrated defer the hydration re-evaluation asks again when the data
+     * lands). A coin every specialist read and turned away keeps CORE's own bar.
+     */
+    const val CORE_VOTERS_WAIT_9919 = "CORE_VOTERS_UNHYDRATED_DEFER_9919"
+    private val coreVotersWait9919 = AtomicLong(0)
+    fun coreVotersWaitCount9919(): Long = coreVotersWait9919.get()
+
     /** SpecialistBrainBridge7542: CORE's refusal name when no specialist took the coin (counted), else the yield-clear. */
     fun coreYieldReason8343(noEligibleSpecialist: Boolean, specialists: Collection<SpecialistBrainBridge7542.Opinion>): String {
         val refusals = specialists.filter { it.lane != "CORE" && it.authoritative && !it.eligible }.map { it.reason }
+        if (noEligibleSpecialist && refusals.any { ContinuationRead8348.dataDefer8348(it) }) {
+            coreVotersWait9919.incrementAndGet()
+            try { PipelineHealthCollector.labelInc("CORE_VOTERS_WAIT_9919") } catch (_: Throwable) {}
+            return CORE_VOTERS_WAIT_9919
+        }
         if (!coreYieldFalls8343(if (noEligibleSpecialist) 0 else 1, refusals)) {
             try { PipelineHealthCollector.labelInc(if (noEligibleSpecialist) "CORE_NO_ELIGIBLE_OWNER_9291" else "CORE_NAMED_SPECIALIST_OWNER_9291") } catch (_: Exception) {}
             return "CORE_YIELD_CLEAR_SPECIALIST_OWNER"

@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9918",
-  "baseline": "04989709dcad7bbd2e48fe4de1d0fc14db0180d7",
+  "version": "5.0.9919",
+  "baseline": "8328fced9b6f02eb7533b24a7ead91b1108d0a79",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The lanes read a curve's depth from a frame heard late instead of the chain's newer statement of its reserves; keeping the chain's own statements in order in the coin's record gives the exact depth.",
+  "hypothesis": "CORE refused coins its voters had not read yet; waiting with them until the coin's data lands lets CORE judge the coin on its voters' reads.",
   "authority": {
-    "entry": "Launch lanes read an active SOL curve's liquidity from the chain's newest statement of its reserves; the buy door still re-reads before a send.",
+    "entry": "CORE waits instead of refusing a coin whose specialists are waiting on its data.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A PumpPortal frame newer on the chain than the record's statement by under its own lag is read after the record's statement for up to 30 s"
+    "A coin whose data never lands stays waiting in CORE until the hydration re-evaluation window ends, where before it was refused at once"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Two array writes per decoded event; one record read per hydrate; no fetch.",
-      "measure": "LANE_LIQ_UNHYDRATED_DEFER_8140 per lane coin by coin, buyFloor9912 chainReserves9918 and applied counts, same device and mode.",
-      "acceptance": "No runner deferred at liq=$0 while the chain has stated reserves for it after the held reading.",
-      "missing": "No phone run of 5.0.9918 exists. No measured operational or financial gain."
+      "mechanism": "One list scan in CORE's yield; no new read.",
+      "measure": "CORE_VOTERS_WAIT_9919 and NATIVE_CORE_OWN_ENSEMBLE_BELOW per coin for runners, same device and mode.",
+      "acceptance": "No runner refused by CORE's own bar while every specialist was waiting on its data.",
+      "missing": "No phone run of 5.0.9919 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,11 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveReserves7951.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,26 +67,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8343RunnerGrabTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveReserves7951.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ceb9615060a29eb501af7e2cd51e29d2a92ee08cdc9e7daa08db1198ebb61fdd",
+    "tested_change": "b395df2560b5305c6a2b36af56e6bec62c00227a873934e81fbced42d8f5ad39",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902: Ck1sZx at liq=$0, reading 519 ms old, about 10 SOL in its curve by its own trades.",
-    "No phone run of 5.0.9918 exists."
+    "5.0.9902: Ck1sZx refused by CORE's bar with core=NO_VOTERS().",
+    "No phone run of 5.0.9919 exists."
   ]
 }
