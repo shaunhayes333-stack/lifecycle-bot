@@ -51,15 +51,19 @@ object FullHolderRead9410 {
 
     private class Job9410(val mint: String, val body: () -> Unit) : Runnable { override fun run() = body() }
 
+    private fun priority9882(mint: String): Boolean = try {
+        com.lifecyclebot.engine.SafetyProofPriority8310.sinceDeferred9409(mint, System.currentTimeMillis())?.let { it in 0L..120_000L } == true ||
+            AdmissionProspect8136.isActive8136(mint, System.currentTimeMillis())
+    } catch (_: Throwable) { false }
+
+    private val queue9882 = HolderReadQueue9882(QUEUE_9410,
+        { (it as? Job9410)?.let { job -> priority9882(job.mint) } == true },
+        { old -> (old as? Job9410)?.let { inFlight.remove(it.mint); lastAsk.remove(it.mint); inc("droppedOldest") } })
+
     private val pool by lazy {
-        java.util.concurrent.ThreadPoolExecutor(1, 1, 0L, TimeUnit.SECONDS, java.util.concurrent.LinkedBlockingDeque<Runnable>(QUEUE_9410),
-            java.util.concurrent.ThreadFactory { r -> Thread(r, "holder-full-9410").apply { isDaemon = true } },
-            java.util.concurrent.RejectedExecutionHandler { job, ex ->
-                // newest kept: the oldest waiting read is dropped (counted) and its coin asked again on its next look
-                val old = (ex.queue as? java.util.concurrent.LinkedBlockingDeque<Runnable>)?.pollFirst()
-                (old as? Job9410)?.let { inFlight.remove(it.mint); inc("droppedOldest") }
-                if (!ex.queue.offer(job)) { (job as? Job9410)?.let { inFlight.remove(it.mint) }; inc("droppedOldest") }
-            }).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
+        java.util.concurrent.ThreadPoolExecutor(1, 1, 0L, TimeUnit.SECONDS, queue9882,
+            java.util.concurrent.ThreadFactory { r -> Thread(r, "holder-full-9410").apply { isDaemon = true } })
+            .also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
 
     /** Pure: may [mint] be read now, its last full read having been asked at [lastAskMs]? */
@@ -68,6 +72,10 @@ object FullHolderRead9410 {
     /** The buy door's holder read came back unanswered for [mint]: read the coin's whole holder list once (bounded). */
     fun ask9410(mint: String, nowMs: Long = System.currentTimeMillis()) {
         if (mint.isBlank()) return
+        if (mint in inFlight) {
+            if (priority9882(mint)) queue9882.promote { (it as? Job9410)?.mint == mint }
+            return
+        }
         if (!due9410(lastAsk[mint], nowMs)) { inc("recentlyRead"); return }
         if (!inFlight.add(mint)) return
         if (lastAsk.size > 2_000) lastAsk.entries.removeIf { nowMs - it.value !in 0L until MIN_GAP_MS_9410 }
@@ -82,7 +90,7 @@ object FullHolderRead9410 {
                     while (waits.size > 300) waits.pollFirst()
                 }
             })
-        } catch (_: java.util.concurrent.RejectedExecutionException) { inFlight.remove(mint); inc("droppedOldest") }
+        } catch (_: java.util.concurrent.RejectedExecutionException) { inFlight.remove(mint); lastAsk.remove(mint, nowMs); inc("droppedOldest") }
     }
 
     private fun run9410(mint: String) {

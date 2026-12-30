@@ -18,7 +18,7 @@ class Aate9874QualifiedFlowReadTest {
             assertEquals(Turn.FULL, reads.ask("qualified", 1000L))
             ChartDirection9607.askBuying9769 = { reads.ask(it, 1000L, buying = true) == Turn.START }
             assertTrue(ChartDirection9607.prioritizeFlowRead9874("qualified", missing, live = true, qualified = true))
-            assertEquals(ChartDirection9607.NO_BUYERS_REASON_9735, missing.wait)
+            assertNull(missing.wait)
             assertFalse(ChartDirection9607.prioritizeFlowRead9874("repeat", missing, live = true, qualified = true))
         } finally { ChartDirection9607.askBuying9769 = old }
     }

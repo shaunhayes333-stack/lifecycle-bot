@@ -627,11 +627,11 @@ object TradePlan7739 {
         stageRefusalNow8850(ts, decisionAtMs, if (ChartDirection9607.seeLaunch9769(ts, nowMs)) System.currentTimeMillis() else nowMs)
 
     private fun stageRefusalNow8850(ts: TokenState, decisionAtMs: Long, seenAtMs: Long): String? {
-        // V5.0.9771 (R243) — an older coin whose own trades nobody read is read here; everything below runs on the clock of that read
-        val nowMs = if (ChartDirection9607.seeQuiet9771(ts, seenAtMs)) System.currentTimeMillis() else seenAtMs
-        ChartDirection9607.quietOf9771(ts, nowMs)?.let { reason ->
-            try { ChartTurn9727.refused(ts.mint, reason, nowMs) } catch (_: Throwable) {}
-            return reason
+        // R237 restored: quiet/chart reads are evidence, not a second signing gate.
+        // Do not spend a synchronous read turn just to obtain an advisory observation.
+        val nowMs = seenAtMs
+        ChartDirection9607.quietOf9771(ts, nowMs)?.let {
+            try { PipelineHealthCollector.labelInc("ENTRY_QUIET_ADVISORY_9882") } catch (_: Throwable) {}
         }
         // A long build can outlive the buyer evidence even without a new price.
         EntryZone9627.beforeSigning(ts, nowMs)?.let { return it }

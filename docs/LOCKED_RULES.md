@@ -1458,3 +1458,10 @@ A coin R174 stages PAST_PEAK is not refused LIFE_SPENT_9603 when its own trades 
 Owner 30 December requested per-coin decisions and preservation of the winning runner. A red read requires the wallet-adjusted wave to show positive net buying and no fresh reversal. Keep a live launch's distinct signed wallet proof separate from its volume. A later receipt cannot establish earlier breadth. The opportunity can return through ordinary review. See DATA_MAP 5.0.9879 and Aate9879CoinRepairTest.
 
 R251 sizing clarification for 5.0.9879. Owner on 30 December explicitly prohibits pooled outcomes. Supersede the old source expectations for lane feedback, sample ramps, global Kelly, cold streak, tactic and paper bridge sizing in SmartSizer, buySizeSol, ExecutableEntryAuthority and OrderSizeResolver. The request can change in either direction, including removing protective soft reductions. Account limits, balance stake, liquidity, quote, and finality remain binding. Never transfer a gate reduction on thread reuse. Both modes keep the pooled cost comparison advisory. At the minimum only the current admission or existing exploration slot can proceed to repricing. Never use a pooled result to excuse a moved entry.
+
+
+### 5.0.9882 owner reaffirmation — R237 restored
+
+Owner, 30 December 2026: "go thru and method8cally fix all issues one by one. repairs must prove qualifying tokens are able to pass gates as they qualify and make trades. we basically keep going in fucking circles dude! the chart gate was killed!!!"
+
+R177, R237, R243, R265, R276 and R311: chart/wave/quiet readings are diagnostic only at common approval and signing; only verified new-launch probation binds here. Retain historical comparison functions and independent lane setup, life, stage, safety, execution and economics requirements. R76: protect live holder-proof requests from background eviction. R179 and R284 maintain their own measured facts without the generic chart veto. R242: request stage and flow evidence via existing reserved read authority. See DATA_MAP 5.0.9882.

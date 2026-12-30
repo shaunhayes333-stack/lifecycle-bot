@@ -17,8 +17,14 @@ class Aate9401HolderReadNewestFirstTest {
 
     @Test fun theWiring() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt").readText()
-        assertTrue(s.contains("NewestFirst9401(QUEUE_9401)"))
-        assertTrue(s.contains("while (!offerFirst(e)) {"))
+        assertTrue(s.contains("HolderReadQueue9882(QUEUE_9401,"))
+        assertTrue(s.contains("queue9882.promote"))
+        val full = File("src/main/kotlin/com/lifecyclebot/engine/truth/FullHolderRead9410.kt").readText()
+        assertTrue(full.contains("HolderReadQueue9882(QUEUE_9410,"))
+        assertTrue(full.contains("lastAsk.remove(it.mint)"))
+        val gate = File("src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt").readText()
+            .substringAfter("private fun deferSafetyProof(").substringBefore("private fun ")
+        assertTrue(gate.indexOf("SafetyProofPriority8310.noteDeferred8310") in 1 until gate.indexOf("OnChainHolderConcentration7379.requestFresh"))
         assertTrue(s.contains("private const val THREADS_9401 = 4"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt").readText().contains("OnChainHolderConcentration7379.statusLine9401()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9401."))

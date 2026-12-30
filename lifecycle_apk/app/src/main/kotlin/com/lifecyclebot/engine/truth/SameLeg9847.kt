@@ -93,7 +93,10 @@ object SameLeg9847 {
         val w = try { windowsOf(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return d
         val leg = leg9847(w)
         if (leg == Leg9847.NO_DISTRIBUTION) return d
-        val own = leg == Leg9847.NEW_BASE && (try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false })
+        val own = leg == Leg9847.NEW_BASE && (try {
+            if (c.live) ChartDirection9607.ownDemandNow9882(ts, nowMs)
+            else ChartDirection9607.runNow9840(ts, nowMs) // preserve existing paper behaviour
+        } catch (_: Throwable) { false })
         val why = refusal9847(leg, own)
         if (why == null) { newBase.incrementAndGet(); return d.copy(trace = d.trace + "sameLeg9847=NEW_BASE_WITH_BUYERS") }
         (if (why == REASON_SAME_LEG_9847) refusedSame else refusedNoBuyers).incrementAndGet()
@@ -130,7 +133,7 @@ object SameLeg9847 {
     fun newLegNow9862(ts: TokenState, nowMs: Long): Boolean {
         val w = try { windowsOf(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return false
         if (!baseAfterHigh9862(w)) return false
-        val own = try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }
+        val own = try { ChartDirection9607.ownDemandNow9882(ts, nowMs) } catch (_: Throwable) { false }
         if (own) newLegs9862.incrementAndGet()
         return own
     }

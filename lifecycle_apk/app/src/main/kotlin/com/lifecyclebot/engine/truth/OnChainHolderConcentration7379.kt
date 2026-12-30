@@ -102,21 +102,18 @@ object OnChainHolderConcentration7379 {
 
     private class Job9401(val mint: String, val askedAtMs: Long, val body: () -> Unit) : Runnable { override fun run() = body() }
 
-    /** Newest first: a new request goes to the head; when full, the oldest (the tail) is dropped and released. */
-    private class NewestFirst9401(cap: Int) : java.util.concurrent.LinkedBlockingDeque<Runnable>(cap) {
-        override fun offer(e: Runnable): Boolean {
-            while (!offerFirst(e)) {
-                val old = pollLast() ?: return false
-                dropped9401.incrementAndGet()
-                (old as? Job9401)?.let { pending.remove(it.mint) }
-            }
-            return true
-        }
-    }
+    private fun priority9882(mint: String): Boolean = try {
+        com.lifecyclebot.engine.SafetyProofPriority8310.sinceDeferred9409(mint, System.currentTimeMillis())?.let { it in 0L..120_000L } == true ||
+            AdmissionProspect8136.isActive8136(mint, System.currentTimeMillis())
+    } catch (_: Throwable) { false }
+
+    private val queue9882 = HolderReadQueue9882(QUEUE_9401,
+        { (it as? Job9401)?.let { job -> priority9882(job.mint) } == true },
+        { old -> dropped9401.incrementAndGet(); (old as? Job9401)?.let { pending.remove(it.mint) } })
 
     private val refresh by lazy {
         java.util.concurrent.ThreadPoolExecutor(THREADS_9401, THREADS_9401, 0L, java.util.concurrent.TimeUnit.SECONDS,
-            NewestFirst9401(QUEUE_9401), java.util.concurrent.ThreadFactory { job ->
+            queue9882, java.util.concurrent.ThreadFactory { job ->
                 Thread(job, "holder-proof").apply { isDaemon = true }
             }).also { com.lifecyclebot.util.IdleThreads9728.release(it) }
     }
@@ -147,7 +144,10 @@ object OnChainHolderConcentration7379 {
     fun requestFresh(mint: String, ageMs: Long) {
         if (mint.isBlank()) return
         if (peek8522(mint, ageMs) != null) { cached9401.incrementAndGet(); return }
-        if (!pending.add(mint)) return
+        if (!pending.add(mint)) {
+            if (priority9882(mint)) queue9882.promote { (it as? Job9401)?.mint == mint }
+            return
+        }
         asked9401.incrementAndGet()
         val at = System.currentTimeMillis()
         try {

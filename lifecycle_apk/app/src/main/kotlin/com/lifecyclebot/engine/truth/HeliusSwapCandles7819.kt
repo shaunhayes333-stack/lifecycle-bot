@@ -260,7 +260,15 @@ object HeliusSwapCandles7819 {
                     if (fallback != null) try { fallback(mint) } catch (_: Exception) { refusal8386("buy_flow_fallback_error_9878") }
                 }
                 // The trades it waited for are here: the coin is checked again on them, every gate as it stands.
-                if (trades > 0) try { ChartTurn9727.onTrade(mint, System.currentTimeMillis()) } catch (_: Exception) {}
+                if (trades > 0) try {
+                    val landedAt = System.currentTimeMillis()
+                    ChartTurn9727.onTrade(mint, landedAt)
+                    // A completed per-mint answer may fix the stage/flow defer
+                    // without a colour turn. Re-evaluate through the ordinary
+                    // proof wake, only if a readable field actually exists.
+                    val read = TradeTape8100.read8100(mint, landedAt)
+                    if (read?.executedBp != null || read?.shape != null) ProofLanded9409.landed9409(mint, landedAt)
+                } catch (_: Exception) {}
             }, "buy-trades-9760").apply { isDaemon = true }.start()
             true
         } catch (_: Throwable) {

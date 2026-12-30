@@ -55,7 +55,7 @@ class Aate9619EarlyDeskLiveTest {
         val econ = adm.indexOf("return done(Terminal8136.REFUSE, \"EXECUTION_ECONOMICS_8136\", true, chosen)")
         assertTrue(desk > 0 && pocket in 1 until desk && desk < econ)
         val rule = adm.substring(adm.indexOf("fun earlyDesk9619("), adm.indexOf("fun specialistQualified8539("))
-        assertTrue(rule.contains("c.chartWait9607 != null || c.pastPeak9603 != null || c.freshTopFading9606 != null"))
+        assertTrue(rule.contains("ChartDirection9607.executionChartWait9882(c.chartWait9607) != null || c.pastPeak9603 != null || c.freshTopFading9606 != null"))
         assertTrue(rule.contains("c.safetyRefusal != null || c.structuralRisk != null || !c.nativeQualified8213"))
         assertTrue(rule.contains("if (!(c.hotLaunch || c.historyUnavailable8283.isNotEmpty())) return false"))
         assertFalse("no pooled record decides a coin", rule.contains("deskMove") || rule.contains("ledger") || rule.contains("mean"))

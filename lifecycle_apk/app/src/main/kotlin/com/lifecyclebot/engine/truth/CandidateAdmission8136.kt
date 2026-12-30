@@ -683,10 +683,11 @@ object CandidateAdmission8136 {
         // It sits at step 1 for the reason 9603 does: every later step is a way round a timing read. Binding in
         // LaneAuthority8577 for a lane's own buy and a model pick, hard in PaperMirror8757; an armed launch fire and a launch
         // door pass (R20) are not stopped by it. Not a learned door; it changes with a backtest and the owner's word (R177).
-        if (c.live && c.chartWait9607 != null) {
+        val chartWait9882 = ChartDirection9607.executionChartWait9882(c.chartWait9607)
+        if (c.live && chartWait9882 != null) {
             trace += "chart9607=${c.chartRead9607}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${c.chartWait9607}_${c.lane.uppercase()}") } catch (_: Throwable) {}
-            return done(Terminal8136.REFUSE, c.chartWait9607, true, c.selectedSetup)
+            return done(Terminal8136.REFUSE, chartWait9882, true, c.selectedSetup)
         }
         // V5.0.8546 — the regime master switch: in a COLD meme market (MemeRegime8546) LIVE opens nothing new. A door: its
         // refused record can unbind it. (V5.0.8687 — a paper-book family proof no longer carries a coin past it.)
@@ -1111,7 +1112,7 @@ object CandidateAdmission8136 {
         // had stopped trading within 12 minutes of the look, and 9 of the 20 this record had graded as 15-minute wins had already
         // stopped trading by then.
         if (offPumpPocket9612(c, criticalMissing8170.isEmpty() && !stale)) {
-            trace += PocketSignal9613.read9613(c.mint, c.capUsd9612, c.liqUsd9612, c.chartWait9607, c.pastPeak9603, c.freshTopFading9606, true, true).fdgLine9613()
+            trace += PocketSignal9613.read9613(c.mint, c.capUsd9612, c.liqUsd9612, ChartDirection9607.executionChartWait9882(c.chartWait9607), c.pastPeak9603, c.freshTopFading9606, true, true).fdgLine9613()
             trace += "offPumpPocket9612 cap=${fmt8136(c.capUsd9612)} liq=${fmt8136(c.liqUsd9612)} gross=${fmt8136(decisionGross)} cost=${fmt8136(c.costPct)} chart=${c.chartRead9607}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${OFF_PUMP_POCKET_9612}_${c.lane.uppercase()}") } catch (_: Throwable) {}
         }
@@ -1294,7 +1295,7 @@ object CandidateAdmission8136 {
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_NO_SETUP_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
                 return done(Terminal8136.REFUSE, "LIVE_NO_SETUP_UNPROVEN_9678", true, chosen)
             }
-            if (c.pastPeak9603 != null || c.freshTopFading9606 != null || c.chartWait9607 != null) {
+            if (c.pastPeak9603 != null || c.freshTopFading9606 != null || ChartDirection9607.executionChartWait9882(c.chartWait9607) != null) {
                 trace += "liveExhaustionConflict9678 life=${c.pastPeak9603 ?: "-"} fade=${c.freshTopFading9606 ?: "-"} chart=${c.chartWait9607 ?: "-"}"
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_EXHAUSTION_CONFLICT_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
                 return done(Terminal8136.REFUSE, "LIVE_EXHAUSTION_CONFLICT_9678", true, chosen)
@@ -1509,14 +1510,14 @@ object CandidateAdmission8136 {
 
     /** Pure (R179): LIVE, in the pocket, price and critical facts read, and nothing that stands first refused it. */
     fun offPumpPocket9612(c: Candidate8136, factsRead: Boolean): Boolean =
-        c.live && factsRead && inPocket9612(c.mint, c.capUsd9612, c.liqUsd9612) && c.chartWait9607 == null &&
+        c.live && factsRead && inPocket9612(c.mint, c.capUsd9612, c.liqUsd9612) && ChartDirection9607.executionChartWait9882(c.chartWait9607) == null &&
             c.pastPeak9603 == null && c.freshTopFading9606 == null && c.safetyRefusal == null && c.structuralRisk == null
 
     const val EARLY_DESK_FIRST_9619 = "EARLY_DESK_FIRST_9619"
 
     /** V5.0.9619 (R184): a LIVE coin an early engine just named, lane-qualified, too young for a move read, its own guards clear. */
     fun earlyDesk9619(c: Candidate8136, factsRead: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean {
-        if (!c.live || !factsRead || c.chartWait9607 != null || c.pastPeak9603 != null || c.freshTopFading9606 != null ||
+        if (!c.live || !factsRead || ChartDirection9607.executionChartWait9882(c.chartWait9607) != null || c.pastPeak9603 != null || c.freshTopFading9606 != null ||
             c.safetyRefusal != null || c.structuralRisk != null || !c.nativeQualified8213) return false
         if (!com.lifecyclebot.engine.cortex.SetupAuthority8535.namedEvent(c.nativeSetup8213)) return false
         if (!(c.hotLaunch || c.historyUnavailable8283.isNotEmpty())) return false

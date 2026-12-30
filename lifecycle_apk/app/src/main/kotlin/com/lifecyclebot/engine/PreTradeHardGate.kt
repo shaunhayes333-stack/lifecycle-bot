@@ -126,12 +126,14 @@ object PreTradeHardGate {
     }
 
     private fun deferSafetyProof(ts: TokenState, reason: String, pending: List<String>, callSite: String): Verdict {
+        // Establish priority before enqueueing: otherwise a qualified deferred
+        // candidate is indistinguishable from the background safety scan.
+        if (!probing8705()) SafetyProofPriority8310.noteDeferred8310(ts.mint, reason)
         if (pending.any { it.startsWith("HOLDER_") })
             com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.requestFresh(ts.mint, SAFETY_FRESH_MS)
         val detail = pending.joinToString("|").take(220)
         val verdict = Verdict(false, "DEFER_SAFETY_PROOF", "$reason|$detail", pending.map { it.substringBefore(':') }.distinct())
         if (probing8705()) return verdict
-        SafetyProofPriority8310.noteDeferred8310(ts.mint, reason)  // V5.0.8310 — current proof + cycle slot next
         try {
             ForensicLogger.lifecycle(
                 "PRETRADE_SAFETY_PROOF_DEFER",

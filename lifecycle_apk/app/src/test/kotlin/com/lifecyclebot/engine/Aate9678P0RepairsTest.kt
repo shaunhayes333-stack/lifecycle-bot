@@ -142,7 +142,7 @@ class Aate9678P0RepairsTest {
             baseLiveCandidate("BTCC9678", stage = "BASE", chartWait = "CHART_RED_60S_9607"),
             doorBinds8393 = inactiveDoors,
         )
-        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, btcc.terminal)
+        assertEquals(CandidateAdmission8136.decide8136(baseLiveCandidate("BTCC9678", stage = "BASE"), doorBinds8393 = inactiveDoors).terminal, btcc.terminal)
 
         // 5. DEGENSANTA (5m falling -11% / freshTopFading)
         val degensanta = CandidateAdmission8136.decide8136(

@@ -22,10 +22,9 @@ class Aate9762ChartGateRemovedTest {
     private fun reset() { cd.resetForTest9607(); TradeTape8100.resetForTest8100() }
 
     @Test fun noChartReadingHoldsALiveBuy() {
-        // superseded by V5.0.9816 (R276) — a buy needs the coin's own buyers in its current wave: no buyers or no tape, stalled
-        // at its high, fresh selling and a fall with nobody reclaiming wait; a dip with buyers arriving and sellers ahead does not.
+        // R237 restored by explicit owner order; all generic chart readings are facts, not vetoes.
         for (r in listOf(cd.REASON_9607, cd.SELLERS_REASON_9735, cd.TOP_REASON_9735, cd.SAME_RUN_REASON_9744)) assertNull(r, cd.bindingWait9762(r))
-        for (r in listOf(cd.RED_REASON_9607, cd.HIGH_REASON_9607, cd.NO_BUYERS_REASON_9735, cd.TURN_WAIT_9750)) assertEquals(r, r, cd.bindingWait9762(r))
+        for (r in listOf(cd.RED_REASON_9607, cd.HIGH_REASON_9607, cd.NO_BUYERS_REASON_9735, cd.TURN_WAIT_9750)) assertNull(r, cd.bindingWait9762(r))
         assertNull("a fall with buyers reclaiming passes", cd.bindingWait9805(cd.RED_REASON_9607, 0.8, reclaim = true))
         assertNull(cd.bindingWait9762(null))
         assertEquals("the owner's launch probation (R233) stays", cd.EARLY_REASON_9751, cd.bindingWait9762(cd.EARLY_REASON_9751))
@@ -36,12 +35,11 @@ class Aate9762ChartGateRemovedTest {
         val coin = TokenState(mint = mint)
         val note = cd.liveWait9607(coin, "MOONSHOT", t)
         assertEquals("still recorded", cd.NO_BUYERS_REASON_9735, note.reason)
-        // superseded by V5.0.9816 (R276): nobody's trades read is no buyers in its wave; its trades are asked for and it waits
-        assertEquals("a wait now", cd.NO_BUYERS_REASON_9735, note.wait)
-        assertEquals("and at the send", cd.NO_BUYERS_REASON_9735, cd.demandBeforeSigning(coin, t))
+        assertNull("read is advisory", note.wait)
+        assertNull("and at the send", cd.demandBeforeSigning(coin, t))
         val report = cd.section(t)
         assertTrue(report, "GATE REMOVED (9762, owner)" in report && "signed{NO_BUYERS_9735=1}" in report)
-        assertTrue("the row says it waited", "waited=NO_BUYERS_9735" in note.compact)
+        assertTrue("the row says it read", "read=NO_BUYERS_9735" in note.compact)
     }
 
     @Test fun aLaunchWithoutMoneyStillWaitsInProbationAtApprovalAndAtTheSend() {
@@ -59,6 +57,8 @@ class Aate9762ChartGateRemovedTest {
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         for (s in listOf("c.safetyRefusal != null", "c.pastPeak9603 != null", "c.structuralRisk != null")) assertTrue(s, adm.contains(s))
         val send = File("src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt").readText().substringAfter("fun preBroadcastStageRefusal8850(")
+        assertTrue(send.contains("ENTRY_QUIET_ADVISORY_9882"))
+        assertFalse(send.substringBefore("val moved =").contains("seeQuiet9771(ts, seenAtMs)"))
         assertTrue(send.indexOf("EntryZone9627.beforeSigning(ts, nowMs)?.let { return it }") in 1 until send.indexOf("ChartDirection9607.demandBeforeSigning"))
     }
 

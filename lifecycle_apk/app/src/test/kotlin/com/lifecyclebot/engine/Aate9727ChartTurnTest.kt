@@ -36,6 +36,19 @@ class Aate9727ChartTurnTest {
         assertTrue(woken.isEmpty())
     }
 
+    @Test fun intermediateAdmissionCannotResetTheWakeBudget() {
+        var t = t0
+        repeat(ChartTurn9727.MAX_WAKES) {
+            ChartTurn9727.refused("bounded", "LIFE_SPENT_9603", t)
+            t += 2_000L
+            assertTrue(ChartTurn9727.onTrade("bounded", t, green))
+            ChartTurn9727.admitted("bounded")
+            t += 2_000L
+        }
+        ChartTurn9727.refused("bounded", "LIFE_SPENT_9603", t)
+        assertFalse(ChartTurn9727.onTrade("bounded", t + 2_000L, green))
+    }
+
     @Test fun aSafetyRefusalIsNotAnsweredByAGreenChart() {
         for (r in listOf("SAFETY_REFUSED_8136", "STRUCTURAL_RISK_8136", "MAYHEM_MODE_7943", "DATA_INCOMPLETE_DEFER_8136", null, ""))
             assertFalse("$r", ChartTurn9727.answerable(r))

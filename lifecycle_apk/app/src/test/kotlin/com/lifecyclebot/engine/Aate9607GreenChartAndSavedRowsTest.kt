@@ -92,15 +92,15 @@ class Aate9607GreenChartAndSavedRowsTest {
             assertTrue(r, r.startsWith(ChartDirection9607.REASON_9607 + "_"))
     }
 
-    @Test fun aLiveBuyOfAnyLaneWaitsAndPaperDoesNotAndTheListsCoverIt() {
+    @Test fun aLiveBuyOfAnyLaneHasTheSameDecisionWithOrWithoutTheChartReading() {
         fun cand(live: Boolean, lane: String, wait: String?) = CandidateAdmission8136.Candidate8136(
             mint = "chart-9607", lane = lane, selectedSetup = null, priceAgeMs = 500L, expectedGrossPct = 40.0, costPct = 5.0,
             live = live, stage = "MID_ACCUMULATION", chartWait9607 = wait, chartRead9607 = "RED 60s=-4.8% 5m=-9.1% high=0.71")
         for (lane in listOf("CORE", "PROJECT_SNIPER", "QUALITY", "EXPRESS", "MOONSHOT", "CASHGEN", "SHITCOIN", "DIP_HUNTER")) {
             val d = CandidateAdmission8136.decide8136(cand(true, lane, ChartDirection9607.RED_REASON_9607))
-            assertEquals(lane, CandidateAdmission8136.Terminal8136.REFUSE, d.terminal)
-            assertEquals(lane, ChartDirection9607.RED_REASON_9607, d.reason)
-            assertTrue(lane, d.trace.any { it.startsWith("chart9607=RED") })
+            val noChart = CandidateAdmission8136.decide8136(cand(true, lane, null))
+            assertEquals(lane, noChart.terminal, d.terminal)
+            assertEquals(lane, noChart.reason, d.reason)
         }
         assertFalse("paper keeps its own record", CandidateAdmission8136.decide8136(cand(false, "CORE", ChartDirection9607.RED_REASON_9607)).reason
             .orEmpty().startsWith(ChartDirection9607.REASON_9607))
@@ -117,7 +117,7 @@ class Aate9607GreenChartAndSavedRowsTest {
         assertTrue(launch.substringAfter("private val LAUNCH_ADVISORIES_9278 = listOf(").substringBefore("\n    )").contains("ChartDirection9607.HIGH_REASON_9607"))   // superseded by V5.0.9727 — only the stall at the high; a falling chart binds
         assertFalse(launch.substringAfter("private val NEVER_9277 = listOf(").substringBefore("\n    )").contains("CHART_NOT_GREEN"))
         val adm = File("$dir/CandidateAdmission8136.kt").readText()
-        assertTrue(adm.contains("if (c.live && c.chartWait9607 != null) {"))
+        assertTrue(adm.contains("if (c.live && chartWait9882 != null) {"))
         assertTrue("read for every lane, live only", adm.contains("val chart9607 = if (live8290) (try { ChartDirection9607.liveWait9607(ts, lane, nowMs) }"))
         assertTrue(adm.contains("chartWait9607 = chart9607?.wait,"))   // superseded by V5.0.9762 — the reading is recorded; only the launch probation waits
         assertTrue(adm.contains("chartRead9607 = chart9607?.compact.orEmpty(),"))

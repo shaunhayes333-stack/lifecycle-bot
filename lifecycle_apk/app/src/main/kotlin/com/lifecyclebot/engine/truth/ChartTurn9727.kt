@@ -213,10 +213,10 @@ object ChartTurn9727 {
             synchronized(old) {
                 // An admitted score wait retains its budget, but is no longer listening.
                 // A real return to probation must reconnect it without another six wakes.
-                if (waits[mint] === old && old.recheckAfter > 0L && old.pending == null &&
+                if (waits[mint] === old && old.pending == null &&
                     !old.armed && old.wakes < MAX_WAKES && nowMs > old.atMs) {
                     old.atMs = nowMs
-                    old.recheckAfter = nowMs
+                    if (old.recheckAfter > 0L) old.recheckAfter = nowMs
                     old.armed = true
                 }
             }
@@ -256,11 +256,14 @@ object ChartTurn9727 {
     fun admitted(mint: String) {
         waits.computeIfPresent(mint) { _, w ->
             synchronized(w) {
-                if (w.recheckAfter <= 0L) null else {
-                    // Admission precedes FDG. Keep the retry budget if FDG still refuses.
-                    w.armed = false
-                    w
-                }
+                // Admission precedes FDG: disarm the in-flight review, but retain its
+                // bounded wake budget so a later refusal does not start from zero.
+                // The score review can still be inside its reserved pass. Its
+                // subsequent FDG refusal must retain that exact reservation.
+                if (w.recheckAfter <= 0L) w.pending?.taken()
+                w.armed = false
+                w.returningFromProbation = false
+                w
             }
         }
     }
@@ -309,7 +312,7 @@ object ChartTurn9727 {
         synchronized(w) {
             if (!due(w, nowMs) || !(w.needsLaunchProof || w.recheckAfter > 0L || w.needsBuyers || w.recovery)) return false
         }
-        if (launchBreadthNow(mint, nowMs) != 3) return false
+        if (synchronized(w) { w.needsLaunchProof } && launchBreadthNow(mint, nowMs) != 3) return false
         return onTrade(mint, nowMs)
     }
 
@@ -330,12 +333,21 @@ object ChartTurn9727 {
                     if (!com.lifecyclebot.engine.market.BuyerFlow8666.followThroughAfter(mint, w.recheckAfter, nowMs)) return false
                     demandRecovered9878(mint, nowMs)
                 } else if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)
-                else {
+                else if (w.nativePressure) {
+                    // The independently requested pressure field landed. It is
+                    // enough to schedule a review, not enough to authorize a buy.
+                    // Do not put the removed chart veto on the wake path.
+                    w.readAtMs = nowMs
+                    true
+                } else if (w.needsLaunchProof) {
+                    if (launchBreadthNow(mint, nowMs) != 3) return false
+                    w.readAtMs = nowMs
+                    true
+                } else {
                     // An incomplete demand sample cannot spend the direction read. The next
                     // execution may be the third buy or the last print to overtake selling.
                     // Do not spend a bounded launch wake on anonymous prints or a
                     // backfill. The third signed live buyer can wake this same mint.
-                    if (w.needsLaunchProof && launchBreadthNow(mint, nowMs) != 3) return false
                     if (w.needsBuyers && !buyersPossible(mint, nowMs)) return false
                     w.readAtMs = nowMs
                     greenNow(mint, nowMs) ||

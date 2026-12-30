@@ -1,66 +1,72 @@
 {
-  "version": "5.0.9881",
-  "baseline": "e2bb76e7ae2951ccb2e3868575d451317d734cc5",
+  "version": "5.0.9882",
+  "baseline": "4671cd53310cc1b33ad0819057ecfc2e6a5a1d4b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The Android verifier failed on the previous decision method. Move six operations into ordinary methods. A timed setup on the current mint should reach its live specialist even when the historical chooser would discard it. New buyer evidence and scores must invalidate both prior admissions and refusals.",
-  "authority": "Owner 30 December. Live meme setups belong to the trading lanes. Preserve the current lane, mint and signed run at admission and the exact sealed owner after FDG. Preserve hard safety, quote, funding, receipt and exit protections.",
+  "hypothesis": "5.0.9881 runtime had 0 FDG approvals, 0 tickets, 220 chart-labelled blocks, 135 life-spent and 65 incomplete-data blocks. A reinstated generic chart veto ran at admission and signing; independent proof requests were dropped or held behind ordinary read cooldown. Restore R237 and protect the qualifying candidate\u2019s read path.",
+  "authority": "Owner 30 Dec: chart gate was killed; fix all issues one by one and prove qualifying tokens can pass. Common chart reading is diagnostic only; independently observed launch probation, lane setup, life/stage, safety, quote, funding, execution sellability and exits retain authority.",
   "regression_risks": [
-    "A newly recognised setup might be entered at the wrong time. Require timed distinct signed demand and a current run for the three structure reads.",
-    "An unchanged approved lane cannot be replaced by another lane on a memo refresh. Do not reuse a prior PAPER verdict in LIVE.",
-    "An Android verification error on class load can block the entire trader even if compilation succeeds. Verify startup and device smoke on the same commit."
+    "Previously chart-vetoed highs may now pass their independent checks; compare per-mint selected setup and actual after-cost result, keep prior loser fixtures and safety controls.",
+    "Protected proof read queue may defer background work; fixed bound, rejected requests release reservation, no extra RPC workers.",
+    "A newly landed history page may cause one bounded full-pass retry but may not be interpreted as a live print or confirmed trade.",
+    "Preserve old historical winner/loser comparator and original first-heard clocks; no Android or phone evidence yet."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Match events owned by the present lane on the present frame",
-      "measure": "Compare the same mint, lane, setup and lot with 9880 source. Keep all receipts, first heard, ticket, approval, signed leg, protected partial, terminal fee, refusal, unknown and timeout separately. Android startup failed on the parent.",
-      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
-      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
+      "mechanism": "Preserve existing intake and wake budget; reconnect returning probation on its own evidence.",
+      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
+      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
+      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
     },
     "buys": {
-      "mechanism": "Allow holder and depth reads only on a signed run when no timed event leads",
-      "measure": "Compare the same mint, lane, setup and lot with 9880 source. Keep all receipts, first heard, ticket, approval, signed leg, protected partial, terminal fee, refusal, unknown and timeout separately. Android startup failed on the parent.",
-      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
-      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
+      "mechanism": "Remove generic chart veto at both admission and pre-sign; reserve actual proof reads, keep independent safety and entry requirements.",
+      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
+      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
+      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
     },
     "decision_delay": {
-      "mechanism": "Replace stale election memo results on changed tape or wallet evidence",
-      "measure": "Compare the same mint, lane, setup and lot with 9880 source. Keep all receipts, first heard, ticket, approval, signed leg, protected partial, terminal fee, refusal, unknown and timeout separately. Android startup failed on the parent.",
-      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
-      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
+      "mechanism": "Rerun on real history proof without waiting for a colour turn; bounded priority protects pending holder requests.",
+      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
+      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
+      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
     },
     "buy_delay": {
-      "mechanism": "Preserve a sealed owner at handoff and the existing unsigned recheck",
-      "measure": "Compare the same mint, lane, setup and lot with 9880 source. Keep all receipts, first heard, ticket, approval, signed leg, protected partial, terminal fee, refusal, unknown and timeout separately. Android startup failed on the parent.",
-      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
-      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
+      "mechanism": "Remove unnecessary synchronous quiet chart read, preserve launch probation and actual quote/sign controls.",
+      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
+      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
+      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
     },
     "speed": {
-      "mechanism": "Separate six groups of local registers and branches for Android verification",
-      "measure": "Compare the same mint, lane, setup and lot with 9880 source. Keep all receipts, first heard, ticket, approval, signed leg, protected partial, terminal fee, refusal, unknown and timeout separately. Android startup failed on the parent.",
-      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
-      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
+      "mechanism": "Fixed-size queues and existing read/credit caps, no increased concurrency.",
+      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
+      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
+      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
     },
     "profit_capture": {
-      "mechanism": "Leave the quarter sale and lot-specific floors unchanged",
-      "measure": "Compare the same mint, lane, setup and lot with 9880 source. Keep all receipts, first heard, ticket, approval, signed leg, protected partial, terminal fee, refusal, unknown and timeout separately. Android startup failed on the parent.",
-      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
-      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
+      "mechanism": "No exit/stop/profit-lock change. Compare same position entry, partials, peak and exit.",
+      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
+      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
+      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
     },
     "net_equity": {
-      "mechanism": "Count original cash and fee entries once and retain all partials",
-      "measure": "Compare the same mint, lane, setup and lot with 9880 source. Keep all receipts, first heard, ticket, approval, signed leg, protected partial, terminal fee, refusal, unknown and timeout separately. Android startup failed on the parent.",
-      "acceptance": "Require fresh demand and unchanged safety authority. No lost protection, duplicate orders or worse after-cost execution.",
-      "missing": "Matched live replay, device resources, latency and actual financial results outstanding."
+      "mechanism": "No accounting or cash authority changes. Compare exact automatic position receipts after costs; include refused and no-fill episodes.",
+      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
+      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
+      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneExecutionCoordinator.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemeEntrySetups.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTradeReads9760.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyElection8243.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/LearningCounterActivity.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FullHolderRead9410.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderReadQueue9882.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt"
   ],
   "tests": [
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeEntrySetupsTest.kt",
@@ -81,24 +87,44 @@
     "tools/test_no_regression.py",
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
-    "lifecycle_apk/ci/cortex-jvm/run.sh"
+    "lifecycle_apk/ci/cortex-jvm/run.sh",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9401HolderReadNewestFirstTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9882ProofQueueAndFlowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9882QualifiedBuyPathTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ChartTurnTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8948EvidenceWaitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9862PastPeakNewLegTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateChartTurnReservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateProbationReturnTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9874QualifiedFlowReadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9607GreenChartAndSavedRowsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
+    "lifecycle_apk/ci/test_buy_authority_9882.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeEvidenceWakeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeFdgIsolationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneExecutionCoordinator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeElectionEvidenceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemeEntrySetups.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeEntrySetupsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeEntrySetupsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeEntrySetupsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyElection8243.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeElectionEvidenceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/LearningCounterActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeEntrySetupsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9401HolderReadNewestFirstTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTradeReads9760.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9882ProofQueueAndFlowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9882QualifiedBuyPathTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ChartTurnTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8948EvidenceWaitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FullHolderRead9410.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9401HolderReadNewestFirstTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8948EvidenceWaitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderReadQueue9882.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9882ProofQueueAndFlowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9401HolderReadNewestFirstTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9862PastPeakNewLegTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "015ab9edf5965bcc88672ffc080c3e616513dc38b75ed7118540e63acde47625",
+    "tested_change": "6d87930795e60e5fddbaebe9702641f1c73f38c6459180ce137b2c5f242e9954",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Recheck all fourteen supplied setup and lane combinations with their actual menu predicates, missing inputs and adverse controls. A full-menu low-cap crowd fixture must keep DEV_HOLDS_CROWD_BUYS. Compare the exact score and witness revision before and after a memo hit. Compare the Android method budget with 9880. No claims of recovered fills. Verify the runner bank and trails independently of setup selection."
+  "controlled_comparison": "Actual queue/read JVM positive and negative controls; chart boundary adapters plus full Android candidate tests. Historical comparator is retained. This is not a gate-to-wire or real-fill proof; Android CI, device and matched per-token evidence remain open."
 }

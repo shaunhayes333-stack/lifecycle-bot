@@ -43,10 +43,10 @@ class Aate9746LiveYesTest {
         val d = CandidateAdmission8136.decide8136(run)
         assertNotEquals("the unread flow no longer parks it", Terminal8136.DEFER_DATA, d.terminal)
         assertTrue(d.trace.any { it.startsWith("confirmedRun9746 optionalFlow=") })
-        // Every other no still stands for a coin on a run. The old release asked none of these.
+        // Independent safety and spent-life refusals still stand. Chart is advisory.
+        assertEquals(d.terminal to d.reason, CandidateAdmission8136.decide8136(run.copy(chartWait9607 = ChartDirection9607.SELLERS_REASON_9735)).let { it.terminal to it.reason })
         for ((why, c) in listOf(
             CoinLife9603.REASON_9603 to run.copy(pastPeak9603 = "0.44@225m"),
-            ChartDirection9607.SELLERS_REASON_9735 to run.copy(chartWait9607 = ChartDirection9607.SELLERS_REASON_9735),
             "SAFETY_REFUSED_8136" to run.copy(safetyRefusal = "HONEYPOT"))) {
             val no = CandidateAdmission8136.decide8136(c)
             assertEquals(why, no.reason); assertEquals("CANDIDATE_ADMISSION_8136_$why", LiveEdgeGate7877.liveNo9746(no))

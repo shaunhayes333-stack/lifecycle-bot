@@ -153,12 +153,15 @@ object EvidenceWait8948 {
      * (SafetyProofPriority8310's prospect rule, at most one forced report per 30 s, so RugCheck is not asked every pass),
      * a fresh price, the authority read.
      */
+    internal fun needsOwnHistory9882(causes: List<String>): Boolean =
+        causes.any { "FLOW_UNOBSERVED" in it || "STAGE_UNRESOLVED" in it }
+
     private fun ask8948(ts: TokenState, nowMs: Long, causes: List<String>) {
         asked.incrementAndGet()
         // V5.0.9769 — phone, 28 Dec: 13 of the 28 pocket coins held on data were held on FLOW_UNOBSERVED, their own trades, and this asked for
         //    every other proof. The coin's reader answers that wait; the flow check then judges what it reads as it always did.
-        if (causes.any { "FLOW_UNOBSERVED" in it }) try { if (ChartDirection9607.askBuying9769?.invoke(ts.mint) == true) flowAsked9769.incrementAndGet() } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.SafetyProofPriority8310.noteDeferred8310(ts.mint, "EVIDENCE_WAIT_8948", nowMs) } catch (_: Throwable) {}
+        if (needsOwnHistory9882(causes)) try { if (ChartDirection9607.askBuying9769?.invoke(ts.mint) == true) flowAsked9769.incrementAndGet() } catch (_: Throwable) {}
         try { CandidateMarkFresh8094.ensureFresh8094(ts, nowMs) } catch (_: Throwable) {}
         try { AuthorityProofPrefetch8136.prefetchIfLive8136(ts.mint) } catch (_: Throwable) {}
     }

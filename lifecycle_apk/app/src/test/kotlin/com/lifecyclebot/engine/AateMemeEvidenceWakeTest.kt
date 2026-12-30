@@ -49,6 +49,20 @@ class AateMemeEvidenceWakeTest {
         assertEquals(Turn.MAX_WAKES, count)
     }
 
+    @Test fun nativePressureAndLaunchBreadthWakeWithoutGreen() {
+        var dispatched = 0
+        Turn.dispatchGreen = { _, w -> dispatched++; w.taken() }
+        Turn.refused(mint, Turn.NATIVE_PRESSURE, t)
+        assertFalse(Turn.onTrade(mint, t + 2_000L) { _, _ -> false })
+        repeat(6) { i -> buy(i, t + 2_001L + i) }
+        assertTrue("actual executed pressure is readable", Turn.pressureAvailable(mint, t + 2_010L))
+        assertTrue("wakes the normal evaluation even without green", Turn.onTrade(mint, t + 2_010L) { _, _ -> false })
+        assertEquals(1, dispatched)
+        Turn.refused(mint, "ENTRY_ZONE_WAIT_FOR_DISTINCT_BUYERS:2", t + 3_000L)
+        assertTrue("three identified buyers, no chart condition", Turn.onTrade(mint, t + 5_000L) { _, _ -> false })
+        assertEquals(2, dispatched)
+    }
+
     @Test fun incompleteDemandDoesNotConsumeTheReadGap() {
         repeat(2) { buy(it, t - 3000L + it * 1000L) }
         Tape.note8100(mint, 1.0, 3.5, false, t - 50)

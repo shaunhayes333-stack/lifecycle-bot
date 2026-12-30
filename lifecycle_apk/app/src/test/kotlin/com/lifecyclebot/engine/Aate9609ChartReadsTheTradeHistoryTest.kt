@@ -125,7 +125,7 @@ class Aate9609ChartReadsTheTradeHistoryTest {
         assertTrue(src.contains("!read.real && !(pastFirstHour && read.steady9705) -> null"))
         assertTrue(src.contains("fun readOf9608(ts: TokenState, nowMs: Long): Read9607 = tapeOf9609(ts.mint, nowMs) ?: read9607(marks9607(ts), ts.lastPrice, nowMs)"))
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-        assertTrue(adm.contains("return done(Terminal8136.REFUSE, c.chartWait9607, true, c.selectedSetup)"))
+        assertTrue(adm.contains("return done(Terminal8136.REFUSE, chartWait9882, true, c.selectedSetup)"))
     }
 
     @Test fun aBuyTheAdmissionTookIsNotTakenBackSecondsLaterForStallingAtItsHigh() {

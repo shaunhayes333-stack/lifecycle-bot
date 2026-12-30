@@ -22,6 +22,14 @@ class Aate8948EvidenceWaitTest {
     @Before fun setUp() { EvidenceWait8948.resetForTest8948(); direct.clear(); EvidenceWait8948.direct8948 = { m, slot -> direct += m to slot } }
     @After fun tearDown() { EvidenceWait8948.resetForTest8948(); EvidenceWait8948.direct8948 = null }
 
+    @Test fun historyRequestsCoverStageAndFlowButNotUnrelatedProofs() {
+        assertTrue(EvidenceWait8948.needsOwnHistory9882(listOf("FLOW_UNOBSERVED")))
+        assertTrue(EvidenceWait8948.needsOwnHistory9882(listOf("STAGE_UNRESOLVED")))
+        assertFalse(EvidenceWait8948.needsOwnHistory9882(listOf("HOLDERS_UNREAD", "PRICE_STALE")))
+        val source = src("engine/truth/HeliusSwapCandles7819.kt")
+        assertTrue(source.contains("if (read?.executedBp != null || read?.shape != null) ProofLanded9409.landed9409(mint, landedAt)"))
+    }
+
     @Test fun aDataWaitAsksDirectlyAndRidesUntilDecided() {
         val ts = TokenState(mint = "test-mint", symbol = "TEST")
         EvidenceWait8948.note8948(ts, "LANE_POCKET", "DEFER_DATA", "DATA_INCOMPLETE_DEFER_8136", listOf("PRICE_STALE"), now)
