@@ -26,7 +26,7 @@ class Aate9935UrgentGapTest {
         val life = src("engine/truth/CoinLife9603.kt").substringAfter("internal fun gapPending9933(").substringBefore("\n    }\n")
         assertTrue(life.contains("ChainGap9932.urgent9935(mint, nowMs)"))
         val gap = src("engine/truth/ChainGap9932.kt")
-        assertTrue(gap.contains("if (paid) trade9935(method, params) else keyless9932(method, params)"))
+        assertTrue(gap.contains("if (viaTrade) trade9935(method, params) else keyless9932(method, params)"))
         assertTrue(gap.contains("if (!paid && !started9935.add(mint)) return"))
         assertTrue(gap.contains("private const val URGENT_PER_HOUR_9935 = 6"))
         val keyless = gap.substringAfter("private fun keyless9932(").substringBefore("\n    }\n")

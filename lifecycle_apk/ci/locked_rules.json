@@ -13297,7 +13297,7 @@
     },
     {
       "id": "R613_A_COIN_AT_THE_BUY_IS_READ_AHEAD_OF_THE_QUEUE_9935",
-      "rule": "When the buy gate holds a coin on its queued gap (R408), that coin's gap read starts at once through the trade path's own RPC reads (Helius first), at most 6 coins an hour, with R612's caps; every other gap read stays on the free nodes; a coin is read by one route only.",
+      "rule": "When the buy gate holds a coin on its queued gap (R408), that coin's gap is read at once through the trade path's own RPC reads with Helius getTransactionsForAddress in pages of 100 whole transactions, oldest first; cost cap 6,000 transactions a coin and 6 coins an hour; if its first page is not served the coin is read on the free nodes at once; every other gap read stays on the free nodes; a coin is read by one route only.",
       "owner": "Owner 31 Dec 2026: \"anyone can read from the block chain tho. the data is free\"",
       "evidence": "5.0.9932: gaps read one coin at a time at 450 ms a call; 5.0.9933 holds such a coin's first live look up to 9 minutes.",
       "datamap": "## 5.0.9935. A coin whose buy waits on its gap is read at once, ahead of the free-node queue (R613)",
@@ -13308,11 +13308,23 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
-          "contains": "if (paid) trade9935(method, params) else keyless9932(method, params)"
+          "contains": "private const val URGENT_PER_HOUR_9935 = 6"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
-          "contains": "private const val URGENT_PER_HOUR_9935 = 6"
+          "contains": "if (viaTrade) trade9935(method, params) else keyless9932(method, params)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
+          "contains": "internal const val MAX_PAID_TX_9936 = 6_000"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
+          "contains": "internal const val PAGE_PAID_9936 = 100"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
+          "contains": "if (paid && st == GAP_FAILED_9932) { pagedRefused9936.incrementAndGet(); st = read9932(mint, fromMs, heardMs, birthMs, route(false), sink) }"
         }
       ],
       "history": [
@@ -13321,6 +13333,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9935. A coin whose buy waits on its gap is read at once, ahead of the free-node queue (R613)",
           "approval": "Owner 31 Dec 2026: \"anyone can read from the block chain tho. the data is free\" (coordinator: Helius only for a coin we're about to buy whose gap the free nodes couldn't serve in time)."
+        },
+        {
+          "version": "5.0.9936",
+          "change": "Paid route in pages of 100 whole transactions (getTransactionsForAddress, full, asc, the gap's seconds); cap 6,000 transactions a coin; free-node fallback when the first page is not served. Was: 16 signature pages and one call per transaction.",
+          "datamap": "## 5.0.9936. The paid gap read takes the coin's transactions in pages of 100, not one call each (R613 amended)",
+          "approval": "Owner 31 Dec 2026: \"I always want the better faster smarter\" (coordinator: cheaper and faster in pages; lock the cost cap)."
         }
       ]
     }

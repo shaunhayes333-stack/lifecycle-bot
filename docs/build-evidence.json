@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9935",
-  "baseline": "ce91e805d00d460371123141944244e2e716fa8e",
+  "version": "5.0.9936",
+  "baseline": "38568727c254e4ff5da22ae5a833840c3c8f5e01",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A late-heard coin at the buy gate is judged on its whole life within seconds, not after the free-node queue.",
+  "hypothesis": "A held late-heard coin's whole gap is read in a few calls and seconds, for about a tenth of the credits.",
   "authority": {
-    "entry": "No gate changes; the held coin's gap is read sooner.",
+    "entry": "No gate changes.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "Helius credits: at most 6 coins an hour, up to 816 reads each"
+    "A Helius endpoint that refuses getTransactionsForAddress sends the coin to the free-node route"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "A second background thread for held coins only, off the trading path.",
-      "measure": "urgent9935 in chainGap9932's status line and LIFE_LOOKUP_9603 waits per late-heard coin.",
-      "acceptance": "A held late-heard coin's gap is FILLED or PARTIAL before R408's 9-minute wait ends.",
-      "missing": "No phone run of 5.0.9935 exists. No measured operational or financial gain."
+      "mechanism": "One call per 100 transactions instead of one per transaction, off the trading path.",
+      "measure": "urgent9935, pagedRefused9936, calls and tx in chainGap9932's status line.",
+      "acceptance": "A held coin's gap of 800 transactions read in 8 calls.",
+      "missing": "No phone run of 5.0.9936 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,8 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,24 +67,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9935UrgentGapTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9933LifeWaitsForTheGapTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9935UrgentGapTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9935UrgentGapTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9935UrgentGapTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "06078687c8109e60e98c2afe160f152126030d525de89d5c63dd96304bdbd023",
+    "tested_change": "56e6c33cb8dc36ffcadda1004d27ea873df55e76373b5c3dcb0e3c38576c226c",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9934: a held coin's gap waited in the free-node queue.",
-    "No phone run of 5.0.9935 exists."
+    "5.0.9935: about 816 calls for an 800-transaction gap on the paid route.",
+    "No phone run of 5.0.9936 exists."
   ]
 }

@@ -97,7 +97,7 @@ object ChainGap9932 {
         }
     }
 
-    // ── V5.0.9935 (R613) §A_COIN_AT_THE_BUY_DOES_NOT_WAIT_IN_LINE — a coin whose first live look is waiting on its gap
+    // ── V5.0.9935 (R613) §A_COIN_AT_THE_BUY_DOES_NOT_WAIT_IN_LINE (V5.0.9936: read in pages, readPaged9936) — a coin whose first live look is waiting on its gap
     //    (CoinLife9603.gapPending9933, R408) would otherwise wait behind every coin queued before it, one at a time at the free
     //    nodes' pace. Such a coin is read at once on its own thread through the trade path's own reads (Helius first), at most
     //    [URGENT_PER_HOUR_9935] coins an hour; every other coin stays on the free nodes. ──
@@ -106,7 +106,7 @@ object ChainGap9932 {
     private val jobs9935 = java.util.concurrent.ConcurrentHashMap<String, LongArray>()
     private val started9935 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val urgentTimes9935 = java.util.ArrayDeque<Long>()
-    private val urgent9935 = AtomicLong(); private val urgentRefused9935 = AtomicLong()
+    private val urgent9935 = AtomicLong(); private val urgentRefused9935 = AtomicLong(); private val pagedRefused9936 = AtomicLong()
     private val urgentWorker9935 by lazy {
         ThreadPoolExecutor(1, 1, 30L, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(4)) { r ->
             Thread(r, "chain-gap-urgent-9935").apply { isDaemon = true }
@@ -147,17 +147,21 @@ object ChainGap9932 {
         try {
             val deadline = System.nanoTime() + WORK_MS_9932 * 1_000_000L
             var last = 0L
-            val pace = if (paid) URGENT_PACE_MS_9935 else PACE_MS_9932
-            val get: (String, JSONArray) -> Any? = { method, params ->
-                val wait = pace - (System.currentTimeMillis() - last)
+            fun route(viaTrade: Boolean): (String, JSONArray) -> Any? = { method, params ->
+                val wait = (if (viaTrade) URGENT_PACE_MS_9935 else PACE_MS_9932) - (System.currentTimeMillis() - last)
                 if (wait > 0L) try { Thread.sleep(wait) } catch (_: InterruptedException) {}
                 last = System.currentTimeMillis()
-                if (System.nanoTime() >= deadline) null else { calls.incrementAndGet(); if (paid) trade9935(method, params) else keyless9932(method, params) }
+                if (System.nanoTime() >= deadline) null else { calls.incrementAndGet(); if (viaTrade) trade9935(method, params) else keyless9932(method, params) }
+            }
+            val sink: (ChainLaunchFeed8179.TradeEvent8179, String) -> Unit = { ev, sig ->
+                if (HeliusCurveTape8354.gapPrint9932(ev, sig, System.currentTimeMillis())) taped.incrementAndGet()
             }
             val state = try {
-                read9932(mint, fromMs, heardMs, birthMs, get) { ev, sig ->
-                    if (HeliusCurveTape8354.gapPrint9932(ev, sig, System.currentTimeMillis())) taped.incrementAndGet()
-                }
+                // V5.0.9936 (R613 amended) — the paid route reads the gap's transactions in pages, not one call each; when its
+                // first page is not served (no Helius, or the method refused) the coin is read on the free nodes at once instead
+                var st = if (paid) readPaged9936(mint, fromMs, heardMs, birthMs, route(true), sink) else read9932(mint, fromMs, heardMs, birthMs, route(false), sink)
+                if (paid && st == GAP_FAILED_9932) { pagedRefused9936.incrementAndGet(); st = read9932(mint, fromMs, heardMs, birthMs, route(false), sink) }
+                st
             } catch (_: Throwable) { GAP_FAILED_9932 }
             when (state) { GAP_FILLED_9932 -> filled; GAP_PARTIAL_9932 -> partial; else -> failed }.incrementAndGet()
             CoinRecord9909.gap9932(mint, state, System.currentTimeMillis())
@@ -212,6 +216,57 @@ object ChainGap9932 {
             for (i in dense9932(sample, high, sigs.size, MAX_TX_9932 - sample.size)) one(i)
         }
         return if (complete) GAP_FILLED_9932 else if (read == 0 && !walk.reached) GAP_FAILED_9932 else GAP_PARTIAL_9932
+    }
+
+    // ── V5.0.9936 (R613 amended) §THE_PAID_GAP_IN_PAGES — Helius getTransactionsForAddress returns a curve's transactions oldest
+    //    first, whole (meta.logMessages as getTransaction gives them), filtered to the gap's chain seconds and to successful ones,
+    //    [PAGE_PAID_9936] a call at 10 credits per 100 transactions (Helius docs, getTransactionsForAddress, full mode). 9935 asked
+    //    the same route for up to 16 signature pages and 800 single transactions (about 816 calls); a gap of 800 is now 8 calls
+    //    and about 80 credits, and its whole length up to [MAX_PAID_TX_9936] is read, nothing sampled. ──
+    internal const val PAGE_PAID_9936 = 100
+    internal const val MAX_PAID_TX_9936 = 6_000
+
+    /** Pure (V5.0.9936): the getTransactionsForAddress parameters for one page of the gap of [curve]. */
+    internal fun pagedParams9936(curve: String, fromSec: Long, toSec: Long, token: String?): JSONArray {
+        val opts = JSONObject().put("transactionDetails", "full").put("sortOrder", "asc").put("limit", PAGE_PAID_9936)
+            .put("commitment", "confirmed").put("encoding", "json")
+            .put("maxSupportedTransactionVersion", ChainLaunchFeed8179.MARKET_TX_VERSION_9101)
+            .put("filters", JSONObject().put("status", "succeeded")
+                .put("blockTime", JSONObject().put("gte", fromSec).put("lte", toSec)))
+        if (token != null) opts.put("paginationToken", token)
+        return JSONArray().put(curve).put(opts)
+    }
+
+    /**
+     * V5.0.9936: the gap of [mint] read in pages of whole transactions (getTransactionsForAddress through [get]); every trade goes
+     * to [sink]. FILLED when the last page was reached and the gap starts at the birth, PARTIAL past [MAX_PAID_TX_9936] or when a
+     * later page went unanswered, FAILED when the first did.
+     */
+    internal fun readPaged9936(mint: String, fromMs: Long, heardMs: Long, birthMs: Long, get: (String, JSONArray) -> Any?,
+                               sink: (ChainLaunchFeed8179.TradeEvent8179, String) -> Unit): Int {
+        val curve = PumpRoute9118.curveOf9118(mint)
+        val fromSec = fromMs / 1000L
+        val toSec = heardMs / 1000L - 1L
+        var token: String? = null
+        var read = 0
+        var pages = 0
+        while (read < MAX_PAID_TX_9936) {
+            val res = get("getTransactionsForAddress", pagedParams9936(curve, fromSec, toSec, token)) as? JSONObject
+                ?: return if (pages == 0) GAP_FAILED_9932 else GAP_PARTIAL_9932
+            pages++
+            val rows = res.optJSONArray("data") ?: return if (pages == 1) GAP_FAILED_9932 else GAP_PARTIAL_9932
+            for (i in 0 until rows.length()) {
+                val row = rows.optJSONObject(i) ?: continue
+                val sig = row.optJSONObject("transaction")?.optJSONArray("signatures")?.optString(0).orEmpty()
+                val t = row.optLong("blockTime", 0L)
+                if (sig.isBlank() || t !in fromSec..toSec) continue
+                txRead.incrementAndGet(); read++
+                for (ev in trades9932(mint, row, sig)) sink(ev, sig)
+            }
+            token = if (res.isNull("paginationToken")) null else res.optString("paginationToken").takeIf { it.isNotBlank() }
+            if (token == null || rows.length() == 0) return if (fromMs <= birthMs) GAP_FILLED_9932 else GAP_PARTIAL_9932
+        }
+        return GAP_PARTIAL_9932
     }
 
     /** Pure (V5.0.9934): [k] indexes of [n] spread evenly, the first and the last included, ascending. */
@@ -324,5 +379,5 @@ object ChainGap9932 {
 
     fun statusLine9932(): String = "chainGap9932{queued=${queued.get()} filled=${filled.get()} partial=${partial.get()} failed=${failed.get()} " +
         "noGap=${noGap.get()} noBirth=${noBirth.get()} queueFull=${queueFull.get()} calls=${calls.get()} tx=${txRead.get()} trades=${taped.get()} " +
-        "urgent9935=${urgent9935.get()} urgentRefused9935=${urgentRefused9935.get()}}"
+        "urgent9935=${urgent9935.get()} urgentRefused9935=${urgentRefused9935.get()} pagedRefused9936=${pagedRefused9936.get()}}"
 }

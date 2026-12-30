@@ -142,4 +142,30 @@ class Aate9932ChainGapTest {
         assertFalse(gap.contains("post8359("))   // that ladder leads with Helius
         assertTrue(src("engine/truth/CoinRecord9909.kt").contains("fun gapState9932("))
     }
+
+    @Test fun thePaidRouteReadsTheGapInPagesOfWholeTransactionsOldestFirst() {
+        // V5.0.9936 — getTransactionsForAddress, full, ascending, the gap's chain seconds, successful only, 100 a page
+        val opts = ChainGap9932.pagedParams9936("curve", birthSec, birthSec + 60, "slot:7").getJSONObject(1)
+        assertEquals("full", opts.getString("transactionDetails")); assertEquals("asc", opts.getString("sortOrder"))
+        assertEquals(100, opts.getInt("limit")); assertEquals("slot:7", opts.getString("paginationToken"))
+        assertEquals("succeeded", opts.getJSONObject("filters").getString("status"))
+        assertEquals(birthSec, opts.getJSONObject("filters").getJSONObject("blockTime").getLong("gte"))
+        fun full(sig: String, t: Long, vararg lines: String) = tx(*lines).put("blockTime", t)
+            .put("transaction", JSONObject().put("signatures", JSONArray().put(sig)))
+        val pages = listOf(
+            JSONObject().put("data", JSONArray().put(full("b", birthSec, event(MINT, true, birthSec)))).put("paginationToken", "p2"),
+            JSONObject().put("data", JSONArray().put(full("a", birthSec + 3, event(MINT, false, birthSec + 3), event(OTHER, true, birthSec + 3)))).put("paginationToken", JSONObject.NULL))
+        var calls = 0
+        val got = ArrayList<String>()
+        val state = ChainGap9932.readPaged9936(MINT, birthSec * 1000L, (birthSec + 60) * 1000L, birthSec * 1000L,
+            { m, _ -> assertEquals("getTransactionsForAddress", m); pages[calls++] }) { e, s -> got += "$s:${e.isBuy}" }
+        assertEquals(ChainGap9932.GAP_FILLED_9932, state)
+        assertEquals(2, calls)
+        assertEquals(listOf("b:true", "a:false"), got)
+        // no answer to the first page: FAILED (the free nodes then read the coin); to a later page: PARTIAL
+        assertEquals(ChainGap9932.GAP_FAILED_9932, ChainGap9932.readPaged9936(MINT, birthSec * 1000L, (birthSec + 60) * 1000L, birthSec * 1000L, { _, _ -> null }) { _, _ -> })
+        var n = 0
+        assertEquals(ChainGap9932.GAP_PARTIAL_9932, ChainGap9932.readPaged9936(MINT, birthSec * 1000L, (birthSec + 60) * 1000L, birthSec * 1000L,
+            { _, _ -> if (n++ == 0) pages[0] else null }) { _, _ -> })
+    }
 }

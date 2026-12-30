@@ -13517,3 +13517,15 @@ What was wrong. 5.0.9932 reads each late-heard coin's gap on one thread from the
 New code. CoinLife9603.gapPending9933, when it holds a coin, asks ChainGap9932.urgent9935: a coin still queued and not started is read at once on its own thread through the trade path's own reads (SolanaWallet.boundedTradeRead9292, Helius first), one call every 120 ms, the same caps (16 signature pages, 800 transactions, 8 minutes), at most 6 coins an hour. Whichever route starts a coin reads it; the other skips it. Every other coin stays on the free nodes. Counts: urgent9935 and urgentRefused9935 in chainGap9932's status line.
 
 Checked: Aate9935UrgentGapTest. No phone run of 5.0.9935 exists.
+
+## 5.0.9936. The paid gap read takes the coin's transactions in pages of 100, not one call each (R613 amended)
+
+Owner, 31 December 2026 (Brisbane): "anyone can read from the block chain tho. the data is free"; "I always want the better faster smarter" (coordinator: the paid route is cheaper and faster in pages; lock the cost cap).
+
+What was wrong. 5.0.9935's paid route (a coin the buy waits on) asked for up to 16 signature pages and then one getTransaction per transaction: about 816 calls for an 800-transaction gap, and a gap past 800 was sampled.
+
+Replaced code. ChainGap9932.readPaged9936: Helius getTransactionsForAddress on the coin's curve, transactionDetails full, oldest first, filtered to the gap's chain seconds and to successful transactions, 100 a page with its paginationToken. Each row is the whole transaction with meta.logMessages (the same shape as getTransaction), so the same program-emitted TradeEvents are taken from it. Helius' docs (getTransactionsForAddress) price full mode at 10 credits per 100 transactions returned: an 800-transaction gap is 8 calls and about 80 credits, read whole. Cap: [MAX_PAID_TX_9936] = 6,000 transactions a coin (about 600 credits) and 6 coins an hour (about 3,600 credits an hour at most); past the cap the gap is PARTIAL. When the first page is not served (no Helius on the trade path, or the method refused) the coin is read on the free nodes at once by 9932's route (pagedRefused9936 on the status line). The free-node route is unchanged.
+
+Note. HeliusCreditEconomy7881 prices getTransactionsForAddress at 100 credits a call whatever its mode and size; by the docs a signatures-mode call is 10 credits and a full page of 100 is 10. Not changed in this build.
+
+Checked: Aate9932ChainGapTest (thePaidRouteReadsTheGapInPagesOfWholeTransactionsOldestFirst), Aate9935UrgentGapTest. No phone run of 5.0.9936 exists.
