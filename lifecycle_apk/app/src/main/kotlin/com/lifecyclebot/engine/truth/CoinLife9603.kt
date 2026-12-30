@@ -197,6 +197,27 @@ object CoinLife9603 {
     }
 
     /**
+     * V5.0.9896 (R950) §A_MARK_IN_ANOTHER_UNIT_IS_NOT_THE_COINS_PRICE — 29 Dec 04:46 report (5.0.9842): FUeQC7 (+385 % runner)
+     * was refused LIFE_SPENT_9603 "at 0.01 of a peak 976 min old" and then marked "+600 %" above that refusal, while its own tape
+     * held it at x0.63 of its first print against a x6.53 peak (0.096 of the peak): the refusal mark was about ten times below
+     * the coin's own trades. A USD mark that disagrees with the coin's own newest trade (inside [ANCHOR_MS_9603], at the fresh
+     * SOL rate) by more than [MARK_TAPE_SPREAD_9896] either way is in another unit or stale; the coin's own trade is its price.
+     * Pure: without a fresh print or a fresh rate the mark stands as it is.
+     */
+    internal fun markOnTape9896(markUsd: Double, lastPrint: Pair<Double, Long>?, nowMs: Long, solUsd: Double): Double {
+        val (sol, at) = lastPrint ?: return markUsd
+        if (!sol.isFinite() || sol <= 0.0 || !solUsd.isFinite() || solUsd <= 0.0 || nowMs - at !in 0L..ANCHOR_MS_9603) return markUsd
+        val tapeUsd = sol * solUsd
+        val ratio = markUsd / tapeUsd
+        return if (ratio in (1.0 / MARK_TAPE_SPREAD_9896)..MARK_TAPE_SPREAD_9896) markUsd else tapeUsd
+    }
+    internal const val MARK_TAPE_SPREAD_9896 = 2.0
+    /** The coin's own newest trade (SOL per token, event time). A test replaces it. */
+    @Volatile internal var lastPrintSource9896: (String) -> Pair<Double, Long>? = { TradeTape8100.lastPrint8360(it) }
+    @Volatile internal var solUsdSource9896: (Long) -> Double = { now -> com.lifecyclebot.engine.WalletManager.freshSolPrice8163(now) }
+    private val marksMended9896 = AtomicLong(0L)
+
+    /**
      * A tape price (SOL per token) in the unit of the current mark (USD per token). With a fresh last print no rate is
      * crossed: the peak is the current mark scaled by the tape's own peak / last ratio. With a quiet tape the SOL rate is
      * used only when it agrees with the mark inside 5x either way; otherwise the peak stays unread (NaN), never guessed.
@@ -310,8 +331,13 @@ object CoinLife9603 {
      * The stage read's call, on every read: remember this mark and the history's own two highest, ask the tape once for a
      * coin old enough to have a past, and answer where the coin stands against its life peak.
      */
-    fun observe9603(mint: String, current: Double, nowMs: Long, history: Peak9603?, ageMin: Double): Position9603 {
-        if (mint.isBlank() || !current.isFinite() || current <= 0.0 || nowMs <= 0L) return UNREAD
+    fun observe9603(mint: String, mark: Double, nowMs: Long, history: Peak9603?, ageMin: Double): Position9603 {
+        if (mint.isBlank() || !mark.isFinite() || mark <= 0.0 || nowMs <= 0L) return UNREAD
+        // V5.0.9896 (R950) — the mark is checked against the coin's own newest trade before it is read against its peak.
+        val current = try {
+            markOnTape9896(mark, lastPrintSource9896(mint), nowMs, solUsdSource9896(nowMs))
+        } catch (_: Throwable) { mark }
+        if (current != mark) marksMended9896.incrementAndGet()
         val rec = recs[mint] ?: run {
             if (recs.size >= CAP_9603) evict(nowMs)
             recs.computeIfAbsent(mint) { Rec() }
@@ -491,7 +517,8 @@ object CoinLife9603 {
         appendLine("  fresh top (9606): a LIVE buy also waits while the coin is under ${FADE_SHARE_9606} of a peak ${(FADE_PEAK_AGE_MIN_9606 * 60).toInt()}+ s old and its own last-minute prints are ${FADE_SELL_SHARE_PCT_9606.toInt()}%+ sells by SOL (${FADE_MIN_PRINTS_9606.toInt()}+ prints); waits=${fades.get()} (each is graded in the rows below)")
         appendLine("  flat hour (9724): a LIVE buy also waits while the coin's own prices of the last hour (4+ five-minute slots over 20+ min, by the price's own clock) stay inside $FLAT_RANGE_PCT_9724 %; the first move out of it ends the wait; waits=${flats.get()} (each is graded in the rows below)")
         appendLine("  coinsRead=${recs.size} refusals=${refusals.get()} waitedForTape=${pendings.get()} tapeSeeds: read=${seedsDone.get()} " +
-            "noPrints=${seedsEmpty.get()} unanchored=${seedsUnanchored.get()} failed=${seedsFailed.get()} queueFull=${seedsDropped.get()} waiting=${queue.size}")
+            "noPrints=${seedsEmpty.get()} unanchored=${seedsUnanchored.get()} failed=${seedsFailed.get()} queueFull=${seedsDropped.get()} waiting=${queue.size} " +
+            "marksOnOwnTrade9896=${marksMended9896.get()}")
         val rows = synchronized(refused) { refused.values.map { r -> gradeLine9603(r, nowMs) } }
         if (rows.isEmpty()) { appendLine("  no live buy refused as past its peak in this session"); return@buildString }
         appendLine("  coins refused as past their peak, and what each did after the refusal (highest and latest mark the bot heard):")

@@ -277,6 +277,11 @@ object FreeTape9725 {
 
     private val sockets = ConcurrentHashMap<Long, WebSocket>()
     private val alternateOpens9875 = AtomicLong()
+    // V5.0.9896 (R950) — the program tape's own host policy: the free node first; PublicNode only for the trial window after
+    // a free-node link of this relay was lost, back to the free node when a PublicNode link is lost. Each link keeps its host.
+    private val hosts9896 = CoinSocketRecovery9875()
+    private val linkHost9896 = ConcurrentHashMap<Long, String>()
+    private val publicTrades9896 = AtomicLong()
     private val client: OkHttpClient by lazy {
         SharedHttpClient.builder().socketFactory(WireSockets9391.named9725(WIRE_ROW))
             .connectTimeout(10, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).callTimeout(0, TimeUnit.MILLISECONDS)
@@ -381,19 +386,24 @@ object FreeTape9725 {
         watchClock()
         if (link <= 0L) { heliusCoverage.note(chainSec, arrivedMs, arrivedMs); return }
         trades.incrementAndGet()
+        if (linkHost9896[link] == CoinSocketRecovery9875.PUBLICNODE) publicTrades9896.incrementAndGet()
         relay.onTrade(link, chainSec, arrivedMs, System.currentTimeMillis())
     }
 
     private fun connect(id: Long) {
         try {
-            val endpoint9875 = CoinSocketRecovery9875.programEndpoint(id, OwnFeed9723.SOCKET_URL)
+            val endpoint9875 = hosts9896.freeEndpoint(System.currentTimeMillis(), OwnFeed9723.SOCKET_URL)
             if (endpoint9875 == CoinSocketRecovery9875.PUBLICNODE) alternateOpens9875.incrementAndGet()
+            linkHost9896[id] = endpoint9875
             sockets[id] = client.newWebSocket(Request.Builder().url(endpoint9875).build(), Listener(id))
         } catch (t: Throwable) { lost(id, "OPEN_" + t.javaClass.simpleName) }
     }
 
     private fun lost(id: Long, why: String) {
-        sockets.remove(id)
+        // A link the relay ended itself was removed from [sockets] before it was cancelled: only a loss moves the host.
+        val ownLoss = sockets.remove(id) != null || why.startsWith("OPEN_")
+        val host = linkHost9896.remove(id)
+        if (ownLoss && host != null) hosts9896.freeLost(System.currentTimeMillis(), host, OwnFeed9723.SOCKET_URL)
         PipelineHealthCollector.labelInc("FREE_TAPE_LOST_9725")
         relay.onLost(id, why.take(48), System.currentTimeMillis())
     }
@@ -440,7 +450,7 @@ object FreeTape9725 {
     fun statusLine(nowMs: Long = System.currentTimeMillis()): String =
         "freeTape9725[carries=${carries(nowMs)} overloaded9757=${overloaded(nowMs)} onTime30s=${relay.coverage.read(nowMs).let { "${it.first}/${it.second}" }} renewed9760=${relay.renewals.get()} frames=${frames.get()} trades=${trades.get()} wireMB=${WireSockets9391.inBytes9725(WIRE_ROW) / 1_048_576L} " +
             "opened=${relay.opened.get()} handovers=${relay.handovers.get()} lost=${relay.lost.get()} quiet=${relay.quiet.get()} gaps=${relay.gaps.get()} " +
-            "lastEnd=${relay.lastEnd} alternateOpens9875=${alternateOpens9875.get()} arrival{free: ${line(arrivalFree)} | helius: ${line(arrivalHelius)}} " +
+            "lastEnd=${relay.lastEnd} alternateOpens9875=${alternateOpens9875.get()} publicTrades9896=${publicTrades9896.get()} arrival{free: ${line(arrivalFree)} | helius: ${line(arrivalHelius)}} " +
             "rule=every pump.fun trade from the free node, compressed; a slipping connection gets a successor and ends when it has " +
             "caught up with it; gaps = times trades were missed; it carries only while the last half minute came on time without holes; while late its trades are still filed, " +
             "per-coin streams run beside it and a fresh connection drops the backlog (9760); Helius carries it while the node does not answer; " +

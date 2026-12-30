@@ -101,7 +101,8 @@ class Aate8755StrategyLabTest {
     @Test fun promotedStrategiesAreImplementedAutomatically() {
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         assertTrue(adm.contains("com.lifecyclebot.engine.lab.StrategyLab8755.evidence8755(ts, lane, nowMs)"))
-        assertTrue(adm.contains("!GateOutcome8418.structureBindsByRecord8755(\"CANDIDATE_ADMISSION_8136_STRUCTURAL_RISK_8136\", c.lane)"))
+        // superseded by V5.0.9896 (R950): no pooled record releases the structural stage
+        assertFalse(adm.contains("structureBindsByRecord8755"))
         val sn = File("src/main/kotlin/com/lifecyclebot/engine/truth/LaunchSniper8748.kt").readText().replace(Regex("\\s+"), " ")
         assertTrue("the Lab launch fallback remains wired and must fit current latency", sn.contains(
             "val proven = LaunchReplay8744.proven8748(need) ?: com.lifecyclebot.engine.lab.StrategyLab8755.launchProven8755()?.takeIf { latencyFits9047(it.rule.delayMs, need) }"))

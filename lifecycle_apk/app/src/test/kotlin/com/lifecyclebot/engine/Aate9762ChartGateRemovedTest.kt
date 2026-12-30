@@ -57,8 +57,11 @@ class Aate9762ChartGateRemovedTest {
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         for (s in listOf("c.safetyRefusal != null", "c.pastPeak9603 != null", "c.structuralRisk != null")) assertTrue(s, adm.contains(s))
         val send = File("src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt").readText().substringAfter("fun preBroadcastStageRefusal8850(")
-        assertTrue(send.contains("ENTRY_QUIET_ADVISORY_9882"))
-        assertFalse(send.substringBefore("val moved =").contains("seeQuiet9771(ts, seenAtMs)"))
+        // superseded by V5.0.9896 (R950): the coin's own quiet read binds again at signing (R243 / R252), before the buyer read
+        val signing = send.substringBefore("val moved =")
+        assertTrue(signing.contains("val nowMs = if (ChartDirection9607.seeQuiet9771(ts, seenAtMs)) System.currentTimeMillis() else seenAtMs"))
+        assertTrue(signing.indexOf("ChartDirection9607.quietOf9771(ts, nowMs)?.let { reason ->") in 1 until signing.indexOf("ChartDirection9607.demandBeforeSigning"))
+        assertFalse(signing.contains("ENTRY_QUIET_ADVISORY_9882"))
         assertTrue(send.indexOf("EntryZone9627.beforeSigning(ts, nowMs)?.let { return it }") in 1 until send.indexOf("ChartDirection9607.demandBeforeSigning"))
     }
 

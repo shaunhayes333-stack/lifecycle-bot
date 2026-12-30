@@ -145,6 +145,7 @@ object QuoteTruth8952 {
     @Volatile private var savedAt9107 = 0L
     @Volatile private var dirty9107 = false
     private val pairIo9320 = Any()
+    @Volatile private var restoreSkipped9896 = 0
     @Volatile private var loadAttempt9320 = 0L
     @Volatile private var saveAttempt9320 = 0L
     @Volatile private var pairFailure9320: String? = null
@@ -171,15 +172,18 @@ object QuoteTruth8952 {
         val source = file ?: return@synchronized false
         try {
             val pairs = LinkedHashMap<String, String>()
+            // V5.0.9896 (R950) — one bad or repeated line is skipped and counted, never a failed book: a file that parsed loads.
+            var skipped = 0
             if (source.exists()) source.forEachLine { line ->
                 if (line.isNotBlank()) {
                     val p = line.trim().split(' ')
-                    require(p.size == 2 && p[0].length in 32..44 && p[1].length in 32..44 && kind8952(p[1]) != SOL)
-                    require(pairs.size < CAP_8952 * 8 && pairs.put(p[0], p[1]) == null)
+                    if (p.size == 2 && p[0].length in 32..44 && p[1].length in 32..44 && kind8952(p[1]) != SOL &&
+                        pairs.size < CAP_8952 * 8 && pairs.put(p[0], p[1]) == null) Unit else skipped++
                 }
             }
             // Live create/pool observations received during restore own their mapping; old disk cannot overwrite them.
-            quoteOf9105.restoreAbsent9865(pairs)
+            skipped += quoteOf9105.restoreAbsent9865(pairs)
+            restoreSkipped9896 = skipped
             loaded9107 = true; pairFailure9320 = null
             true
         } catch (_: Throwable) { pairFailure9320 = "LOAD_FAILED"; false }
@@ -390,24 +394,26 @@ object QuoteTruth8952 {
             }
             return Snapshot(a,end,end,s.extra.filterValues{it.age>=threshold})
         }
-        /** Build a new native arena once, not a copy per disk row. On malformed/
-         * over-capacity restore publish nothing. Existing live mappings always win. */
-        @Synchronized fun restoreAbsent9865(rows:Map<String,String>){
-            if(rows.isEmpty())return
-            require(rows.size<=MAX)
+        /** Build a new native arena once, not a copy per disk row. Existing live mappings always win.
+         * V5.0.9896 (R950) — a full book keeps what fits and returns how many disk rows did not: 9866 threw once live
+         * pairs plus disk pairs reached [MAX], the restore never finished (LOAD_FAILED, retried every second) and every mint
+         * not yet seen live had no quote basis, so PumpPortal curve frames, curve reserves and depth reads for them dropped. */
+        @Synchronized fun restoreAbsent9865(rows:Map<String,String>):Int{
+            if(rows.isEmpty())return 0
             val merged=copyKept(snap,Long.MIN_VALUE)
             val a=merged.a;var end=merged.end;val extra=HashMap(merged.extra)
-            val k=LongArray(12);var stamp=order
+            val k=LongArray(12);var stamp=order;var left=0
             for((base,q) in rows){
+                if(end+extra.size>=MAX){left++;continue}
                 if(com.lifecyclebot.engine.truth.AddressMap9729.decode(base,k)){
                     if(a.find(k,end)>=0)continue
-                    require(end+extra.size<MAX)
                     a.append(end++,k,q,++stamp,-1)
                 }else if(base !in extra){
-                    require(end+extra.size<MAX);extra[base]=Extra(q,++stamp)
+                    extra[base]=Extra(q,++stamp)
                 }
             }
             order=stamp;snap=Snapshot(a,end,end,extra)
+            return left
         }
         @Synchronized fun dropOldest(n:Int){
             val s=snap;if(n<=0||s.size==0)return
@@ -596,7 +602,7 @@ object QuoteTruth8952 {
     fun statusLine8952(): String =
         "quoteTruth8952[events{quoteLayout=${quoteLayout.get()} legacyLayout=${legacyLayout.get()}} nonSol{" +
             byKind.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-            "} nonSolMints=${nonSol.size} listedQuotes9890{assets=${listed9890.size},reads=${listedReads9890.get()},fails=${listedFails9890.get()}} pairRestore=${if (loaded9107) "LOADED" else "UNAVAILABLE"}:${pairFailure9320 ?: "OK"} solCurveWritesRefused=${curveWritesRefused.get()} accountReads9106{converted=${lamportReadsConverted9106.get()},unpriced=${lamportReadsUnpriced9106.get()}} unpricedWhy9738{${unpricedWhy9738.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} rule=a pump.fun curve is read in its own " +
+            "} nonSolMints=${nonSol.size} listedQuotes9890{assets=${listed9890.size},reads=${listedReads9890.get()},fails=${listedFails9890.get()}} pairRestore=${if (loaded9107) "LOADED" else "UNAVAILABLE"}:${pairFailure9320 ?: "OK"}:skipped9896=${restoreSkipped9896} solCurveWritesRefused=${curveWritesRefused.get()} accountReads9106{converted=${lamportReadsConverted9106.get()},unpriced=${lamportReadsUnpriced9106.get()}} unpricedWhy9738{${unpricedWhy9738.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} rule=a pump.fun curve is read in its own " +
             "quote: USDC via SOL/USD, a pump.fun quote coin via its own chain price; the 30-SOL curve math never runs on a non-SOL " +
             "curve; an unpriced quote is dropped, never read as SOL]"
 

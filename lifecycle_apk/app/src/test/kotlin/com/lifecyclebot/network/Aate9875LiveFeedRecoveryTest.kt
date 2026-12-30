@@ -28,9 +28,10 @@ class Aate9875LiveFeedRecoveryTest {
         assertFalse(policy.heliusLost(at))
         assertFalse(policy.heliusLost(at + CoinSocketRecovery9875.WINDOW_MS + 1))
         assertFalse(policy.trial(at + CoinSocketRecovery9875.WINDOW_MS + 1))
-        assertEquals(OwnFeed9723.SOCKET_URL, CoinSocketRecovery9875.programEndpoint(1, OwnFeed9723.SOCKET_URL))
-        assertEquals(CoinSocketRecovery9875.PUBLICNODE, CoinSocketRecovery9875.programEndpoint(2, OwnFeed9723.SOCKET_URL))
-        assertEquals(OwnFeed9723.SOCKET_URL, CoinSocketRecovery9875.programEndpoint(3, OwnFeed9723.SOCKET_URL))
+        // superseded by V5.0.9896 (R950): successors stay on the free node while it carries; a loss moves the next link
+        val program = CoinSocketRecovery9875()
+        assertEquals(OwnFeed9723.SOCKET_URL, program.freeEndpoint(at + 1, OwnFeed9723.SOCKET_URL))
+        assertEquals(OwnFeed9723.SOCKET_URL, program.freeEndpoint(at + 2, OwnFeed9723.SOCKET_URL))
         // Key denial can independently put the socket on the free primary.
         assertTrue(policy.freeLost(at + 500_000, OwnFeed9723.SOCKET_URL, OwnFeed9723.SOCKET_URL))
         assertEquals(CoinSocketRecovery9875.PUBLICNODE, policy.freeEndpoint(at + 500_001, OwnFeed9723.SOCKET_URL))
@@ -71,7 +72,7 @@ class Aate9875LiveFeedRecoveryTest {
         assertTrue(path.contains("recovery9875.heliusLost(nowLoss9875)"))
         assertTrue(path.contains("socketGeneration9875.get() != generation9875"))
         assertTrue(java.io.File("src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt").readText()
-            .contains("CoinSocketRecovery9875.programEndpoint(id, OwnFeed9723.SOCKET_URL)"))
+            .contains("hosts9896.freeEndpoint(System.currentTimeMillis(), OwnFeed9723.SOCKET_URL)"))
         assertTrue(path.contains("recovery9875.freeLost(nowLoss9875, url"))
         assertTrue(path.contains("!onFree9723 && mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.exhaustedLatched8094"))
         assertTrue(path.contains("!onFree9723 && mint !in pinnedMints7807() &&"))

@@ -30,6 +30,6 @@ class Aate9862PastPeakNewLegTest {
         assertTrue(a.contains("!(try { SameLeg9847.newLegNow9862(ts, nowMs) } catch (_: Throwable) { false }))"))
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt").readText()
         assertTrue(s.contains("if (!baseAfterHigh9862(w)) return false"))
-        assertTrue(s.contains("val own = try { ChartDirection9607.ownDemandNow9882(ts, nowMs) } catch (_: Throwable) { false }"))
+        assertTrue(s.contains("val own = try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }"))
     }
 }

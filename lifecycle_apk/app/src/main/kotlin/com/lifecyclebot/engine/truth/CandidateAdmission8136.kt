@@ -91,6 +91,8 @@ object CandidateAdmission8136 {
         val hotLaunch: Boolean = false,
         val safetyRefusal: String? = null,
         val structuralRisk: String? = null,
+        /** V5.0.9896 (R950) — the coin's own buyers are arriving in its wave and it is not stalled at its top (R276's read). */
+        val structureOwnBuyers9896: Boolean = false,
         val genericScore: Double = Double.NaN,
         val genericFloor: Double = Double.NaN,
         /** V5.0.8153 — each fired setup's record at the coin's CURRENT timing band (StrategyRank8153 ranks with it). */
@@ -724,13 +726,17 @@ object CandidateAdmission8136 {
         // alternative-setup evaluation; a true RUG_PRONE still refuses hard.
         c.structuralRisk?.let {
             val isLaunchLearned = it.startsWith("FRESH_LAUNCH_")
-            // V5.0.8696 — the structural stage is a selection judgement: it stands aside once its own graded refusals prove
-            // it refuses winners (GateOutcome8418.selectionGateRetired8696). Was: "nothing overrides".
-            // V5.0.8755 — and it binds only while its own record protects (GateOutcome8418.structureBindsByRecord8755)
-            val retired8696 = !isLaunchLearned && c.live && (GateOutcome8418.selectionGateRetired8696("CANDIDATE_ADMISSION_8136_STRUCTURAL_RISK_8136", c.lane) ||
-                !GateOutcome8418.structureBindsByRecord8755("CANDIDATE_ADMISSION_8136_STRUCTURAL_RISK_8136", c.lane))
-            if (retired8696) trace += "structureRetiredByRecord8696=$it"
-            if (!isLaunchLearned && !retired8696) {
+            // V5.0.9896 (R950) — the coin's own facts decide, never a pooled record. superseded: 8696 / 8755 let the lane's (or all
+            // lanes') record of graded refusals turn this refusal on and off (GateOutcome8418.selectionGateRetired8696 /
+            // structureBindsByRecord8755), a pooled grade deciding a live coin, which the owner's hard rule bans ("never grade or
+            // score a token with aggregate data"; R194). The stage itself is read per coin (TokenMetricStageRouter, where an active
+            // curve is now known by its curve key, not only by a fresh reserve read: 14 of the 17 runners it refused on 9842 were
+            // curve coins staged as thin pools). A thin pool that ran and is still at its high (THIN_LIQ_RUNUP alone) is a chase:
+            // it is bought there only as any coin at its high is (R265 / R276 / R311), with its own buyers arriving in its wave.
+            // Valuation air (VALUATION_AIR: a read pool, an observed book, sellers ahead) binds.
+            val ownBuyersAtHigh9896 = !isLaunchLearned && c.structureOwnBuyers9896 && "THIN_LIQ_RUNUP" in it && "VALUATION_AIR" !in it
+            if (ownBuyersAtHigh9896) trace += "structureOwnBuyers9896=$it"
+            if (!isLaunchLearned && !ownBuyersAtHigh9896) {
                 trace += "structure=$it"
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("STRUCTURAL_RISK_8136_WHY_${it.take(40)}") } catch (_: Throwable) {}  // V5.0.8500
                 return done(Terminal8136.REFUSE, "STRUCTURAL_RISK_8136", true, c.selectedSetup)
@@ -3175,6 +3181,8 @@ object CandidateAdmission8136 {
             structuralRisk = if (fit?.stage == com.lifecyclebot.engine.TokenMetricStageRouter.Stage.RUG_PRONE)
                 "STAGE_RUG_PRONE" + ((try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts).reason } catch (_: Throwable) { "" }).substringAfter("why8500=", "").substringBefore(' ').takeIf { it.isNotBlank() }?.let { "_$it" } ?: "")   // V5.0.8500 — names its trigger
                 else launch?.takeIf { it.verdict == FreshLaunchSelector7737.LaunchVerdict.REFUSED }?.why,
+            structureOwnBuyers9896 = fit?.stage == com.lifecyclebot.engine.TokenMetricStageRouter.Stage.RUG_PRONE &&
+                (try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }),
             setupTimings = setupTimings,
             lossEpochAware8169 = true,
             live = try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false },

@@ -2712,7 +2712,7 @@
     },
     {
       "id": "R76_HOLDER_READ_NEWEST_FIRST_9401",
-      "rule": "The on-chain holder read serves the newest request first on 4 threads; a full queue drops and counts its oldest request; every read's wait is reported. 5.0.9882: Amended: protect existing live proof priority while preserving bounded workers/queue and reporting. Reject rather than discard a protected request; background FIFO.",
+      "rule": "The on-chain holder read serves the newest request first on 4 threads; a full queue drops and counts its oldest request; every read's wait is reported. A read a live candidate waits on is served first and never evicted (5.0.9882, kept); every fourth hand-off serves the oldest of those (5.0.9882, kept).",
       "owner": "Owner 11 Dec 02:07 / 02:19",
       "evidence": "324 buys deferred on holder proof in one report; queue drops were uncounted",
       "datamap": "## 5.0.9401. The holder read answers the newest coin first (9401)",
@@ -2724,6 +2724,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
           "contains": "if (priority9882(mint)) queue9882.promote"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderReadQueue9882.kt",
+          "contains": "val old = oldestBackground() ?: return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderReadQueue9882.kt",
+          "contains": "if (offerFirst(e)) return true"
         }
       ],
       "history": [
@@ -2738,6 +2746,12 @@
           "change": "Amended: protect existing live proof priority while preserving bounded workers/queue and reporting. Reject rather than discard a protected request; background FIFO.",
           "datamap": "## 5.0.9882. Restore chart advisory authority and unstarve qualified live proof",
           "approval": "Owner, 30 December 2026: \"go thru and method8cally fix all issues one by one. repairs must prove qualifying tokens are able to pass gates as they qualify and make trades. we basically keep going in fucking circles dude! the chart gate was killed!!!\""
+        },
+        {
+          "version": "5.0.9896",
+          "change": "Restored (R950): background holder reads newest first again and a full queue drops the oldest background read; 9882/9885 had served them oldest first (queue already full on 9842: queueDroppedOldest=230, wait p90 5.6 s; 8LfGm2 and HyzRYs waited on holders). Live-proof priority from 9882 kept.",
+          "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+          "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
         }
       ]
     },
@@ -8747,15 +8761,11 @@
     },
     {
       "id": "R243_HARDLY_TRADED_WAITS_9771",
-      "rule": "A LIVE buy of a coin past its first ten minutes (AMENDED 5.0.9788, R252: was past its launch hour), or of unknown birth, whose own tape does not show it trading reads the coin's own trades just before signing, for at most 2 seconds. Read, with trades older than ten minutes and trades in fewer than six of the last ten minutes, it waits for buyers and every gate stands when it returns. Not read, or a page that cannot say, it goes on as before. One coin's own read, never a group's. The refusal holds until the coin's own trades change: a newer read that it trades, or its own tape trading (5.0.9805). 5.0.9882: Quiet history remains a measured diagnostic; no synchronous quiet chart veto at signing. Independent executable depth/zone requirements remain.",
+      "rule": "A LIVE buy of a coin past its first ten minutes (AMENDED 5.0.9788, R252: was past its launch hour), or of unknown birth, whose own tape does not show it trading reads the coin's own trades just before signing, for at most 2 seconds. Read, with trades older than ten minutes and trades in fewer than six of the last ten minutes, it waits for buyers and every gate stands when it returns. Not read, or a page that cannot say, it goes on as before. One coin's own read, never a group's. The refusal holds until the coin's own trades change: a newer read that it trades, or its own tape trading (5.0.9805).",
       "owner": "Owner: \"it cant buy blind\"; 28 December 2026 (phone time): \"9763 was trading a lot better than this\"; \"keep working on trading please\".",
       "evidence": "Evidence: the owner's phone reports up to 5.0.9767 and the public minute candles before each buy made with no trade of the coin on file. 116 such buys; candles were found for 51 of them. Each coin was judged on its own candles with the age and minute rule as shipped. The line was chosen on these same coins, so it is not an out-of-sample result. Coins past their first ten minutes that had traded in fewer than six of the last ten minutes, and wait now (result of the buy, %): 2akXpu -2.8, rushTu -6.5, Hnv13n -5.0, EMuNS9 -4.0, Q1vecE -3.2, HBoNJ5 -0.7, F4qNi7 -12.2, FKw3bY -19.2, JB2wez -0.9, 81LiD2 -12.3, E28eQF result not on file. The one winner that waits: 7vyEg5 +2.1. Winners that go on, by minutes traded: HBo4vh +4.7 (8), 9pxxZh +29.1 (9), HQZKYH +15.4 (9), 5kzdAd +4.7 (10), EpFTb2 +12.4 (10), HhAzD3 +8.0 (10), 7bRLMF +8.6, 2dSSA3 +4.1, Depxqk +25.8, 4L5kLF +4.0, 6zzzG4 +10.3 (11 each). Too new for the rule and untouched: 5697cV +41.7, GBKUjF +32.6, E6RL8m +22.9, GX2CAf +20.1, 5f8DVe +4.5, 4Ry24R +57.1. Losers it does not stop, traded every minute: 8bYVQe -29.6, 2ZdKQh -21.4, B7k17i -16.5, efqTwk -15.7, 2CWbZQ -13.6, 8bKtTZ -9.8, 4zNvaR -6.7. Downside: a buy of an older coin with no trades on file can be signed up to 2 seconds later. A quiet coin that then runs is bought only once its buyers show, or missed. The reads use the turns 5.0.9770 already set aside. No profit is claimed.",
       "datamap": "## 5.0.9771. A coin hardly anyone trades is not signed; a pretend trade grades no live layer (R243, R244)",
       "checks": [
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
-          "contains": "PipelineHealthCollector.labelInc(\"ENTRY_QUIET_ADVISORY_9882\")"
-        },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "TRADED_MINUTES_9771 = 6"
@@ -8763,6 +8773,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "if (!quietHolds9805(traded9771[ts.mint], nowMs, firstTenMinutes9788(ts, nowMs), tapeTraded9771(ts.mint, nowMs))) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "val nowMs = if (ChartDirection9607.seeQuiet9771(ts, seenAtMs)) System.currentTimeMillis() else seenAtMs"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "ChartDirection9607.quietOf9771(ts, nowMs)?.let { reason ->"
         }
       ],
       "history": [
@@ -8789,6 +8807,12 @@
           "change": "Quiet history remains a measured diagnostic; no synchronous quiet chart veto at signing. Independent executable depth/zone requirements remain.",
           "datamap": "## 5.0.9882. Restore chart advisory authority and unstarve qualified live proof",
           "approval": "Owner, 30 December 2026: \"go thru and method8cally fix all issues one by one. repairs must prove qualifying tokens are able to pass gates as they qualify and make trades. we basically keep going in fucking circles dude! the chart gate was killed!!!\""
+        },
+        {
+          "version": "5.0.9896",
+          "change": "Restored (R950): the quiet read binds at signing again. 9882 made it a counter while this rule said it waits; E9TE8T (-7.1 %) and R252's coins BxhRFA, CLuLCw, C1qyL1, rushTu, 4cvzoT, 2q68mq would be signed again. No runner was refused HARDLY_TRADED_9771 in the 29 Dec 04:46 report (0 rows).",
+          "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+          "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
         }
       ]
     },
@@ -9030,6 +9054,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "internal const val QUIET_FROM_AGE_MS_9788 = TRADED_WINDOW_MS_9771"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "val nowMs = if (ChartDirection9607.seeQuiet9771(ts, seenAtMs)) System.currentTimeMillis() else seenAtMs"
         }
       ],
       "history": [
@@ -9044,6 +9072,12 @@
           "change": "Pin moved: the first-ten-minutes release now sits in ChartDirection9607.quietHolds9805. No change of behaviour.",
           "datamap": "## 5.0.9805. At its own high a live buy needs buyers arriving (R265); the protected replay and every buy's tape (R266); a quiet refusal holds (R243)",
           "approval": "Owner 28 Dec 2026 (phone time) 22:48: \"immediately gone back to buying tokens that are immediately in negative the moment it hits my wallet\"; 22:50 \"we cant keep building blindly over what is working without preserving it\"; 22:54 \"all now\" to the fix and the protected replay put to him."
+        },
+        {
+          "version": "5.0.9896",
+          "change": "Restored with R243 (R950): its quiet read is reached at signing again (9882 left it only in the replay helper).",
+          "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+          "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
         }
       ]
     },
@@ -10922,6 +10956,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
           "contains": "Leg9847.NEW_BASE -> if (ownBuyersNow) null else REASON_NO_BUYERS_9847"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
+          "contains": "val own = leg == Leg9847.NEW_BASE && (try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false })"
         }
       ],
       "history": [
@@ -10930,6 +10968,12 @@
           "change": "added",
           "datamap": "## 5.0.9851 — No buy on a leg past its distribution window until a new base with the coin's own buyers (R310)",
           "approval": "Owner 28 Dec 2026: \"fix everything you find along the way\"; goal list items 5 and 9 (cheat sheet tactic 1, \"No buy on the same leg after that window\")"
+        },
+        {
+          "version": "5.0.9896",
+          "change": "Restored (R950): live reads the coin's own run (buyers lead, no fresh selling, not stalled at the top of its own wave) as paper does; 9878/9882 gave live a buyers-only read, so live bought a new leg at its wave top.",
+          "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+          "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
         }
       ]
     },
@@ -11187,6 +11231,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
           "contains": "if (!baseAfterHigh9862(w)) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
+          "contains": "val own = try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }"
         }
       ],
       "history": [
@@ -11195,6 +11243,12 @@
           "change": "added",
           "datamap": "## 5.0.9862 — A coin past its peak that built a new base with its own buyers is a new leg (R403, amends R174)",
           "approval": "Owner 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"; \"fix everything you find along the way\""
+        },
+        {
+          "version": "5.0.9896",
+          "change": "Restored (R950): live reads the coin's own run (buyers lead, no fresh selling, not stalled at the top of its own wave) as paper does; 9878/9882 gave live a buyers-only read, so live bought a new leg at its wave top.",
+          "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+          "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
         }
       ]
     },
@@ -11908,6 +11962,97 @@
           "change": "added",
           "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
           "approval": "Owner 30 Dec 2026, answering the three build 5 questions: \"1 yes 2 it should wait 3 yes own score\"."
+        }
+      ]
+    },
+    {
+      "id": "R950_RESTORED_OWN_READS_9896",
+      "rule": "The coin's own reads that 5.0.9878-9885 had turned off are restored: the quiet read binds at signing (R243, R252), a live new leg reads the coin's own run including its wave top (R310, R403), and background holder reads are served newest first with the oldest dropped (R76).",
+      "owner": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\"",
+      "evidence": "E9TE8T -7.1 % (locked quiet loser) and BxhRFA, CLuLCw, C1qyL1, rushTu, 4cvzoT, 2q68mq would be signed again; holderRead9401 queueDroppedOldest=230 p90 5.6 s on 5.0.9842 while still newest first.",
+      "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "ChartDirection9607.quietOf9771(ts, nowMs)?.let { reason ->"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderReadQueue9882.kt",
+          "contains": "val old = oldestBackground() ?: return false"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9896",
+          "change": "added",
+          "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+          "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
+        }
+      ]
+    },
+    {
+      "id": "R951_STRUCTURE_ON_THE_COINS_OWN_FACTS_9896",
+      "rule": "The structural stage (RUG_PRONE) is decided on the coin's own facts. An active pump.fun curve is known by its reserve read or by its curve key while not graduated, so the thin-pool run-up test never stages a curve. No pooled record of graded refusals turns the refusal on or off. A thin pool that ran and is still at its high is bought only with its own buyers arriving in its wave (R265 / R276 / R311); valuation air binds.",
+      "owner": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\"",
+      "evidence": "29 Dec 04:46 report (5.0.9842): STRUCTURAL_RISK_8136 refused 17 named runners; 14 were route=CURVE coins (PCT 5kaXfQ +6267 % liq $53, soup F3jihP +856 %, 9NxrSC +609 %, FWZwAj +530 %, CyHxnh +507 %, 43ayCE +458 %, 5qMcNb +457 %, EqpYoQ +403 %, zRGY1u +374 %, 2Hr5Us +318 %, GbajNr +311 %, 5Yb1Hm +302 %).",
+      "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+          "contains": "val onActiveCurve8698 = activeCurve9896(ts, now)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "val ownBuyersAtHigh9896 = !isLaunchLearned && c.structureOwnBuyers9896 && \"THIN_LIQ_RUNUP\" in it && \"VALUATION_AIR\" !in it"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9896",
+          "change": "added",
+          "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+          "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
+        }
+      ]
+    },
+    {
+      "id": "R952_DATA_SUPPLY_REPAIRED_9896",
+      "rule": "The free pump.fun program tape opens on the free node and moves to PublicNode only after its own link there was lost; a joiner of a shared provider read that does not answer in time makes its own read; a signed, chain-timed trade the buyer book missed is added once; a landed proof re-runs its coin whatever mode the streams were wired in; a USD mark more than 2x off the coin's own newest trade is read at that trade; a full quote book keeps what fits and a bad line is skipped; a regrade keeps the coin's own proven buys.",
+      "owner": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\"",
+      "evidence": "5.0.9875 sent every even program-tape link to PublicNode; 5.0.9866 returned null to a late joiner and threw on a full quote book; 5.0.9877/9878 dropped missed signed trades (walletlessSigned=725, walletRecovered=2 on 9842); 5.0.9885 skipped proof re-runs after a hot PAPER/LIVE switch while spending the coin's 3 re-runs; FUeQC7 (+385 %) refused at 0.01 of its peak against 0.096 on its own tape; 5.0.9863 cleared each coin's proven buys every 30 min.",
+      "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
+          "contains": "val endpoint9875 = hosts9896.freeEndpoint(System.currentTimeMillis(), OwnFeed9723.SOCKET_URL)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/ProviderReadSingleFlight9865.kt",
+          "contains": "PROVIDER_READ_OWN_AFTER_JOIN_9896"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+          "contains": "internal fun noteMissedSigned9896("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "markOnTape9896(mark, lastPrintSource9896(mint), nowMs, solUsdSource9896(nowMs))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt",
+          "contains": "if(end+extra.size>=MAX){left++;continue}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SmartMoney8756.kt",
+          "contains": "if (s.grade !== grade) carry9896(s, grade)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9896",
+          "change": "added",
+          "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
+          "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
         }
       ]
     }

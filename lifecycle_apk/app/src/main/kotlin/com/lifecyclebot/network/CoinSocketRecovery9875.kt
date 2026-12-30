@@ -9,11 +9,9 @@ internal class CoinSocketRecovery9875 {
         const val PUBLICNODE = "wss://solana-rpc.publicnode.com"
         const val WINDOW_MS = 180_000L
         const val TRIAL_MS = 120_000L
-        // Existing free program relay opens one successor at most. Alternate
-        // hosts rather than racing two connections on the same throttled node.
-        fun programEndpoint(linkId: Long, primary: String) =
-            if (linkId > 0 && linkId % 2L == 0L) PUBLICNODE else primary
-
+        // superseded by V5.0.9896 (R950): programEndpoint sent every even program-tape link (each successor and reconnect) to
+        // PublicNode while the free node was healthy. The program relay now keeps its own instance of this policy and moves
+        // to PublicNode only after its free-node link was lost ([freeEndpoint] / [freeLost]), as the coin sockets do.
     }
     private var lastHeliusFailure = -1L
     private var failures = 0

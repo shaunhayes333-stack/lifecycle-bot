@@ -160,7 +160,7 @@ object BuyerFlow8666 {
 
     /** The next capture distinguishes an absent trade feed from an undecoded buyer address. */
     fun statusLine8790(): String = "buyerFlow8790[accepted=${accepted8790.get()} walletlessSigned=${signedWalletless8790.get()} " +
-        "walletRecovered=${walletRepaired8790.get()} duplicates=${duplicate8790.get()} stale=${stale8790.get()} " +
+        "walletRecovered=${walletRepaired8790.get()} missedAdded9896=${missedAdded9896.get()} duplicates=${duplicate8790.get()} stale=${stale8790.get()} " +
         "unsignedWalletless=${unsignedWalletless8790.get()} freshReads=${freshReads8790.get()} " +
         "emptyReads=${emptyReads8790.get()} earlyCap9058=${earlyCap9058.get()} earlyRetiredExpired9602=${earlyRetired9602.get()} trackedMints=${prints.size} " +
         "nativeAbsent9822=${nativeAbsent9822.get()} exactRead9302{${reads9302.stats()}}]"
@@ -281,8 +281,25 @@ object BuyerFlow8666 {
         }
     }
 
-    // Only enrich an existing row. The tape can outlive the buyer buffer, in which
-    // case replaying a richer duplicate must not create a new observation of this swap.
+    /**
+     * V5.0.9896 (R950) — a signed, chain-timed trade the tape heard first without a token amount (or before an early cap or
+     * an eviction kept it out of this book) arrives again with its wallet: it is added here once, as before 5.0.9877. Only a
+     * duplicate with a chain time inside the window qualifies, so a re-delivered old swap is never dated now; the signature
+     * check in [note] still counts it once and never adds SOL twice. Returns true when it was added.
+     */
+    internal fun noteMissedSigned9896(mint: String, wallet: String, signature: String, sol: Double, buy: Boolean,
+                                      event: Long, received: Long, available: Long, live: Boolean): Boolean {
+        if (mint.isBlank() || signature.isBlank() || wallet.isBlank() || !sol.isFinite() || sol <= 0.0 ||
+            event <= 0L || received - event !in 0L..WINDOW_MS || available < received) return false
+        val q = prints[mint]
+        if (q != null && synchronized(q) { q.signatures.containsKey(SigKey9653(signature, buy)) }) return false
+        note(mint, wallet, sol, buy, event, signature, received, available, sourceTimeKnown9058 = true, liveIdentity = live)
+        missedAdded9896.incrementAndGet()
+        return true
+    }
+    private val missedAdded9896 = AtomicLong(0L)
+
+    // Only enrich an existing row. A trade missing from the book goes through [noteMissedSigned9896].
     internal fun identifySignedBuyer(mint: String, wallet: String, signature: String, buy: Boolean,
                                      event: Long, received: Long, available: Long, live: Boolean): Boolean {
         if (signature.isBlank() || wallet.isBlank() || available < received ||

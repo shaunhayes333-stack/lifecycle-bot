@@ -29,7 +29,8 @@ class Aate8696OneRuleForSelectionGatesTest {
     }
 
     @Test fun everySelectionGateReadsTheOneRule() {
-        assertTrue(src("engine/truth/CandidateAdmission8136.kt").contains("GateOutcome8418.selectionGateRetired8696(\"CANDIDATE_ADMISSION_8136_STRUCTURAL_RISK_8136\", c.lane)"))
+        // superseded by V5.0.9896 (R950): the structural stage is decided on the coin's own facts, not on the record rule
+        assertFalse(src("engine/truth/CandidateAdmission8136.kt").contains("GateOutcome8418.selectionGateRetired8696(\"CANDIDATE_ADMISSION_8136_STRUCTURAL_RISK_8136\", c.lane)"))
         assertTrue(src("engine/truth/LaneAuthority8577.kt").contains("GateOutcome8418.selectionGateRetired8696(\"CANDIDATE_ADMISSION_8136_\$why\", lane)"))
         assertTrue(src("engine/RebuyLockout8019.kt").contains("GateOutcome8418.selectionGateRetired8696(\"BIG_LOSER_8130\")"))
         assertTrue(src("engine/FinalDecisionGate.kt").contains("GateOutcome8418.selectionGateRetired8696(consensusVetoReason8690(objections), lane)"))

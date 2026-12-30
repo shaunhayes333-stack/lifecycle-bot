@@ -4,9 +4,18 @@ import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
 import java.util.ArrayDeque
 
-/** A proof requested by a live candidate must not be evicted by a background scan.
- * Existing worker count and capacity stay fixed; rejection releases the submitter's
- * reservation, and no rejected read is counted as a completed provider answer. */
+/**
+ * The holder read's work queue (R76, 5.0.9401; live proof kept from 5.0.9882).
+ *
+ * V5.0.9896 (R950) — rewritten to R76's locked order. 9882 put every background read at the tail and served the head, so a
+ * fresh ask for the coin the bot is looking at now waited behind up to [capacity] older reads (9842: queueDroppedOldest=230,
+ * wait p90 5.6 s while it was still newest first; 64 seats on 4 threads is about 19 s more). Now:
+ *  - a read a live candidate waits on (priority) is served before any background read, newest first, and is never evicted:
+ *    when every seat is priority a new ask is refused, not a waiting proof dropped (9882's guarantee, kept);
+ *  - every fourth hand-off serves the oldest priority read, so promotions cannot starve a waiting mint (9882, kept);
+ *  - a background read is served newest first, and a full queue drops (and counts) the OLDEST background read (R76, 9401).
+ * Worker count and capacity stay fixed.
+ */
 internal class HolderReadQueue9882(
     capacity: Int,
     private val priority: (Runnable) -> Boolean,
@@ -26,14 +35,14 @@ internal class HolderReadQueue9882(
         return true
     }
 
-    // No lock is held over a blocking operation. Every fourth handoff serves the
-    // oldest qualified read so repeated promotions cannot starve a waiting mint.
-    @Synchronized private fun oldestTurn(): Runnable? {
-        if (isEmpty() || ++turns % 4 != 0) return null
-        val jobs = descendingIterator()
+    /** The next read to serve: the oldest priority read every fourth turn, else the newest priority read; null = none waits. */
+    @Synchronized private fun priorityTurn(): Runnable? {
+        if (isEmpty()) return null
+        val oldestFirst = ++turns % 4 == 0
+        val jobs = if (oldestFirst) descendingIterator() else iterator()
         while (jobs.hasNext()) {
-            val old = jobs.next()
-            if (priority(old) && removeLastOccurrence(old)) return old
+            val job = jobs.next()
+            if (priority(job) && (if (oldestFirst) removeLastOccurrence(job) else removeFirstOccurrence(job))) return job
         }
         return null
     }
@@ -45,23 +54,27 @@ internal class HolderReadQueue9882(
         }
     }
 
-    override fun poll(): Runnable? = (oldestTurn() ?: super.poll()).also { refill() }
+    // Every ask goes in at the head, so the head is the newest; priority reads are picked out ahead of it.
+    override fun poll(): Runnable? = (priorityTurn() ?: super.poll()).also { refill() }
     override fun poll(timeout: Long, unit: TimeUnit): Runnable? =
-        (oldestTurn() ?: super.poll(timeout, unit)).also { refill() }
-    override fun take(): Runnable = (oldestTurn() ?: super.take()).also { refill() }
+        (priorityTurn() ?: super.poll(timeout, unit)).also { refill() }
+    override fun take(): Runnable = (priorityTurn() ?: super.take()).also { refill() }
 
     @Synchronized override fun offer(e: Runnable): Boolean {
         refill()
-        if (putByPriority(e)) return true
-        // Remove only background work. If all seats belong to pending live
-        // proof, reject this submission rather than silently dropping one.
-        val old = firstOrNull { !priority(it) } ?: return false
-        if (remove(old)) dropped(old)
-        return putByPriority(e)
+        if (offerFirst(e)) return true
+        // Full: evict only background work, the oldest first (R76). If all seats belong to pending live proof, reject this
+        // submission rather than silently dropping one.
+        val old = oldestBackground() ?: return false
+        if (removeLastOccurrence(old)) dropped(old)
+        return offerFirst(e)
     }
 
-    private fun putByPriority(e: Runnable): Boolean =
-        if (priority(e)) offerFirst(e) else offerLast(e)
+    private fun oldestBackground(): Runnable? {
+        val jobs = descendingIterator()
+        while (jobs.hasNext()) { val job = jobs.next(); if (!priority(job)) return job }
+        return null
+    }
 
     /** A scan request may already occupy a seat when the live door needs it. */
     @Synchronized fun promote(matches: (Runnable) -> Boolean) {

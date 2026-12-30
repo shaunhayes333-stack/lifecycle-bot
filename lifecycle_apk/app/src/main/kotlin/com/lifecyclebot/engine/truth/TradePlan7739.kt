@@ -653,16 +653,19 @@ object TradePlan7739 {
         stageRefusalNow8850(ts, decisionAtMs, if (ChartDirection9607.seeLaunch9769(ts, nowMs)) System.currentTimeMillis() else nowMs)
 
     private fun stageRefusalNow8850(ts: TokenState, decisionAtMs: Long, seenAtMs: Long): String? {
-        // R237 restored: quiet/chart reads are evidence, not a second signing gate.
-        // Do not spend a synchronous read turn just to obtain an advisory observation.
-        val nowMs = seenAtMs
+        // V5.0.9771 (R243) / 9788 (R252) — an older coin whose own trades nobody read is read here; everything below runs on the
+        // clock of that read. V5.0.9896 (R950) — restored: 9882 made the quiet read a counter only, so a coin that traded in
+        // fewer than 6 of its last ten minutes was signed again (E9TE8T -7.1 %, BxhRFA, CLuLCw, C1qyL1, rushTu, 4cvzoT, 2q68mq).
+        // It is the coin's own traded minutes, not a chart colour or an unobserved wave, so R237 does not cover it.
+        val nowMs = if (ChartDirection9607.seeQuiet9771(ts, seenAtMs)) System.currentTimeMillis() else seenAtMs
         // A concurrent lane cannot sign an old admission while this same mint is on the short-observation watch.
         if (com.lifecyclebot.engine.RuntimeModeAuthority.isLive() && ShortObservation9884.holds(ts.mint, nowMs)) {
             ChartTurn9727.refused(ts.mint, ShortObservation9884.REASON, nowMs)
             return ShortObservation9884.REASON
         }
-        ChartDirection9607.quietOf9771(ts, nowMs)?.let {
-            try { PipelineHealthCollector.labelInc("ENTRY_QUIET_ADVISORY_9882") } catch (_: Throwable) {}
+        ChartDirection9607.quietOf9771(ts, nowMs)?.let { reason ->
+            try { ChartTurn9727.refused(ts.mint, reason, nowMs) } catch (_: Throwable) {}
+            return reason
         }
         // A long build can outlive the buyer evidence even without a new price.
         EntryZone9627.beforeSigning(ts, nowMs)?.let { return it }

@@ -531,9 +531,12 @@ object TradeTape8100 {
                 // trade or another SOL. OUT_OF_BAND duplicates returned before reaching this guard.
                 if (wallet.isNotBlank() && tokenQty.isFinite() && tokenQty > 0.0 && sol.isFinite() && sol > 0.0) {
                     val received = maxOf(recvMs, System.currentTimeMillis())
+                    val live9896 = eventMs > 0L && !historyOnly8751 && !backfill9515
+                    // V5.0.9896 (R950) — repair the row the book has, or add the trade the book missed (5.0.8843's contract)
                     val repaired = com.lifecyclebot.engine.market.BuyerFlow8666.identifySignedBuyer(
-                        mint, wallet, sig, isBuy, if (eventMs > 0L) eventMs else recvMs, recvMs, received,
-                        live = eventMs > 0L && !historyOnly8751 && !backfill9515)
+                        mint, wallet, sig, isBuy, if (eventMs > 0L) eventMs else recvMs, recvMs, received, live = live9896) ||
+                        com.lifecyclebot.engine.market.BuyerFlow8666.noteMissedSigned9896(
+                            mint, wallet, sig, sol, isBuy, eventMs, recvMs, received, live = live9896)
                     // Neither the signature table nor the buyer window is locked while scheduling a review.
                     if (repaired) try { ChartTurn9727.onBuyerIdentified(mint, received) } catch (_: Exception) {}
                 }

@@ -31,12 +31,18 @@ internal class ExactProviderReads9865<T> {
         }
         // Do not add a provider gate when the table is saturated: distinct requests retain their old behavior.
         if (flight == null) return request()
+        // V5.0.9896 (R950) — a joiner whose shared read did not answer in [waitMs] (slow owner, or the owner's request threw)
+        // makes its own request, as every caller did before 5.0.9866. 9866 returned null there, so a held coin's exit price
+        // fallback (the 500 ms monitor and the 10 s loop ask the same URL) and a paired quote rate came back empty.
         if (!owns) return try {
             flight.get(waitMs.coerceAtLeast(1L), TimeUnit.MILLISECONDS)
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
             null
-        } catch (_: Exception) { null }
+        } catch (_: Exception) {
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PROVIDER_READ_OWN_AFTER_JOIN_9896") } catch (_: Throwable) {}
+            request()
+        }
         try {
             val answer = request()
             flight.complete(answer)

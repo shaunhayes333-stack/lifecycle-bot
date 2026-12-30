@@ -11333,9 +11333,12 @@ class BotService : Service() {
                 fastLaneEvaluate7277(mint, cfg, "EVIDENCE_WAIT_8948", onceKey = "$mint|8948|$slot")
         }
         // V5.0.9409 — a coin whose buy deferred on a proof runs its full pipeline when the proof lands (every gate stands)
+        // V5.0.9896 (R950) — no mode test here. 9885 skipped the re-run when the mode at wiring differed from the mode now, but
+        //    a PAPER/LIVE switch is published by the loop without re-wiring (HOT MODE SWITCH), so after one switch every landed
+        //    proof was skipped while InputLanded9411 and this budget still counted it (3 re-runs per coin gone). The fast-lane
+        //    worker decides on cycleCfg8779, the current mode, so the wiring's [cfg] never sets the mode of the pass.
         com.lifecyclebot.engine.truth.ProofLanded9409.rerun9409 = { mint, slot ->
-            if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) &&
-                RuntimeModeAuthority.isPaper() == cfg.paperMode && status.tokens.containsKey(mint))
+            if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && status.tokens.containsKey(mint))
                 fastLaneEvaluate7277(mint, cfg, "PROOF_LANDED_9409", onceKey = "$mint|9409|$slot")
         }
         // V5.0.9727 — a coin its own chart refused runs its full pipeline on the trade that turns it green (every gate stands)

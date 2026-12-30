@@ -188,7 +188,7 @@ object TokenMetricStageRouter {
         // the 64 wrongly refused runners were lane-qualified coins stopped by STRUCTURAL_RISK_8136. A curve trades against
         // its VIRTUAL reserve (30 + real SOL — the depth FieldManual7715.depthUsdForImpact8337 already prices impact on), so
         // the thin-POOL test applies to pools only. A curve coin is still judged by its own cell / stage / setup records.
-        val onActiveCurve8698 = try { com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(ts.mint, now) != null } catch (_: Throwable) { false }
+        val onActiveCurve8698 = activeCurve9896(ts, now)
         // V5.0.8712 §A_RUN_IS_NOT_A_LIFE_SENTENCE — "up >= 80 % from its low" stays true for every coin that ever ran and kept
         // half of it, so a thin pool that ran was RUG_PRONE for good: through the pullback, through the base, through the
         // second leg. Runner funnel, two captures running: STRUCTURAL_RISK_8136 refused 13 of 40 and 15 of 46 of the coins that
@@ -703,6 +703,21 @@ object TokenMetricStageRouter {
      */
     fun thinPoolRunup8698(liqThin: Boolean, runupPct: Double, onActiveCurve: Boolean, currentVsPeak: Double): Boolean =
         liqThin && runupPct >= 80.0 && !onActiveCurve && currentVsPeak.isFinite() && currentVsPeak >= AT_HIGH_SHARE_8712
+
+    /**
+     * V5.0.9896 (R950) — an active pump.fun curve is known by its own reserve read OR by its curve key while it has not
+     * graduated (the same route evidence the admission trace prints as route=CURVE, AdmissionRunnerTrace8144.routeOf9577).
+     * 8698 asked only for a reserve read under the hour's TTL, so a curve whose reserves were not read yet was staged as a thin
+     * POOL: on 9842 PCT 5kaXfQ (+6267 %, liq $53), soup F3jihP (+856 %), 9NxrSC (+609 %), FWZwAj (+530 %), CyHxnh (+507 %),
+     * 43ayCE (+458 %), 5qMcNb (+457 %), EqpYoQ (+403 %), zRGY1u (+374 %), 2Hr5Us (+318 %), GbajNr (+311 %) and 5Yb1Hm (+302 %),
+     * all route=CURVE, were refused STRUCTURAL_RISK_8136 on the thin-pool run-up test that never applies to a curve.
+     */
+    private fun activeCurve9896(ts: com.lifecyclebot.data.TokenState, now: Long): Boolean {
+        if (try { com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(ts.mint, now) != null } catch (_: Throwable) { false }) return true
+        val graduated = (try { ts.tokenMap.migratedOrGraduated } catch (_: Throwable) { false }) ||
+            (try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(ts.mint) } catch (_: Throwable) { false })
+        return !graduated && (try { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(ts.mint) != null } catch (_: Throwable) { false })
+    }
 
     /** Pure (V5.0.8500): the structural test(s) that staged a coin RUG_PRONE. */
     fun rugWhy8500(valuationAir: Boolean, thinRunup: Boolean): String =

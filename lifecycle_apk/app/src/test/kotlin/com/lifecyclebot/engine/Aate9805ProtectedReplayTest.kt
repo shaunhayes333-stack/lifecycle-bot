@@ -88,6 +88,12 @@ class Aate9805ProtectedReplayTest {
         val r = ChartDirection9607.Traded9771(2, now - 81_000L)
         assertFalse("its own tape trading releases it", ChartDirection9607.quietHolds9805(r, now, false, true))
         assertFalse("a newer read that it trades releases it", ChartDirection9607.quietHolds9805(ChartDirection9607.Traded9771(7, now), now, false, false))
+        // V5.0.9896 (R950) — the replay above only proves the read; the signing door must return it. 9882 kept quietHolds9805
+        // true while the send only counted it, so E9TE8T would have been signed again with this test green.
+        val signing = File("src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt").readText()
+            .substringAfter("private fun stageRefusalNow8850(").substringBefore("val moved =")
+        assertTrue("the send returns the quiet refusal", signing.contains("ChartDirection9607.quietOf9771(ts, nowMs)?.let { reason ->") &&
+            signing.substringAfter("ChartDirection9607.quietOf9771(ts, nowMs)?.let { reason ->").substringBefore("}\n        //").contains("return reason"))
     }
 
     @Test fun underItsHighNoTopReadBinds() {

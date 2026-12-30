@@ -539,33 +539,10 @@ object GateOutcome8418 {
         return retired
     }
 
-    /**
-     * V5.0.8755 — owner (asked whether the structural-risk check may lose its veto when its record shows it costs runners): "build
-     * it all now". 8753 report: the structural-risk door refused 35 coins that went on +3.1 % with 11 % runners (NEUTRAL) and 19 of
-     * the 101 missed 4x runners in 24 h. It is a selection judgement (valuation air, thin-liquidity run-up), not the safety door.
-     * It now binds only while its own graded refusals PROTECT (refused mean + SE < 0, this lane's record at 40+, else all lanes);
-     * a thin record (< 40) still binds. Rugcheck, authorities, LP and sellability are the safety door, which this never touches.
-     */
-    fun structureBindsByRecord8755(reason: String, lane: String): Boolean {
-        val gate = FdgGate8365.gateKey8392(reason)
-        val st = stat8418(gate, lane)?.takeIf { it.n >= 40.0 } ?: stat8418(gate) ?: return true
-        if (st.n < 40.0) return true
-        val binds = structureBinds9023(st.n, st.mean(), st.se(), st.runners)
-        if (!binds) try { PipelineHealthCollector.labelInc("STRUCTURAL_RISK_RELEASED_BY_RECORD_8755") } catch (_: Throwable) {}
-        return binds
-    }
-
-    /**
-     * V5.0.9023 §A_DOOR_THAT_REFUSES_RUNNERS_IS_NOT_PROTECTING — owner, 26 Nov 01:35: "why aren't we buying the big winners".
-     * 5.0.9020 runner trace (200 runners): 53 wrongly refused, the structural-risk judgement (stage RUG_PRONE — valuation air,
-     * a thin-liquidity run-up; not the safety door) the largest cause at 15. Its record bound it on the mean alone
-     * (mean + SE < 0), and a mean is negative for any cohort of small coins while the runners sit in its tail. Pure: it
-     * binds on a mature record only when the mean proves a loss AND fewer than [STRUCTURE_RUNNER_SHARE_9023] of what it
-     * refused went on to run (+100 %). RugCheck, authorities, LP and sellability are the safety door, untouched.
-     */
-    const val STRUCTURE_RUNNER_SHARE_9023 = 0.05
-    fun structureBinds9023(n: Double, mean: Double, se: Double, runners: Double): Boolean =
-        n > 0.0 && mean.isFinite() && se.isFinite() && mean + se < 0.0 && (runners / n) < STRUCTURE_RUNNER_SHARE_9023
+    // superseded by V5.0.9896 (R950): structureBindsByRecord8755 / structureBinds9023 (STRUCTURE_RUNNER_SHARE_9023 = 0.05)
+    // let the structural-risk refusal bind or stand aside on a pooled record of graded refusals (this lane's at 40+, else all
+    // lanes'), a group's grade deciding a live coin. The owner's hard rule bans that ("never grade or score a token or trade
+    // with aggregate data", 26 Dec; R194). CandidateAdmission8136 now decides the structural stage on the coin's own facts.
 
     /** FdgGate8365: does [reason]'s own lane record of graded refusals prove it refuses winners (100+, robust)? */
     fun retiresAt100_8418(reason: String, lane: String): Boolean {

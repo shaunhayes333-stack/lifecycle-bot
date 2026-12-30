@@ -292,9 +292,7 @@ object SmartMoney8756 {
         val s = st.computeIfAbsent(mint) { MintSt() }
         val fire = synchronized(s) {
             if (grade9863 !== grade) return
-            if (s.grade !== grade) {
-                s.buys.clear(); s.fired = false; s.grade = grade
-            }
+            if (s.grade !== grade) carry9896(s, grade)
             s.lastSeen = recvMs
             while (s.buys.isNotEmpty() && s.buys.first().first < eventMs - 5L * 60_000L) s.buys.removeFirst()
             if (s.buys.none { it.second == wallet }) s.buys.addLast(eventMs to wallet)
@@ -348,7 +346,20 @@ object SmartMoney8756 {
     fun provenBuyers8756(mint: String, windowMs: Long, nowMs: Long = System.currentTimeMillis()): Int {
         val grade = grade9863
         val s = st[mint] ?: return 0
-        return synchronized(s) { if (s.grade !== grade) 0 else s.buys.count { nowMs - it.first in 0L..windowMs } }
+        return synchronized(s) {
+            if (s.grade !== grade) carry9896(s, grade)
+            s.buys.count { nowMs - it.first in 0L..windowMs }
+        }
+    }
+
+    /**
+     * V5.0.9896 (R950) — a regrade (the replay's, every 30 min) carries the coin's own proven buys whose wallet is still
+     * proven, instead of clearing them (5.0.9863): a launch the proven set was converging on lost its buys, and its evidence,
+     * at every regrade. A fire belongs to the grade that made it, so the coin may fire again under the new grade.
+     */
+    private fun carry9896(s: MintSt, grade: Grade9863) {
+        s.buys.removeAll { it.second !in grade.wallets }
+        s.fired = false; s.grade = grade
     }
 
     /**
