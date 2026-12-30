@@ -42,5 +42,17 @@ internal class CandidateComponentBook8521(
         return values.takeIf { it.isNotEmpty() }
     }
 
+    /**
+     * V5.0.9582 — drop every candidate whose newest component is past [ttlMs]: [read] already returns nothing for
+     * it and [record] keeps none of its values. Until now this ran only above [maxCandidates], so the book sat at
+     * thousands of unreadable candidates (4.5 MB in the phone's heap map 174 minutes into a run). Returns the
+     * candidates removed.
+     */
+    fun bound(nowMs: Long): Int {
+        val before = snapshots.size
+        snapshots.entries.removeIf { nowMs - it.value.atMs > ttlMs }
+        return (before - snapshots.size).coerceAtLeast(0)
+    }
+
     internal fun size(): Int = snapshots.size
 }

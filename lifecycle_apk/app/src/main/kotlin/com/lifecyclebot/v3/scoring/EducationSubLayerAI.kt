@@ -493,6 +493,9 @@ object EducationSubLayerAI {
         // feed CapitalEfficiencyAI / TokenDNAClusteringAI / OperatorFingerprintAI
         // with the real entry-time features instead of bailing to "no data".
         val candidate: com.lifecyclebot.v3.scanner.CandidateSnapshot? = null,
+        // V5.0.7403 — the market regime at the same moment (V5.0.9582: it lives on the snapshot it describes, so
+        // one bound covers both; it was a second map keyed the same way with no bound at all).
+        val regime: String? = null,
     )
     /** A present entry snapshot with no exact birth must not learn as a zero-minute launch. */
     internal fun exactEntryAge8527(candidate: com.lifecyclebot.v3.scanner.CandidateSnapshot?, outcomeAge: Double): Double? =
@@ -506,12 +509,38 @@ object EducationSubLayerAI {
     internal fun outcomeEntryScores8491(outcome: TradeOutcomeData): Map<String, Int> =
         pendingEntryScores[outcomeSnapshotKey8491(outcome)]?.scores.orEmpty()
     private fun currentEntryMode8491(): String = if (com.lifecyclebot.engine.RuntimeModeAuthority.isLive()) "live" else "paper"
-    private val pendingEntryScores = ConcurrentHashMap<String, EntryScoreSnapshot>()
+    // V5.0.9582 — every snapshot a held position, a buy being sealed or a close being learnt still needs, and no
+    // others (see EntrySnapshotBook9582). The bound it replaces ("above 500 entries, drop what is 24 hours old")
+    // never fired in a run on record, so every coin scored and never bought kept its row.
+    private val pendingEntryScores = EntrySnapshotBook9582<EntryScoreSnapshot>()
     private val candidateComponents8521 = CandidateComponentBook8521()
-    // V5.0.7403 — causal context frozen alongside the score snapshot.
-    private val pendingEntryMarketRegime7403 = ConcurrentHashMap<String, String>()
     private const val REAL_ACCURACY_NEUTRAL_THRESHOLD = 0  // V5.9.344: 2→0. Even ±1 counts as a directional vote so layers converge off the 50% Bayesian prior instead of plateauing red.
-    private const val REAL_ACCURACY_EXPIRY_MS = 24 * 60 * 60 * 1000L  // purge after 24h
+
+    /** V5.0.9582 — pure: the (mode, mint) a per-mint snapshot key names; null for a per-position key. */
+    internal fun mintOfSnapshotKey9582(key: String): Pair<String, String>? {
+        val cut = key.indexOf(':')
+        if (cut <= 0 || cut == key.length - 1) return null
+        val rest = key.substring(cut + 1)
+        return if (rest.startsWith("position:")) null else key.substring(0, cut) to rest
+    }
+
+    /**
+     * V5.0.9582 — the bound on the entry snapshots and on the current-candidate components. A snapshot whose coin
+     * has an open position in the same mode is kept however old it is; any other leaves once nothing has needed
+     * it for 30 minutes; a candidate's components leave once no reader can be served them (45 seconds). Runs from
+     * the scoring path once a minute and from the memory guard's trim. Returns the rows removed.
+     */
+    fun boundEntrySnapshots9582(nowMs: Long = System.currentTimeMillis()): Int {
+        val dropped = pendingEntryScores.sweep(nowMs) { key ->
+            val at = mintOfSnapshotKey9582(key)
+            at != null && com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.hasOpenMint(at.second, at.first)
+        }
+        return dropped + candidateComponents8521.bound(nowMs)
+    }
+
+    /** V5.0.9582 — rows held now (the memory count reads these). */
+    fun entrySnapshotCount9582(): Int = pendingEntryScores.size()
+    fun componentCount9582(): Int = candidateComponents8521.size()
 
     /**
      * V5.9.126 — called by UnifiedScorer at entry time for every scored
@@ -533,11 +562,8 @@ object EducationSubLayerAI {
     ) {
         if (mint.isBlank() || components.isEmpty()) return
         val snapshotKey = entrySnapshotKey8491(mint, executionMode)
-        // Garbage-collect stale snapshots occasionally (cheap bounded sweep)
-        if (pendingEntryScores.size > 500) {
-            val cutoff = System.currentTimeMillis() - REAL_ACCURACY_EXPIRY_MS
-            pendingEntryScores.entries.removeIf { it.value.timestamp < cutoff }
-        }
+        val nowMs9582 = System.currentTimeMillis()
+        if (pendingEntryScores.sweepDue(nowMs9582)) { try { boundEntrySnapshots9582(nowMs9582) } catch (_: Throwable) {} }
         val map = components.associate { normalizeLayerName(it.name) to it.value }
         // A held position freezes its entry-learning snapshot below, but must not
         // freeze the current features Cortex reads for later candidate decisions.
@@ -566,13 +592,15 @@ object EducationSubLayerAI {
         val prior = pendingEntryScores[snapshotKey]?.takeIf {
             candidate == null && System.currentTimeMillis() - it.timestamp in 0L..30_000L
         }
-        pendingEntryScores[snapshotKey] = EntryScoreSnapshot(
+        // V5.0.7403 — the regime is frozen with the scores; when it cannot be read the key keeps the one it had.
+        val regime7403: String? = try { MarketRegimeAI.getCurrentRegime().name } catch (_: Throwable) {
+            pendingEntryScores[snapshotKey]?.regime
+        }
+        pendingEntryScores.put(snapshotKey, EntryScoreSnapshot(
             scores = if (prior != null) prior.scores + map else map,
             candidate = candidate ?: prior?.candidate,
-        )
-        try {
-            pendingEntryMarketRegime7403[snapshotKey] = MarketRegimeAI.getCurrentRegime().name
-        } catch (_: Throwable) {}
+            regime = regime7403,
+        ), nowMs9582)
     }
 
     /**
@@ -609,8 +637,8 @@ object EducationSubLayerAI {
         val key = outcomeSnapshotKey8491(outcome)
         val memory = pendingEntryScores[entrySnapshotKey8491(outcome.mint, outcome.executionMode)]
             ?.takeIf { entry.entryTimestampMs - it.timestamp in 0L..60_000L }
-        pendingEntryScores[key] = EntryScoreSnapshot(scores, entry.entryTimestampMs, memory?.candidate)
-        if (entry.entryMarketRegime.isNotBlank()) pendingEntryMarketRegime7403[key] = entry.entryMarketRegime
+        val regime7403 = entry.entryMarketRegime.takeIf { it.isNotBlank() } ?: pendingEntryScores[key]?.regime
+        pendingEntryScores.put(key, EntryScoreSnapshot(scores, entry.entryTimestampMs, memory?.candidate, regime7403), System.currentTimeMillis())
     }
 
     /** V5.9.140 — public wrapper so UnifiedScorer can normalise without making
@@ -1086,7 +1114,8 @@ object EducationSubLayerAI {
         
         // MarketRegimeAI
         try {
-            val entryRegime7403 = pendingEntryMarketRegime7403.remove(outcomeSnapshotKey8491(outcome))
+            // V5.0.9582 — read from the entry snapshot, which applyRealAccuracyLearning removes later in this close.
+            val entryRegime7403 = pendingEntryScores[outcomeSnapshotKey8491(outcome)]?.regime
             MarketRegimeAI.recordTradeOutcome(outcome.pnlPct, entryRegime7403)
             markLayerOutcome("MarketRegimeAI", outcome.isWin, outcome.pnlPct, isShadowTrade = outcome.isShadowTrade, assetClass = assetClassOf(outcome.tradingMode, outcome.mint))
             layersUpdated++

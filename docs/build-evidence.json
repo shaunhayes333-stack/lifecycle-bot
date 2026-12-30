@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9903",
-  "baseline": "66a044f59114bf7ff3a7d3358c5d27df8ad62c40",
+  "version": "5.0.9904",
+  "baseline": "f2ad36847cbc93cbdf3cdf1dc6baf1c56005c8cb",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The exit's R collapsed to a fraction of a percent because it was measured from two moves right after the fill; measured from the coin's own pre-buy trades it is the coin's real wobble, so a fresh buy is not sold on noise.",
+  "hypothesis": "The memory fixes and Rust paths stayed on main, but nothing stopped an old path from coming back beside them or a bound from being raised; and the sweep's three growing stores never landed. Bounding them cuts held heap that grows for the whole run, and the CI checks make an undo fail the build.",
   "authority": {
-    "entry": "No change.",
-    "exit": "A fresh position's stop and trail room starts from the coin's own pre-buy 10 s trades.",
+    "entry": "No change: the scores, components and stamps read inside their windows are the same.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin that swung hard before the buy gets a wide stop at once; a real dump then costs more before it sells."
+    "An entry snapshot for a coin bought and sold within one sweep gap and scored more than 30 minutes before its buy can leave before its close is learnt (the seal already refuses such an old snapshot)",
+    "A future change that needs one of the pinned Kotlin lines back must change the rule with a history entry"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No trading change.",
-      "measure": "chartTurn9727 woken counts and cycleClock9238 ENTRY_CHECKS p90, same device and mode, before and after.",
-      "acceptance": "No rise in ENTRY_CHECKS p90 or tapeReader9208 readerBusy against the 5.0.9891 report.",
-      "missing": "No phone run of 5.0.9902 exists. No measured operational or financial gain."
+      "mechanism": "Three stores stop growing for the life of the run; the CI check is build time only.",
+      "measure": "MemoryGuard7977 census rows forensicEmitStamps9582 and educationEntryBooks9582, and the heap map's owners, same device and mode, 30 and 170 minutes into a run.",
+      "acceptance": "Both census rows flat after the first hour; the three owners absent from the heap map's growth ranking.",
+      "missing": "No phone run of 5.0.9904 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +57,12 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EntrySnapshotBook9582.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CandidateComponentBook8521.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ForensicEmitRateLimiter6356.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt",
+    "lifecycle_apk/ci/locked_rules_check.py"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,21 +73,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9903PreBuyRoomTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9903PreBuyRoomTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ForensicEmitRateLimiter6356.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CandidateComponentBook8521.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EntrySnapshotBook9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4ff49db8536b26f6c5c268ea4c75f9349b5f04a81d85b0832edd3e2a9e70fa28",
+    "tested_change": "a77cc5a0d60764b563d2fd4351baa7de2e6d9d9a7e566f9e8ecb3a05552f3fda",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902 live: seven closes by this exit at R 0.10 to 3.13 %, all losses.",
-    "No phone run of 5.0.9903 exists."
+    "Heap maps 14-15 Dec: the three stores grew 1.6 to 7.2 MB, 1.0 to 4.5 MB and 0 to 4.9 MB over 174 minutes.",
+    "No phone run of 5.0.9904 exists."
   ]
 }

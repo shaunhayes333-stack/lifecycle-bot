@@ -29,6 +29,14 @@ def main():
         assert check_rule(rule(), DM, {"a.kt": "const val MAX = 12\n" + prefix + "fun keep() = 1 */"}.get)
     assert check_rule(rule(), DM, {"a.kt": "// const val MAX = 12\nconst val MAX = 2\nfun keep() = 1"}.get)
     assert not check_rule(rule(), DM, {"a.kt": 'val url = "https://x/*"; ' + SRC["a.kt"]}.get)
+    # V5.0.9903 — a forbidden line in live code fails; the same text in a comment does not; a raised ceiling fails.
+    gone = rule(checks=[{"file": "a.kt", "contains": "fun keep() = 1"}, {"file": "a.kt", "absent": "fun old() = 2"}])
+    assert check_rule(gone, DM, read) == []
+    assert any("removed line is back" in e for e in check_rule(gone, DM, {"a.kt": SRC["a.kt"] + "fun old() = 2\n"}.get))
+    assert check_rule(gone, DM, {"a.kt": SRC["a.kt"] + "// fun old() = 2\n"}.get) == []
+    capped = rule(checks=[{"file": "a.kt", "number": "const val MAX = ([0-9_]+)", "max": 12}])
+    assert check_rule(capped, DM, read) == []
+    assert any("over its locked ceiling" in e for e in check_rule(capped, DM, {"a.kt": "const val MAX = 4_096\n"}.get))
     base = {"rules": [rule()]}
     assert against_base({"rules": [rule()]}, base, DM) == []
     assert any("deleted" in e for e in against_base({"rules": []}, base, DM))

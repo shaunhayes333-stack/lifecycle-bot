@@ -9884,6 +9884,18 @@
         {
           "file": "native/aate_core/src/flow.rs",
           "contains": "pub fn read(at: &[i64], sol: &[f64], wid: &[i32], flags: &[u8], n: usize, now: i64, min_age: i64, timed_only: bool,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+          "absent": "ArrayDeque<Print>"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+          "absent": "BuyerFlowEvidence9056.Builder("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+          "contains": "com.lifecyclebot.engine.truth.NativeCore9765.flowRead(at, sol, wid, flags, n, nowMs, minAge, if (timed) 1 else 0,"
         }
       ],
       "history": [
@@ -9898,6 +9910,12 @@
           "change": "Changed: one primitive store read in place by Rust; the Kotlin read, the packing and the every-16th comparison removed.",
           "datamap": "## 5.0.9822. Each coin's buyer flow is one primitive store read in place by Rust (R275 changed)",
           "approval": "Owner 28 Dec 2026: \"trust it the same and flip to rust\"; \"make sure its cleaning out bad code conflicting patches etc as it goes\"."
+        },
+        {
+          "version": "5.0.9904",
+          "change": "Held both ways by CI: the replaced Kotlin path must stay out of live code.",
+          "datamap": "## 5.0.9904. The Rust paths and memory bounds are held by CI, and the sweep's three unbounded stores are bounded (R602)",
+          "approval": "Owner 31 Dec 2026: \"same as the fucking memory issues. we all but fixed them now they are back. we had a list of rust changes and none stuck because chatgpt.....\" (relayed by the coordinator: every Rust change and memory fix checked on today's main, restored, and given a CI check per item)."
         }
       ]
     },
@@ -10272,6 +10290,11 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/DexHostBudget8287.kt",
           "contains": "private val LIST_ROOTS_9828 = setOf(\"token-profiles\", \"token-boosts\", \"community-takeovers\", \"ads\", \"metas\", \"orders\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DexHostBudget8287.kt",
+          "number": "const val LIST_PER_MIN_9828 = ([0-9_]+)",
+          "min": 50
         }
       ],
       "history": [
@@ -10280,6 +10303,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9828. Each DexScreener list endpoint has its own budget, so trend, ad, profile and Dex Paid reads are no longer starved (R285)",
           "approval": "Owner 28 Dec 2026: \"ensure tbe already built trading tools are actually put to use\", relayed by the coordinator; the coordinator's note asked for the DexScreener failures to be fixed in code."
+        },
+        {
+          "version": "5.0.9904",
+          "change": "Held both ways by CI: the replaced Kotlin path must stay out of live code.",
+          "datamap": "## 5.0.9904. The Rust paths and memory bounds are held by CI, and the sweep's three unbounded stores are bounded (R602)",
+          "approval": "Owner 31 Dec 2026: \"same as the fucking memory issues. we all but fixed them now they are back. we had a list of rust changes and none stuck because chatgpt.....\" (relayed by the coordinator: every Rust change and memory fix checked on today's main, restored, and given a CI check per item)."
         }
       ]
     },
@@ -10534,6 +10563,18 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/CoinTapeWindow9838.kt",
           "contains": "TradeTape8100.copyCoinWindow9864(mint, end, BARS * BAR_MS, s.input, NATIVE_MIN_PRINTS_9864)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "absent": "VolatilityRegimeAI.analyze("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "absent": "OrderFlowImbalanceAI.analyze("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "absent": "SmartMoneyDivergenceAI.analyze("
         }
       ],
       "history": [
@@ -10548,6 +10589,12 @@
           "change": "Kotlin fallback and native packed snapshot use the same bounded per-mint venue/time source; exact randomized parity and sampled observed tape comparisons. No new market aggregate or signal threshold.",
           "datamap": "## 5.0.9864 — Exact runner marks, paper receipts, candidate learning and Rust per-coin chart folding",
           "approval": "Owner 29 Dec 06:34 Brisbane: \"and the rust work. all workers must be aware of each other\"; prior mandate to test Kotlin interoperability and reduce CPU/allocation."
+        },
+        {
+          "version": "5.0.9904",
+          "change": "Held both ways by CI: the replaced Kotlin path must stay out of live code.",
+          "datamap": "## 5.0.9904. The Rust paths and memory bounds are held by CI, and the sweep's three unbounded stores are bounded (R602)",
+          "approval": "Owner 31 Dec 2026: \"same as the fucking memory issues. we all but fixed them now they are back. we had a list of rust changes and none stuck because chatgpt.....\" (relayed by the coordinator: every Rust change and memory fix checked on today's main, restored, and given a CI check per item)."
         }
       ]
     },
@@ -11021,6 +11068,15 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LabelClock8442.kt",
           "contains": "LearnerRuntimeBudgetGuard6441.slice(\"LABEL_CLOCK_8442\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "number": "const val LEARN_JOB_BUDGET_MS_9850 = ([0-9_]+)L",
+          "max": 2000
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnerRuntimeBudgetGuard6441.kt",
+          "absent": "NO_CALLERS_7035"
         }
       ],
       "history": [
@@ -11029,6 +11085,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9850. The learner budget runs: every learning job is its own timed slice off the bot loop (R303)",
           "approval": "Owner 28 Dec 2026: \"they should just train on the out of trading loop cycle\" and \"great fi dings. fix everything you find along the way\"; the lab's H2 find relayed by the coordinator."
+        },
+        {
+          "version": "5.0.9904",
+          "change": "Held both ways by CI: the replaced Kotlin path must stay out of live code and the bound has a ceiling.",
+          "datamap": "## 5.0.9904. The Rust paths and memory bounds are held by CI, and the sweep's three unbounded stores are bounded (R602)",
+          "approval": "Owner 31 Dec 2026: \"same as the fucking memory issues. we all but fixed them now they are back. we had a list of rust changes and none stuck because chatgpt.....\" (relayed by the coordinator: every Rust change and memory fix checked on today's main, restored, and given a CI check per item)."
         }
       ]
     },
@@ -11386,6 +11448,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/TxShape9887.kt",
           "contains": "val meta = outer.optJSONObject(\"meta\") ?: result.optJSONObject(\"meta\") ?: return true"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt",
+          "absent": "val accountKeys = message?.optJSONArray(\"accountKeys\")"
         }
       ],
       "history": [
@@ -11400,6 +11466,12 @@
           "change": "A frame with no status meta does not move the subscription (5.0.9894 full test run: Aate9863EnhancedSubscriptionFenceTest).",
           "datamap": "## 5.0.9900. A watched-wallet frame with no status meta does not move the subscription (R601 amended)",
           "approval": "Owner 28 Dec 2026: \"ensure we dont carry forward errors add the fix to the next build if not done already\"."
+        },
+        {
+          "version": "5.0.9904",
+          "change": "Held both ways by CI: the replaced Kotlin path must stay out of live code.",
+          "datamap": "## 5.0.9904. The Rust paths and memory bounds are held by CI, and the sweep's three unbounded stores are bounded (R602)",
+          "approval": "Owner 31 Dec 2026: \"same as the fucking memory issues. we all but fixed them now they are back. we had a list of rust changes and none stuck because chatgpt.....\" (relayed by the coordinator: every Rust change and memory fix checked on today's main, restored, and given a CI check per item)."
         }
       ]
     },
@@ -12260,6 +12332,49 @@
           "change": "Added.",
           "approval": "Owner 31 Dec 2026 05:20 (Brisbane): \"it buys and then sells things 30 seconds later a longer probation wait is needed\".",
           "datamap": "## 5.0.9903. A fresh buy's stop room is its own pre-buy pace (R502)"
+        }
+      ]
+    },
+    {
+      "id": "R602_RUST_PATHS_AND_MEMORY_BOUNDS_HELD_9904",
+      "rule": "EducationSubLayerAI's entry snapshots live in EntrySnapshotBook9582 (a held coin's for the whole hold, any other until nothing has needed it for 30 minutes); CandidateComponentBook8521.bound drops candidates past 45 s; ForensicEmitRateLimiter6356 drops stamps past the longest cooldown and holds 4,096; MemoryGuard7977 counts and trims all three. The old 500/24 h bound and the second regime map stay out.",
+      "owner": "Owner 31 Dec 2026: \"same as the fucking memory issues. we all but fixed them now they are back. we had a list of rust changes and none stuck because chatgpt.....\"",
+      "evidence": "Heap maps 14-15 Dec (builds 9509, 9511, 9527): pendingEntryScores 1.6/6.0/7.2 MB, candidate components 1.0/3.6/4.5 MB, forensic stamps 3.0/4.9 MB at 29/85/174 min; the 16 Dec bounds patch never reached main (checked 31 Dec at 5.0.9902).",
+      "datamap": "## 5.0.9904. The Rust paths and memory bounds are held by CI, and the sweep's three unbounded stores are bounded (R602)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
+          "contains": "private val pendingEntryScores = EntrySnapshotBook9582<EntryScoreSnapshot>()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
+          "absent": "pendingEntryMarketRegime7403"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
+          "absent": "REAL_ACCURACY_EXPIRY_MS"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/EntrySnapshotBook9582.kt",
+          "number": "private val keepMs: Long = ([0-9_]+)L \\* 60_000L",
+          "max": 30
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ForensicEmitRateLimiter6356.kt",
+          "number": "internal const val MAX_KEYS_9582 = ([0-9_]+)",
+          "max": 4096
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt",
+          "contains": "registerStores9582(r)  // V5.0.9582"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9904",
+          "change": "Added.",
+          "datamap": "## 5.0.9904. The Rust paths and memory bounds are held by CI, and the sweep's three unbounded stores are bounded (R602)",
+          "approval": "Owner 31 Dec 2026: \"same as the fucking memory issues. we all but fixed them now they are back. we had a list of rust changes and none stuck because chatgpt.....\" (relayed by the coordinator: every Rust change and memory fix checked on today's main, restored, and given a CI check per item)."
         }
       ]
     }

@@ -445,6 +445,29 @@ object MemoryGuard7977 {
         registerStores8305(r)  // V5.0.8305
         registerStores8309(r)  // V5.0.8309
         registerStores8418(r)  // V5.0.8418
+        registerStores9582(r)  // V5.0.9582
+    }
+
+    /**
+     * V5.0.9582 — the three stores that grew fastest between the phone's heap maps taken 29 and 174 minutes into a run
+     * (builds 9509 and 9527), none of them counted here and none reached by a trim: the education layers' entry
+     * snapshots (1.6 MB to 7.2 MB; one row per coin scored, removed only when that coin's own trade closed), the
+     * current-candidate components beside them (1.0 MB to 4.5 MB; unreadable after 45 seconds, removed only above
+     * 4,096 candidates) and the forensic emit stamps (under 1 MB to 4.9 MB; written for every label and coin, removed by
+     * nothing). Each owner now bounds itself on its own write path; they are registered so the count names them and a
+     * pressure trim runs the same bound. The trim is the owner's own rule at every pressure: a held position's entry
+     * snapshot is learning evidence and never leaves under memory pressure. The per-entry sizes are estimates from
+     * each row's fields (the maps print megabytes per store, not entries); the components figure is the measured
+     * 4.5 MB divided by the book's 4,096 candidate ceiling, so it is a floor.
+     */
+    private fun registerStores9582(r: MemoryRegistry8144) {
+        r.register8144("forensicEmitStamps9582", 190L, { ForensicEmitRateLimiter6356.count9582() }, { _ -> ForensicEmitRateLimiter6356.bound9582() })
+        r.register8144("educationEntryBooks9582", 2_048L, {
+            com.lifecyclebot.v3.scoring.EducationSubLayerAI.entrySnapshotCount9582() + com.lifecyclebot.v3.scoring.EducationSubLayerAI.componentCount9582()
+        }, { _ -> com.lifecyclebot.v3.scoring.EducationSubLayerAI.boundEntrySnapshots9582() }) {
+            com.lifecyclebot.v3.scoring.EducationSubLayerAI.entrySnapshotCount9582() * 2_048L +
+                com.lifecyclebot.v3.scoring.EducationSubLayerAI.componentCount9582() * 1_150L
+        }
     }
 
     /**

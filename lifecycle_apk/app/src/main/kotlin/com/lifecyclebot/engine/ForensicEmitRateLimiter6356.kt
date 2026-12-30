@@ -29,39 +29,83 @@ import java.util.concurrent.ConcurrentHashMap
  * DEFAULT COOLDOWN
  *   30 seconds. Matches operator's cadence for reading pipeline dumps
  *   — anything more frequent is disk churn without information gain.
+ *
+ * V5.0.9582 — THE STAMPS LEAVE WHEN THEY CAN NO LONGER SUPPRESS ANYTHING
+ *   The stamp map was only ever written. Callers key it by mint (BASIS_BREAK_8019,
+ *   PROFIT_EXIT_TRUTH_8163, STAGE_SOFT_MISMATCH_4162 and others), so it kept one
+ *   entry for every (label, coin) the run ever logged: the phone's heap maps name
+ *   it at 3.0 MB 85 minutes into a run and 4.9 MB at 174 minutes, in no memory
+ *   count and reached by no trim. A stamp older than the longest cooldown any
+ *   caller has asked for cannot suppress a call, so [bound9582] drops it; a burst
+ *   of fresh keys is held to [MAX_KEYS_9582], oldest first. What a caller sees
+ *   inside its cooldown is unchanged.
  */
 object ForensicEmitRateLimiter6356 {
 
     private const val DEFAULT_COOLDOWN_MS: Long = 30_000L
 
-    /** Composite key = "LABEL|scope". Scope is normally the lane / mint /
-     *  bucket so a hot lane doesn't starve out cool lanes. */
+    /** V5.0.9582 — most (label, scope) stamps kept at once; past it the oldest leave first. */
+    internal const val MAX_KEYS_9582 = 4_096
+
+    /** V5.0.9582 — how often a write sweeps the stamps that can no longer suppress a call. */
+    private const val SWEEP_EVERY_MS_9582: Long = 30_000L
+
+    /** "LABEL|scope" -> the wall clock of its last emit. */
     private val lastEmitAtMs = ConcurrentHashMap<String, Long>()
 
+    /** V5.0.9582 — the longest cooldown any caller has passed: a stamp older than this suppresses nothing. */
+    @Volatile private var longestCooldownMs9582: Long = DEFAULT_COOLDOWN_MS
+    @Volatile private var lastSweepMs9582: Long = 0L
+
     /**
-     * Returns true if the caller should emit; also stamps the emission
-     * timestamp atomically so a race between two threads produces exactly
-     * one emit. Never throws — fail-open on any exception so an
-     * observability rate-limiter cannot break the caller's hot path.
+     * Returns true if the caller should emit, and stamps the emission time. The key is
+     * "LABEL|scope"; scope is normally the lane / mint / bucket so a hot lane doesn't starve
+     * out cool lanes. Two threads racing on one key may both emit (an extra row on a rare race
+     * costs less than a compare-and-set loop). Never throws: it fails open, so an observability
+     * rate limiter cannot break the caller's hot path.
      */
-    fun shouldEmit(label: String, scope: String = "", cooldownMs: Long = DEFAULT_COOLDOWN_MS): Boolean {
+    fun shouldEmit(label: String, scope: String = "", cooldownMs: Long = DEFAULT_COOLDOWN_MS): Boolean =
+        shouldEmitAt9582(label, scope, cooldownMs, System.currentTimeMillis())
+
+    /** [shouldEmit] at a given clock (the clock is a parameter so the bound can be tested without sleeping). */
+    internal fun shouldEmitAt9582(label: String, scope: String, cooldownMs: Long, nowMs: Long): Boolean {
         return try {
             val key = "$label|$scope"
-            val now = System.currentTimeMillis()
             val prev = lastEmitAtMs[key]
-            if (prev != null && now - prev < cooldownMs) {
+            if (prev != null && nowMs - prev < cooldownMs) {
                 try { PipelineHealthCollector.labelInc("FORENSIC_EMIT_SUPPRESSED_6356") } catch (_: Throwable) {}
                 return false
             }
-            // Optimistic swap. If a concurrent thread beats us, we still return
-            // true — extra emit on rare races is preferable to the map churn
-            // of a full compareAndSet loop.
-            lastEmitAtMs[key] = now
+            lastEmitAtMs[key] = nowMs
+            if (cooldownMs > longestCooldownMs9582) longestCooldownMs9582 = cooldownMs
+            if (lastEmitAtMs.size > MAX_KEYS_9582 || nowMs - lastSweepMs9582 >= SWEEP_EVERY_MS_9582) bound9582(nowMs)
             true
-        } catch (_: Throwable) {
-            true
-        }
+        } catch (_: Throwable) { true }
     }
 
-    internal fun resetForTest() { lastEmitAtMs.clear() }
+    /**
+     * V5.0.9582 — drop every stamp older than the longest cooldown any caller has asked for (it can suppress
+     * no call), then hold the map to [MAX_KEYS_9582] with the oldest leaving first. Returns the stamps removed.
+     * Called from the write path and from the memory guard's trim.
+     */
+    fun bound9582(nowMs: Long = System.currentTimeMillis()): Int {
+        val before = lastEmitAtMs.size
+        val keepMs = longestCooldownMs9582
+        try { lastEmitAtMs.entries.removeIf { nowMs - it.value >= keepMs } } catch (_: Throwable) {}
+        try {
+            com.lifecyclebot.engine.truth.MemoryBounds8289.capByAge8289(lastEmitAtMs, MAX_KEYS_9582, keepMs, nowMs) { it }
+        } catch (_: Throwable) {}
+        lastSweepMs9582 = nowMs
+        return (before - lastEmitAtMs.size).coerceAtLeast(0)
+    }
+
+    /** V5.0.9582 — stamps held now (the memory count reads this). */
+    fun count9582(): Int = lastEmitAtMs.size
+
+    /** Test-only reset. */
+    internal fun resetForTest() {
+        lastEmitAtMs.clear()
+        longestCooldownMs9582 = DEFAULT_COOLDOWN_MS
+        lastSweepMs9582 = 0L
+    }
 }

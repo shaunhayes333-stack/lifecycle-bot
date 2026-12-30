@@ -13227,3 +13227,19 @@ Changed code: ChartDirection9607 (observed9884 priceSeen), ChartTurn9727 (needsT
 Owner 31 Dec 2026 05:20 (Brisbane): "it buys and then sells things 30 seconds later a longer probation wait is needed".
 
 Changed code: CoinExit9452 (preCloses9903 pure; preBuyCloses9903 reads TradeTape8100 when the position's state is made and adds the traded bars before the buy as its first closes; status preBuySeeded9903). No phone run exists.
+
+## 5.0.9904. The Rust paths and memory bounds are held by CI, and the sweep's three unbounded stores are bounded (R602)
+
+Owner, 31 December 2026 (Brisbane): "same as the fucking memory issues. we all but fixed them now they are back. we had a list of rust changes and none stuck because chatgpt....."; "we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues".
+
+What was checked, on main at 5.0.9902, against every commit since 5.0.9822 (the ones under the owner's account, 5.0.9863 to 5.0.9886, included):
+- 5.0.9822 buyer flow in Rust (R275): BuyerFlow8666 keeps its primitive rows and reads them through NativeCore9765.flowRead; no object list or Kotlin flow math came back. 5.0.9880 added a held-exit read on the same rows through the same native call.
+- 5.0.9824 trade rows handed to the chart recorder (R146): LaunchHour8628 still hands each inserted row over (handed9824).
+- 5.0.9828 DexScreener list budgets (R285): each list endpoint keeps its own 50 a minute.
+- 5.0.9838 chart layers from the coin's own trades (R295): no candle feeder came back; 5.0.9864 added a native packed window beside the Kotlin fold, with parity tests (a step forward, not around).
+- 5.0.9850 learning jobs as their own slices (R303), 5.0.9855 wallet grader (R600), 5.0.9887/9900 watched-wallet stream (R601): unchanged.
+- The sweep's memory bounds (build2-9582-memory-bounds.wip.patch, 16 Dec): never reached main. Its three stores still grew for the whole run: EducationSubLayerAI.pendingEntryScores (1.6, 6.0, 7.2 MB at 29, 85 and 174 minutes in the 14-15 Dec heap maps), its CandidateComponentBook8521 (1.0, 3.6, 4.5 MB) and ForensicEmitRateLimiter6356.lastEmitAtMs (3.0, 4.9 MB).
+
+Nothing listed was undone by a later commit; nothing stopped an undo either: a locked rule pinned only lines that had to be present, so an old Kotlin path could come back beside its replacement, and a bound could be raised, without a check failing.
+
+Replaced code. ci/locked_rules_check.py now also takes "absent" (a line that must not be in live code) and a "max" ceiling beside the "min" floor. Each item above carries checks of both kinds. The sweep's bounds land whole: EntrySnapshotBook9582 keeps a held position's entry snapshot for the whole hold and drops any other one nothing has needed for 30 minutes (the "above 500, older than 24 hours" bound and the second regime map are removed); CandidateComponentBook8521.bound drops candidates no reader can be served (45 s); ForensicEmitRateLimiter6356.bound9582 drops stamps older than the longest cooldown asked and holds the map to 4,096; MemoryGuard7977 counts and trims all three. Checked: Aate9582MemoryBoundsTest, ci/test_locked_rules_check.py. No phone run of 5.0.9904 exists.

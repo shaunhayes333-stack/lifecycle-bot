@@ -78,12 +78,22 @@ def check_rule(rule, data_map, read):
         # Preserve exact annotations where a rule includes one. Require live code as well.
         if "contains" in c and (c["contains"] not in raw or not pin or pin not in text):
             errs.append(f"{rid}: pinned line gone from {c['file']}: {c['contains']}")
+        # V5.0.9903 — a check can also forbid a line in live code (an old Kotlin path coming back beside its replacement).
+        if "absent" in c:
+            gone = kotlin_source(c["absent"]).rstrip() if c["file"].endswith((".kt", ".kts")) else c["absent"]
+            if not gone or gone in text:
+                errs.append(f"{rid}: a removed line is back in {c['file']}: {c['absent']}")
         if "number" in c:
             m = re.search(c["number"], text)
             if not m:
                 errs.append(f"{rid}: pinned number not found in {c['file']}: {c['number']}")
-            elif float(m.group(1)) < float(c["min"]):
-                errs.append(f"{rid}: {c['file']} {m.group(0)} is under its locked floor {c['min']}")
+            else:
+                v = float(m.group(1).replace("_", ""))
+                # V5.0.9903 — a floor ("min"), a ceiling ("max") or both: a memory bound cannot be raised silently.
+                if "min" in c and v < float(c["min"]):
+                    errs.append(f"{rid}: {c['file']} {m.group(0)} is under its locked floor {c['min']}")
+                if "max" in c and v > float(c["max"]):
+                    errs.append(f"{rid}: {c['file']} {m.group(0)} is over its locked ceiling {c['max']}")
     return errs
 
 
