@@ -1670,3 +1670,5 @@ Before: at 95 %+ of its own high a LIVE buy waited for a 10 % pullback. mimbo (+
 After: the pullback wait is lifted when the coin's own last minute shows three or more buying wallets and net SOL of at least 10 % of its own cap in SOL. mimbo (16.4 of 67 SOL) is bought; 71yxWD's recorded tape (no wallet read) still waits. Thin buyers at its own pace (R311), the fresh selling turn and the stall still bind.
 
 R935 amended (5.0.9910): a collapsed conviction is passed only by the measured admission proof; the edge gate's pooled lane and cohort allow no longer promotes.
+
+R936 amended (5.0.9911): support at the high is the coin's own pace once it has a full window of earlier tape (twice its own earlier buying, buyer share no lower than its own), and its size only in its first minute. Before: 10 % of its cap net in a minute for every coin (a $2M coin would need ~3,400 SOL). Coins: FpC2Ng and Dittmann supported, FELON and Hovericius wait, mimbo supported, SPEED waits.

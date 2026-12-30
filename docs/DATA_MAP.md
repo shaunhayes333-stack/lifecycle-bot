@@ -13311,3 +13311,20 @@ R936, before: at 95 %+ of its own high a LIVE buy waited until the coin pulled b
 After: the wait is lifted when the coin's own signed wallets carry it: in its last minute (BuyerFlow8666, under a minute old) three or more distinct buying wallets, a wave that keeps three buys after the wallet cap and the graduation boost, and net SOL bought at least 10 % of its own cap in SOL (mimbo: 16.4 of 67 SOL, 24 %; a $2,000 coin needs about 3.4 SOL net in a minute, a $2,000,000 coin about 3,400). Read at the admission, the signing door and the top-wait wake, through ownBuyers9826. Unread wallets, cap or SOL price lift nothing. R311 (thin buyers against the coin's own pace and balance), the fresh selling turn, the stall at its high and every other wait still bind. 71yxWD (x1.28 with no dip, six buys, -28 %) kept no wallet read, so its test tape still waits; every protected record replays unchanged. The 10 % share is set on the one coin with a full read (mimbo); it is not yet measured on others.
 R935, amended on the regressions worker's read of 5.0.9907: a collapsed conviction is passed only by this lane's measured admission proof (5.0.9793's order), and the edge gate's lane and cohort records no longer promote (pooled data; owner's hard rule). A positive admit of this coin still promotes when its conviction has not collapsed.
 Changed code: truth/ChartDirection9607.kt (Wave9735.supported9910, ownBuyers9826, topSupport9910, waveWait9735), truth/OrderSizeResolver6441.kt. Tests: Aate9910TopSupportTest (new), Aate9907MinPromotionTest, Aate8047GoodTradesTest. No phone run of 5.0.9910 exists.
+
+## 5.0.9911. At its own high, support is the coin's own pace once it has one; its size only in its first minute (R936 amended)
+
+Owner 31 Dec 2026: "1 is ok if the token supports it"; "you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between"; "if any suggestion looks to be in conflict with the design or intent then deep research a better smarter more profitable way to do it".
+
+Before (5.0.9910): support at the high was net SOL in a minute of at least 10 % of the coin's cap in SOL for every coin, so a $2,000,000 coin needed about 3,400 SOL net in one minute and would never pass.
+After: a coin with a full window of its own tape before this one is read against itself: its wave buys at twice or more its own earlier pace, with a buyer share no lower than its own earlier share. Only in its first minute, where no earlier pace exists, its net SOL in is read against its own size (10 % of its cap). Always: three or more distinct buying wallets in its last minute (signed, under a minute old), three buys after the wallet cap and boost, more SOL bought than sold.
+
+Replay, coin by coin, on the 5.0.9902 report (31 Dec 05:12) runner-chart buckets where the coin printed a new high (the bucket's own buys and sells against everything before it):
+- mimbo (pAbky8), first decision at 14 s: 16.54 / 0.10 SOL, cap ~67 SOL, 24 % net in: supported; it ran to +740 %.
+- FpC2Ng, 30-60 s at x2.19: 24.89 bought / 2.55 sold against 2.08 bought before (12x its own pace): supported; peak x4.53.
+- Dittmann (s9BcNA), 15-30 s at x1.70: 53.65 / 36.73 against 20.17 (2.7x), buyer share 59 % against 49 %: supported; peak x3.05 at 106 s, then down to x0.85.
+- FELON (9HkGT3), 30-60 s at x2.41: 20.10 / 7.74 against 25.39 (0.8x): waits; it ran to x22.3 (a miss this read does not catch).
+- Hovericius (8xab2x), 1-2 m at x2.47: 24.61 / 26.45, sellers ahead: waits; it went on to x19.0.
+- SPEED (5ikSNV8p, R311): 0.29 SOL after the creator's 85: waits (also thin at its own pace).
+- 71yxWD (-28 %) and the protected records: no wallet read kept, replay unchanged.
+Changed code: truth/ChartDirection9607.kt (topSupport9910). Test: Aate9910TopSupportTest. No phone run of 5.0.9911 exists.

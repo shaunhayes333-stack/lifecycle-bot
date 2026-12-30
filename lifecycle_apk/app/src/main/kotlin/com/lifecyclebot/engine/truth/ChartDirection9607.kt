@@ -721,29 +721,46 @@ object ChartDirection9607 {
             val sol = PriceShapeBars8287.solUsd8287(nowMs)
             if (usd > 0.0 && sol > 0.0) usd / sol else Double.NaN
         } catch (_: Throwable) { Double.NaN }
-        val supported = topSupport9910(own.buys, v.distinctBuyers60s, v.netSol60s, v.atMs, mcapSol, nowMs)
+        val supported = topSupport9910(own, v.distinctBuyers60s, v.atMs, mcapSol, nowMs)
         return if (supported == own.supported9910) own else own.copy(supported9910 = supported)
     }
 
     /*
      * V5.0.9910 §AT_ITS_HIGH_ITS_OWN_BUYERS_CARRY_IT (R936, amends R265 and R227's top) — owner, 31 Dec 06:00 Brisbane, on the
-     * wait at a coin's own high: "1 is ok if the token supports it" (buy at the high when its own pace and buyers carry it,
-     * in place of the fixed 10 % pullback). 5.0.9902's report: mimbo (pAbky8) held AT_TOP_NO_PULLBACK 118 times while its own
-     * buyers took it +740 % (at its first decision 20 buys, 16.54 SOL bought against 0.10 sold, $3,924 cap, about 67 SOL):
-     * a coin rising on its own buying never pulls back 10 %. "Supports it" is read on the coin itself, scaled to its size
-     * (owner: "you don't treat a 2k market cap fresh launch like you treat a coin at 2 million"): its signed prints of the last
-     * minute (BuyerFlow8666, under a minute old) show at least [MIN_BUYS_9735] distinct buying wallets, its wave keeps that many
-     * buys after the wallet cap and the graduation boost, and its net SOL bought in that minute is at least [TOP_NET_SHARE_9910]
-     * of its own market cap in SOL. mimbo: 16.4 / 67 = 24 %. A $2,000 coin needs about 3.4 SOL net in a minute, a $2,000,000
-     * coin about 3,400. Unread wallets, cap or SOL price support nothing and the pullback test stands. R311 (thin buyers at its
-     * own pace and balance), the fresh selling turn, the stall and every other wait still bind. 71yxWD (x1.28 with no dip, six
-     * buys, -28 %) has no wallet read kept, so its recorded wave still waits; the same holds for each protected record.
+     * wait at a coin's own high: "1 is ok if the token supports it". mimbo (pAbky8, 5.0.9902) waited AT_TOP_NO_PULLBACK 118
+     * times while its own buyers took it +740 %: a coin rising on its own buying never pulls back 10 %.
+     * V5.0.9911 — "supports it" is the coin against itself, through its stage (owner: "you don't treat a 2k market cap fresh
+     * launch like you treat a coin at 2 million"); 9910's one fraction of cap would need about 3,400 SOL net in a minute of a
+     * $2,000,000 coin. Always: its signed wallets of the last minute (BuyerFlow8666, under a minute old) show three or more
+     * distinct buyers, its wave keeps three buys after the wallet cap and the graduation boost, and more SOL is bought than sold.
+     *  - A coin with a full window of its own tape before this one: its wave buys at [TOP_PACE_X_9911] times or more its own
+     *    earlier pace, with a buyer share no lower than its own earlier share. Report 31 Dec 05:12, runner chart buckets at a
+     *    new high: FpC2Ng 30-60 s x2.19, 24.89 SOL bought / 2.55 sold against 2.08 bought before (12x, supported; then x4.53);
+     *    Dittmann 15-30 s x1.70, 53.65 / 36.73 against 20.17 (2.7x, supported; then x3.05); FELON 30-60 s x2.41, 20.10 / 7.74
+     *    against 25.39 (0.8x, waits; then x22.3, a miss); Hovericius 1-2 m x2.47, 24.61 / 26.45 (sellers ahead, waits).
+     *  - A coin younger than one window (its first minute): no earlier pace exists, so its net SOL in is read against its own
+     *    size, at least [TOP_NET_SHARE_9910] of its cap in SOL. mimbo: 16.4 of about 67 SOL (24 %), supported. SPEED (R311):
+     *    0.29 SOL into a large cap, waits.
+     * Unread wallets, cap or SOL price support nothing and the pullback test stands. R311, the fresh selling turn and the
+     * stall still bind. 71yxWD and every protected record kept no wallet read and replay unchanged.
      */
     internal const val TOP_NET_SHARE_9910 = 0.10
-    internal fun topSupport9910(waveBuys: Int, distinctBuyers60s: Int, netSol60s: Double, viewAtMs: Long, mcapSol: Double, nowMs: Long): Boolean =
-        viewAtMs > 0L && nowMs - viewAtMs in 0L..OWN_BUYERS_FRESH_MS_9826 &&
-            waveBuys >= MIN_BUYS_9735 && distinctBuyers60s >= MIN_BUYS_9735 &&
-            netSol60s.isFinite() && mcapSol.isFinite() && mcapSol > 0.0 && netSol60s >= TOP_NET_SHARE_9910 * mcapSol
+    internal const val TOP_PACE_X_9911 = 2.0
+    internal fun topSupport9910(w: Wave9735, distinctBuyers60s: Int, viewAtMs: Long, mcapSol: Double, nowMs: Long): Boolean {
+        if (viewAtMs <= 0L || nowMs - viewAtMs !in 0L..OWN_BUYERS_FRESH_MS_9826) return false
+        if (w.buys < MIN_BUYS_9735 || distinctBuyers60s < MIN_BUYS_9735) return false
+        val buy = w.buySol; val sell = w.sellSol
+        if (!buy.isFinite() || !sell.isFinite() || buy <= sell || w.flowMs <= 0L) return false
+        val priorMs = w.lifeSpanMs - w.flowMs
+        if (priorMs >= w.flowMs && w.lifeBuySol.isFinite() && w.lifeSellSol.isFinite()) {
+            val priorBuy = (w.lifeBuySol - buy).coerceAtLeast(0.0)
+            val priorSell = (w.lifeSellSol - sell).coerceAtLeast(0.0)
+            val pace = buy / w.flowMs >= TOP_PACE_X_9911 * priorBuy / priorMs
+            val share = priorBuy + priorSell <= 0.0 || buy / (buy + sell) >= priorBuy / (priorBuy + priorSell)
+            return pace && share
+        }
+        return mcapSol.isFinite() && mcapSol > 0.0 && buy - sell >= TOP_NET_SHARE_9910 * mcapSol
+    }
 
     /**
      * V5.0.9819 §BOOST_IS_NOT_BUYERS (R278, part of R276) — since 21 Jul 2026 pump.fun buys and burns into a graduated

@@ -1,17 +1,16 @@
 {
-  "version": "5.0.9910",
-  "baseline": "ac85d3fc9a4987568c082ba3af5fee97caa08480",
+  "version": "5.0.9911",
+  "baseline": "11b3560aac455d6dae8e16d76b1ce4080044cc24",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "On 5.0.9902 mimbo waited 118 times at its own high for a 10 % pullback while its own buyers took it +740 %. A coin its own wallets carry (three or more buying wallets, net SOL at least 10 % of its own cap in its last minute) is bought in place of that wait; thin buyers, the selling turn and the stall still wait. Separately 5.0.9907's promotion let a pooled edge-gate allow pass a collapsed conviction; it now reads only the coin's own evidence.",
+  "hypothesis": "5.0.9910's support at a coin's high was one share of cap for every coin, so a $2M coin would need ~3,400 SOL net in a minute. Read against the coin's own earlier pace (twice its own buying, no lower buyer share) once it has one, and against its own size only in its first minute; replayed on mimbo, FpC2Ng, Dittmann, FELON, Hovericius and SPEED.",
   "authority": {
-    "entry": "ChartDirection9607.ownBuyers9826 marks a wave its own wallets carry (topSupport9910) and waveWait9735 lifts the no-pullback top wait for it. OrderSizeResolver6441: a collapsed conviction is passed only by the measured proof; no pooled edge-gate allow.",
+    "entry": "ChartDirection9607.topSupport9910: own-pace support with a full earlier window, cap share only in the first minute.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin at its high with three wallets and a burst of net buying is bought there; a top that dumps right after the burst is caught only by the stall, the selling turn and the exits",
-    "The 10 % net-in share rests on one coin (mimbo)",
-    "Fewer sub-minimum promotions than 5.0.9907 (pooled allows removed)"
+    "A coin bought at twice its own earlier pace can still top right after (Dittmann x1.70 to x3.05, later x0.85); the exits own that",
+    "FELON-like runners at under twice their own pace still wait"
   ],
   "metrics": {
     "discovery": {
@@ -39,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One BuyerFlow8666 read (already taken) and one division per wave read.",
+      "mechanism": "A few divisions per wave read.",
       "measure": "chartTurn9727 woken counts and cycleClock9238 ENTRY_CHECKS p90, same device and mode, before and after.",
       "acceptance": "No rise in ENTRY_CHECKS p90 or tapeReader9208 readerBusy against the 5.0.9891 report.",
-      "missing": "No phone run of 5.0.9910 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9911 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -58,8 +57,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,18 +69,16 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9907MinPromotionTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9819BoostIsNotBuyersTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9735NotHighFlatOrDyingTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9907MinPromotionTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "cc8ad82d3936906887951439d4b2e961032bc12ee69c8627b76efc09846a0fd3",
+    "tested_change": "35e49ccf4fe601958d4353bb165b744e59d184c8359580ce175762eef4223809",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

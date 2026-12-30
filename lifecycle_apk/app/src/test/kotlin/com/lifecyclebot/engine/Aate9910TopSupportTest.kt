@@ -9,37 +9,51 @@ import org.junit.Test
 import java.io.File
 
 /**
- * V5.0.9910 (R936) — owner 31 Dec: "1 is ok if the token supports it". At its own high a coin whose own signed wallets
- * carry it (net SOL in its last minute at least 10 % of its own cap in SOL, three or more buying wallets) is bought in place
- * of waiting for a 10 % pullback. mimbo (pAbky8, 5.0.9902): 20 buys, 16.54 SOL bought against 0.10 at its first decision,
- * $3,924 cap (about 67 SOL at $58.67), then +740 %; it waited 118 times.
+ * V5.0.9910 / 9911 (R936) — owner 31 Dec: "1 is ok if the token supports it"; "you don't treat a 2k market cap fresh launch
+ * like you treat a coin at 2 million". Support is the coin against itself: against its own earlier pace once it has one, and
+ * against its own size in its first minute. Coins from the 5.0.9902 report's runner charts (buckets at a new high).
  */
 class Aate9910TopSupportTest {
     private val cd = ChartDirection9607
-    private val now = 1_000_000L
+    private val now = 10_000_000L
+    private fun wave(buys: Int, buy: Double, sell: Double, lifeBuy: Double, lifeSell: Double, lifeMs: Long, flowMs: Long) =
+        ChartDirection9607.Wave9735(buys, buy, sell, 1.0, 0.0, false, lifeBuy, lifeSell, lifeMs, flowMs)
+    private fun s(w: ChartDirection9607.Wave9735, wallets: Int = 10, cap: Double = Double.NaN, seenMs: Long = 2_000L) =
+        cd.topSupport9910(w, wallets, now - seenMs, cap, now)
 
-    @Test fun mimboIsCarriedByItsOwnBuyers() {
-        val mcapSol = 3_924.0 / 58.67
-        assertTrue(cd.topSupport9910(20, 15, 16.44, now - 2_000L, mcapSol, now))
-        // at its high, unpulled, with buyers ahead: supported, nothing waits; unsupported, the top waits as before
-        val atTop = ChartDirection9607.Wave9735(20, 16.54, 0.10, 1.0, 0.0)
-        assertEquals(cd.TOP_REASON_9735, cd.waveWait9735(atTop, Double.NaN))
-        assertNull(cd.waveWait9735(atTop.copy(supported9910 = true), Double.NaN))
+    @Test fun inItsFirstMinuteItsSizeDecides() {
+        // mimbo at its first decision (14 s of tape): 20 buys, 16.54 / 0.10 SOL, cap $3,924 (~67 SOL at $58.67)
+        val mimbo = wave(20, 16.54, 0.10, 16.54, 0.10, 14_000L, 60_000L)
+        assertTrue(s(mimbo, cap = 3_924.0 / 58.67))
+        // SPEED (R311): 0.29 SOL into the cap its creator's 85 SOL made
+        assertFalse(s(wave(4, 0.29, 0.0, 85.29, 0.5, 64_000L, 60_000L), cap = 2_000.0))
+        assertFalse("cap unread", s(mimbo))
     }
 
-    @Test fun theSameShapeWithoutItsOwnSupportStillWaits() {
-        val mcapSol = 3_924.0 / 58.67
-        assertFalse("71yxWD as its test tape holds it: six small buys", cd.topSupport9910(6, 6, 3.4, now - 2_000L, mcapSol, now))
-        assertFalse("one or two wallets pumping", cd.topSupport9910(20, 2, 16.44, now - 2_000L, mcapSol, now))
-        assertFalse("no fresh wallet read", cd.topSupport9910(20, 15, 16.44, now - 61_000L, mcapSol, now))
-        assertFalse("cap unread", cd.topSupport9910(20, 15, 16.44, now - 2_000L, Double.NaN, now))
-        assertFalse("sellers ahead", cd.topSupport9910(20, 15, -1.0, now - 2_000L, mcapSol, now))
-        // scaled to the coin's size: the same 16 SOL does not carry a $2,000,000 coin
-        assertFalse(cd.topSupport9910(20, 15, 16.44, now - 2_000L, 2_000_000.0 / 58.67, now))
+    @Test fun withItsOwnEarlierPaceItsPaceDecides() {
+        // FpC2Ng, 30-60 s at x2.19: 24.89 / 2.55 in 30 s against 2.08 / 1.57 before: supported (then x4.53)
+        assertTrue(s(wave(44, 24.89, 2.55, 26.97, 4.12, 60_000L, 30_000L)))
+        // Dittmann, 15-30 s at x1.70: 53.65 / 36.73 against 20.17 / 20.72 before: supported (then x3.05)
+        assertTrue(s(wave(93, 53.65, 36.73, 73.82, 57.45, 30_000L, 15_000L)))
+        // FELON, 30-60 s at x2.41: 20.10 / 7.74 against 25.39 / 8.73 before: under twice its own pace, waits
+        assertFalse(s(wave(19, 20.10, 7.74, 45.49, 16.47, 60_000L, 30_000L)))
+        // Hovericius, 1-2 m at x2.47: 24.61 / 26.45, sellers ahead
+        assertFalse(s(wave(47, 24.61, 26.45, 38.55, 31.14, 120_000L, 60_000L)))
+        // a $2,000,000 coin is judged on its own pace, not on a share of its cap
+        assertTrue(s(wave(60, 120.0, 40.0, 420.0, 340.0, 3_600_000L, 600_000L), cap = 2_000_000.0 / 58.67))
+    }
+
+    @Test fun withoutItsOwnWalletsNothingIsSupported() {
+        val mimbo = wave(20, 16.54, 0.10, 16.54, 0.10, 14_000L, 60_000L)
+        assertFalse("one or two wallets pumping", s(mimbo, wallets = 2, cap = 67.0))
+        assertFalse("no fresh wallet read", s(mimbo, cap = 67.0, seenMs = 61_000L))
+        // 71yxWD as its test tape holds it: a raw wave, no wallet read, still waits at its top
+        val top = ChartDirection9607.Wave9735(6, 3.4, 0.0, 1.0, 0.0)
+        assertEquals(cd.TOP_REASON_9735, cd.waveWait9735(top, Double.NaN))
+        assertNull(cd.waveWait9735(top.copy(supported9910 = true), Double.NaN))
     }
 
     @Test fun thinBuyersAtTheTopStillWait() {
-        // SPEED (R311): a supported flag does not lift a wave thin against the coin's own pace
         val thin = ChartDirection9607.Wave9735(4, 0.29, 0.0, 1.0, 0.0, false, 85.0, 0.5, 64_000L, 60_000L, supported9910 = true)
         assertEquals(cd.THIN_AT_TOP_REASON_9852, cd.waveWait9735(thin, 1.0))
     }
@@ -47,7 +61,7 @@ class Aate9910TopSupportTest {
     @Test fun theSupportIsReadAtEveryLiveDoor() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
         val own = src.substring(src.indexOf("internal fun ownBuyers9826("))
-        assertTrue(own.contains("topSupport9910(own.buys, v.distinctBuyers60s, v.netSol60s, v.atMs, mcapSol, nowMs)"))
+        assertTrue(own.contains("topSupport9910(own, v.distinctBuyers60s, v.atMs, mcapSol, nowMs)"))
         assertTrue(src.contains("!w.supported9910 -> TOP_REASON_9735"))
     }
 }
