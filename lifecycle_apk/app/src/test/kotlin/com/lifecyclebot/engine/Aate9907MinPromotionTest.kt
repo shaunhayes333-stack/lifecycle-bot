@@ -23,8 +23,10 @@ class Aate9907MinPromotionTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt").readText()
         assertTrue(src.contains("{ AdmissionEdge8180.admittedNow8198(false, mint, laneName) || (!convictionCollapsed6909 && liveEdgeAllows9907(mint, laneName)) },"))
         val fn = src.substring(src.indexOf("private fun liveEdgeAllows9907("))
-        assertTrue(fn.contains("LiveEdgeGate7877.positiveAdmit7975(mint)"))
-        assertTrue(fn.contains("AdmissionEdge8180.admittedNow8198(false, mint, laneName)"))
+        // V5.0.9913: the coin's own run, not the edge gate's flag (set by lane cells, playbooks and tail-hunter cells)
+        assertTrue(fn.contains("ChartDirection9607.runNow9840(ts, nowMs)"))
+        assertTrue(fn.contains("AdmissionEdge8180.admittedNow8198(false, mint, laneName, nowMs)"))
+        assertTrue("R251: no edge-gate read in the sizer", !src.contains("LiveEdgeGate7877."))
         assertTrue("no pooled lane or cohort record promotes", !fn.substring(0, fn.indexOf("catch")).contains("verdictFor"))
         // the minimum is still repriced on its own economics after the promotion
         assertTrue(src.contains("MinPromotion8188"))

@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9912",
-  "baseline": "697fee3e4039e11af7ee565a2f63832af95eb236",
+  "version": "5.0.9913",
+  "baseline": "01282ff5cf5a11b9fdd7e198e52387bd0bfa237a",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A launch lane that reads a curve at $0 after the coin's own buyers filled it defers a coin it should judge; reading the curve at no less than its own newest buy implies lets the lane judge it on its real depth without any other source.",
+  "hypothesis": "5.0.9907's minimum promotion read LiveEdgeGate7877.positiveAdmit7975, a flag set by pooled lane cells, playbooks and tail-hunter cells; R251 refused it and main has been red since 9907. The promotion's second proof is now the coin's own run (runNow9840).",
   "authority": {
-    "entry": "Launch lanes read liquidity at no less than the floor the coin's own newest buy sets; the buy door still re-reads the reserves before a send.",
+    "entry": "OrderSizeResolver6441.liveEdgeAllows9907: coin's own run or measured proof.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A lane that judged an unbought curve as waiting now judges it on the floor when a buy is the newest trade",
-    "A buy priced above the curve's spot by a fee tier above 1.25 % would raise the floor slightly"
+    "A coin whose own wave carries it but whose admission rests on a pooled ticket is promoted at the minimum; MinPromotion8188 still prices it",
+    "Coins admitted only by a pooled ticket with no wave of their own are refused again (as in 9879)"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One record read per hydrate on pump.fun curves; no new fetch, no allocation beyond a thread-local long.",
+      "mechanism": "One wave read on a minimum promotion.",
       "measure": "LANE_LIQ_UNHYDRATED_DEFER_8140 per lane, buyFloor9912 applied, coin by coin for runners, same device and mode.",
       "acceptance": "No runner deferred LANE_LIQ_UNHYDRATED at liq=$0 while its own newest trade is a buy newer than the reading.",
-      "missing": "No phone run of 5.0.9912 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9913 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,9 +57,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,16 +69,16 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9907MinPromotionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8047GoodTradesTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9907MinPromotionTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4527a0806145296bd314d0a8fb7cb2c19e9afe7eb0cf385a248b92c99b55247e",
+    "tested_change": "ba854204eaebf4f9ccf890f0648fac025dc938c309af43f57680acb44f231da5",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

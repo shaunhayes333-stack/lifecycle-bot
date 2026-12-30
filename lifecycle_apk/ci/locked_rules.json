@@ -12513,7 +12513,7 @@
     },
     {
       "id": "R935_ADMITTED_COIN_PROMOTED_TO_MINIMUM_9907",
-      "rule": "A LIVE order shaped under the route minimum is promoted to the minimum when this lane holds the coin's measured admission proof (AdmissionEdge8180.admittedNow8198), or, while the coin's conviction has not collapsed, when the coin was just admitted on its own positive evidence (LiveEdgeGate7877.positiveAdmit7975), or the lane's exploration slot is free. The edge gate's pooled lane and cohort records promote nothing. MinPromotion8188 still reprices every promotion at the minimum; hard caps stand.",
+      "rule": "A LIVE order shaped under the route minimum is promoted to the minimum when this lane holds the coin's measured admission proof (AdmissionEdge8180.admittedNow8198), or, while the coin's conviction has not collapsed, when the coin's own run carries it now (ChartDirection9607.runNow9840: its own buyers in its current wave, no fresh selling turn, not stalled at its own top). No edge-gate flag, lane, cohort or cell record promotes. MinPromotion8188 reprices the minimum.",
       "owner": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; 14 Dec 2026: \"Small stake\" (minimum buy when the learnt stake says skip); 28 Dec 2026: \"lock known good code and trading logic and build forward off that\".",
       "evidence": "5.0.9902 report 31 Dec 05:12 Brisbane: 6kB76i (+618 %) refused SIZE_NO_EDGE_7877 at 7.31e-6, its first qualified price, then x3.16 in 4.5 min; 5cFEkJ (+349 %) refused at 3.44e-6, then x4.5; MOLLOP, Claudius, GYJMiP, 8Z9DXC the same in the day. 5.0.9879 removed the positive-admit path that 5.0.9793 had.",
       "datamap": "## 5.0.9907. An admitted coin on its own positive evidence is bought at the minimum when the exploration slot is taken (R935)",
@@ -12524,7 +12524,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt",
-          "contains": "else LiveEdgeGate7877.positiveAdmit7975(mint) || AdmissionEdge8180.admittedNow8198(false, mint, laneName)"
+          "contains": "(ts != null && ChartDirection9607.runNow9840(ts, nowMs)) ||"
         }
       ],
       "history": [
@@ -12539,6 +12539,12 @@
           "change": "Collapsed conviction passed only by the measured proof (5.0.9793's order); the edge gate's pooled allow removed.",
           "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
           "approval": "Owner 23 Dec 2026 (hard rule): \"stop fucking grading and building any code on aggregate fucking data\"; 31 Dec 2026: \"build anything thats common sense as you come across it\". Regressions worker's read of 5.0.9907."
+        },
+        {
+          "version": "5.0.9913",
+          "change": "Second proof is the coin's own run (runNow9840) in place of LiveEdgeGate7877.positiveAdmit7975, which pooled lane cells, playbooks and tail-hunter cells set; R251 refused it (main red since 9907).",
+          "datamap": "## 5.0.9913. A small buy is promoted to the minimum on the coin's own run, never on the edge gate's pooled flag (R935 amended)",
+          "approval": "Owner hard rule 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\"; 31 Dec: \"build anything thats common sense as you come across it\"."
         }
       ]
     },

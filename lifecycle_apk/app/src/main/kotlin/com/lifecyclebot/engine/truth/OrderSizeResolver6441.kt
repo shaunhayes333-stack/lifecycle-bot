@@ -771,12 +771,19 @@ object OrderSizeResolver6441 {
      * then x3.16 in 4 min (+618 %); 5cFEkJ refused at 3.44e-6, then x4.5 (+349 %); MOLLOP, Claudius, GYJMiP and 8Z9DXC the
      * same in the day. Owner 14 Dec: "Small stake" (minimum buy when the learnt stake says skip); 4 Dec "open it up" (slots).
      * MinPromotion8188 still reprices every promotion at the minimum (loss budget, edge after cost, drawdown).
-     * V5.0.9910: 9793's third path (the edge gate's pooled lane/cohort allow) is not restored (owner: no aggregate data), and
-     * a collapsed conviction is passed only by the measured proof, as in 9793.
+     * V5.0.9913: the edge gate's positive flag (positiveAdmit7975) is not this coin's evidence either: it is set when a lane
+     * cell, a lane playbook setup or a tail-hunter cell pays (6kB76i's came from the tail hunter's cell ticket), so it is
+     * pooled and R251 (ci/no_average_decides_9787.py) refuses it here. The promotion's own proof is now the coin's own run:
+     * its buyers arriving in its current wave (wallet-capped, boost-free), no fresh selling turn, not stalled at the top of its
+     * own wave (ChartDirection9607.runNow9840, R304). A collapsed conviction is still passed only by the measured proof.
      */
     private fun liveEdgeAllows9907(mint: String, laneName: String): Boolean = try {
         if (mint.isBlank()) false
-        // V5.0.9910: this coin's own admit only; the edge gate's lane and cohort records (pooled) promote nothing
-        else LiveEdgeGate7877.positiveAdmit7975(mint) || AdmissionEdge8180.admittedNow8198(false, mint, laneName)
+        else {
+            val nowMs = System.currentTimeMillis()
+            val ts = com.lifecyclebot.engine.BotService.status.tokens[mint]
+            (ts != null && ChartDirection9607.runNow9840(ts, nowMs)) ||
+                AdmissionEdge8180.admittedNow8198(false, mint, laneName, nowMs)
+        }
     } catch (_: Throwable) { false }
 }
