@@ -2130,7 +2130,7 @@
     },
     {
       "id": "R57_PUMP_LP_REFUSALS_LIFT_9380",
-      "rule": "A stored refusal (hard-reject stamp, ban, blacklist block) that names only the LP lock question is lifted once the coin is proven pump.fun-made and not Mayhem; a graduated coin's own pool at its canonical PumpSwap address proves its origin. Every other finding stands.",
+      "rule": "A stored refusal (hard-reject stamp, ban, blacklist block) that names only the LP lock question is lifted once the coin is proven pump.fun-made and not Mayhem, or (5.0.9893, R900) proven six hours old and not Mayhem; a graduated coin's own pool at its canonical PumpSwap address proves its origin. Every other finding stands.",
       "owner": "Owner 10 Dec: LP lock rule wrong for the pump.fun coins we ignore; 21:52 rebuild it",
       "evidence": "Code map: permanent stamps/bans from LP-only findings; graduated no-suffix coins proven only via RugCheck markets",
       "datamap": "## 5.0.9380. A pump.fun coin is not kept out by an LP stamp (9380)",
@@ -2158,6 +2158,12 @@
           "change": "Added: LP-only refusals lifted for proven pump.fun coins; own-pool canonical proof.",
           "datamap": "## 5.0.9380. A pump.fun coin is not kept out by an LP stamp (9380)",
           "approval": "Owner 10 Dec: LP lock rule wrong for the pump.fun coins we ignore; 21:52 rebuild it"
+        },
+        {
+          "version": "5.0.9893",
+          "change": "Amended: the lift also applies to an established coin (R900), the LP lock being a fresh launch's question.",
+          "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+          "approval": "Owner 28 Dec 2026 18:58 UTC: \"the lp lock rule. alot of big sol tokens even main stream ones sometimes dont yeah? on fresh launches it makes total sense to enforce that rule.\""
         }
       ]
     },
@@ -2871,7 +2877,7 @@
     },
     {
       "id": "R83_LP_WAITS_ANSWERED_9408",
-      "rule": "A pump.fun-owned account at the mint's own bonding-curve address proves its origin; LP_UNREADABLE_FOR_POOL waits while the origin read is open; a fresh own pool read under 70 % refuses at once; pool reads are counted when dropped.",
+      "rule": "A pump.fun-owned account at the mint's own bonding-curve address proves its origin; LP_UNREADABLE_FOR_POOL waits while the origin read is open; a fresh own pool read under 70 % refuses at once (a fresh launch's question only: an established coin is not asked, R900); pool reads are counted when dropped.",
       "owner": "Owner 11 Dec 04:14",
       "evidence": "NETs +314 % refused LP_UNREADABLE on its own curve; unlocked pools held waits to expiry",
       "datamap": "## 5.0.9408. LP waits get an answer (9408)",
@@ -2891,6 +2897,12 @@
           "change": "Added: LP waits answered.",
           "datamap": "## 5.0.9408. LP waits get an answer (9408)",
           "approval": "Owner 11 Dec 04:14"
+        },
+        {
+          "version": "5.0.9893",
+          "change": "Amended: the under-70 % refusal is asked of fresh launches only (R900).",
+          "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+          "approval": "Owner 28 Dec 2026 18:58 UTC: \"the lp lock rule. alot of big sol tokens even main stream ones sometimes dont yeah? on fresh launches it makes total sense to enforce that rule.\""
         }
       ]
     },
@@ -11336,6 +11348,193 @@
           "change": "Added.",
           "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
           "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
+        }
+      ]
+    },
+    {
+      "id": "R900_LP_LOCK_FRESH_LAUNCHES_ONLY_9893",
+      "rule": "The LP lock (TokenSafetyChecker band and rug overlay, LiquidityOwnership8522's unlocked / under-70 % / ownership-wait answers) is asked of a fresh launch only. A coin this bot holds proof existed six hours ago or earlier, from its own witnesses, and not proven Mayhem, is not refused on its LP, and a stored LP-only refusal of it lifts. Unknown age is a fresh launch. Every other safety finding stands.",
+      "owner": "Owner 28 Dec 2026 18:58 UTC: \"the lp lock rule. alot of big sol tokens even main stream ones sometimes dont yeah? on fresh launches it makes total sense to enforce that rule.\"",
+      "evidence": "RUSHPAD CtjJU6..ub3t (PROVEN_OLDER_THAN/144s, $11k cap) stays refused as a fresh launch. No report row names an old non-pump coin refused only on LP; owner instruction, not a backtest.",
+      "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LpFreshLaunch9893.kt",
+          "contains": "!mayhem && earliestMs != null && nowMs - earliestMs >= ESTABLISHED_MS_9893"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LpFreshLaunch9893.kt",
+          "contains": "const val ESTABLISHED_MS_9893 = 6L * 60L * 60_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+          "contains": "lpEstablished9893(mint, pairCreatedAtMs, \"LP_LOCK_BAND_NOT_APPLIED_ESTABLISHED_9893\") -> Unit"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
+          "contains": "if (mint9032.isNotBlank() && !com.lifecyclebot.engine.truth.LpFreshLaunch9893.applies9893(mint9032, nowMs)) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+          "approval": "Owner 28 Dec 2026 18:58 UTC: \"the lp lock rule. alot of big sol tokens even main stream ones sometimes dont yeah? on fresh launches it makes total sense to enforce that rule.\""
+        }
+      ]
+    },
+    {
+      "id": "R901_BIG_COIN_PULLBACK_BREAKS_ITS_BASE_9893",
+      "rule": "A coin of $1M+ cap is not given the meme 0.65 retrace line: its pullback is too deep only when it breaks the impulse's own base (retrace over 1.0). Under $1M the 0.65 line stands. Stop inside the tier and 2R reward still bind.",
+      "owner": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\".",
+      "evidence": "Hn459m ($59.8M) admitted by CASHGEN then refused NO_PLAN_WAIT_7739 PULLBACK_TOO_DEEP; tape run x4.08 (29 Dec 04:46 report).",
+      "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "if (retrace > tier.maxRetrace) return Read(null, \"PULLBACK_TOO_DEEP\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
+          "contains": "mcapUsd < 20_000_000.0 -> Tier(12.0, 12.0, 10.0, BASE_BREAK_RETRACE_9893)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+          "approval": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\"."
+        }
+      ]
+    },
+    {
+      "id": "R902_CASHGEN_WAVE_THROUGH_ITS_BAND_9893",
+      "rule": "A pool wave does not name CASHGEN by its venue; CASHGEN receives a wave only through its own hunter profile (band and liquidity floor), and keeps the wave's rank lift on rows it fits.",
+      "owner": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\".",
+      "evidence": "PumpSwap waves on pools under CASHGEN's $50k floor reached CASHGEN through KineticFlow8506.readers (lanes review, KineticFlow8506.kt:38).",
+      "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/KineticFlow8506.kt",
+          "contains": "return if (r.isNotEmpty() && \"MANIPULATED\" !in r && (venue == \"RAYDIUM\" || venue == \"PUMPSWAP\")) r + \"CASHGEN\" else r"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/KineticFlow8506.kt",
+          "contains": "if (lane !in rankedLanes9893()) return 1.0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+          "approval": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\"."
+        }
+      ]
+    },
+    {
+      "id": "R903_TREASURY_READS_DATED_OBSERVATIONS_9893",
+      "rule": "TREASURY scores and proves its scalp setup on the coin's own dated reads (5 m change, executed buy share, own recent history, the native read's liquidity), never the StrategyMeta composite; a missing read waits, an observed failure refuses; its role floor reads the same measured liquidity.",
+      "owner": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\".",
+      "evidence": "Hn459m TREASURY:N:66 neutral_momentum,balanced_book: meta defaults 50/50/0/FLAT left continuation unconfirmed, every coin SKIP.",
+      "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "TreasuryBrain.evaluate9893(TreasuryBrain.observed9893(ts, observedChange8491, observedBp8491, marketInputs8522.momentumPct, recentPrices, liquidity9467))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "val floor8031=treasuryFloorOk8031(ts.lastMcap, liquidity9467)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+          "approval": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\"."
+        }
+      ]
+    },
+    {
+      "id": "R904_CYCLIC_SELLABILITY_FACTS_9893",
+      "rule": "CYCLIC's sellability read uses structured facts only: no word matching on safety text, the LP question answered by pump.fun's program, an established coin or a 70 % read, and the lane's own liquidity floor.",
+      "owner": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\".",
+      "evidence": "SELLABILITY_REJECT from the word 'unverified', lpLockPct == 0 on pump coins, and a $15k pool line against the lane's $5k floor (CyclicTradeEngine :296-344).",
+      "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
+          "contains": "liq < com.lifecyclebot.engine.cortex.LaneCheatSheet8323.CYCLIC_MIN_LIQ_8323"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
+          "contains": "!pumpAnswered && lockApplies && !(lpLockPct.isFinite() && lpLockPct >= 70.0)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+          "approval": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\"."
+        }
+      ]
+    },
+    {
+      "id": "R905_DIP_AGE_AND_DEPTH_READS_9893",
+      "rule": "DIP_HUNTER judges age only on an exact birth or a lower bound that already proves its minimum (otherwise the age is unread and the birth is asked for), and reads the dip's depth as soon as an observed high above the price or the dated row gives it; the bounce witness still needs its four points.",
+      "owner": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\".",
+      "evidence": "Lower bound read as the age (bridge :620/:686) refused DIP_STATIC_TOO_YOUNG; DipHistory8535.stateOf held WAIT under four points with the depth known.",
+      "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/DipHunterAI.kt",
+          "contains": "return if (bound / 60.0 >= MIN_TOKEN_AGE_HOURS) bound / 60.0 else Double.NaN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "DipHunterAI.staticRefusal8555(ts.lastMcap, liquidity9467, dipAgeHours9893)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/DipHistory8535.kt",
+          "contains": "bouncePoints >= MIN_BOUNCE_POINTS && observedHigh != null && observedHigh.isFinite() && observedHigh > 0.0 -> State.OBSERVED_HIGH"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+          "approval": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\"."
+        }
+      ]
+    },
+    {
+      "id": "R906_DESK_GUESS_QUALIFIED_IN_BAND_9893",
+      "rule": "A generic desk guess is QUALIFIED for a lane only inside that lane's discovery band and only when the lane's own evaluator has not just refused the coin; READY stays the lane's own evaluator.",
+      "owner": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\".",
+      "evidence": "ToolkitSignalSheet :1123-1146 published every desk guess as QUALIFIED to every lane; residents skip the band, so big-coin lanes read and refused two-minute pump coins each pass.",
+      "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
+          "contains": "lane.uppercase() !in nativeRefused && SpecialistBrainBridge7542.inDiscoveryBand9893(lane, mcap)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
+          "contains": "if (deskQualifies9893(h.lane, ts.lastMcap, nativeRefused7803)) com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.markQualified("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9893",
+          "change": "added",
+          "datamap": "## 5.0.9893 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
+          "approval": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\"."
         }
       ]
     }

@@ -46,6 +46,18 @@ object DipHunterAI {
      * ran first: 276 WAIT_FOR_DIP_HISTORY on coins its cap / liquidity / age rules refuse anyway, each asking for a fetch).
      * Unread values (<= 0 / NaN) are not judged here: the lane's own evaluation keeps deciding those.
      */
+    /**
+     * V5.0.9893 (R905) — Pure: the age (hours) DIP_HUNTER may judge on. The exact age when the birth is known; a proven lower
+     * bound only when it already proves [MIN_TOKEN_AGE_HOURS]; otherwise NaN (unread). Before, the bound itself was passed as
+     * the age, so a coin only proven older than 13 s read as 13 s old and was refused DIP_STATIC_TOO_YOUNG for good.
+     */
+    fun ageHours9893(exactMinutes: Double?, minimumMinutes: Double?): Double {
+        val exact = exactMinutes?.takeIf { it.isFinite() && it >= 0.0 }
+        if (exact != null) return exact / 60.0
+        val bound = minimumMinutes?.takeIf { it.isFinite() && it >= 0.0 } ?: return Double.NaN
+        return if (bound / 60.0 >= MIN_TOKEN_AGE_HOURS) bound / 60.0 else Double.NaN
+    }
+
     fun staticRefusal8555(mcapUsd: Double, liquidityUsd: Double, ageHours: Double): String? = when {
         mcapUsd > 0.0 && mcapUsd < MIN_MCAP_USD -> "DIP_STATIC_MCAP_LOW_8555"
         mcapUsd > MAX_MCAP_USD -> "DIP_STATIC_MCAP_HIGH_8555"

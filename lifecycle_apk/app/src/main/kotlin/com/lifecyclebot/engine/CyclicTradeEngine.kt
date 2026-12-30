@@ -300,19 +300,18 @@ object CyclicTradeEngine {
             val ageMin = CyclicEntryPolicy8527.observedAgeMinutes8527(safety.tokenAgeMinutes,
                 try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.trueAgeMs(ts) }
                 catch (_: Throwable) { null }) ?: Double.NaN
-            val hardText = buildString {
-                append(safety.summary).append(' ')
-                append(safety.nameFlag).append(' ')
-                append(safety.bundleRisk).append(' ')
-                append(safety.bundleReason).append(' ')
-                safety.hardBlockReasons.forEach { append(it).append(' ') }
-                safety.softPenalties.forEach { append(it.first).append(' ') }
-            }.lowercase()
+            // V5.0.9893 §CYCLIC_READS_FACTS_NOT_WORDS (R904). Before: UNKNOWN (never a live entry) whenever the safety summary,
+            //    name flag, bundle text or a soft penalty contained the word "unverified", the LP lock read 0 % (a pump.fun coin's
+            //    LP is answered by the program, 9032, and an established coin is not asked, 9893), or the pool was under $15k
+            //    (the lane's own floor is LaneCheatSheet8323.CYCLIC_MIN_LIQ_8323, $5k). Now only facts: the structured hard
+            //    block (CONFIRMED_FALSE), an unread price or pool (PROVIDER_UNAVAILABLE), and UNKNOWN for an unread or
+            //    under-3-minute age, a fresh launch whose LP lock is unanswered or under 70 %, a 65 %+ top holder, or a pool
+            //    under the lane's floor.
+            val lpOpen9893 = cyclicLpOpen9893(ts.mint, safety.lpLockPct)
             val providerUnavailable = liq <= 0.0 || ts.lastPrice <= 0.0 || ts.lastPriceSource.isBlank()
-            val softUnknown = !ageMin.isFinite() || ageMin in 0.0..3.0 ||
-                hardText.contains("unverified") || safety.lpLockPct == 0.0 ||
+            val softUnknown = !ageMin.isFinite() || ageMin in 0.0..3.0 || lpOpen9893 ||
                 safety.topHolderPct >= 65.0 || (ts.topHolderPct ?: -1.0) >= 65.0 ||
-                (liq in 0.0000001..14_999.999999)
+                liq < com.lifecyclebot.engine.cortex.LaneCheatSheet8323.CYCLIC_MIN_LIQ_8323
             val evidence = when {
                 safety.isBlocked || safety.tier == SafetyTier.HARD_BLOCK || safety.hardBlockReasons.isNotEmpty() ->
                     CyclicSellabilityEvidence6567.CONFIRMED_FALSE
@@ -342,6 +341,17 @@ object CyclicTradeEngine {
             !isLiveMode
         }
     }
+
+    /** V5.0.9893 (R904): is the LP lock still an open question for [mint] at [lpLockPct]? Pure core: [lpOpen9893]. */
+    private fun cyclicLpOpen9893(mint: String, lpLockPct: Double): Boolean {
+        val pumpAnswered = try { com.lifecyclebot.engine.truth.PumpFunCoin9032.lpByConstruction9032(mint) } catch (_: Throwable) { false }
+        val asked = try { com.lifecyclebot.engine.truth.LpFreshLaunch9893.applies9893(mint) } catch (_: Throwable) { true }
+        return lpOpen9893(pumpAnswered, asked, lpLockPct)
+    }
+
+    /** Pure: a pump.fun coin's LP is answered by the program; an established coin is not asked; otherwise under 70 % is open. */
+    internal fun lpOpen9893(pumpAnswered: Boolean, lockApplies: Boolean, lpLockPct: Double): Boolean =
+        !pumpAnswered && lockApplies && !(lpLockPct.isFinite() && lpLockPct >= 70.0)
 
     private fun resolveCyclicPrice(
         ts: TokenState,

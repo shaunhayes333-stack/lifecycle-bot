@@ -126,9 +126,11 @@ object SpecialistBrainBridge7542 {
         if (expectedSetup != null && expectedSetup != setup) return null
         return LaneAgeLiquidityTruth8140.learnedContext9467(ts, lane, setup, nowMs)
     }
-    /** V5.0.8031 — READY means electable: the TREASURY role floor (mcap / liquidity) the election applies is applied here too. */
-    private fun treasuryFloorOk8031(ts:com.lifecyclebot.data.TokenState):Boolean=
-        ts.lastMcap>=TreasuryScannerFeed.MIN_TREASURY_MCAP&&ts.lastLiquidityUsd>=TreasuryScannerFeed.MIN_TREASURY_LIQUIDITY
+    /** V5.0.8031 — READY means electable: the TREASURY role floor (mcap / liquidity) the election applies is applied here too.
+     *  V5.0.9893 (R903) — on the liquidity the cycle's native read measured ([liquidityUsd], liquidity9467), the same figure
+     *  every other lane in this pass reads, not the last value written on the token. */
+    internal fun treasuryFloorOk8031(mcapUsd: Double, liquidityUsd: Double): Boolean =
+        mcapUsd >= TreasuryScannerFeed.MIN_TREASURY_MCAP && liquidityUsd >= TreasuryScannerFeed.MIN_TREASURY_LIQUIDITY
     /** Pure (V5.0.8048): may the veto audit retire this native refusal? Never safety, rug, dev, bundle or liquidity rules. */
     /**
      * V5.0.8105 §THE_DOOR_HONOURS_THE_RETIREMENT. 8048 retires a native veto the audit proves is refusing winners, but
@@ -507,6 +509,22 @@ object SpecialistBrainBridge7542 {
         LaneCheatSheet8323.mcapMin8323(lane)..LaneCheatSheet8323.mcapMax8323(lane)
     }
 
+    /**
+     * V5.0.9893 (R906) — Pure: may a generic desk guess put [lane] on a coin of [mcap] as QUALIFIED? The same band the native
+     * scope reads for a coin nobody has nominated: a launch reader owns its fluid minimum (only its ceiling binds, and an
+     * unread cap is its to read); every other lane needs a known cap inside its own cheat-sheet band. CORE is a voter of
+     * every coin. A real nomination (hunter claim, handoff, wave) still gets its own read through [nativeScope8168].
+     */
+    internal fun inDiscoveryBand9893(lane: String, mcap: Double): Boolean {
+        val key = lane.trim().uppercase().replace("BLUE_CHIP", "BLUECHIP")
+        if (key == "CORE") return true
+        val band = discoveryBands9296[key] ?: return false
+        val knownCap = mcap.isFinite() && mcap > 0.0
+        if (!knownCap) return key in launchReaders9296
+        if (mcap > band.endInclusive) return false
+        return mcap >= band.start || key in launchReaders9296
+    }
+
     /** A mint can reach each fitting native reader before the election. A nomination always gets its own read. */
     internal fun nativeScope8168(mcap: Double, residents: Set<String>, ageMinutes: Double = Double.NaN): Set<String> {
         val knownCap = mcap.isFinite() && mcap > 0.0
@@ -683,7 +701,11 @@ object SpecialistBrainBridge7542 {
             // NOT_A_DIP 0 % on every unhydrated coin: 8529 PRICE_HISTORY_UNOBSERVED 735, 0 allows). The lane either waits
             // for its history and asks for it (WAIT_FOR_DIP_HISTORY_8535, a data state, not a market judgement), or reads
             // the hunter's dated row reference as a lower-bound prior high; the bounce witness still needs the bot's own tape.
-            val static8555 = DipHunterAI.staticRefusal8555(ts.lastMcap, liquidity9467, ageMin / 60.0)   // V5.0.8555 — static gates first
+            // V5.0.9893 (R905) — a proven lower bound is an age only when it already proves the lane's minimum; below that the
+            //    age is unread (NaN: never "too young"), the birth is asked for, and NativeLaneAge8521 defers the lane on it.
+            val dipAgeHours9893 = DipHunterAI.ageHours9893(ageEvidence8521.exactMinutes, ageEvidence8521.minimumMinutes)
+            if (dipAgeHours9893.isNaN()) try { com.lifecyclebot.engine.truth.TokenBirthHydrator7441.request(ts.mint) } catch (_: Throwable) {}
+            val static8555 = DipHunterAI.staticRefusal8555(ts.lastMcap, liquidity9467, dipAgeHours9893)   // V5.0.8555 — static gates first
             val dipRef8535 = com.lifecyclebot.engine.market.DipHistory8535.ref(ts.mint, now)
             val dipState8535 = com.lifecyclebot.engine.market.DipHistory8535.stateOf(nativeHistory8521.high, nativeHistory8521.bouncePrices.size, dipRef8535, price)
             if (static8555 != null) {
@@ -695,14 +717,16 @@ object SpecialistBrainBridge7542 {
             } else {
                 val dipHigh8535 = if (dipState8535 == com.lifecyclebot.engine.market.DipHistory8535.State.OBSERVED_HIGH) max(price, nativeHistory8521.high ?: price)
                     else (com.lifecyclebot.engine.market.DipHistory8535.referenceHigh(dipRef8535, price) ?: price)
-                val x=DipHunterAI.evaluate(ts.mint,ts.symbol,price,dipHigh8535,ts.lastMcap,liquidity9467,bp,volVs,ageMin/60.0,holders,null,devSelling,bounce,liquidityContext9467("DIP_HUNTER"))
+                if (nativeHistory8521.bouncePrices.size < com.lifecyclebot.engine.market.DipHistory8535.MIN_BOUNCE_POINTS)
+                    try { DataDeferFetch8180.request8180(ts, HISTORY_UNOBSERVED_9662, now) } catch (_: Throwable) {}   // V5.0.9893 — the bounce witness's points
+                val x=DipHunterAI.evaluate(ts.mint,ts.symbol,price,dipHigh8535,ts.lastMcap,liquidity9467,bp,volVs,dipAgeHours9893,holders,null,devSelling,bounce,liquidityContext9467("DIP_HUNTER"))
                 val basis8535 = if (dipState8535 == com.lifecyclebot.engine.market.DipHistory8535.State.ROW_REFERENCE) " basis=ROW_REF_8535" else ""
                 op("DIP_HUNTER",x.shouldBuy,x.confidence,x.confidence,x.positionSizeSol,x.reason+basis8535,"PANIC_REVERSION_BOUNCE","dip_native_reclaim","dip_native_recovery_exit",1.25,x.dipQuality.sizeMult.coerceIn(0.3,1.15),1.05,TAGS_DIP_9662)
                     .copy(dipRow = dipRef8535?.takeIf { x.shouldBuy && bounce &&
                         dipState8535 == com.lifecyclebot.engine.market.DipHistory8535.State.ROW_REFERENCE })
             }}catch(t:Throwable){err("DIP_HUNTER",t)}
         if (owns7828("MANIPULATED")) out["MANIPULATED"]=try{val x=SpecialistInputParity8527.manipulated8527(ts, marketInputs8522, paper);op("MANIPULATED",x.shouldEnter,x.manipScore,x.manipScore,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","manipulated_native_pump_ride","manipulated_native_fast_exit",0.4,0.6,0.82,TAGS_MANIP_9662)}catch(t:Throwable){err("MANIPULATED",t)}
-        if (owns7828("TREASURY")) out["TREASURY"]=try{val x=TreasuryBrain.evaluate(ts, observedChange8491, observedBp8491);val floor8031=treasuryFloorOk8031(ts);val ok=x.category!="SKIP"&&x.score>=50.0&&floor8031;op("TREASURY",ok,x.score.toInt(),x.score.toInt(),0.0,if(!floor8031)"TREASURY_ROLE_FLOOR_8031" else x.reasons.joinToString(";").ifBlank{x.category},"CASHFLOW_SCALP","treasury_native_confirmed_scalp","treasury_native_bank",0.75,x.sizeMultiplier.coerceIn(0.3,1.15),0.9,TAGS_TREASURY_9662)}catch(t:Throwable){err("TREASURY",t)}
+        if (owns7828("TREASURY")) out["TREASURY"]=try{val x=TreasuryBrain.evaluate9893(TreasuryBrain.observed9893(ts, observedChange8491, observedBp8491, marketInputs8522.momentumPct, recentPrices, liquidity9467));val floor8031=treasuryFloorOk8031(ts.lastMcap, liquidity9467);val ok=x.category!="SKIP"&&x.score>=50.0&&floor8031;op("TREASURY",ok,x.score.toInt(),x.score.toInt(),0.0,if(!floor8031)"TREASURY_ROLE_FLOOR_8031" else x.reasons.joinToString(";").ifBlank{x.category},"CASHFLOW_SCALP","treasury_native_confirmed_scalp","treasury_native_bank",0.75,x.sizeMultiplier.coerceIn(0.3,1.15),0.9,TAGS_TREASURY_9662)}catch(t:Throwable){err("TREASURY",t)}
         if (owns7828("CASHGEN")) out["CASHGEN"]=try{val x=CashGenerationAI.evaluate(ts.mint,ts.symbol,price,liquidity9467,top,bp,v3,v3c,mom,vol,ts.source,ts.lastPriceSource,ts.lastPriceDex,ageMin,ownerLane="CASHGEN");op("CASHGEN",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"CASHFLOW_SCALP","cashgen_native_cashflow","cashgen_native_quick_bank",0.55,0.82,0.78,TAGS_CASHGEN_9662)}catch(t:Throwable){err("CASHGEN",t)}
         if (owns7828("CYCLIC")) out["CYCLIC"]=try{val x=CyclicTradeEngine.evaluateCandidate7542(ts,!paper);op("CYCLIC",x.eligible,x.score,x.confidence,0.0,x.reason,"CYCLIC_COMPOUND","cyclic_native_compound_pick","cyclic_inherit_owner_exit",1.35,0.72,1.18,TAGS_CYCLIC_9662)}catch(t:Throwable){err("CYCLIC",t)}
 
