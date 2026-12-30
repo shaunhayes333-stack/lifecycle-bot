@@ -1,16 +1,17 @@
 {
-  "version": "5.0.9890",
-  "baseline": "09d259ae4624fc322e5af5c86fac507b4a00fdd3",
+  "version": "5.0.9891",
+  "baseline": "77bd56e3a714cc22ac68a885a7fd9ffd43ca3c4b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A pump.fun launch paired with a stock, a major or another coin is priced at birth when its own CreateEvent's quote side and token side are read and its quote asset's rate is kept warm from pump.fun's own QuoteControl list, so the launch reaches the lanes priced instead of being dropped or ending NO_PRICE.",
+  "hypothesis": "Since 5.0.9884 the live chart gate counted a coin's trades as seen only when SOL traded in the window and never held a falling coin, while CI replayed a different, unused function; so locked losers 94gHQf, C44Mhq and 6tnF34 would be signed again with CI green. One verdict for the admission, the signing door and the replay, with a flat silence counted as seen and a fall waiting unless the coin's own buyers reclaim, holds those three and keeps 613w3AVZ and the unread rising coins of 27 Dec free.",
   "authority": {
-    "entry": "Paired launches reach intake priced, with their own curve progress and real reserves as depth; every gate is unchanged.",
+    "entry": "ChartDirection9607.executionWait9884 (the admission note's wait and the signing door): adds the fall without a reclaim, the stall at the high and the fresh selling turn at any height on a seen read; drops sellers ahead as a top wait; a flat silence on the coin is a seen read.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "About 100 more routed price reads every 25 s while the tape runs (Jupiter Price v3, 50 a call)",
-    "A paired launch can be admitted up to 30 s after birth when its quote's rate was cold"
+    "A coin whose stream is silent while its polled price is also flat now waits on no buyers until its trades are read; a stream gap on a coin that is not moving delays its buy",
+    "A falling coin with fewer than three buys or sellers ahead in its wave now waits (R276), including runners that dip on thin buying",
+    "At the top, sellers ahead no longer waits (R265 as approved), so a top with sellers ahead is signed unless another top read holds it"
   ],
   "metrics": {
     "discovery": {
@@ -20,10 +21,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buys": {
-      "mechanism": "Preserve the qualified per-mint decision and setup. Compare original quantity, confirmed calls and receipt identities.",
-      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9885 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
-      "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
-      "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
+      "mechanism": "Per coin, the live chart verdict is verdict9805 on the coin's own read: the protected losers wait, the protected winners keep their verdict.",
+      "measure": "Aate9805ProtectedReplayTest per coin (winners keep their verdict, losers wait) and CHART DIRECTION rows per mint in the next report: waited/read reason, wave and high share at each buy.",
+      "acceptance": "Every protected coin keeps its expected verdict through the live function; no protected winner refused; the next report shows no signed buy with a seen read of no buyers or a fall without a reclaim.",
+      "missing": "No phone run; no executable counterfactual for coins this now holds; no after-cost result."
     },
     "decision_delay": {
       "mechanism": "Retain first heard, watched, qualified, ticketed and deferred clocks. No new buy delay.",
@@ -38,10 +39,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "A paired launch is priced from its own CreateEvent at birth, or within 30 s once its quote's rate arrives, instead of being dropped.",
-      "measure": "ownFeed9723 notSolQuoted, pairedPriced9726 and pairedHeld9890{priced,expired}; quoteTruth8952 listedQuotes9890{assets}; per paired coin: its first decision, refusal and price in the next report, same device and mode.",
-      "acceptance": "listedQuotes9890 assets > 0; paired launches reach a lane decision with a price; no paired coin ends NO_PRICE for want of curve progress.",
-      "missing": "No phone run of 5.0.9890 exists. No measured operational or financial gain."
+      "mechanism": "No change to the read path: one extra wave read at signing reuses the same locked tape.",
+      "measure": "cycleClock9238 ENTRY_CHECKS p90 and exec5s9115 decided->call, same device and mode, before and after.",
+      "acceptance": "No rise in ENTRY_CHECKS p90 or decided->call p50/p90 against the 5.0.9889 report.",
+      "missing": "No phone run of 5.0.9891 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "Replay opening reprice and next tick separately. After sustained verified quotes, protect the fee-adjusted share of this lot on a subsequent crossing. Recheck recovery and runner continuation before signing.",
@@ -57,12 +58,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -73,26 +69,24 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
+    "lifecycle_apk/ci/test_buy_authority_9882.py"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/OwnFeed9723.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9890PairedBirthTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "1b05cae188aaf23f45e2014259bbcab277faa003953880e945872664a391af68",
+    "tested_change": "a59cdc6707864e78d600628576b967c2172ac3a7512aa618b6a94b7e6433fee5",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "29 Dec 04:46 report (5.0.9842): ownFeed9723 pairedPriced9726=48 notSolQuoted=18; 3jJW4yw9 ended NO_PRICE twice; BTC, SPCX and PUMP-quoted coins reached no decision.",
-    "No phone run of 5.0.9890 exists."
+    "Protected replay through the live function: 94gHQf, C44Mhq, 6tnF34 signed on 5.0.9889, wait on 5.0.9891; 8pyD4T and 2H3oWM wait on both; 613w3AVZ bought on both; CM8HcX49 waits on both (owner-accepted).",
+    "No phone run of 5.0.9891 exists."
   ]
 }

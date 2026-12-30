@@ -8487,7 +8487,7 @@
     },
     {
       "id": "R237_NO_CHART_GATE_9762",
-      "rule": "Chart colour, absence of a chart and an unobserved wave never delay a live entry. Keep separate verified launch probation and the observed execution checks in R265 and R276.",
+      "rule": "Chart colour, absence of a chart and an unobserved wave never delay a live entry. Keep separate verified launch probation and the observed execution checks in R265 and R276. Amended 5.0.9891 (R930): an unobserved wave is a failed read or a quiet tape while the coin's price moved unheard; a read tape, or a coin whose trades were never heard, with nobody trading while its price is flat is observed silence and R276's no-buyers wait applies.",
       "owner": "Owner, 27 December 2026, on the 5.0.9759 report: \"new pipeline. it no longer trades at all. thete a green chart gate that will never work it needs to be removed.\" Standing word: \"you can modify anyrule that is costing money and good trades\".",
       "evidence": "5.0.9759, 18 minutes: 115 coins judged and none approved, 94 stopped for no buyers. 6oC6iD rose 99.7 % and read GREEN while it was refused 469 times for having no trades on the tape; 96gQGy rose 39 % (128 times), C2A448 15.4 % (254), HRgXGX 10.3 % (37 times under three buys). Coins the gate refused in the 5.0.9755 to 5.0.9756 reports, each replayed on its own minute candles from the minute after its first refusal (15 % stop, 20 % trail once 25 % up, up to 4 hours, before costs; other gates might also have refused it):  AT_TOP_NO_PULLBACK_9735 | up: Cvwx6r+55(pk+116) 4q5Go3+31(pk+67) FWi8E8+29(pk+113) 6fC9oF+26(pk+64) GWtr9j+19(pk+48) 2mQbnQ+9(pk+36)    down: 4wwqyA-9 7JH9x5-15 GXGgox-15 CNMmxv-15 AQZyM4-15 A5TArn-15 9drpQV-15 9HzRnn-15 8nvb91-15 84caJn-15 6nbokM-15 5Ubfnw-15 5HX8bY-15 2L6Zx6-15    flat (under 5 either way): 1 NO_BUYERS_9735 | up: HK1MGt+453(pk+592) 2XBwY3+166(pk+1468) MPfRCf+156(pk+252) DEmiRu+127(pk+183) 6KP5Fy+46(pk+82) 85CXWi+42(pk+78) 2tCcEZ+31(pk+168) V87jrq+30(pk+289) 5UPruf+27(pk+31) 3nYpJ7+26(pk+57) aqQRs3+20(pk+20) 3yYxV7+18(pk+47) 8XEwD3+18(pk+29) 7V97mt+17(pk+18) 6LqgMn+17(pk+169) FntxLN+16(pk+33) 9tVxVh+14(pk+43) 7NoU8D+14(pk+43) 3umHFk+12(pk+40) D6rn9J+12(pk+40) F1GWmp+11(pk+14) 2nB8hR+11(pk+39) 27zU3g+11(pk+39) 2c6vrL+11(pk+11) 2s9ycN+11(pk+12) 8sQjjL+10(pk+12) L9B9aP+10(pk+10) 4xiJeo+9(pk+49) B3WDZn+9(pk+68) 6nHt6P+9(pk+36) 9GC5eq+8(pk+36) 6uhpRe+8(pk+15) Bwwc9n+8(pk+17) 4jD4Sr+7(pk+34) CEoAH7+7(pk+34) Ain8W5+6(pk+73) 4eidqp+6(pk+25) BxrVt9+6(pk+22) 2KMKKT+6(pk+7) 4fLuSi+6(pk+19) J7Zw7B+6(pk+7) 5wsjHx+5(pk+5) 55QRhw+5(pk+109)    down: 4a1Wde-5 2j5SaS-5 2u6j2H-6 EGaDff-7 2GtbAq-7 2KBoDm-7 9Pq7aL-8 H9RWDT-9 ngwxpG-10 9VY2rD-10 BxhRFA-10 9Cdtd4-11 DUoGiZ-12 Gav85i-12 HmCxqp-13 7eMVZw-13 BKHBqj-15 rRwu79-15 mamZzm-15 TBnddt-15 LugqJP-15 HEU3Gb-15 H2PGKd-15 GnZSDG-15 GcaJTU-15 GRLjYt-15 GHichs-15 FrGoTH-15 Fgr7Q4-15 FTm1bf-15 FThrNp-15 F4qNi7-15 EbbzMs-15 EPtvcF-15 E3VtA5-15 DyZ2xa-15 DspwqY-15 Dpat5E-15 DUMRVq-15 DKTPwb-15 DKFj4a-15 D2EHj2-15 Cras9L-15 CkEznD-15 C2A448-15 BMvdYX-15 BK9AJo-15 BJL6Ug-15 ATJwBr-15 AD32X2-15 A4tsbR-15 9pxxZh-15 9LyFrn-15 923HNS-15 8vr16d-15 8vNF7p-15 8Lb4r1-15 7aNcSg-15 7WHBEq-15 7SqL35-15 7GwzRc-15 75di7C-15 6tnF34-15 6hSipV-15 6eU2KG-15 6JzYqB-15 699K4k-15 63jDWW-15 5qDY8A-15 5cYrC4-15 5b5prU-15 5BFe4b-15 56GLyL-15 4FZcoZ-15 434VSE-15 3yUVSd-15 3r5cMY-15 2dSSA3-15 2DJHA6-15 2CRkQy-15 14nWwa-15    flat (under 5 either way): 77 RED | up: 85iwpM+31(pk+77)    down: BdZwdG-7 EXJUjp-7 G8as6Y-15 67Wboo-15 4CZzk2-15    flat (under 5 either way): 2 SAME_RUN_LATE_9744 | up:     down: RSHK8t-15 6zAtX6-15    flat (under 5 either way): 0 SELLERS_AHEAD_9735 | up: 5Jv8q8+10(pk+172)    down: Hu7o93-15 4txJYG-15    flat (under 5 either way): 1 STALLED_AT_HIGH | up: 21vKPv+20(pk+47)    down: 3fEhGJ-8 3sBWZv-15    flat (under 5 either way): 0 Not graded: 28 without candles at the refusal, and broken candles on 2scEft, JAtws8. Downside: more of the coins named above fell than rose, so live buys resume and some will be stopped out. This makes the bot trade; it does not show a profit. That needs the phone, coin by coin.",
       "datamap": "## 5.0.9762. The green chart gate is removed (R237), and a start no longer studies old charts",
@@ -8502,7 +8502,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "val wait: String? get() = executionWait9884(reason, share, observed9884)"
+          "contains": "val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -8510,7 +8510,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "wave != null && wave !== absentTape && wave !== failedTape && wave.observedSol9878"
+          "contains": "wave == null || wave === failedTape -> false"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -8547,6 +8547,12 @@
           "change": "Align the check with main 9884. Require observed execution evidence before a wave wait. Keep chart colour and missing tape advisory. Preserve the launch probation.",
           "datamap": "## 5.0.9884. A wave read binds only when the coin's own trades were seen",
           "approval": "Owner, 30 December 2026, “the chart gate was killed!!!” and “ensure they dont cause new chokes blockers or new fuck ups”. Preserve the observed-trade scope in parent 24dac390c."
+        },
+        {
+          "version": "5.0.9891",
+          "change": "Pins moved with R930: the note's wait carries the reclaim read; observed9884 counts a flat silence as seen and an unheard move or a failed read as unread.",
+          "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
+          "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
         }
       ]
     },
@@ -9353,11 +9359,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "return early ?: executionWait9884(wait, share, seen9884).also { noteAtTop9805(it) }"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "reason in AT_TOP_REASONS_9805 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason"
+          "contains": "return early ?: executionWait9884(wait, share, seen9884, reclaim9891).also { noteAtTop9805(it) }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -9394,6 +9396,12 @@
           "change": "Align the check with main 9884. Require observed execution evidence before a wave wait. Keep chart colour and missing tape advisory. Preserve the launch probation.",
           "datamap": "## 5.0.9884. A wave read binds only when the coin's own trades were seen",
           "approval": "Owner, 30 December 2026, “the chart gate was killed!!!” and “ensure they dont cause new chokes blockers or new fuck ups”. Preserve the observed-trade scope in parent 24dac390c."
+        },
+        {
+          "version": "5.0.9891",
+          "change": "Restored as approved on 28 Dec: sellers ahead is not a top wait (5.0.9884 had added it, pinned by the line now dropped); the live verdict and the replay are one function, executionWait9884, which carries the approved line.",
+          "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
+          "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
         }
       ]
     },
@@ -9777,7 +9785,7 @@
     },
     {
       "id": "R276_BUY_NEEDS_ITS_OWN_BUYERS_IN_ITS_WAVE_9816",
-      "rule": "The current wave can hold a live buy for deficient buying or a late same-run entry only with actual executions observed. A failed or absent tape does not establish either condition.",
+      "rule": "The current wave can hold a live buy for deficient buying or a late same-run entry only with actual executions observed. A failed or absent tape does not establish either condition. Amended 5.0.9891 (R930): a coin's trades count as observed when SOL traded in the window, or when nothing traded and its price did not move unheard; a falling coin waits unless its own buyers reclaim; the stall at its high and a fresh selling turn wait at any height.",
       "owner": "Owner 29 Dec 2026 01:21 (Brisbane), on 5.0.9812 LIVE: \"still blocking everything and buys are in the wrong wave. how hard is too literally just get back to behaviour that was already shown to be working??? ... trading blind still trades better than this\".",
       "evidence": "28-29 Dec live losers read no buyers or no tape at the call (94gHQf, FFUN, E9TE8T, As5rRT, C44Mhq -24.0% at 0.85 of its high) or fell with nobody reclaiming (OBLIT RED -11.3% at 0.89, Fppk9f); the blind winner 613w3AVZ (+33.5%) had 3 buys arriving under its high. Protected replay: 613w3AVZ still bought, CM8HcX49 waits (owner-accepted), C44Mhq and OBLIT added as losers that wait.",
       "datamap": "## 5.0.9816. A buy needs the coin's own buyers in its current wave, on every door (R276, amends R237 and R265)",
@@ -9805,6 +9813,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == SAME_RUN_REASON_9744 || it.startsWith(NO_BUYERS_REASON_9735) || it in AT_TOP_REASONS_9805 }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "reason == HIGH_REASON_9607 || reason == TURN_WAIT_9750 -> reason"
         }
       ],
       "history": [
@@ -9831,6 +9843,12 @@
           "change": "Align the check with main 9884. Require observed execution evidence before a wave wait. Keep chart colour and missing tape advisory. Preserve the launch probation.",
           "datamap": "## 5.0.9884. A wave read binds only when the coin's own trades were seen",
           "approval": "Owner, 30 December 2026, “the chart gate was killed!!!” and “ensure they dont cause new chokes blockers or new fuck ups”. Preserve the observed-trade scope in parent 24dac390c."
+        },
+        {
+          "version": "5.0.9891",
+          "change": "Restored on the live gate as approved on 29 Dec: falling with nobody reclaiming, the stall and the fresh turn bind again on an observed read (5.0.9884 had kept them only in the replay's unused function).",
+          "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
+          "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
         }
       ]
     },
@@ -10912,7 +10930,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "reason in AT_TOP_REASONS_9805 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason"
+          "contains": "reason in AT_TOP_REASONS_9805 && reason != SELLERS_REASON_9735 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -10949,6 +10967,12 @@
           "change": "Align the check with main 9884. Require observed execution evidence before a wave wait. Keep chart colour and missing tape advisory. Preserve the launch probation.",
           "datamap": "## 5.0.9884. A wave read binds only when the coin's own trades were seen",
           "approval": "Owner, 30 December 2026, “the chart gate was killed!!!” and “ensure they dont cause new chokes blockers or new fuck ups”. Preserve the observed-trade scope in parent 24dac390c."
+        },
+        {
+          "version": "5.0.9891",
+          "change": "Pin follows R265's restored top line; thin buyers at the top still wait (THIN_AT_TOP_REASON_9852 is in AT_TOP_REASONS_9805).",
+          "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
+          "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
         }
       ]
     },
@@ -11275,6 +11299,43 @@
           "change": "locked",
           "datamap": "## 5.0.9890. A paired launch is priced at birth from its own quote side, and every quote pump.fun lists stays priced (R700, amends R202)",
           "approval": "Owner 29 Dec 2026 04:51 (Brisbane): \"it has issues with graduation and new pools still and still no \"new paired tokens\" on pump tuned to crypto and stocks\"; 31 Dec 00:05 (Brisbane), to building this fix: \"yes\"."
+        }
+      ]
+    },
+    {
+      "id": "R930_ONE_LIVE_CHART_VERDICT_9891",
+      "rule": "The live admission note, the signing door and the protected replay (R266) use one chart verdict: ChartDirection9607.verdict9805 = executionWait9884 on the same read. A coin's trades are seen when SOL traded in its wave's window, or when nothing traded and its polled price did not move unheard (a read silence, whether or not any trade was ever heard). A failed read, or a quiet tape while the price moved, is unread: its trades are asked for and nothing holds. On a seen read a live buy waits on: the launch probation, nobody buying, the same run bought late, a stall at its high, a fresh selling turn, a fall with no reclaim by its own buyers, and a top read at 95 %+ of its own high other than sellers ahead. Colour alone never waits.",
+      "owner": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use).",
+      "evidence": "Locked losers of ci/protected_winners_9805.json on main 5.0.9889 (live gate executionWait9884): 94gHQf (-13.2 %, tape 13 prints, wave 0 buys / 0 / 0 SOL, flat) signed; C44Mhq (-24 %, no tape, flat +0.2 % in 60 s) signed; 6tnF34 (falling -11.3 %, wave 0/0/0) signed. CI stayed green because Aate9805ProtectedReplayTest replayed verdict9805 -> bindingWait9805, marked 'historical comparator only' by 5.0.9882. Kept: 613w3AVZ (+33.5 %, 3 buys, 0.42 bought / 0.91 sold, 0.89 of its high) is bought; CM8HcX49 waits (owner-accepted, R265). Unread rising coins of 27 Dec (6oC6iD +99.7 %, HRgXGX +10.3 %) stay free: their price moved unheard. No phone run of 5.0.9891 exists.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "executionWait9884(recheck9735(direction, flowWait9805(early, direction, wave, share) ?: runWait), share, observed, reclaims9816(wave))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "reason == RED_REASON_9607 -> if (reclaim) null else reason"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "else -> !unheardMove"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "observed9884(wave, unheardMove9760(read)))"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+          "contains": "observed = ChartDirection9607.observed9884(wave, unheard))"
+        }
+      ],
+      "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
+      "history": [
+        {
+          "version": "5.0.9891",
+          "change": "Added.",
+          "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
+          "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
         }
       ]
     }

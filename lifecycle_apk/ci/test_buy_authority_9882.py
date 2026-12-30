@@ -51,7 +51,11 @@ object ChartDirection9607 {
 """ + "\n".join(constants) + """
     var supplied: String? = null
     var seen = false   // V5.0.9884: were the coin's own trades seen in the window
+    var reclaim = false   // V5.0.9891 (R930): did the coin's own buyers reclaim in the wave
     class WaveStub(val observedSol9878: Boolean)
+    private fun reclaims9816(w: WaveStub) = reclaim
+    private val notes = mutableMapOf<String, Note>()
+    internal const val SIGN_NOTE_MS_9891 = 60_000L
     private fun waveOf9735(q: String, now: Long, flowMs: Long, share: Double) = WaveStub(seen)
     private const val OLDER_FLOW_MS_9735 = 1L
     private const val LAUNCH_FLOW_MS_9735 = 1L
@@ -68,6 +72,7 @@ object ChartDirection9607 {
     private fun launchHour9744(ts: TokenState, now: Long) = false
     private fun earlyOf9751(ts: TokenState, now: Long) = early
     private fun ownBuyers9826(w: String, mint: String, now: Long) = w
+    private fun ownBuyers9826(w: WaveStub, mint: String, now: Long) = w
     private fun signingWait9750(q: String, now: Long, older: Boolean, launch: Boolean,
         share: Double, clearedAgo: Long, completeLaunchHistory: Boolean, ownBuyers: (String)->String): String? {
         ownBuyers(q)
@@ -76,7 +81,7 @@ object ChartDirection9607 {
 """ + block("    internal fun demandBeforeSigning(", "    // ── V5.0.9744") +
         block("    internal class Note(", "    /** Only a live") +
         block("    internal fun prioritizeFlowRead9874(", "    // V5.0.9762") +
-        block("    internal fun executionWait9884(", "    /** Pure: were the coin's own trades seen") +
+        block("    internal fun executionWait9884(", "    /**\n     * Pure (R930): were the coin's own trades seen") +
         re.search(r"(?m)^    internal fun executionChartWait9882\(.*$", src).group() + "\n}")
         (wd/"Boundary.kt").write_text("""
 package com.lifecyclebot.engine.truth
@@ -96,7 +101,7 @@ class ChartAuthority9882Test {
    val c = ChartDirection9607
    c.seen = true
    try {
-     for (r in listOf(c.NO_BUYERS_REASON_9735,c.HIGH_REASON_9607,c.TOP_REASON_9735,c.SELLERS_REASON_9735,c.TURN_WAIT_9750,c.QUIET_REASON_9771,c.THIN_AT_TOP_REASON_9852)) {
+     for (r in listOf(c.NO_BUYERS_REASON_9735,c.HIGH_REASON_9607,c.TOP_REASON_9735,c.TURN_WAIT_9750,c.QUIET_REASON_9771,c.THIN_AT_TOP_REASON_9852)) {
        c.supplied = r
        assertEquals(r,r,ChartDirection9607.Note(1000L,"read",r,.98,false,true).wait)
        assertEquals(r,r,c.demandBeforeSigning(TokenState("mint"),1000L))
@@ -104,11 +109,18 @@ class ChartAuthority9882Test {
      assertNull(c.executionChartWait9882(c.RED_REASON_9607))
      assertNull(c.executionChartWait9882("CHART_RED_60S_9607"))
      assertEquals(c.SAME_RUN_REASON_9744,c.executionChartWait9882(c.SAME_RUN_REASON_9744))
+     // V5.0.9891 (R930, R276): a fall waits on a seen tape unless the coin's own buyers reclaim; colour alone never waits
      c.supplied = c.RED_REASON_9607
-     assertNull(ChartDirection9607.Note(1000L,"read",c.RED_REASON_9607,.98,false,true).wait)
+     assertEquals(c.RED_REASON_9607,ChartDirection9607.Note(1000L,"read",c.RED_REASON_9607,.98,false,true).wait)
+     assertEquals(c.RED_REASON_9607,c.demandBeforeSigning(TokenState("mint"),1000L))
+     c.reclaim = true
+     assertNull(ChartDirection9607.Note(1000L,"read",c.RED_REASON_9607,.98,true,true).wait)
      assertNull(c.demandBeforeSigning(TokenState("mint"),1000L))
+     // R265 as the owner took it: sellers ahead is not a top wait
+     c.supplied = c.SELLERS_REASON_9735
+     assertNull(ChartDirection9607.Note(1000L,"read",c.SELLERS_REASON_9735,.98,false,true).wait)
      assertNull("a dip with sellers ahead is bought",ChartDirection9607.Note(1000L,"read",c.SELLERS_REASON_9735,.89,false,true).wait)
-   } finally { c.seen = false; c.supplied = null }
+   } finally { c.seen = false; c.reclaim = false; c.supplied = null }
  }
  @Test fun launchProbationStillBindsAndClearsAtBothBoundaries() {
    val c = ChartDirection9607

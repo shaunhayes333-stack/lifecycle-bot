@@ -25,7 +25,7 @@ class Aate9762ChartGateRemovedTest {
         // R237 restored by explicit owner order; all generic chart readings are facts, not vetoes.
         for (r in listOf(cd.REASON_9607, cd.SELLERS_REASON_9735, cd.TOP_REASON_9735, cd.SAME_RUN_REASON_9744)) assertNull(r, cd.bindingWait9762(r))
         for (r in listOf(cd.RED_REASON_9607, cd.HIGH_REASON_9607, cd.NO_BUYERS_REASON_9735, cd.TURN_WAIT_9750)) assertNull(r, cd.bindingWait9762(r))
-        assertNull("a fall with buyers reclaiming passes", cd.bindingWait9805(cd.RED_REASON_9607, 0.8, reclaim = true))
+        assertNull("a fall with buyers reclaiming passes", cd.executionWait9884(cd.RED_REASON_9607, 0.8, true, reclaim = true))
         assertNull(cd.bindingWait9762(null))
         assertEquals("the owner's launch probation (R233) stays", cd.EARLY_REASON_9751, cd.bindingWait9762(cd.EARLY_REASON_9751))
     }

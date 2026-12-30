@@ -272,10 +272,15 @@ object ChartDirection9607 {
         val share = try { CoinLife9603.position9603(ts.mint, nowMs).share } catch (_: Throwable) { Double.NaN }
         val clearedAgo = cleared[ts.mint]?.let { nowMs - it } ?: -1L
         var wait: String? = NO_BUYERS_REASON_9735
-        var seen9884 = false
+        // V5.0.9891 (R930) — the admission's own read of this coin, if fresh: it saw the tape's silence or its unheard move.
+        val admitted9891 = notes[ts.mint]?.takeIf { nowMs - it.atMs in 0L..SIGN_NOTE_MS_9891 }
+        var seen9884 = admitted9891?.observed9884 == true
+        var reclaim9891 = false
         try {
             TradeTape8100.onTape9737(ts.mint) {
-                seen9884 = waveOf9735(it, nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735, share).observedSol9878
+                val wv = ownBuyers9826(waveOf9735(it, nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735, share), ts.mint, nowMs)
+                seen9884 = seen9884 || wv.observedSol9878
+                reclaim9891 = reclaims9816(wv)
                 wait = signingWait9750(it, nowMs, older, launch, share, clearedAgo,
                     completeLaunchHistory = !partHistory9769.containsKey(ts.mint)) { w ->
                     ownBuyers9826(w, ts.mint, nowMs)
@@ -285,7 +290,7 @@ object ChartDirection9607 {
         signedReading9762.getOrPut(wait ?: "NONE") { AtomicLong(0L) }.incrementAndGet()
         val early = try { earlyOf9751(ts, nowMs) } catch (_: Throwable) { null }
         // V5.0.9884 — the same rule as the approval: a wave read binds only when the coin's own trades were seen.
-        return early ?: executionWait9884(wait, share, seen9884).also { noteAtTop9805(it) }
+        return early ?: executionWait9884(wait, share, seen9884, reclaim9891).also { noteAtTop9805(it) }
     }
 
     // ── V5.0.9744 §A_COIN_IS_BOUGHT_IN_ITS_FIRST_WAVE_OR_AFTER_ITS_RUN_HAS_RESET — owner, 26 Dec 23:46: "it still doesn't
@@ -934,7 +939,7 @@ object ChartDirection9607 {
     internal class Note(val atMs: Long, val compact: String, val reason: String?, val share: Double = Double.NaN, val reclaim: Boolean = false,
                         /** V5.0.9884 — were the coin's own trades seen when this was read ([observed9884])? */
                         val observed9884: Boolean = false) {
-        val wait: String? get() = executionWait9884(reason, share, observed9884)
+        val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim)
         // Set before publishing the note: unread trade flow is not observed thin demand.
         internal var needsFlowRead9874 = false
     }
@@ -981,19 +986,44 @@ object ChartDirection9607 {
     //    [AT_TOP_SHARE_9805]+ of its own high. Colour is never a wait (RED passes; the owner's 9762 removal stands). A coin
     //    whose trades were not read is never held here: its tape is asked for instead (askTrades9757). Sellers ahead under
     //    the top with buyers arriving is a dip and is bought (613w3AVZ, +33.5 %). ──
-    internal fun executionWait9884(reason: String?, share: Double, observed: Boolean): String? = when {
+    // V5.0.9891 §ONE_LIVE_VERDICT_AND_A_READ_SILENCE_IS_SEEN (R930, amends R266 and 9884) — owner, 30 Dec 14:07 UTC: "chat gpt
+    //    broke it repeatedly. any good t4ading behaviour is fucking gone"; 14:25 "start all 5 now". 9882 marked the replay's
+    //    function (verdict9805) "historical only" and 9884 moved the live wait to this one, so CI kept replaying the old function
+    //    while the live gate let three of the five locked losers through: 94gHQf (-13.2 %, its tape read, 0 trades in the wave),
+    //    C44Mhq (-24 %, no trade ever heard, price flat in its last minute) and 6tnF34 (falling, nobody buying). Two faults:
+    //    (1) "observed" was "SOL traded in the window", so a read tape with nobody trading counted as unread; a silence is
+    //    only unread when the coin's polled price moved and the stream did not hear it ([observed9884], 6oC6iD and HRgXGX stay
+    //    free: their price moved unheard). (2) a falling coin passed with nobody buying; it now waits unless its own buyers
+    //    reclaim (R276's read, [reclaims9816]), so falling with buyers ahead stays bought (613w3AVZ kind). Colour alone never
+    //    waits. (3) the stall at the high and the fresh selling turn (R276) were dropped, and sellers ahead at the top was
+    //    added against R265. verdict9805 is again this live verdict and the replay runs it. ──
+    internal fun executionWait9884(reason: String?, share: Double, observed: Boolean, reclaim: Boolean = true): String? = when {
         reason == null -> null
         reason == EARLY_REASON_9751 -> reason
         !observed -> null
+        reason == RED_REASON_9607 -> if (reclaim) null else reason
+        reason == HIGH_REASON_9607 || reason == TURN_WAIT_9750 -> reason   // R276: stalled at its high; selling piling in now
         reason == SAME_RUN_REASON_9744 -> reason
         reason.startsWith(NO_BUYERS_REASON_9735) -> reason
-        reason in AT_TOP_REASONS_9805 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason
+        // R265 as the owner took it (28 Dec 22:54): sellers ahead is not a top wait (9884 had added it)
+        reason in AT_TOP_REASONS_9805 && reason != SELLERS_REASON_9735 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason
         else -> null
     }
 
-    /** Pure: were the coin's own trades seen in the wave's window (SOL bought or sold on its tape)? */
-    internal fun observed9884(wave: Wave9735?): Boolean =
-        wave != null && wave !== absentTape && wave !== failedTape && wave.observedSol9878
+    /**
+     * Pure (R930): were the coin's own trades seen? Yes when SOL traded on its tape in the window; and yes when nothing traded
+     * and its price did not move unheard ([unheardMove], [unheardMove9760]): that silence is what the coin is doing. A failed
+     * read, or a quiet tape while the price moved, is unread: its trades are asked for and nothing is held (6oC6iD, 27 Dec).
+     */
+    internal fun observed9884(wave: Wave9735?, unheardMove: Boolean = false): Boolean = when {
+        wave == null || wave === failedTape -> false
+        wave.observedSol9878 -> true
+        else -> !unheardMove
+    }
+
+    /** The no-trade-ever-heard wave, for the per-coin replay of a coin whose record has no tape (R930). */
+    internal val noTape9891: Wave9735 get() = absentTape
+    internal const val SIGN_NOTE_MS_9891 = 60_000L
 
     // V5.0.9805 §AT_ITS_OWN_HIGH_A_BUY_NEEDS_BUYERS_ARRIVING (R265, amends R237, brings R227 back for the top) — owner, 28 Dec
     //    22:48, on 5.0.9803 with the trade stream back: "immediately gone back to buying tokens that are immediately in negative
@@ -1008,7 +1038,7 @@ object ChartDirection9607 {
     internal const val AT_TOP_SHARE_9805 = TOP_SHARE_9735
     private val atTopWaits9805 = ConcurrentHashMap<String, AtomicLong>()
 
-    /**
+    /*
      * V5.0.9816 §A_BUY_NEEDS_THE_COINS_OWN_BUYERS_IN_ITS_CURRENT_WAVE (R276, amends R237 and R265) — owner, 29 Dec 01:21, on
      * 5.0.9812 LIVE: "still blocking everything and buys are in the wrong wave ... trading blind still trades better than this".
      * Every live loser of 28 Dec read no buyers or no tape at the call (94gHQf, FFUN, E9TE8T, As5rRT, C44Mhq) or was falling with
@@ -1022,20 +1052,10 @@ object ChartDirection9607 {
      *  - falling (RED), unless its own wave shows buyers reclaiming ([reclaim]: three or more buys and no fresh selling);
      *  - at 95 %+ of its own high without a pullback (R265).
      * Sellers outweighing buyers on a dip with buyers arriving is not a wait (613w3AVZ). The colour gate stays removed: RED with
-     * buyers reclaiming passes.
+     * buyers reclaiming passes. V5.0.9891 (R930): 9884 had cut the fall, the stall, the fresh turn and the silent tape out of
+     * it and kept the replay on this list as a separate "historical" function (bindingWait9805). [executionWait9884] is again
+     * this list, on every observed read ([observed9884]), and the only one: the replay and the live gate are one function.
      */
-    // Historical comparator only; never use as live admission or signing authority.
-    internal fun bindingWait9805(reason: String?, share: Double, reclaim: Boolean = false): String? = when {
-        reason == null -> null
-        reason == EARLY_REASON_9751 -> reason
-        reason.startsWith(NO_BUYERS_REASON_9735) -> reason
-        reason == HIGH_REASON_9607 -> reason
-        reason == TURN_WAIT_9750 -> reason
-        reason == RED_REASON_9607 -> if (reclaim) null else reason
-        reason in AT_TOP_REASONS_9805 && reason != SELLERS_REASON_9735 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason
-        else -> null
-    }
-
     /** Pure (R276): the coin's own wave shows buyers reclaiming: buyers lead in SOL and no fresh selling turn. */
     internal fun reclaims9816(wave: Wave9735?): Boolean =
         wave != null && wave !== absentTape && wave !== failedTape && liveDemandWait(wave) == null
@@ -1044,9 +1064,13 @@ object ChartDirection9607 {
     internal fun flowWait9805(early: String?, direction: String?, wave: Wave9735?, share: Double): String? =
         early ?: wave?.let { liveDemandWait(it) ?: bindingFlowWait(direction, waveWait9735(it, share)) }
 
-    /** Pure: the LIVE buy verdict on one coin's read (R266 replays it per protected coin). Null = not held. */
-    internal fun verdict9805(early: String?, direction: String?, wave: Wave9735?, share: Double, runWait: String? = null): String? =
-        bindingWait9805(recheck9735(direction, flowWait9805(early, direction, wave, share) ?: runWait), share, reclaims9816(wave))
+    /**
+     * Pure: the LIVE buy verdict on one coin's read, the value [Note.wait] holds for the admission and the one the signing door
+     * applies (R266 replays it per protected coin; R930). Null = not held. [observed]: [observed9884] of the same read.
+     */
+    internal fun verdict9805(early: String?, direction: String?, wave: Wave9735?, share: Double, runWait: String? = null,
+                             observed: Boolean = observed9884(wave)): String? =
+        executionWait9884(recheck9735(direction, flowWait9805(early, direction, wave, share) ?: runWait), share, observed, reclaims9816(wave))
 
     private fun noteAtTop9805(wait: String?) {
         if (wait == null || wait == EARLY_REASON_9751) return
@@ -1121,7 +1145,7 @@ object ChartDirection9607 {
             (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
             (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
-            (if (reason != null) " ${if (executionWait9884(reason, share, observed9884(wave)) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave), observed9884(wave))
+            (if (reason != null) " ${if (executionWait9884(reason, share, observed9884(wave, unheardMove9760(read)), reclaims9816(wave)) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave), observed9884(wave, unheardMove9760(read)))
         note.needsFlowRead9874 = reason == NO_BUYERS_REASON_9735 &&
             (missingWave9878(wave) || unheardMove9760(read))
         notes[ts.mint] = note

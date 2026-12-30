@@ -1511,3 +1511,9 @@ Before: on a green live coin the live profit floor sold at a fixed share of the 
 
 ## R404. A graduation names its pool and its opening reserves (5.0.9889)
 When pump.fun's migration event is heard, the coin's PumpSwap pool, quote and opening reserves are taken from the event itself: the pool is the coin's canonical pool from that second, a SOL-quoted coin is priced and given its pool's SOL side as liquidity at once, and it is admitted without waiting for an indexer. The DexScreener wait only covers a graduation heard without the event. Owner 28 Dec 2026: "it has issues with graduation and new pools still"; "look at the pumpfun pumpswap pumpirtal and raydium dex etc documents on them". Test: Graduation9887Test.
+
+## R930. One live chart verdict; a read silence is seen (5.0.9891)
+
+Owner 30 Dec 2026 14:07 UTC: "chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone"; 14:25 UTC: "start all 5 now".
+
+Before (5.0.9884 to 5.0.9889): the live gate counted a coin's trades as seen only when SOL traded in the window, never held a falling coin, and CI replayed a different, unused function, so the locked losers 94gHQf, C44Mhq and 6tnF34 would be signed again with CI green. After: the admission note, the signing door and the protected replay use one verdict (verdict9805 = executionWait9884). A flat silence on a coin is seen and its no-buyers wait applies; a quiet tape while the price moved is unread and holds nothing (6oC6iD, HRgXGX stay free). A fall waits unless the coin's own buyers reclaim; the stall at its high and a fresh selling turn wait at any height (R276); sellers ahead at the top is not a top wait (R265). Colour alone never waits. Amends R237, R265, R276, R311.

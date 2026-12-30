@@ -38,7 +38,7 @@ class Aate9879CoinRepairTest {
             Chart.verdict9805(null, if (red) Chart.RED_REASON_9607 else null,
                 Chart.Wave9735(n, buy, sell, Double.NaN, Double.NaN), share)
         assertNull(verdict(44,36.83,21.17,1.0,false))
-        assertNull(verdict(68,49.76,50.52,0.97,false))
+        assertNull("R265: sellers ahead at the top is not a top wait", verdict(68,49.76,50.52,0.97,false))
         assertEquals(Chart.RED_REASON_9607,verdict(13,7.45,7.63,0.89,true))
         assertEquals(Chart.RED_REASON_9607,verdict(13,7.63,7.63,0.89,true))
         assertNull(verdict(14,7.75,7.63,0.89,true))

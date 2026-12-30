@@ -13107,3 +13107,19 @@ His 29 Dec 04:46 report (5.0.9842, live, 528 s up), coin by coin:
 Causes in code: OwnFeed9723.pricePaired9726 priced a paired launch with no creator buy from virtual_sol_reserves (the SOL curve's field) and dropped any launch whose quote had no rate that second; a quote asset was warmed only for 10 min after one of its trades had already missed a rate; pump.fun's on-chain list of allowed quotes (QuoteControl, pump PDA ["quote-control"], pump.json) was read nowhere; PumpPortal's create intake sized a paired curve's depth with the 30-SOL cap arithmetic.
 
 After: CreateEvent decodes real_token_reserves and virtual_quote_reserves; the birth's token side is filed as curve progress when no creator buy is in the transaction; the birth price uses virtual_quote_reserves at the quote's rate; a paired launch with no rate waits up to 30 s (its rate asked at once) and is then admitted priced; QuoteControl is read at start and every 30 min and every listed asset's routed rate and decimals stay warm; a paired launch's intake depth is its own real quote reserves. Replaced: OwnFeed9723.pricePaired9726 (removed), the in-use warm loop body (now PumpSwapTape8307.warmNow9890), the paired branch of BotService's PumpPortal create depth. Test: Aate9890PairedBirthTest.
+
+## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)
+
+Owner 30 Dec 2026 14:07 UTC: "chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone"; 14:25 UTC: "start all 5 now".
+
+Each locked coin of ci/protected_winners_9805.json, read through main 5.0.9889's live gate (ChartDirection9607.executionWait9884, observed = SOL traded in the window) and through 5.0.9891's (the same read):
+- 94gHQf (SHITCOIN, -13.2 %): tape 13 prints, wave 0 buys / 0 / 0 SOL, price flat (-0.5 % in 60 s), at its high. 9889: unobserved, signed. 9891: a read silence, NO_BUYERS waits.
+- C44Mhq (SHITCOIN, -24 %): no trade ever heard (wave NO_TAPE), price +0.2 % in 60 s, 0.85 of its high. 9889: signed. 9891: flat silence is seen, NO_BUYERS waits; its trades are still asked for.
+- 6tnF34 (OBLIT, QUALITY): RED -11.3 %, tape 67, wave 0/0/0. 9889: colour never waits, signed. 9891: falling with no reclaim by its own buyers waits (R276).
+- 8pyD4T (MOONSHOT, -3.3 %): stalled at its high, 10 buys 2.41 / 2.28 SOL: waits on both.
+- 2H3oWM (SHITCOIN, -0.3 %): 1 buy 0.01 SOL: NO_BUYERS on both.
+- 613w3AVZ (MOONSHOT, +33.5 %): 3 buys, 0.42 bought / 0.91 sold, 0.89 of its high: bought on both.
+- CM8HcX49 (SHITCOIN, +0.5 %): 1 buy at its high: waits on both (owner-accepted, R265).
+Coins of 27 Dec that R237 freed stay free on 9891: 6oC6iD (+99.7 %) and HRgXGX (+10.3 %) read no trades while their polled price moved; that is an unheard move, so their read is unread and nothing holds.
+CI before: Aate9805ProtectedReplayTest replayed verdict9805 -> bindingWait9805 ("historical comparator only" since 5.0.9882), so the three signed losers above still passed. After: verdict9805 is executionWait9884 on the same read, and the replay builds the no-tape wave and the unheard-move flag from each coin's record.
+Changed code: ChartDirection9607 (executionWait9884: reclaim, R276's fall, stall and fresh turn, R265's top line without sellers ahead; observed9884: a flat silence is seen; demandBeforeSigning reads the same wallet-capped wave's reclaim and the admission's fresh note; verdict9805 is the live verdict; bindingWait9805 removed). No phone run of 5.0.9891 exists.

@@ -18,12 +18,21 @@ import java.io.File
 class Aate9805ProtectedReplayTest {
     private val set = JSONObject(File("../ci/protected_winners_9805.json").readText())
 
+    /**
+     * V5.0.9891 (R930): the coin's read as the LIVE admission saw it. A record with no tape prints is the no-trade-ever-heard
+     * wave; its trades count as seen unless its polled price moved in its last minute while nothing was heard
+     * ([ChartDirection9607.observed9884]). verdict9805 is the live verdict ([ChartDirection9607.Note.wait], the signing door).
+     */
     private fun replay(o: JSONObject): String? {
         val r = o.getJSONObject("read")
         val w = r.getJSONObject("wave")
-        val wave = ChartDirection9607.Wave9735(w.getInt("buys"), w.getDouble("buySol"), w.getDouble("sellSol"), Double.NaN, Double.NaN)
+        val noTape = r.optInt("tape", -1) == 0
+        val wave = if (noTape) ChartDirection9607.noTape9891
+            else ChartDirection9607.Wave9735(w.getInt("buys"), w.getDouble("buySol"), w.getDouble("sellSol"), Double.NaN, Double.NaN)
+        val unheard = noTape && kotlin.math.abs(r.optDouble("shortPct", 0.0)) >= ChartDirection9607.MOVE_PCT_9607
         val direction = if (r.isNull("direction")) null else r.getString("direction")
-        return ChartDirection9607.verdict9805(null, direction, wave, r.getDouble("share"))
+        return ChartDirection9607.verdict9805(null, direction, wave, r.getDouble("share"),
+            observed = ChartDirection9607.observed9884(wave, unheard))
     }
 
     private fun expected(o: JSONObject): String? = if (o.isNull("expected")) null else o.getString("expected")
@@ -88,8 +97,8 @@ class Aate9805ProtectedReplayTest {
         assertEquals(ChartDirection9607.NO_BUYERS_REASON_9735, ChartDirection9607.verdict9805(null, null, thin, 0.95))
         assertEquals(ChartDirection9607.EARLY_REASON_9751, ChartDirection9607.verdict9805(ChartDirection9607.EARLY_REASON_9751, null, null, Double.NaN))
         // superseded by V5.0.9816 (R276) — a fall binds unless the coin's own buyers reclaim
-        assertEquals(ChartDirection9607.RED_REASON_9607, ChartDirection9607.bindingWait9805(ChartDirection9607.RED_REASON_9607, 0.8))
-        assertNull(ChartDirection9607.bindingWait9805(ChartDirection9607.RED_REASON_9607, 0.8, reclaim = true))
+        assertEquals(ChartDirection9607.RED_REASON_9607, ChartDirection9607.executionWait9884(ChartDirection9607.RED_REASON_9607, 0.8, true, reclaim = false))
+        assertNull(ChartDirection9607.executionWait9884(ChartDirection9607.RED_REASON_9607, 0.8, true, reclaim = true))
         val dipWithBuyers = ChartDirection9607.Wave9735(3, 0.42, 0.91, 0.89, 0.11)
         assertNull("613w3AVZ: a dip with buyers arriving and sellers ahead", ChartDirection9607.verdict9805(null, null, dipWithBuyers, 0.89))
     }
