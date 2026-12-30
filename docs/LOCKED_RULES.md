@@ -1625,3 +1625,17 @@ Before: the per-coin exit measured R from the first three 10 s closes after the 
 
 ## R602. The Rust paths and memory bounds stay, and CI fails if an old path or a raised bound comes back (5.0.9904)
 Each Rust or memory change on the Rust worker's list (R146, R275, R285, R295, R303, R601) and the sweep's three entry-time stores are pinned both ways: the replacement must be in live code, the Kotlin it replaced must not be, and each bound has a ceiling. EducationSubLayerAI's entry snapshots leave 30 minutes after nothing needs them unless the coin is held; candidate components leave after 45 s; forensic stamps leave past the longest cooldown and are held to 4,096. Owner, 31 December 2026: "same as the fucking memory issues. we all but fixed them now they are back. we had a list of rust changes and none stuck because chatgpt.....". Test: Aate9582MemoryBoundsTest, ci/test_locked_rules_check.py.
+
+## R933. A fall waits for its own buyers, heard or not, at every door (5.0.9905; amends R276, R237, R930)
+
+Owner 31 Dec 2026 on 5.0.9902 LIVE: "not really improved or back to what we had"; "more wrong still". Standing word 28 Dec: "any locked rule that is in conflict needs to be changed".
+
+Before: R276's fall-without-reclaim wait applied only when the coin's trades had been heard, and the admission's filter (executionChartWait9882) dropped it entirely: 20267 (-4.9 %), Genie (-3.4 %) and NEO (-9.5 %) were bought on a RED read with no trade heard; the locked loser 6tnF34 was held by the replay and passed by the admission.
+After: a RED read waits unless the coin's own wave shows buyers reclaiming, whether or not its trades were heard, at the admission note, the admission filter and the signing door. An unheard rising coin still holds nothing; a reclaim still passes; the protected replay is unchanged.
+
+## R934. No Meteora buy (5.0.9905)
+
+Owner 3 Dec 2026: no Meteora-based buying or pockets, "we just get rugged".
+
+Before: nothing refused it; PLAY (5UPrufCV) was bought on 5.0.9902 through its own Meteora DAMM v2 pool (-1.6 %, sale late on failed quotes).
+After: every live buy route is checked before signing; a Meteora venue on the route, the local Meteora DBC build, or a non-pump.fun coin priced from a Meteora pool refuses the buy (BUY_ROUTE_METEORA_BARRED_9905). A pump.fun coin is judged by its route alone. Sales are not touched.

@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9904",
-  "baseline": "f2ad36847cbc93cbdf3cdf1dc6baf1c56005c8cb",
+  "version": "5.0.9905",
+  "baseline": "1f6168be651dc454e4a76240c1d5bbe286a31aff",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The memory fixes and Rust paths stayed on main, but nothing stopped an old path from coming back beside them or a bound from being raised; and the sweep's three growing stores never landed. Bounding them cuts held heap that grows for the whole run, and the CI checks make an undo fail the build.",
+  "hypothesis": "On 5.0.9902 LIVE three of seven live buys (20267 -4.9 %, Genie -3.4 %, NEO -9.5 %) were made on a RED read with none of their trades heard, because a fall waited only when trades were heard and the admission filter dropped RED altogether (the locked loser 6tnF34 was held by the replay and passed by the admission). PLAY was bought on its own Meteora DAMM v2 pool though Meteora buys are barred. A fall that its own buyers do not reclaim now waits at every door, and no buy route through Meteora is signed.",
   "authority": {
-    "entry": "No change: the scores, components and stamps read inside their windows are the same.",
+    "entry": "ChartDirection9607.executionWait9884: RED waits unless the coin's own wave reclaims, heard or not; executionChartWait9882 keeps RED. BuyRouteSafety8522.requireRoute9767: a Meteora route, the local DBC build or a non-pump.fun coin priced from a Meteora pool is refused before signing.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "An entry snapshot for a coin bought and sold within one sweep gap and scored more than 30 minutes before its buy can leave before its close is learnt (the seal already refuses such an old snapshot)",
-    "A future change that needs one of the pinned Kotlin lines back must change the rule with a history entry"
+    "A polled RED read with no trades heard now waits until the read is no longer RED or its own buyers reclaim; a coin falling then running can be bought later than before",
+    "A non-pump.fun coin whose latest price came from a Meteora pool is refused even if its buy would route elsewhere"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Three stores stop growing for the life of the run; the CI check is build time only.",
-      "measure": "MemoryGuard7977 census rows forensicEmitStamps9582 and educationEntryBooks9582, and the heap map's owners, same device and mode, 30 and 170 minutes into a run.",
-      "acceptance": "Both census rows flat after the first hour; the three owners absent from the heap map's growth ranking.",
-      "missing": "No phone run of 5.0.9904 exists. No measured operational or financial gain."
+      "mechanism": "One string compare per buy route; no new reads.",
+      "measure": "chartTurn9727 woken counts and cycleClock9238 ENTRY_CHECKS p90, same device and mode, before and after.",
+      "acceptance": "No rise in ENTRY_CHECKS p90 or tapeReader9208 readerBusy against the 5.0.9891 report.",
+      "missing": "No phone run of 5.0.9905 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,12 +57,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EntrySnapshotBook9582.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CandidateComponentBook8521.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ForensicEmitRateLimiter6356.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt",
-    "lifecycle_apk/ci/locked_rules_check.py"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -73,25 +69,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9905FallAndMeteoraTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+    "lifecycle_apk/ci/test_buy_authority_9882.py"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ForensicEmitRateLimiter6356.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemoryGuard7977.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CandidateComponentBook8521.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EntrySnapshotBook9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582MemoryBoundsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9905FallAndMeteoraTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9905FallAndMeteoraTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a77cc5a0d60764b563d2fd4351baa7de2e6d9d9a7e566f9e8ecb3a05552f3fda",
+    "tested_change": "ecb24c6de25257d16ca332c222af3d05efe03b84ac0e1418e6f2fb728bae8b5a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Heap maps 14-15 Dec: the three stores grew 1.6 to 7.2 MB, 1.0 to 4.5 MB and 0 to 4.9 MB over 174 minutes.",
-    "No phone run of 5.0.9904 exists."
+    "Run 52790136989 on 5.0.9901: 15624 tests, 5 failed (Aate8755:105, Aate9023:24, Aate9320:100, Aate9884:72, Aate9896:36); each now reads the code on main.",
+    "No phone run of 5.0.9902 exists."
   ]
 }

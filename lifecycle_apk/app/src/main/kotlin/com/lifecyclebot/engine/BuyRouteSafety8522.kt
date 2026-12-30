@@ -249,7 +249,33 @@ object BuyRouteSafety8522 {
         catch (e: Refused) { throw RouteVenues9767.retry(ts.mint, ts.safety, route, e, System.currentTimeMillis()) ?: e }
     }
 
+    /*
+     * V5.0.9905 §NO_METEORA_BUYS (R934) — owner, 3 Dec 2026: no Meteora-based buying or pockets, "we just get rugged".
+     * Nothing in the buy path held it: 5.0.9902 bought PLAY (5UPrufCV, 31 Dec 05:14 Brisbane) through Jupiter on its own
+     * Meteora DAMM v2 pool, priced off that pool (CHAIN_STATE_READ_8986_MeteoraDAMMv2), -1.6 %, and its sale failed twice on
+     * quotes before it landed 12 s late. Every live buy route passes here before signing (Jupiter, Raydium, pump.fun, the local
+     * DBC build), so this is the one place: a route through a Meteora venue, the local Meteora DBC build, or a coin whose own
+     * price is read from a Meteora pool is refused. Pure on what the route and the coin say; a sale is never touched.
+     */
+    const val METEORA_BARRED_9905 = "BUY_ROUTE_METEORA_BARRED_9905"
+    // A pump.fun coin is judged by its route alone: someone else's Meteora pool of a pump.fun coin does not make the coin a
+    // Meteora coin, and a buy of it that routes around that pool is a pump.fun buy (pump.fun is never sidelined).
+    internal fun meteora9905(routeSource: String, venueLabels: Collection<String>, coinPriceSource: String?, coinPriceDex: String?,
+                             pumpMint: Boolean): String? = when {
+        routeSource.contains("METEORA", ignoreCase = true) -> "route=$routeSource"
+        venueLabels.any { it.contains("meteora", ignoreCase = true) } -> "venue=${venueLabels.first { it.contains("meteora", ignoreCase = true) }}"
+        pumpMint -> null
+        coinPriceSource?.contains("meteora", ignoreCase = true) == true -> "price=$coinPriceSource"
+        coinPriceDex?.contains("meteora", ignoreCase = true) == true -> "dex=$coinPriceDex"
+        else -> null
+    }
+
     private fun requireRoute9767(ts: TokenState, route: Route, callSite: String) {
+        val pump9905 = try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) } catch (_: Throwable) { false }
+        meteora9905(route.source, route.venues.values, ts.lastPriceSource, ts.lastPriceDex, pump9905)?.let { why ->
+            try { PipelineHealthCollector.labelInc(METEORA_BARRED_9905) } catch (_: Throwable) {}
+            throw Refused(METEORA_BARRED_9905, "mint=${ts.mint} site=$callSite $why", LiquidityOwnership8522.Status.BLOCKED)
+        }
         // Deliberately read current safety after all asynchronous quote/build/freshen work.
         // Top-ups and route fallbacks have the same live prerequisite as the first buy.
         val (report, explore8735) = checkedReport(ts, route, callSite)

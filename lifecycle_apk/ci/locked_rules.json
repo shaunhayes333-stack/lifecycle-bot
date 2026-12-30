@@ -8587,7 +8587,7 @@
     },
     {
       "id": "R237_NO_CHART_GATE_9762",
-      "rule": "Chart colour, absence of a chart and an unobserved wave never delay a live entry. Keep separate verified launch probation and the observed execution checks in R265 and R276. Amended 5.0.9891 (R930): an unobserved wave is a failed read or a quiet tape while the coin's price moved unheard; a read tape, or a coin whose trades were never heard, with nobody trading while its price is flat is observed silence and R276's no-buyers wait applies.",
+      "rule": "Chart colour, absence of a chart and an unobserved wave never delay a live entry. Keep separate verified launch probation and the observed execution checks in R265 and R276. Amended 5.0.9891 (R930): an unobserved wave is a failed read or a quiet tape while the coin's price moved unheard; a read tape, or a coin whose trades were never heard, with nobody trading while its price is flat is observed silence and R276's no-buyers wait applies. Amended 5.0.9905 (R933): a fall read on the coin's own price with no reclaim by its own buyers waits whether or not its trades were heard; colour with buyers reclaiming still never waits.",
       "owner": "Owner, 27 December 2026, on the 5.0.9759 report: \"new pipeline. it no longer trades at all. thete a green chart gate that will never work it needs to be removed.\" Standing word: \"you can modify anyrule that is costing money and good trades\".",
       "evidence": "5.0.9759, 18 minutes: 115 coins judged and none approved, 94 stopped for no buyers. 6oC6iD rose 99.7 % and read GREEN while it was refused 469 times for having no trades on the tape; 96gQGy rose 39 % (128 times), C2A448 15.4 % (254), HRgXGX 10.3 % (37 times under three buys). Coins the gate refused in the 5.0.9755 to 5.0.9756 reports, each replayed on its own minute candles from the minute after its first refusal (15 % stop, 20 % trail once 25 % up, up to 4 hours, before costs; other gates might also have refused it):  AT_TOP_NO_PULLBACK_9735 | up: Cvwx6r+55(pk+116) 4q5Go3+31(pk+67) FWi8E8+29(pk+113) 6fC9oF+26(pk+64) GWtr9j+19(pk+48) 2mQbnQ+9(pk+36)    down: 4wwqyA-9 7JH9x5-15 GXGgox-15 CNMmxv-15 AQZyM4-15 A5TArn-15 9drpQV-15 9HzRnn-15 8nvb91-15 84caJn-15 6nbokM-15 5Ubfnw-15 5HX8bY-15 2L6Zx6-15    flat (under 5 either way): 1 NO_BUYERS_9735 | up: HK1MGt+453(pk+592) 2XBwY3+166(pk+1468) MPfRCf+156(pk+252) DEmiRu+127(pk+183) 6KP5Fy+46(pk+82) 85CXWi+42(pk+78) 2tCcEZ+31(pk+168) V87jrq+30(pk+289) 5UPruf+27(pk+31) 3nYpJ7+26(pk+57) aqQRs3+20(pk+20) 3yYxV7+18(pk+47) 8XEwD3+18(pk+29) 7V97mt+17(pk+18) 6LqgMn+17(pk+169) FntxLN+16(pk+33) 9tVxVh+14(pk+43) 7NoU8D+14(pk+43) 3umHFk+12(pk+40) D6rn9J+12(pk+40) F1GWmp+11(pk+14) 2nB8hR+11(pk+39) 27zU3g+11(pk+39) 2c6vrL+11(pk+11) 2s9ycN+11(pk+12) 8sQjjL+10(pk+12) L9B9aP+10(pk+10) 4xiJeo+9(pk+49) B3WDZn+9(pk+68) 6nHt6P+9(pk+36) 9GC5eq+8(pk+36) 6uhpRe+8(pk+15) Bwwc9n+8(pk+17) 4jD4Sr+7(pk+34) CEoAH7+7(pk+34) Ain8W5+6(pk+73) 4eidqp+6(pk+25) BxrVt9+6(pk+22) 2KMKKT+6(pk+7) 4fLuSi+6(pk+19) J7Zw7B+6(pk+7) 5wsjHx+5(pk+5) 55QRhw+5(pk+109)    down: 4a1Wde-5 2j5SaS-5 2u6j2H-6 EGaDff-7 2GtbAq-7 2KBoDm-7 9Pq7aL-8 H9RWDT-9 ngwxpG-10 9VY2rD-10 BxhRFA-10 9Cdtd4-11 DUoGiZ-12 Gav85i-12 HmCxqp-13 7eMVZw-13 BKHBqj-15 rRwu79-15 mamZzm-15 TBnddt-15 LugqJP-15 HEU3Gb-15 H2PGKd-15 GnZSDG-15 GcaJTU-15 GRLjYt-15 GHichs-15 FrGoTH-15 Fgr7Q4-15 FTm1bf-15 FThrNp-15 F4qNi7-15 EbbzMs-15 EPtvcF-15 E3VtA5-15 DyZ2xa-15 DspwqY-15 Dpat5E-15 DUMRVq-15 DKTPwb-15 DKFj4a-15 D2EHj2-15 Cras9L-15 CkEznD-15 C2A448-15 BMvdYX-15 BK9AJo-15 BJL6Ug-15 ATJwBr-15 AD32X2-15 A4tsbR-15 9pxxZh-15 9LyFrn-15 923HNS-15 8vr16d-15 8vNF7p-15 8Lb4r1-15 7aNcSg-15 7WHBEq-15 7SqL35-15 7GwzRc-15 75di7C-15 6tnF34-15 6hSipV-15 6eU2KG-15 6JzYqB-15 699K4k-15 63jDWW-15 5qDY8A-15 5cYrC4-15 5b5prU-15 5BFe4b-15 56GLyL-15 4FZcoZ-15 434VSE-15 3yUVSd-15 3r5cMY-15 2dSSA3-15 2DJHA6-15 2CRkQy-15 14nWwa-15    flat (under 5 either way): 77 RED | up: 85iwpM+31(pk+77)    down: BdZwdG-7 EXJUjp-7 G8as6Y-15 67Wboo-15 4CZzk2-15    flat (under 5 either way): 2 SAME_RUN_LATE_9744 | up:     down: RSHK8t-15 6zAtX6-15    flat (under 5 either way): 0 SELLERS_AHEAD_9735 | up: 5Jv8q8+10(pk+172)    down: Hu7o93-15 4txJYG-15    flat (under 5 either way): 1 STALLED_AT_HIGH | up: 21vKPv+20(pk+47)    down: 3fEhGJ-8 3sBWZv-15    flat (under 5 either way): 0 Not graded: 28 without candles at the refusal, and broken candles on 2scEft, JAtws8. Downside: more of the coins named above fell than rose, so live buys resume and some will be stopped out. This makes the bot trade; it does not show a profit. That needs the phone, coin by coin.",
       "datamap": "## 5.0.9762. The green chart gate is removed (R237), and a start no longer studies old charts",
@@ -8653,6 +8653,12 @@
           "change": "Pins moved with R930: the note's wait carries the reclaim read; observed9884 counts a flat silence as seen and an unheard move or a failed read as unread.",
           "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
           "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
+        },
+        {
+          "version": "5.0.9905",
+          "change": "Rule text amended by R933 (a fall with no reclaim waits, heard or not). Checks unchanged.",
+          "datamap": "## 5.0.9905. A fall waits for its own buyers whether its trades were heard or not, at the admission too; no Meteora buy (R933, R934)",
+          "approval": "Owner 31 Dec 2026 (Brisbane), on 5.0.9902 LIVE: \"bro ehhhhhhhhhh not really improved or back to what we had\"; \"bro theres more wrong than that\"; \"more wrong still\". Standing word 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"."
         }
       ]
     },
@@ -9921,7 +9927,7 @@
     },
     {
       "id": "R276_BUY_NEEDS_ITS_OWN_BUYERS_IN_ITS_WAVE_9816",
-      "rule": "The current wave can hold a live buy for deficient buying or a late same-run entry only with actual executions observed. A failed or absent tape does not establish either condition. Amended 5.0.9891 (R930): a coin's trades count as observed when SOL traded in the window, or when nothing traded and its price did not move unheard; a falling coin waits unless its own buyers reclaim; the stall at its high and a fresh selling turn wait at any height.",
+      "rule": "The current wave can hold a live buy for deficient buying or a late same-run entry only with actual executions observed. A failed or absent tape does not establish either condition. Amended 5.0.9891 (R930): a coin's trades count as observed when SOL traded in the window, or when nothing traded and its price did not move unheard; a falling coin waits unless its own buyers reclaim; the stall at its high and a fresh selling turn wait at any height. Amended 5.0.9905 (R933): the fall waits whether or not the coin's trades were heard (an unheard fall shows no reclaim), and the admission keeps it.",
       "owner": "Owner 29 Dec 2026 01:21 (Brisbane), on 5.0.9812 LIVE: \"still blocking everything and buys are in the wrong wave. how hard is too literally just get back to behaviour that was already shown to be working??? ... trading blind still trades better than this\".",
       "evidence": "28-29 Dec live losers read no buyers or no tape at the call (94gHQf, FFUN, E9TE8T, As5rRT, C44Mhq -24.0% at 0.85 of its high) or fell with nobody reclaiming (OBLIT RED -11.3% at 0.89, Fppk9f); the blind winner 613w3AVZ (+33.5%) had 3 buys arriving under its high. Protected replay: 613w3AVZ still bought, CM8HcX49 waits (owner-accepted), C44Mhq and OBLIT added as losers that wait.",
       "datamap": "## 5.0.9816. A buy needs the coin's own buyers in its current wave, on every door (R276, amends R237 and R265)",
@@ -9948,7 +9954,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == SAME_RUN_REASON_9744 || it.startsWith(NO_BUYERS_REASON_9735) || it in AT_TOP_REASONS_9805 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == SAME_RUN_REASON_9744 || it.startsWith(NO_BUYERS_REASON_9735) || it in AT_TOP_REASONS_9805 || it == RED_REASON_9607 }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -9985,6 +9991,12 @@
           "change": "Restored on the live gate as approved on 29 Dec: falling with nobody reclaiming, the stall and the fresh turn bind again on an observed read (5.0.9884 had kept them only in the replay's unused function).",
           "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
           "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
+        },
+        {
+          "version": "5.0.9905",
+          "change": "Amended by R933: the admission filter keeps a held fall (RED without a reclaim); the pin follows.",
+          "datamap": "## 5.0.9905. A fall waits for its own buyers whether its trades were heard or not, at the admission too; no Meteora buy (R933, R934)",
+          "approval": "Owner 31 Dec 2026 (Brisbane), on 5.0.9902 LIVE: \"bro ehhhhhhhhhh not really improved or back to what we had\"; \"bro theres more wrong than that\"; \"more wrong still\". Standing word 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"."
         }
       ]
     },
@@ -12375,6 +12387,56 @@
           "change": "Added.",
           "datamap": "## 5.0.9904. The Rust paths and memory bounds are held by CI, and the sweep's three unbounded stores are bounded (R602)",
           "approval": "Owner 31 Dec 2026: \"same as the fucking memory issues. we all but fixed them now they are back. we had a list of rust changes and none stuck because chatgpt.....\" (relayed by the coordinator: every Rust change and memory fix checked on today's main, restored, and given a CI check per item)."
+        }
+      ]
+    },
+    {
+      "id": "R933_A_FALL_WAITS_FOR_ITS_OWN_BUYERS_HEARD_OR_NOT_9905",
+      "rule": "A LIVE buy of a coin whose chart reads RED waits unless the coin's own wave shows buyers reclaiming (three or more buys, buyers ahead in SOL, no fresh selling turn), whether or not its trades were heard: an unheard fall cannot show a reclaim. It holds at the admission note, the admission filter (executionChartWait9882) and the signing door, one verdict (R930). A rising coin with unheard trades still holds nothing; colour with buyers reclaiming still passes.",
+      "owner": "Owner 31 Dec 2026 (Brisbane), on 5.0.9902 LIVE: \"bro ehhhhhhhhhh not really improved or back to what we had\"; \"bro theres more wrong than that\"; \"more wrong still\". Standing word 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\".",
+      "evidence": "5.0.9902 live journal 31 Dec 05:03 to 05:18 Brisbane: 20267 (H3GCCB2X) RED, NO_TAPE, -3.1 % at 10 s, -4.9 %; Genie (APHDZa1Z) RED, NO_TAPE, -3.7 % at 5 s, -3.4 %; NEO (8PJDG7JR) RED polled, under three buys, -9.5 %. Locked loser 6tnF34 (OBLIT, RED -11.3 %): held by the replay, passed by the admission filter. Unchanged: 613w3AVZ (MIXED, 3 buys), 6oC6iD (rising, unheard).",
+      "datamap": "## 5.0.9905. A fall waits for its own buyers whether its trades were heard or not, at the admission too; no Meteora buy (R933, R934)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "        reason == RED_REASON_9607 -> if (reclaim) null else reason\n        !observed -> null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == SAME_RUN_REASON_9744 || it.startsWith(NO_BUYERS_REASON_9735) || it in AT_TOP_REASONS_9805 || it == RED_REASON_9607 }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9905",
+          "change": "Added.",
+          "datamap": "## 5.0.9905. A fall waits for its own buyers whether its trades were heard or not, at the admission too; no Meteora buy (R933, R934)",
+          "approval": "Owner 31 Dec 2026 (Brisbane), on 5.0.9902 LIVE: \"bro ehhhhhhhhhh not really improved or back to what we had\"; \"bro theres more wrong than that\"; \"more wrong still\". Standing word 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"."
+        }
+      ]
+    },
+    {
+      "id": "R934_NO_METEORA_BUY_9905",
+      "rule": "Every LIVE buy route is checked before signing (BuyRouteSafety8522.requireRoute9767): a Meteora venue on the route, the local Meteora DBC build, or a coin that is not a pump.fun coin whose own price is read from a Meteora pool refuses the buy (BUY_ROUTE_METEORA_BARRED_9905). A pump.fun coin is judged by its route alone. Sales are not touched.",
+      "owner": "Owner 3 Dec 2026: no Meteora-based buying or pockets for AATE, \"we just get rugged\"; 31 Dec 2026 on 5.0.9902: \"bro theres more wrong than that\".",
+      "evidence": "5.0.9902: PLAY (5UPrufCV) bought 31 Dec 05:14:38 Brisbane through Jupiter on its own Meteora DAMM v2 pool, decision price CHAIN_STATE_READ_8986_MeteoraDAMMv2, -1.6 %; its sale failed two quotes and landed 12 s late.",
+      "datamap": "## 5.0.9905. A fall waits for its own buyers whether its trades were heard or not, at the admission too; no Meteora buy (R933, R934)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt",
+          "contains": "meteora9905(route.source, route.venues.values, ts.lastPriceSource, ts.lastPriceDex, pump9905)?.let { why ->"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt",
+          "contains": "venueLabels.any { it.contains(\"meteora\", ignoreCase = true) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9905",
+          "change": "Added.",
+          "datamap": "## 5.0.9905. A fall waits for its own buyers whether its trades were heard or not, at the admission too; no Meteora buy (R933, R934)",
+          "approval": "Owner 3 Dec 2026: no Meteora-based buying or pockets for AATE, \"we just get rugged\"; 31 Dec 2026 on 5.0.9902: \"bro theres more wrong than that\"."
         }
       ]
     }

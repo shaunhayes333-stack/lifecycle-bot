@@ -90,12 +90,20 @@ import org.junit.Test
 class ChartAuthority9882Test {
  @Test fun formerVetoesCannotBindAtEitherBoundary() {
    val c = ChartDirection9607
-   for (r in listOf(null,c.RED_REASON_9607,c.NO_BUYERS_REASON_9735,c.HIGH_REASON_9607,
+   for (r in listOf(null,c.NO_BUYERS_REASON_9735,c.HIGH_REASON_9607,
      c.TOP_REASON_9735,c.SELLERS_REASON_9735,c.TURN_WAIT_9750,c.QUIET_REASON_9771,c.THIN_AT_TOP_REASON_9852)) {
      c.supplied = r
      assertNull(r,ChartDirection9607.Note(1000L,"read",r,.98).wait)
      assertNull(r,c.demandBeforeSigning(TokenState("mint"),1000L))
    }
+   // V5.0.9905 (R933): a fall read on the coin's price, its trades unheard, cannot show a reclaim and waits at both doors
+   c.supplied = c.RED_REASON_9607
+   try {
+     assertEquals(c.RED_REASON_9607,ChartDirection9607.Note(1000L,"read",c.RED_REASON_9607,.98).wait)
+     assertEquals(c.RED_REASON_9607,c.demandBeforeSigning(TokenState("mint"),1000L))
+     c.reclaim = true
+     assertNull(c.demandBeforeSigning(TokenState("mint"),1000L))
+   } finally { c.reclaim = false; c.supplied = null }
  }
  @Test fun seenTradesBindTheTopAndNoBuyersButNeverColour9884() {
    val c = ChartDirection9607
@@ -106,7 +114,7 @@ class ChartAuthority9882Test {
        assertEquals(r,r,ChartDirection9607.Note(1000L,"read",r,.98,false,true).wait)
        assertEquals(r,r,c.demandBeforeSigning(TokenState("mint"),1000L))
      }
-     assertNull(c.executionChartWait9882(c.RED_REASON_9607))
+     assertEquals(c.RED_REASON_9607,c.executionChartWait9882(c.RED_REASON_9607))   // V5.0.9905 (R933): a held fall reaches the admission
      assertNull(c.executionChartWait9882("CHART_RED_60S_9607"))
      assertEquals(c.SAME_RUN_REASON_9744,c.executionChartWait9882(c.SAME_RUN_REASON_9744))
      // V5.0.9891 (R930, R276): a fall waits on a seen tape unless the coin's own buyers reclaim; colour alone never waits

@@ -964,7 +964,9 @@ object ChartDirection9607 {
      * ([executionWait9884]); only a known execution hold survives. Raw chart colours and legacy direction strings cannot bind. superseded by V5.0.9884 — `reason?.takeIf { it == EARLY_REASON_9751 }`
      * (5.0.9882) made every wave read a record again, so a coin at its own high with sellers ahead was signed.
      */
-    internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == SAME_RUN_REASON_9744 || it.startsWith(NO_BUYERS_REASON_9735) || it in AT_TOP_REASONS_9805 }
+    // V5.0.9905 (R933): R276's fall without a reclaim is one of the held values; this filter dropped it, so 6tnF34's RED was
+    //    held by the replay (verdict9805) and signed by the admission
+    internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == SAME_RUN_REASON_9744 || it.startsWith(NO_BUYERS_REASON_9735) || it in AT_TOP_REASONS_9805 || it == RED_REASON_9607 }
 
     // ── V5.0.9884 §A_WAVE_READ_BINDS_ONLY_WHEN_THE_COINS_OWN_TRADES_WERE_SEEN — owner, 30 Dec 18:57, on main at 5.0.9882:
     //    "its gone backwards it won't make money again". The gate has swung twice. 9816 (R276) held a buy on "no buyers"
@@ -1000,8 +1002,10 @@ object ChartDirection9607 {
     internal fun executionWait9884(reason: String?, share: Double, observed: Boolean, reclaim: Boolean = true): String? = when {
         reason == null -> null
         reason == EARLY_REASON_9751 -> reason
-        !observed -> null
+        // V5.0.9905 (R933, amends R276/R237): a fall read on the coin's own price waits unless its own buyers reclaim, heard or
+        //    not; a fall whose trades nobody heard cannot show a reclaim (20267 H3GCCB -4.9 %, Genie APHDZa -3.4 %, NEO 8PJDG7 -9.5 %)
         reason == RED_REASON_9607 -> if (reclaim) null else reason
+        !observed -> null
         reason == HIGH_REASON_9607 || reason == TURN_WAIT_9750 -> reason   // R276: stalled at its high; selling piling in now
         reason == SAME_RUN_REASON_9744 -> reason
         reason.startsWith(NO_BUYERS_REASON_9735) -> reason

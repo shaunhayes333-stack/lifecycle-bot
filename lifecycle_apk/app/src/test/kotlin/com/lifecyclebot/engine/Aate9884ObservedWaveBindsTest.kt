@@ -21,6 +21,9 @@ class Aate9884ObservedWaveBindsTest {
             cd.TURN_WAIT_9750, cd.THIN_AT_TOP_REASON_9852, cd.SAME_RUN_REASON_9744, cd.RED_REASON_9607))
             for (share in listOf(0.5, 0.99, Double.NaN)) assertNull("$r@$share", w(r, share, observed = false))   // 6oC6iD, 27 Dec
         assertEquals(cd.EARLY_REASON_9751, w(cd.EARLY_REASON_9751, Double.NaN, observed = false))
+        // V5.0.9905 (R933): a fall read on its price with its trades unheard shows no reclaim and waits (20267, Genie, NEO)
+        assertEquals(cd.RED_REASON_9607, cd.executionWait9884(cd.RED_REASON_9607, 0.88, false, reclaim = false))
+        assertEquals(cd.RED_REASON_9607, cd.executionWait9884(cd.RED_REASON_9607, 0.88, false, reclaim = cd.reclaims9816(cd.noTape9891)))
         assertNull(w(null, 0.99, true))
     }
 
@@ -66,7 +69,7 @@ class Aate9884ObservedWaveBindsTest {
         for (r in listOf(cd.EARLY_REASON_9751, cd.SAME_RUN_REASON_9744, cd.NO_BUYERS_REASON_9735, cd.QUIET_REASON_9771,
             cd.HIGH_REASON_9607, cd.TOP_REASON_9735, cd.TURN_WAIT_9750, cd.THIN_AT_TOP_REASON_9852))
             assertEquals("the admission keeps the bound value", r, cd.executionChartWait9882(w(r, .98, true)))
-        assertNull(cd.executionChartWait9882(cd.RED_REASON_9607))
+        assertEquals("R933: a held fall reaches the admission", cd.RED_REASON_9607, cd.executionChartWait9882(cd.RED_REASON_9607))
         assertNull(cd.executionChartWait9882("CHART_RED_60S_9607"))
         assertTrue(src.contains("wave == null || wave === failedTape -> false"))
         assertTrue(src.contains("observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD))"))
