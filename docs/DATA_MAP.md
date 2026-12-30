@@ -13344,3 +13344,11 @@ Before (9907 to 9912): promotion to the minimum on the coin's measured proof (ad
 After: on the measured proof, or, unless conviction collapsed, on the coin's own run now (ChartDirection9607.runNow9840, R304): its own buyers arriving in its current wave, wallet-capped and boost-free, no fresh selling turn, not stalled at the top of its own wave. MinPromotion8188 still reprices the minimum (loss budget, edge after cost, drawdown).
 Coins from the 5.0.9902 report (31 Dec 05:12): 6kB76i's admit was a tail-hunter cell ticket (pooled; refused SIZE_NO_EDGE at 7.31e-6, then +618 %): it is now promoted only if its own wave carried it at that price (its tape: 152 buys / 113 sells, 80.16 / 62.12 SOL over the life). 5cFEkJ (+349 %) the same. The report does not hold each coin's wave at the refused instant, so which of them 9913 buys is not proven. No phone run of 5.0.9913 exists.
 Changed code: truth/OrderSizeResolver6441.kt (liveEdgeAllows9907). Tests: Aate9907MinPromotionTest, Aate8047GoodTradesTest.
+
+## 5.0.9914. One read of a coin's own trades with side, SOL and wallet (R605)
+
+Owner, 31 December 2026 (Brisbane): "we literally have an on board token manager thats supposed to database all that shit. if its not there make it in rust"; "we should literally be able to build a full chart from birth on any token that hits aate by all rights".
+
+What was missing. Each witnessed executed trade is filed once in LaunchHour8628's `trade` table with its chain time, own price, SOL, side and trader's wallet for 48 h (the same call that writes the coin's record), but no part of the bot had one read of those rows: replays and lanes that need a coin's trades with side, size and wallet kept their own partial copies or did without.
+
+New code. engine/truth/CoinTrades9914.read9914(mint, fromMs, rows): one bounded, indexed read (trade_time on m, t) into the caller's reused primitive arrays (time, price, SOL, side, wallet), oldest first, the newest kept when the coin has more than the caller's capacity, at most 20,000 rows a read. Off the trading thread only. No new table, no copy, no disk write. Checked: Aate9914CoinTradesTest. No phone run of 5.0.9914 exists.

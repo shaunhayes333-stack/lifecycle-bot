@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9913",
-  "baseline": "01282ff5cf5a11b9fdd7e198e52387bd0bfa237a",
+  "version": "5.0.9914",
+  "baseline": "363edb979a7b25769dc9199b529b6da559c39a9a",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9907's minimum promotion read LiveEdgeGate7877.positiveAdmit7975, a flag set by pooled lane cells, playbooks and tail-hunter cells; R251 refused it and main has been red since 9907. The promotion's second proof is now the coin's own run (runNow9840).",
+  "hypothesis": "Readers that need a coin's trades with side, size and wallet read the rows the bot already files, through one bounded read, instead of keeping copies.",
   "authority": {
-    "entry": "OrderSizeResolver6441.liveEdgeAllows9907: coin's own run or measured proof.",
+    "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin whose own wave carries it but whose admission rests on a pooled ticket is promoted at the minimum; MinPromotion8188 still prices it",
-    "Coins admitted only by a pooled ticket with no wave of their own are refused again (as in 9879)"
+    "A caller on the trading thread would wait on SQLite (the read is documented off-thread)"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One wave read on a minimum promotion.",
-      "measure": "LANE_LIQ_UNHYDRATED_DEFER_8140 per lane, buyFloor9912 applied, coin by coin for runners, same device and mode.",
-      "acceptance": "No runner deferred LANE_LIQ_UNHYDRATED at liq=$0 while its own newest trade is a buy newer than the reading.",
-      "missing": "No phone run of 5.0.9913 exists. No measured operational or financial gain."
+      "mechanism": "One indexed read per call into reused arrays; nothing runs until a reader calls it.",
+      "measure": "coinTrades9914 reads and rows per run.",
+      "acceptance": "No read on the trading thread; rows per read at or under the caller's capacity.",
+      "missing": "No phone run of 5.0.9914 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,7 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinTrades9914.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,24 +67,20 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9907MinPromotionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8047GoodTradesTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9914CoinTradesTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9907MinPromotionTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinTrades9914.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9914CoinTradesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ba854204eaebf4f9ccf890f0648fac025dc938c309af43f57680acb44f231da5",
+    "tested_change": "ca4519d45841ef06e3e12811f60c56c4b2c6f5eb3a33bde96e63b0b193a5096b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902: Ck1sZx and 8w3PDT at liq=$0 with fresh buys.",
-    "No phone run of 5.0.9912 exists."
+    "No phone run of 5.0.9914 exists."
   ]
 }

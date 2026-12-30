@@ -12705,6 +12705,32 @@
           "approval": "Owner 31 Dec 2026: \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\" (relayed by the coordinator: lanes read data the bot already holds)."
         }
       ]
+    },
+    {
+      "id": "R605_ONE_READ_OF_A_COINS_OWN_TRADES_9914",
+      "rule": "A coin's trades with side, SOL and wallet are read through CoinTrades9914.read9914 from LaunchHour8628's trade rows, into the caller's reused arrays, oldest first, at most 20,000 rows a read, off the trading thread; no second store.",
+      "owner": "Owner 31 Dec 2026: \"we literally have an on board token manager thats supposed to database all that shit. if its not there make it in rust\"",
+      "evidence": "LaunchHour8628 files every witnessed trade with t, p, v, side, w for 48 h; no shared read of them existed.",
+      "datamap": "## 5.0.9914. One read of a coin's own trades with side, SOL and wallet (R605)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinTrades9914.kt",
+          "contains": "\"SELECT t,p,v,side,w FROM trade WHERE m=? AND t>=? AND p>0 AND t>0 ORDER BY t DESC LIMIT ?\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinTrades9914.kt",
+          "number": "const val MAX_ROWS_9914 = ([0-9_]+)",
+          "max": 20000
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9914",
+          "change": "Added.",
+          "datamap": "## 5.0.9914. One read of a coin's own trades with side, SOL and wallet (R605)",
+          "approval": "Owner 31 Dec 2026: \"we literally have an on board token manager thats supposed to database all that shit. if its not there make it in rust\"; \"we should literally be able to build a full chart from birth on any token that hits aate by all rights\" (relayed by the coordinator: the record's trades with side, SOL and wallet, bounded)."
+        }
+      ]
     }
   ]
 }
