@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9900",
-  "baseline": "a2b1131ab4ede34fc736193c2644209a8530b7cc",
+  "version": "5.0.9901",
+  "baseline": "b804d6f410ca023d4c5d358cde8b0bd74b0e224e",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A whale notification with no status meta is unusable in either shape, so treating it as proof that the accounts shape lacks balances retired a live subscription; answering only on a frame with a meta keeps the stream and the fence test whole.",
+  "hypothesis": "A chart wait at a coin's own top woke only on a turn to GREEN, so a coin already green at its top (ELONGATE +1528 %, FpC2Ng +457 % on 5.0.9891) stayed refused while it ran; waking on the print that clears its own top read makes the chart a wait, not a refusal. Separately, 5.0.9891 held a coin with nothing read at all as a seen silence (Aate9762 red on main).",
   "authority": {
-    "entry": "No change.",
+    "entry": "ChartTurn9727: a top wait (thin buyers, no pullback, stalled) also wakes the ordinary full pass when the coin's own wave clears it; ChartDirection9607.observed9884: no trade heard and no price read is unread.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A meta-less frame from the accounts shape no longer triggers the fallback; a frame with a meta that lacks a balance list still does"
+    "A coin that clears its top read for one print and fails it again on the next spends one of its six wakes per window",
+    "A coin with no trade heard and no price read is no longer held on no buyers; its trades are still asked for"
   ],
   "metrics": {
     "discovery": {
@@ -19,10 +20,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buys": {
-      "mechanism": "Per coin: older coins on a new base since their life peak (R174/R403), clean repeat creators (R20) and copies on their own run (R306/R307) are no longer refused outright. Every safety and FDG door still decides.",
-      "measure": "Matched full mint/time/lane/setup episode and lot against frozen parent and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
-      "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
-      "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
+      "mechanism": "Per coin: a top wait is re-judged on the print that clears it.",
+      "measure": "SURVIVOR_FOLLOW_9582 reLooks and firstVerdictAfterReLook per mint, and the runners section, for coins first refused THIN_BUYERS_AT_TOP_9852 / AT_TOP_NO_PULLBACK_9735 / STALLED_AT_HIGH.",
+      "acceptance": "A coin like ELONGATE is judged again within seconds of its wave clearing; SPEED-type thin tops stay waiting; protected replay unchanged.",
+      "missing": "No phone run; no executable counterfactual; no after-cost result."
     },
     "decision_delay": {
       "mechanism": "Retain first heard, watched, qualified, ticketed and deferred clocks. No new buy delay.",
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No new work; one branch answers earlier.",
-      "measure": "helius8307 whaleFellBack9887 and whaleSub state, same device and mode, before and after.",
-      "acceptance": "Aate9863EnhancedSubscriptionFenceTest passes on CI; whaleFellBack9887 stays 0 on the phone.",
-      "missing": "No phone run of 5.0.9900 exists. No measured operational or financial gain."
+      "mechanism": "One extra tape walk (two windows) on prints of a coin waiting at its top, at most every 500 ms.",
+      "measure": "chartTurn9727 woken counts and cycleClock9238 ENTRY_CHECKS p90, same device and mode, before and after.",
+      "acceptance": "No rise in ENTRY_CHECKS p90 or tapeReader9208 readerBusy against the 5.0.9891 report.",
+      "missing": "No phone run of 5.0.9901 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +57,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TxShape9887.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,22 +69,24 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9887WhaleAccountsShapeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9863EnhancedSubscriptionFenceTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9901TopWaitWakesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/TxShape9887.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9887WhaleAccountsShapeTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9901TopWaitWakesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "219fddfc33d6e78e9620b7e76fc4fd4d5b617f407196075f1fc8312ff0506a1e",
+    "tested_change": "97b7ce83d23e891a84eebabd65862b8315e6c0e0d2f1a5341a4f0995c6015e83",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Main's full test run on 5.0.9894: Aate9863EnhancedSubscriptionFenceTest expected [99, 123], got [99, 123, 30].",
-    "No phone run of 5.0.9900 exists."
+    "ELONGATE and FpC2Ng (5.0.9891 report): refused at their tops and never woken; on 5.0.9901 their clearing print wakes the full pass. SPEED's thin top still waits (Aate9901TopWaitWakesTest).",
+    "No phone run of 5.0.9901 exists."
   ]
 }

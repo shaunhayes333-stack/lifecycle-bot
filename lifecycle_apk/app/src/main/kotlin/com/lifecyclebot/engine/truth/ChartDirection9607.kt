@@ -1015,9 +1015,11 @@ object ChartDirection9607 {
      * and its price did not move unheard ([unheardMove], [unheardMove9760]): that silence is what the coin is doing. A failed
      * read, or a quiet tape while the price moved, is unread: its trades are asked for and nothing is held (6oC6iD, 27 Dec).
      */
-    internal fun observed9884(wave: Wave9735?, unheardMove: Boolean = false): Boolean = when {
+    internal fun observed9884(wave: Wave9735?, unheardMove: Boolean = false, priceSeen: Boolean = true): Boolean = when {
         wave == null || wave === failedTape -> false
         wave.observedSol9878 -> true
+        // V5.0.9901 (R930): no trade ever heard and no price read either is nothing seen, not a silence (R237)
+        wave === absentTape && !priceSeen -> false
         else -> !unheardMove
     }
 
@@ -1145,7 +1147,7 @@ object ChartDirection9607 {
             (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
             (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
-            (if (reason != null) " ${if (executionWait9884(reason, share, observed9884(wave, unheardMove9760(read)), reclaims9816(wave)) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave), observed9884(wave, unheardMove9760(read)))
+            (if (reason != null) " ${if (executionWait9884(reason, share, observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD), reclaims9816(wave)) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave), observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD))
         note.needsFlowRead9874 = reason == NO_BUYERS_REASON_9735 &&
             (missingWave9878(wave) || unheardMove9760(read))
         notes[ts.mint] = note

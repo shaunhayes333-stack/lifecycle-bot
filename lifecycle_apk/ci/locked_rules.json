@@ -11498,7 +11498,7 @@
     },
     {
       "id": "R930_ONE_LIVE_CHART_VERDICT_9891",
-      "rule": "The live admission note, the signing door and the protected replay (R266) use one chart verdict: ChartDirection9607.verdict9805 = executionWait9884 on the same read. A coin's trades are seen when SOL traded in its wave's window, or when nothing traded and its polled price did not move unheard (a read silence, whether or not any trade was ever heard). A failed read, or a quiet tape while the price moved, is unread: its trades are asked for and nothing holds. On a seen read a live buy waits on: the launch probation, nobody buying, the same run bought late, a stall at its high, a fresh selling turn, a fall with no reclaim by its own buyers, and a top read at 95 %+ of its own high other than sellers ahead. Colour alone never waits.",
+      "rule": "The live admission note, the signing door and the protected replay (R266) use one chart verdict: ChartDirection9607.verdict9805 = executionWait9884 on the same read. A coin's trades are seen when SOL traded in its wave's window, or when nothing traded and its polled price did not move unheard (a read silence, whether or not any trade was ever heard). A failed read, or a quiet tape while the price moved, is unread: its trades are asked for and nothing holds. On a seen read a live buy waits on: the launch probation, nobody buying, the same run bought late, a stall at its high, a fresh selling turn, a fall with no reclaim by its own buyers, and a top read at 95 %+ of its own high other than sellers ahead. Colour alone never waits. Amended 5.0.9901 (R931): a coin with no trade ever heard and no price read is unread, not a seen silence (R237).",
       "owner": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use).",
       "evidence": "Locked losers of ci/protected_winners_9805.json on main 5.0.9889 (live gate executionWait9884): 94gHQf (-13.2 %, tape 13 prints, wave 0 buys / 0 / 0 SOL, flat) signed; C44Mhq (-24 %, no tape, flat +0.2 % in 60 s) signed; 6tnF34 (falling -11.3 %, wave 0/0/0) signed. CI stayed green because Aate9805ProtectedReplayTest replayed verdict9805 -> bindingWait9805, marked 'historical comparator only' by 5.0.9882. Kept: 613w3AVZ (+33.5 %, 3 buys, 0.42 bought / 0.91 sold, 0.89 of its high) is bought; CM8HcX49 waits (owner-accepted, R265). Unread rising coins of 27 Dec (6oC6iD +99.7 %, HRgXGX +10.3 %) stay free: their price moved unheard. No phone run of 5.0.9891 exists.",
       "checks": [
@@ -11516,11 +11516,15 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "observed9884(wave, unheardMove9760(read)))"
+          "contains": "observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD)"
         },
         {
           "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
           "contains": "observed = ChartDirection9607.observed9884(wave, unheard))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "wave === absentTape && !priceSeen -> false"
         }
       ],
       "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
@@ -11530,6 +11534,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
           "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
+        },
+        {
+          "version": "5.0.9901",
+          "change": "No trade heard and no price read is unread (Aate9762: a rising coin with nothing read is not refused).",
+          "datamap": "## 5.0.9901. A top wait wakes when the coin's own wave clears it; nothing heard and nothing priced is unread (R931, R930)",
+          "approval": "Owner 27 Dec 2026: \"thete a green chart gate that will never work it needs to be removed\"; 30 Dec 2026 15:16 UTC: \"stack and fix the last one to fail\" (main's run on 5.0.9894 failed Aate9762ChartGateRemovedTest)."
         }
       ]
     },
@@ -12190,6 +12200,31 @@
           "change": "added",
           "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
           "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
+        }
+      ]
+    },
+    {
+      "id": "R931_A_TOP_WAIT_WAKES_ON_ITS_OWN_CLEAR_9901",
+      "rule": "A LIVE coin waiting at its own top (THIN_BUYERS_AT_TOP_9852, AT_TOP_NO_PULLBACK_9735, STALLED_AT_HIGH) is woken by the print that clears its own top read: its wave (wallet-capped, boost-free) has buyers leading and is neither thin against its own pace and balance nor unpulled at its high, in the launch or the older window. The wake is the ordinary full pass; nothing is bought and no gate is lifted. A chart read can only make a coin wait; it never stays refused once its own read clears.",
+      "owner": "Owner 27 Dec 2026: \"thete a green chart gate that will never work it needs to be removed\"; 30 Dec 2026 15:16 UTC: \"stack and fix the last one to fail\" (main's run on 5.0.9894 failed Aate9762ChartGateRemovedTest).",
+      "evidence": "Report 31 Dec 01:44 Brisbane (5.0.9891): ELONGATE GJhEFG (+1528 %) re-looked once, refused THIN_BUYERS_AT_TOP_9852 at 1.59e-5, never judged again while it rose to 3.05e-5; FpC2Ng (+457 %) the same at 4.93e-6, then refused on its holders (top10 37.9 %, one wallet 13.9 %; that safety refusal stands). A top wait woke only on a turn to GREEN, and both were already green. SPEED (5ikSNV8p, -78.3 %, R311) still waits while its wave is thin at its top. No phone run of 5.0.9901 exists.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
+          "contains": "recovered || greenNow(mint, nowMs) || (w.needsTopClear && topCleared9901(mint, nowMs))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
+          "contains": "ChartDirection9607.liveDemandWait(wave) == null && ChartDirection9607.waveWait9735(wave, lifeShare) == null"
+        }
+      ],
+      "datamap": "## 5.0.9901. A top wait wakes when the coin's own wave clears it; nothing heard and nothing priced is unread (R931, R930)",
+      "history": [
+        {
+          "version": "5.0.9901",
+          "change": "Added.",
+          "datamap": "## 5.0.9901. A top wait wakes when the coin's own wave clears it; nothing heard and nothing priced is unread (R931, R930)",
+          "approval": "Owner 27 Dec 2026: \"thete a green chart gate that will never work it needs to be removed\"; 30 Dec 2026 15:16 UTC: \"stack and fix the last one to fail\" (main's run on 5.0.9894 failed Aate9762ChartGateRemovedTest)."
         }
       ]
     }

@@ -13210,3 +13210,14 @@ Not checked: no phone run of 5.0.9892 exists; no saved tape covers 613w3AVZ's, C
 Owner, 28 December 2026 (relayed by the coordinator): "ensure we dont carry forward errors add the fix to the next build if not done already".
 
 Main's full test run on 5.0.9894 failed Aate9863EnhancedSubscriptionFenceTest: a verified whale notification with no status meta made 5.0.9887's fallback retire the live whale subscription (unsubscribed [99, 123, 30], expected [99, 123]). A frame with no meta is one that neither reader (HeliusPushSwapParser7277, HeliusCadence8361) can use in either shape, so it says nothing about whether the "accounts" shape carries the balances. TxShape9887.carriesBalances now answers true for such a frame; only a frame whose meta lacks a balance list moves the stream back to "full". Checked: Aate9887WhaleAccountsShapeTest (meta-less frames), Aate9863EnhancedSubscriptionFenceTest. No phone run of 5.0.9900 exists.
+
+## 5.0.9901. A top wait wakes when the coin's own wave clears it; nothing heard and nothing priced is unread (R931, R930)
+
+Owner 27 Dec 2026: "thete a green chart gate that will never work it needs to be removed"; 30 Dec 2026 15:16 UTC: "stack and fix the last one to fail".
+
+Report 31 Dec 01:44 Brisbane (5.0.9891), coin by coin:
+- ELONGATE (GJhEFGrZ, +1528 %): qualified at 1.59e-5, re-looked once, refused CHART_NOT_GREEN_9607_THIN_BUYERS_AT_TOP_9852@CORE; its chart read GREEN 60 s +176 %, so a turn to green, the only wake a top wait had, never came. Last look 3.05e-5. On 5.0.9901 the print that clears its own top read wakes its full pass.
+- FpC2Ng (+457 %): re-looked twice, refused THIN_BUYERS_AT_TOP_9852, then SAFETY_REFUSED_8136 on its holders (top10 37.9 %, one wallet 13.9 %). The holder refusal stands; the chart no longer keeps it refused.
+- SPEED (5ikSNV8p, -78.3 %, the R311 case): its wave bought 0.29 SOL against its own ~80 SOL a minute at its top, so it stays waiting.
+Main's run on 5.0.9894 failed Aate9762ChartGateRemovedTest.aRisingCoinWithNoTradesReadIsNotRefused: 5.0.9891 counted a coin with no trade heard and no price read as a seen silence and held it on no buyers. A silence needs something read: a tape, or a price that did not move. C44Mhq (no trade heard, price flat) still waits; a coin with nothing read is not held (R237).
+Changed code: ChartDirection9607 (observed9884 priceSeen), ChartTurn9727 (needsTopClear, topClear9901, topCleared9901). No phone run of 5.0.9901 exists.

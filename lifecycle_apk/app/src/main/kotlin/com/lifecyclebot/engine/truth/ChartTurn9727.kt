@@ -30,6 +30,8 @@ object ChartTurn9727 {
         @Volatile var readAtMs = 0L
         var pending: Wake? = null
         var needsBuyers = false
+        /** V5.0.9901 (R931): a wait at the coin's own top (thin buyers, no pullback, stalled): its own wave clearing wakes it. */
+        var needsTopClear = false
         var recheckAfter = 0L
         var needsLaunchProof = false
         var recovery = false
@@ -179,11 +181,12 @@ object ChartTurn9727 {
             reason.contains(ChartDirection9607.SELLERS_REASON_9735, ignoreCase = true) ||
             launchProof
         val needsMoney = reason.contains(ChartDirection9607.EARLY_REASON_9751, ignoreCase = true)
+        val topClear = TOP_WAITS_9901.any { reason.contains(it, ignoreCase = true) }
         waits.compute(mint) { _, old ->
             // V5.0.9751 — the launch hour is one wait; the refusal after the money came starts the coin's own window and wakes.
             if (old == null || nowMs - old.windowAtMs !in 0L..window(old) || old.needsMoney && !needsMoney) {
                 parked.incrementAndGet()
-                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.needsLaunchProof = launchProof; it.recovery = recovery; it.marketReview = marketReview; it.nativePressure = nativePressure; it.needsMoney = needsMoney; it.needsObservation = observation }
+                Wait(nowMs, true, nowMs, 0).also { it.needsBuyers = needsBuyers; it.needsTopClear = topClear; it.needsLaunchProof = launchProof; it.recovery = recovery; it.marketReview = marketReview; it.nativePressure = nativePressure; it.needsMoney = needsMoney; it.needsObservation = observation }
             } else old.also { synchronized(it) {
                 // A native deferral must not narrow a pending chart review.
                 if (nativePressure && it.armed && !it.nativePressure) return@synchronized
@@ -194,6 +197,7 @@ object ChartTurn9727 {
                 }
                 it.recheckAfter = 0L
                 it.needsBuyers = needsBuyers
+                it.needsTopClear = topClear
                 it.needsLaunchProof = launchProof
                 it.recovery = recovery
                 it.marketReview = marketReview
@@ -313,6 +317,30 @@ object ChartTurn9727 {
         return ChartDirection9607.liveDemandWait(ChartDirection9607.ownBuyers9826(wave, mint, nowMs)) == null
     }
 
+    // V5.0.9901 §A_TOP_WAIT_WAKES_WHEN_ITS_OWN_WAVE_CLEARS (R931) — owner, 27 Dec: "thete a green chart gate that will never
+    //    work it needs to be removed"; 30 Dec 15:16 UTC: "stack and fix the last one to fail". On 5.0.9891 (report 01:44, 31 Dec
+    //    Brisbane) ELONGATE (GJhEFG, +1528 %) was re-looked once, refused THIN_BUYERS_AT_TOP_9852 at 1.59e-5 and never judged
+    //    again while it went to 3.05e-5; FpC2Ng (+457 %) the same at 4.93e-6 (it was then refused on its holders, which stands).
+    //    A top wait only woke on a turn to GREEN, and a coin already green at its own top never turns: the wait became a refusal.
+    //    Now the print that clears the coin's own top read (its wave buys at its own pace and balance, buyers lead, a pullback or
+    //    a new base) wakes the ordinary full pass. Nothing is bought here and no gate is lifted: the pass reads the coin afresh.
+    private val TOP_WAITS_9901 = listOf(ChartDirection9607.THIN_AT_TOP_REASON_9852, ChartDirection9607.TOP_REASON_9735,
+        ChartDirection9607.HIGH_REASON_9607)
+
+    /** Pure (R931): the coin's own wave no longer reads a top wait: buyers lead and it is neither thin nor unpulled at its high. */
+    internal fun topClear9901(wave: ChartDirection9607.Wave9735, lifeShare: Double): Boolean =
+        ChartDirection9607.liveDemandWait(wave) == null && ChartDirection9607.waveWait9735(wave, lifeShare) == null
+
+    private fun topCleared9901(mint: String, nowMs: Long): Boolean {
+        val share = try { CoinLife9603.position9603(mint, nowMs).share } catch (_: Throwable) { Double.NaN }
+        // The tape lock covers the walk only; the wallet cap reads the buyer book outside it, as demandRecovered9878 does.
+        val waves = TradeTape8100.onTape9737(mint) { q ->
+            listOf(ChartDirection9607.LAUNCH_FLOW_MS_9735, ChartDirection9607.OLDER_FLOW_MS_9735)
+                .map { ms -> ChartDirection9607.waveOf9735(q, nowMs, ms, share) }
+        } ?: return false
+        return waves.any { topClear9901(ChartDirection9607.ownBuyers9826(it, mint, nowMs), share) }
+    }
+
     @Volatile internal var moneyCame: (String, Long) -> Boolean = ChartDirection9607::moneyCame9751
 
     // A second decoder can finish the buyer proof for an existing signed swap.
@@ -369,7 +397,7 @@ object ChartTurn9727 {
                     val recovered = (w.needsBuyers || w.recovery ||
                         (w.marketReview && com.lifecyclebot.engine.market.BuyerFlow8666.followThroughAfter(mint, w.atMs, nowMs))) &&
                         demandRecovered9878(mint, nowMs)
-                    recovered || greenNow(mint, nowMs)
+                    recovered || greenNow(mint, nowMs) || (w.needsTopClear && topCleared9901(mint, nowMs))
                 }
             } catch (_: Throwable) { false }
             if (!ready) return false

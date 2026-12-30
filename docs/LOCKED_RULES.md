@@ -1610,3 +1610,9 @@ Amended in 5.0.9897 on the owner's "fix it all" (31 Dec 01:44 Brisbane), each wi
 - R229: under +20 % the floor is break-even again, as locked (CBXQ4k, 7zkB5M, 4wDAvK).
 - R279 / R131: paper's quarter bank at +25 % is removed; paper sells on its own exits.
 - R196: text matched to the code's twelve slots.
+
+## R931. A top wait wakes when the coin's own wave clears it (5.0.9901)
+
+Owner 27 Dec 2026: "thete a green chart gate that will never work it needs to be removed"; 30 Dec 2026 15:16 UTC: "stack and fix the last one to fail".
+
+Before: a coin waiting at its own top (thin buyers, no pullback, stalled) was woken only by a turn to GREEN, so a coin already green at its top stayed refused while it ran: ELONGATE (+1528 %), FpC2Ng (+457 %). After: the print that clears its own top read wakes the ordinary full pass. SPEED (-78.3 %) still waits while its wave is thin. R930 amended: a coin with no trade heard and no price read is unread, not a seen silence.
