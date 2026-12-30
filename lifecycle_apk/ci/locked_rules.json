@@ -13419,7 +13419,7 @@
     },
     {
       "id": "R508_ONE_WALLET_THAT_CAN_DRAIN_THE_POOL_SETS_THE_HOLDS_LIMIT_9938",
-      "rule": "For every live meme position the per-coin exit holds, each wallet's net token bag in the coin is kept from the coin's own signed trades (its stored trades before the buy, CoinTrades9914; every witnessed live trade after, TradeTape8100). A bag's drain share is its constant-product sale into the coin's venue as a share of the SOL that can leave (a curve's real SOL, a pool's SOL); the coin's drain share is its largest. The early lock (R504) banks at least that share, up to 90 %. The first sale from a wallet whose bag could take half the venue's SOL or more sells the whole position at once (COINEXIT_9452_HARD_STOP_LIQ_DRAIN_9938, a structural emergency: no hold or venue re-read stops it).",
+      "rule": "For every live meme position the per-coin exit holds, each wallet's net token bag in the coin is kept from the coin's own signed trades (its stored trades before the buy, CoinTrades9914; every witnessed live trade after, TradeTape8100). A bag's drain share is its constant-product sale into the coin's venue as a share of the SOL that can leave (a curve's real SOL, a pool's SOL); the coin's drain share is its largest. The early lock (R504) banks at least that share, up to 90 %. The first sale from a wallet whose bag could take half the venue's SOL or more sells the whole position at once (COINEXIT_9452_HARD_STOP_LIQ_DRAIN_9938, a structural emergency: no hold or venue re-read stops it). Amended 5.0.9939 (R509): the exit sells the share the sale signals (a part on a small trim, everything on a large or repeated dump), and a liquidity pull is a drain signal.",
       "owner": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes\".",
       "evidence": "mimbo (pAbky8RW, chain tape): after a climb to about 10.6x, its 103.6 SOL pool went to 13.5 SOL in one transaction (slots 487910425-487910438), -97 %. HXos9G (388 M tokens for 59 SOL at +31 s) and 8oi3cD (367.5 M, its first trade) had not sold; each bag could take 73 % and 72 % of that pool, 78 % of its curve's real SOL at +31 s. The drain was one transaction, so no exit after its first sale could save that sale; the banked share is what is kept.",
       "checks": [
@@ -13433,7 +13433,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "val why = drain9938?.let { \"${PREFIX_9452}${KIND_STOP_9452}_LIQ_DRAIN_9938_$it\" to 1.0 }"
+          "contains": "val why = drain9938?.let { \"${PREFIX_9452}${KIND_STOP_9452}_LIQ_DRAIN_9938_${it.first}\" to it.second }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
@@ -13450,6 +13450,45 @@
           "version": "5.0.9938",
           "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes\".",
           "datamap": "## 5.0.9938. One wallet that can drain the pool sets the hold's limit (R508)",
+          "change": "Added."
+        },
+        {
+          "version": "5.0.9939",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; the coordinator relayed the refinement (scale the exit to the sale; watch liquidity pulls).",
+          "datamap": "## 5.0.9939. The drain exit follows what the sale signals; a liquidity pull is a drain (R509)",
+          "change": "Before: any sale from a big holder sold the whole position. After: the share its sale signals; a liquidity pull signals too. Coin: mimbo (28 % of its liquidity left in the drain transaction)."
+        }
+      ]
+    },
+    {
+      "id": "R509_THE_DRAIN_EXIT_FOLLOWS_WHAT_THE_SALE_SIGNALS_9939",
+      "rule": "A sale from a wallet whose bag could take half the venue's SOL (R508) sells the share of the position it signals: everything once that wallet has sold half its bag in all, or one sale took a quarter of the venue's SOL; else twice the share of its bag this sale sold (at least 10 %). A liquidity pull is the same signal: when the coin's venue's product of SOL and tokens falls between two reads of the same venue (no sale or buy lowers it), the share removed (1 - sqrt(k1 / k0)) sells twice that share of the position from 2 % removed, everything from 25 %. Each signal is sold once, at once, as a structural emergency (COINEXIT_9452_HARD_STOP_LIQ_DRAIN_9938_<why>).",
+      "owner": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; the coordinator relayed the refinement (scale the exit to the sale; watch liquidity pulls).",
+      "evidence": "mimbo (chain tape): its pool's product went from 103.566 SOL x 145.9 M tokens to 13.464 SOL x 574.6 M in the drain transaction: about 28 % of its liquidity left the pool in the same transaction as the sale. R508 sold everything on any sale from a big holder, so a whale's small profit-taking sold the whole position.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/DrainGuard9938.kt",
+          "contains": "if (cumSoldOfBag >= FULL_BAG_SOLD_9939 || poolTaken >= FULL_POOL_TAKEN_9939) 1.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/DrainGuard9938.kt",
+          "contains": "if (!(k0 > 0.0) || !(k1 > 0.0) || k1 >= k0) 0.0 else 1.0 - kotlin.math.sqrt(k1 / k0)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "DrainGuard9938.check9939(ts.mint, pos.entryTime, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val why = drain9938?.let { \"${PREFIX_9452}${KIND_STOP_9452}_LIQ_DRAIN_9938_${it.first}\" to it.second }"
+        }
+      ],
+      "datamap": "## 5.0.9939. The drain exit follows what the sale signals; a liquidity pull is a drain (R509)",
+      "history": [
+        {
+          "version": "5.0.9939",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; the coordinator relayed the refinement (scale the exit to the sale; watch liquidity pulls).",
+          "datamap": "## 5.0.9939. The drain exit follows what the sale signals; a liquidity pull is a drain (R509)",
           "change": "Added."
         }
       ]

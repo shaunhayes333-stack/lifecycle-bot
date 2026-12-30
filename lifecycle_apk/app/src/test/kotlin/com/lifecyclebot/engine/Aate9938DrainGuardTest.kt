@@ -38,7 +38,7 @@ class Aate9938DrainGuardTest {
         val t = CoinExit9452.decideDoctrine9915(16.8, 18.8, 15.0, false, 13.0, 4.5, 0.73)!!
         assertEquals(0.73, t.second, 1e-9)
         val src = File("src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt").readText()
-        assertTrue(src.contains("val why = drain9938?.let { \"\${PREFIX_9452}\${KIND_STOP_9452}_LIQ_DRAIN_9938_\$it\" to 1.0 }"))
+        assertTrue(src.contains("val why = drain9938?.let { \"\${PREFIX_9452}\${KIND_STOP_9452}_LIQ_DRAIN_9938_\${it.first}\" to it.second }"))
         // a drain sale is not a price stop the venue may refute, and it is a structural emergency no hold suppresses
         assertTrue(!StopMarkConfirm8418.priceLossStop8489("COINEXIT_9452_HARD_STOP_LIQ_DRAIN_9938_HXos9G_73PCT"))
         assertEquals(ExitTruthArbiter8144.Rank8144.EMERGENCY_UNSELLABLE,

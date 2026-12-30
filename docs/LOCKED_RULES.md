@@ -1767,3 +1767,9 @@ The credit meter that admits Helius calls prices getTransactionsForAddress from 
 Owner 31 Dec 2026 05:55 (Brisbane): "build anything thats common sense as you come across it mate"; 05:57: "locks, exits holds flips strategy all moving with the coin as it changes".
 
 Before: a held coin's risk was read from its price alone. mimbo climbed about 10.6x on broad buying, then one transaction took its 103.6 SOL pool to 13.5 SOL, -97 %; two early wallets that had never sold each held a bag that could take over 70 % of that pool. No trail survives one transaction. After: each held coin's wallet bags are kept from its own signed trades; the lock banks at least the share of the pool the largest bag could take (mimbo: about 73 %, up to 90 %), and the first sale from a wallet that could take half the pool sells the whole position at once. Downside: a coin with one huge holder banks most of the position at its lock, so a runner like mimbo keeps less of its run; and when the drain is one transaction (as on mimbo), only the banked share is saved.
+
+## R509. The drain exit follows what the sale signals; a liquidity pull is a drain (5.0.9939, amends R508)
+
+Owner 31 Dec 2026 05:55 (Brisbane): "build anything thats common sense as you come across it mate"; the coordinator relayed the refinement (scale the exit to the sale; watch liquidity pulls).
+
+Before (R508): the first sale from a wallet that could take half the pool sold the whole position, so a whale taking a few percent of profit sold a runner. After: that wallet's sale sells twice the share of its bag it sold (at least 10 %), everything once it has sold half its bag or one sale took a quarter of the pool. And a liquidity pull, seen as the pool's product of SOL and tokens falling between reads (no trade lowers it), sells twice the share removed, everything from 25 %: mimbo's drain transaction removed about 28 %. Downside: a small trim followed at once by the dump sells only the part before the dump.

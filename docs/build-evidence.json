@@ -1,17 +1,16 @@
 {
-  "version": "5.0.9938",
-  "baseline": "0da3bc4caf6d87dde3af960df787203161e85ec7",
+  "version": "5.0.9939",
+  "baseline": "3a68213713d84df93a7c016947a3399dd2b30b11",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin whose single wallet can take most of its pool is a loaded gun; banking that share at the lock and leaving on the gun's first sale keeps what a price trail cannot.",
+  "hypothesis": "A whale's trim keeps the runner; the dump or a liquidity pull still sells at once.",
   "authority": {
     "entry": "No change.",
-    "exit": "CoinExit9452's lock part grows with the coin's drain share; a drain wallet's first sale sells the position.",
+    "exit": "A drain signal sells the share it signals.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin with one huge holder banks most of the position at its lock (a runner keeps less of its run).",
-    "A big holder taking a small profit sells the whole position.",
-    "A wallet's tokens moved to another wallet are not seen."
+    "A small trim followed by the dump in the next transaction sells only the part before it.",
+    "Two reads of one swap's vaults in different slots are not compared (GradTicks8018 pairs the vaults by slot)."
   ],
   "metrics": {
     "discovery": {
@@ -59,8 +58,7 @@
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DrainGuard9938.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DrainGuard9938.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,24 +69,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9938DrainGuardTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9915EarlyLockTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9939DrainSignalTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9938DrainGuardTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DrainGuard9938.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9938DrainGuardTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9938DrainGuardTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9938DrainGuardTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DrainGuard9938.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9939DrainSignalTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9939DrainSignalTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "bee6a09decbdbe713501fd91a46d32b381927e812311a17ce0db00fd88f87603",
+    "tested_change": "87a851dfc7339ddf8977df88cf9ebcf81d9ec51c3760cd66993b8bd71e808cec",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "mimbo (chain tape): one transaction took its pool from 103.6 to 13.5 SOL; its two early bags could each take over 70 % of it.",
-    "No phone run of 5.0.9938 exists."
+    "mimbo (chain tape): 28 % of its liquidity left in the drain transaction.",
+    "No phone run of 5.0.9939 exists."
   ]
 }

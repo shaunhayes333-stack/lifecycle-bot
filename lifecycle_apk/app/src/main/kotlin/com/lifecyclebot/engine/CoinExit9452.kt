@@ -787,10 +787,11 @@ object CoinExit9452 {
         try { com.lifecyclebot.engine.truth.DrainGuard9938.watch9938(ts.mint, pos.entryTime, nowMs) } catch (_: Throwable) {}
         val part9915 = drainPart9938(lockPart9915(closes9915, level9915, cost9915),
             try { com.lifecyclebot.engine.truth.DrainGuard9938.share9938(ts.mint, nowMs) } catch (_: Throwable) { 0.0 })
-        // V5.0.9938 (R508) — a wallet that could drain the venue has started to sell: the whole position, at once
-        val drain9938 = try { com.lifecyclebot.engine.truth.DrainGuard9938.alarm9938(ts.mint, pos.entryTime) } catch (_: Throwable) { null }
+        // V5.0.9938 (R508) / V5.0.9939 (R509) — a wallet that could drain the venue sold, or liquidity left it: the share it signals, at once
+        try { com.lifecyclebot.engine.truth.DrainGuard9938.check9939(ts.mint, pos.entryTime, nowMs) } catch (_: Throwable) {}
+        val drain9938 = try { com.lifecyclebot.engine.truth.DrainGuard9938.pending9939(ts.mint, pos.entryTime) } catch (_: Throwable) { null }
         // The walk-forward comparison spans unrelated coins. It has no authority over this lot.
-        val why = drain9938?.let { "${PREFIX_9452}${KIND_STOP_9452}_LIQ_DRAIN_9938_$it" to 1.0 }
+        val why = drain9938?.let { "${PREFIX_9452}${KIND_STOP_9452}_LIQ_DRAIN_9938_${it.first}" to it.second }
             ?: (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)
             else decide9832(g, st.peak, st.r, pivot9832, taken, level9915, floor9915, part9915)) ?: return true
         val (reason, frac) = why
@@ -804,7 +805,7 @@ object CoinExit9452 {
             st.lastSellMs = nowMs
             st.lastWasSlice = frac < 1.0
         }
-        try { sell(ts, frac, reason) } catch (_: Exception) {
+        try { sell(ts, frac, reason); drain9938?.let { com.lifecyclebot.engine.truth.DrainGuard9938.sent9939(ts.mint, pos.entryTime, it) } } catch (_: Exception) {
             synchronized(st) { if (st.lastSellMs == nowMs && st.lastWasSlice == (frac < 1.0)) st.lastSellMs = 0L }
             try { PipelineHealthCollector.labelInc("COINEXIT_SELL_DISPATCH_FAILED_9452") } catch (_: Throwable) {}
             return true

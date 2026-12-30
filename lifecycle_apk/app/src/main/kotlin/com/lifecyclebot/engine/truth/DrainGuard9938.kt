@@ -16,8 +16,8 @@ import java.util.concurrent.atomic.AtomicLong
  * coin's present venue: its curve's real SOL or its pool's SOL. The largest such share is the coin's drain share ([share9938]).
  *  - The early lock (R504) banks at least that share of the position, so the part held through the coin's rise is what no one
  *    wallet can take from it ([CoinExit9452]).
- *  - The first sale from a wallet whose bag could take half the venue's SOL or more (a 75 % price fall in one transaction)
- *    sells the whole position at once ([alarm9938]): its next sale may be the drain.
+ *  - A sale from a wallet whose bag could take half the venue's SOL or more (a 75 % price fall in one transaction) sells the
+ *    share of the position its sale signals at once (V5.0.9939, [exitShare9939], [pending9939]); so does a liquidity pull.
  * Pure where it can be; per coin only. A wallet's bag is its own buys less its own sells; a transfer out is not seen.
  */
 object DrainGuard9938 {
@@ -34,7 +34,11 @@ object DrainGuard9938 {
         val bags = HashMap<String, Double>()
         @Volatile var seeded = false
         @Volatile var lastWatchMs = startMs
-        @Volatile var alarm: String? = null
+        // V5.0.9939 — the exit a gun's sale or a liquidity pull signals, until CoinExit9452 has sent it
+        @Volatile var pending: Pair<String, Double>? = null
+        val firstBag = HashMap<String, Double>()   // a gun's bag before its first sale
+        val soldCum = HashMap<String, Double>()    // what it has sold since
+        var venueId = ""; var venueK = Double.NaN; var venueAt = 0L
     }
     private val coins = ConcurrentHashMap<String, Coin9938>()
     private val seeder = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "aate-drain-9938").apply { isDaemon = true } }
@@ -111,11 +115,20 @@ object DrainGuard9938 {
         prints.incrementAndGet()
         synchronized(c) {
             val before = c.bags[wallet] ?: 0.0
-            if (!isBuy && before > 0.0 && c.alarm == null) {
+            if (!isBuy && before > 0.0) {
                 val v = venue9938(mint, System.currentTimeMillis())
-                val s = if (v == null) 0.0 else share9938(before, v.vSol, v.vTok, v.drainable)
-                if (s >= DRAIN_SHARE_9938) {
-                    c.alarm = "${wallet.take(6)}_${(s * 100).toInt()}PCT"
+                val first = c.firstBag[wallet]
+                val s = if (v == null) 0.0 else share9938(first ?: before, v.vSol, v.vTok, v.drainable)
+                // V5.0.9939 — the exit follows what the sale signals: the share of its bag sold (all its sales since the first),
+                // and the share of the venue's SOL this sale took
+                if (s >= DRAIN_SHARE_9938 || first != null) {
+                    val bag0 = first ?: before
+                    if (first == null && c.firstBag.size < MAX_WALLETS_9938) c.firstBag[wallet] = before
+                    val cum = (c.soldCum[wallet] ?: 0.0) + tokenQty
+                    c.soldCum[wallet] = cum
+                    val taken = if (v == null || !(v.drainable > 0.0)) 0.0 else saleOut9938(tokenQty, v.vSol, v.vTok) / v.drainable
+                    val f = exitShare9939(tokenQty / bag0, cum / bag0, taken)
+                    signal9939(c, "${wallet.take(6)}_SOLD${(cum / bag0 * 100).toInt()}PCT_OF_BAG", f)
                     alarms.incrementAndGet()
                     try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("DRAIN_WALLET_SOLD_9938") } catch (_: Throwable) {}
                 }
@@ -124,8 +137,64 @@ object DrainGuard9938 {
         }
     }
 
-    /** The drain alarm of [mint] (a gun's first sale), or null; it stands until the coin is no longer watched. */
-    fun alarm9938(mint: String, entryMs: Long): String? = coins[mint]?.takeIf { it.entryMs == entryMs }?.alarm
+    // ── V5.0.9939 §THE_EXIT_FOLLOWS_WHAT_THE_SALE_SIGNALS (R509, amends R508) — a whale's first trim of a few percent sells a part,
+    //    a large or repeated dump, or a sale that takes a quarter of the venue's SOL, sells everything; and a liquidity pull is
+    //    the same signal. mimbo: its pool's product of SOL and tokens fell by half in the drain transaction (103.6 SOL x 145.9 M
+    //    to 13.5 SOL x 574.6 M), which no sale or buy can do (fees only raise it): liquidity left the pool. ──
+    internal const val FULL_BAG_SOLD_9939 = 0.5
+    internal const val FULL_POOL_TAKEN_9939 = 0.25
+    internal const val LP_MIN_9939 = 0.02
+    private const val SLICE_MIN_9939 = 0.1
+
+    /** Pure: the share of the position to sell when a gun sells [soldOfBag] of its bag ([cumSoldOfBag] in all) and its sale took
+     *  [poolTaken] of the venue's SOL: everything past half its bag or a quarter of the pool, else twice what it sold. */
+    fun exitShare9939(soldOfBag: Double, cumSoldOfBag: Double, poolTaken: Double): Double =
+        if (cumSoldOfBag >= FULL_BAG_SOLD_9939 || poolTaken >= FULL_POOL_TAKEN_9939) 1.0
+        else (2.0 * soldOfBag).coerceIn(SLICE_MIN_9939, 1.0)
+
+    /** Pure: the share of a constant-product venue's liquidity removed between two reads ([k0], [k1] = SOL x tokens); 0 if none. */
+    fun lpRemoved9939(k0: Double, k1: Double): Double =
+        if (!(k0 > 0.0) || !(k1 > 0.0) || k1 >= k0) 0.0 else 1.0 - kotlin.math.sqrt(k1 / k0)
+
+    /** Pure: the share of the position to sell when [removed] of the venue's liquidity left it (0 under [LP_MIN_9939]). */
+    fun lpExitShare9939(removed: Double): Double =
+        if (!(removed >= LP_MIN_9939)) 0.0 else if (removed >= FULL_POOL_TAKEN_9939) 1.0 else (2.0 * removed).coerceIn(SLICE_MIN_9939, 1.0)
+
+    private fun signal9939(c: Coin9938, why: String, frac: Double) {
+        val prior = c.pending
+        c.pending = if (prior == null || frac >= prior.second) why to frac else prior
+    }
+
+    /** CoinExit9452, each mark: a liquidity pull on the coin's venue since the last read (its product of SOL and tokens fell). */
+    fun check9939(mint: String, entryMs: Long, nowMs: Long) {
+        val c = coins[mint]?.takeIf { it.entryMs == entryMs } ?: return
+        val curve = try { CurveReserves7951.activeExitObservation(mint, nowMs, VENUE_MAX_AGE_MS_9938) } catch (_: Throwable) { null }
+        val pool = if (curve != null) null else try { OnChainDepth8038.freshRead8198(mint, VENUE_MAX_AGE_MS_9938, nowMs) } catch (_: Throwable) { null }
+        val id = if (curve != null) "curve" else pool?.pool ?: return
+        val k = if (curve != null) curve.virtualSol * curve.virtualTokens else pool!!.quoteSol * pool.baseTokens
+        val at = curve?.observedAtMs ?: pool!!.atMs
+        synchronized(c) {
+            if (id == c.venueId && at > c.venueAt) {
+                val f = lpExitShare9939(lpRemoved9939(c.venueK, k))
+                if (f > 0.0) {
+                    signal9939(c, "LP_PULL_${(lpRemoved9939(c.venueK, k) * 100).toInt()}PCT", f)
+                    lpPulls.incrementAndGet()
+                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("DRAIN_LP_PULL_9939") } catch (_: Throwable) {}
+                }
+            }
+            if (id != c.venueId || at > c.venueAt) { c.venueId = id; c.venueK = k; c.venueAt = at }
+        }
+    }
+    private val lpPulls = AtomicLong()
+
+    /** The exit a drain signalled for this position (reason tail, share of the holding), until [sent9939]. */
+    fun pending9939(mint: String, entryMs: Long): Pair<String, Double>? = coins[mint]?.takeIf { it.entryMs == entryMs }?.pending
+
+    /** CoinExit9452 sent [p]: it is done (a newer, larger signal stands). */
+    fun sent9939(mint: String, entryMs: Long, p: Pair<String, Double>) {
+        val c = coins[mint]?.takeIf { it.entryMs == entryMs } ?: return
+        synchronized(c) { if (c.pending === p) c.pending = null }
+    }
 
     /** [mint]'s drain share now (0 until its stored trades are read or with no venue read). */
     fun share9938(mint: String, nowMs: Long): Double {
@@ -135,5 +204,5 @@ object DrainGuard9938 {
         return synchronized(c) { largest9938(c.bags.values, v.vSol, v.vTok, v.drainable) }
     }
 
-    fun line9938(): String = "drainGuard9938{coins=${coins.size} seeded=${seeds.get()} prints=${prints.get()} alarms=${alarms.get()} drainShare=${DRAIN_SHARE_9938}}"
+    fun line9938(): String = "drainGuard9938{coins=${coins.size} seeded=${seeds.get()} prints=${prints.get()} alarms=${alarms.get()} lpPulls9939=${lpPulls.get()} drainShare=${DRAIN_SHARE_9938}}"
 }
