@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9931",
-  "baseline": "bf9eb585b8cad7a94b96388e135db5c7aa88adbf",
+  "version": "5.0.9932",
+  "baseline": "3572e89de1568d471a6fe00a5f595cab342e7038",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "CI repair: two unit tests still pinned code that 5.0.9905 (R933) and 5.0.9916 (R406) changed on purpose; main's test run is red until they follow.",
+  "hypothesis": "A coin first heard hours after birth is read from its whole life, not the part the phone heard, once its gap's trades are read from the chain.",
   "authority": {
-    "entry": "No change.",
+    "entry": "No gate changes; the coin's record (peak, first trade, trades) gains its gap's trades.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None in the app: test files only."
+    "Free-node calls share the keyless governors with other market reads (one call every 450 ms, one coin at a time)"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No change.",
-      "measure": "coreTapeWait9929 in runnerGrab8343's status line and CORE's decisions on runners per coin.",
-      "acceptance": "No runner refused by CORE's own bar on under 8 trades in its first 20 s.",
-      "missing": "Test-only build."
+      "mechanism": "One background thread, off the trading path; the lane's first look only queues the coin.",
+      "measure": "chainGap9932 in CoinLife9603's status line (filled, partial, failed, calls, tx, trades) and the late-heard runners' peak and stage per coin.",
+      "acceptance": "A late-heard runner's record holds its trades from birth (FILLED) before its stage is read.",
+      "missing": "No phone run of 5.0.9932 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,8 +56,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,20 +69,26 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9455DecideOnceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9885AdmissionContinuityTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8354CurveTapeTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "79a8317dbc22246fb7d2d05f4cdabfb46e50a0c91919381f44f0378c336b83bc",
+    "tested_change": "020dcb06c12c7bc611e277690840ada92c5d6e8c42359e7140f6deef2fcf93b9",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902: MIL refused by CORE's bar on 5 trades at 6 s.",
-    "No phone run of 5.0.9929 exists."
+    "5.0.9902: CZ64Zh heard 21.6 h after birth; its record held only what was heard.",
+    "No phone run of 5.0.9932 exists."
   ]
 }

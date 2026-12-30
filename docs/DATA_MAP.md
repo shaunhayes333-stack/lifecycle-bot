@@ -13477,3 +13477,15 @@ Changed code: truth/ChartDirection9607.kt, market/BuyerFlow8666.kt, truth/Launch
 ## 5.0.9931. CI repair: two tests follow R406 and R933 (no behaviour change)
 
 Aate9455DecideOnceTest pinned the score floor's pre-9916 last line; 5.0.9916 (R406) made it `return fdgOwnSetupClears(candidateAdmission).also { if (!it) floorNo9455(ts, lane, candidateAdmission) }`, which still records the floor's no. Aate9885AdmissionContinuityTest expected a held red chart (CHART_NOT_GREEN_9607_RED) not to stop a signed setup; 5.0.9905 (R933) made a held fall with no reclaim refuse at the admission, so the test now expects that refusal. Test files only.
+
+## 5.0.9932. A coin heard after its birth gets the trades of its gap from the chain, once, from the free nodes (R612)
+
+Owner, 31 December 2026 (Brisbane): "we should literally be able to build a full chart from birth on any token that hits aate by all rights"; "anyone can read from the block chain tho. the data is free"; "make sure the database doesn't become a huge issue. we can store it on phone but it must not become a new problem".
+
+What was wrong. On 5.0.9902 (report 31 Dec 05:12) several runners were first heard hours after their chain birth: CZ64Zh 21.6 h, 6mP1gz 21.6 h, EoVeHc 4.8 h, 8Z9DXC 2.6 h, prGVMC 2.5 h, 4EFfD8 2.4 h, MOLLOP 2.3 h. Their record (CoinRecord9909: peak, first trade; CoinTrades9914) held only what the phone heard, so their stage, peak and moves were read from part of their life (data_defer_9902.md).
+
+New code. engine/truth/ChainGap9932.kt. When a lane first looks at a pump.fun coin (HeliusCurveTape8354.hydrate9257) whose chain birth is on record and whose first heard trade is 30 s or more after it, the coin is queued once. One background thread walks the curve's own signatures (getSignaturesForAddress, pages of 1000, at most 8) from the newest back past the birth, keeps the successful ones between the birth and the second before the first heard trade, and reads each transaction (getTransaction): only TradeEvents the pump.fun program itself logged for that coin on a SOL curve. Each goes through HeliusCurveTape8354.gapPrint9932 into TradeTape8100.note8285 as history only (the route a stored curve print replays by): LaunchHour8628 files it, CoinRecord9909 folds it, CoinTrades9914 serves it. It never marks the coin as trading now. Reads go to the free public nodes only (KeylessRpc8359.KEYLESS_8359, under their governors, one call every 450 ms), never Helius.
+
+Bounds. One coin at a time; a queue of 64; at most 800 transactions a coin (past that the first 400 and the last 400 are read and the gap is PARTIAL); 8 minutes a coin; only the last 47 h (LaunchHour8628 keeps 48 h, no new store, no new table). The coin's record says what was done: CoinRecord9909.gapState9932 = FILLED (every trade of the gap is on record, or the coin was heard from birth), PARTIAL, FAILED (asked again after 30 min) or QUEUED. Counts in CoinLife9603's status line (chainGap9932). No Helius fallback for a coin about to be bought yet.
+
+Checked: Aate9932ChainGapTest. No phone run of 5.0.9932 exists.

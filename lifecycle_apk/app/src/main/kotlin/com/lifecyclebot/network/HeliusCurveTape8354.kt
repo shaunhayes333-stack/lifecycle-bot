@@ -548,6 +548,30 @@ object HeliusCurveTape8354 {
     private fun hydrate9257(mint: String, nowMs: Long) {
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) return
         requestLocalHistory9877(mint, nowMs)
+        // V5.0.9932 (R612) — the trades between the coin's chain birth and the first one this phone heard, read once from the free nodes
+        try { com.lifecyclebot.engine.truth.ChainGap9932.request9932(mint, nowMs) } catch (_: Throwable) {}
+    }
+
+    /**
+     * V5.0.9932 (R612) — one trade of a coin's gap (ChainGap9932: the curve's own program-emitted TradeEvent in a confirmed
+     * transaction), taped as stored history exactly as a replayed curve print is: signature-deduplicated, history only.
+     */
+    internal fun gapPrint9932(ev: ChainLaunchFeed8179.TradeEvent8179, sig: String, nowMs: Long): Boolean {
+        val mint = ev.mint
+        if (sig.isBlank() || !PumpCurveKeys7269.isPumpMint8658(mint)) return false
+        if (!(ev.sol > 0.0 && ev.tokens > 0.0 && ev.virtualSol > 0.0 && ev.virtualTokens > 0.0)) return false
+        val priceSol = ev.virtualSol / ev.virtualTokens
+        if (!priceSol.isFinite() || priceSol <= 0.0) return false
+        val eventMs = PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs)
+        if (eventMs <= 0L || eventMs > nowMs) return false
+        // Not LaunchEvidence8136.noteSwap8136: that marks the coin as trading now. The gap ends before the first heard second.
+        return com.lifecyclebot.engine.truth.TradeTape8100.note8285(
+            mint, priceSol, ev.sol, ev.tokens, ev.isBuy, SRC_HELIUS_CURVE_8354,
+            pool = com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285, signature = sig,
+            eventMs = eventMs, recvMs = nowMs, wallet = ev.user,
+            priceBasis8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES,
+            witness8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Verdict.WITNESSED, historyOnly8751 = true,
+        )
     }
 
     // Also called for a qualified pool coin waiting for its own signed trades.

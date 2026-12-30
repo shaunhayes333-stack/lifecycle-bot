@@ -13222,6 +13222,39 @@
           "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (relayed by the coordinator: CORE's bar on the per-coin record)."
         }
       ]
+    },
+    {
+      "id": "R612_A_LATE_HEARD_COIN_GETS_ITS_GAP_FROM_THE_CHAIN_9932",
+      "rule": "When a lane first looks at a pump.fun coin whose first heard trade is 30 s or more after its chain birth, its curve's history between the birth and the first heard second is read once from the free public nodes (never Helius) and every program-emitted trade of that coin is filed as history; bounded to one coin at a time, 800 transactions a coin, 47 h back, no new store; the record states FILLED, PARTIAL or FAILED.",
+      "owner": "Owner 31 Dec 2026: \"we should literally be able to build a full chart from birth on any token that hits aate by all rights\"; \"anyone can read from the block chain tho. the data is free\"; \"make sure the database doesn't become a huge issue. we can store it on phone but it must not become a new problem\"",
+      "evidence": "5.0.9902: CZ64Zh, 6mP1gz first heard 21.6 h after birth; EoVeHc 4.8 h; 8Z9DXC 2.6 h; prGVMC 2.5 h; 4EFfD8 2.4 h; MOLLOP 2.3 h.",
+      "datamap": "## 5.0.9932. A coin heard after its birth gets the trades of its gap from the chain, once, from the free nodes (R612)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "try { com.lifecyclebot.engine.truth.ChainGap9932.request9932(mint, nowMs) } catch (_: Throwable) {}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
+          "contains": "for (url in KeylessRpc8359.marketLadder8359(KeylessRpc8359.KEYLESS_8359, method)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
+          "contains": "internal const val MAX_TX_9932 = 800"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt",
+          "contains": "private const val KEEP_MS_9932 = 47L * 3_600_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9932",
+          "change": "Added.",
+          "datamap": "## 5.0.9932. A coin heard after its birth gets the trades of its gap from the chain, once, from the free nodes (R612)",
+          "approval": "Owner 31 Dec 2026: \"we should literally be able to build a full chart from birth on any token that hits aate by all rights\"; \"anyone can read from the block chain tho. the data is free\"; \"make sure the database doesn't become a huge issue. we can store it on phone but it must not become a new problem\" (relayed by the coordinator: backfill only the gap, free nodes, once per coin, bounded)."
+        }
+      ]
     }
   ]
 }

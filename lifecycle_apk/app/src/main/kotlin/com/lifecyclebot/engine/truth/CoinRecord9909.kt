@@ -52,6 +52,9 @@ object CoinRecord9909 {
     private val gMin = DoubleArray(CAP_9909)
     private val gAt = LongArray(CAP_9909)
     private val gOld = ByteArray(CAP_9909)   // what the old Cortex's read said at that moment: 0 nothing, 1 would refuse, 2 no read
+    // V5.0.9932 (R612) — whether the coin's trades from its chain birth to the first one this phone heard are on record (ChainGap9932)
+    private val gapState = ByteArray(CAP_9909)
+    private val gapAt = LongArray(CAP_9909)
     private val slots = ConcurrentHashMap<String, Int>()
     private val stripes = Array(STRIPES) { Any() }
     private val alloc = Any()
@@ -89,6 +92,7 @@ object CoinRecord9909 {
                 resReal[s] = 0.0; resVSol[s] = 0.0; resVTok[s] = 0.0; resAt[s] = 0L
                 cxVerdict[s] = 0; cxAt[s] = 0L; cxScore[s] = 0.0
                 gVerdict[s] = 0; gMax[s] = 0.0; gMin[s] = 0.0; gAt[s] = 0L; gOld[s] = 0
+                gapState[s] = 0; gapAt[s] = 0L
                 owner[s] = mint
                 slots[mint] = s
             }
@@ -276,6 +280,27 @@ object CoinRecord9909 {
         return synchronized(stripe(s)) { if (owner[s] != mint) 0L else l[s * NL_9909 + 4].takeIf { it > 0L } ?: l[s * NL_9909 + 3] }
     }
 
+    /** V5.0.9932 — the coin's chain birth and its first trade on record (0 where unread), one array read. */
+    fun birthAndFirst9932(mint: String): LongArray? {
+        val s = slots[mint] ?: return null
+        return synchronized(stripe(s)) { if (owner[s] != mint) null else longArrayOf(l[s * NL_9909 + 4], l[s * NL_9909 + 3]) }
+    }
+
+    /** V5.0.9932 (R612) — ChainGap9932's state for [mint] (GAP_* in ChainGap9932) and when it was set. Written there only. */
+    fun gap9932(mint: String, state: Int, atMs: Long) {
+        if (mint.isBlank() || state !in 0..9) return
+        val s = slotFor(mint)
+        synchronized(stripe(s)) { if (owner[s] == mint) { gapState[s] = state.toByte(); gapAt[s] = atMs } }
+    }
+
+    /** V5.0.9932 (R612) — whether the coin's trades from birth are on record: a GAP_* state of ChainGap9932, 0 when never asked. */
+    fun gapState9932(mint: String, atOut: LongArray? = null): Int {
+        val s = slots[mint] ?: return 0
+        return synchronized(stripe(s)) {
+            if (owner[s] != mint) 0 else { atOut?.let { if (it.isNotEmpty()) it[0] = gapAt[s] }; gapState[s].toInt() }
+        }
+    }
+
     fun statusLine9909(): String =
         "coinRecord9909{coins=${slots.size}/$CAP_9909 trades=${trades.get()} ignored=${ignored.get()} seeds=${seeds.get()} " +
             "births=${births.get()} reserves9918=${reservesNoted9918.get()} evicted=${evicted.get()} nativeAbsent=${nativeAbsent.get()}}"
@@ -288,6 +313,7 @@ object CoinRecord9909 {
             java.util.Arrays.fill(resReal, 0.0); java.util.Arrays.fill(resVSol, 0.0); java.util.Arrays.fill(resVTok, 0.0); java.util.Arrays.fill(resAt, 0L)
             java.util.Arrays.fill(cxVerdict, 0); java.util.Arrays.fill(cxAt, 0L); java.util.Arrays.fill(cxScore, 0.0)
             java.util.Arrays.fill(gVerdict, 0); java.util.Arrays.fill(gMax, 0.0); java.util.Arrays.fill(gMin, 0.0); java.util.Arrays.fill(gAt, 0L); java.util.Arrays.fill(gOld, 0)
+            java.util.Arrays.fill(gapState, 0); java.util.Arrays.fill(gapAt, 0L)
         }
         trades.set(0); ignored.set(0); nativeAbsent.set(0); seeds.set(0); evicted.set(0); births.set(0)
     }

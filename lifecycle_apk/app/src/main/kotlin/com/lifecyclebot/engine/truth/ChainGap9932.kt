@@ -1,0 +1,229 @@
+package com.lifecyclebot.engine.truth
+
+import com.lifecyclebot.network.ChainLaunchFeed8179
+import com.lifecyclebot.network.HeliusCurveTape8354
+import com.lifecyclebot.network.KeylessRpc8359
+import com.lifecyclebot.network.PumpRoute9118
+import com.lifecyclebot.network.PumpTx9728
+import com.lifecyclebot.network.QuoteTruth8952
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9932 (R612) §A_CHART_FROM_BIRTH — owner, 30 Dec: "we should literally be able to build a full chart from birth on any token
+ * that hits aate by all rights"; "anyone can read from the block chain tho. the data is free"; "make sure the database doesn't
+ * become a huge issue".
+ *
+ * A pump.fun coin the phone first heard after its birth has a hole in its record: everything it did between its chain create and
+ * the first trade the phone heard. On 9902 CZ64Zh was first heard 21.6 h after birth, 6mP1gz 21.6 h, EoVeHc 4.8 h, 8Z9DXC 2.6 h,
+ * prGVMC 2.5 h, 4EFfD8 2.4 h, MOLLOP 2.3 h: their peak, stage and moves were read from the part the phone happened to hear.
+ *
+ * When a lane first looks at such a coin (HeliusCurveTape8354.hydrate9257), its curve's own history in that hole is read once
+ * from the free public nodes only (KeylessRpc8359.KEYLESS_8359; no Helius credit): the curve's signatures from birth to the first
+ * heard trade, then each transaction's own program-emitted TradeEvent (time, side, SOL, tokens, wallet, the curve's reserves).
+ * Each trade goes the one route a stored history print goes (TradeTape8100.note8285, history only): LaunchHour8628 files it,
+ * CoinRecord9909 folds it into the coin's life, CoinTrades9914 serves it. Nothing is estimated: a trade that is not read is not
+ * on record, and the coin's record says whether its gap is complete ([GAP_FILLED_9932]) or not ([GAP_PARTIAL_9932]).
+ *
+ * Bounds: one coin at a time on one thread, off the trading path; at most [MAX_PAGES_9932] pages of signatures and [MAX_TX_9932]
+ * transactions a coin (past that the opening and the last part before it was heard are read, the middle is not, and the gap is
+ * PARTIAL); one call every [PACE_MS_9932] ms, under the node's own governor; a queue of [QUEUE_9932] coins; only the last 47 h
+ * (LaunchHour8628 keeps 48 h). Disk: the trades go into LaunchHour8628's one table under its own 48 h retention, no new store.
+ */
+object ChainGap9932 {
+    private const val GAP_NONE_9932 = 0
+    private const val GAP_QUEUED_9932 = 1
+    /** Every trade from the chain birth to the first heard one is on record (or the phone heard the coin from its birth). */
+    const val GAP_FILLED_9932 = 2
+    /** Part of the gap was read: the caps were reached, or the history did not reach the birth. */
+    const val GAP_PARTIAL_9932 = 3
+    const val GAP_FAILED_9932 = 4
+
+    /** A coin first heard within this of its birth has no gap. */
+    private const val MIN_GAP_MS_9932 = 30_000L
+    private const val KEEP_MS_9932 = 47L * 3_600_000L
+    internal const val PAGE_9932 = 1000
+    internal const val MAX_PAGES_9932 = 8
+    internal const val MAX_TX_9932 = 800
+    private const val PACE_MS_9932 = 450L
+    private const val WORK_MS_9932 = 8L * 60_000L
+    private const val QUEUE_9932 = 64
+    private const val RETRY_MS_9932 = 30L * 60_000L
+
+    private val queued = AtomicLong(); private val filled = AtomicLong(); private val partial = AtomicLong()
+    private val failed = AtomicLong(); private val noBirth = AtomicLong(); private val queueFull = AtomicLong()
+    private val txRead = AtomicLong(); private val taped = AtomicLong(); private val calls = AtomicLong()
+    private val noGap = AtomicLong()
+
+    private val worker by lazy {
+        ThreadPoolExecutor(1, 1, 30L, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(QUEUE_9932)) { r ->
+            Thread(r, "chain-gap-9932").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
+        }.apply { allowCoreThreadTimeOut(true); rejectedExecutionHandler = ThreadPoolExecutor.AbortPolicy() }
+    }
+
+    /**
+     * A lane's first look at pump.fun coin [mint]: queue its gap once. Returns the state it is left in.
+     * A failed read is asked again only after [RETRY_MS_9932].
+     */
+    fun request9932(mint: String, nowMs: Long = System.currentTimeMillis()): Int {
+        val at = LongArray(1)
+        val state = CoinRecord9909.gapState9932(mint, at)
+        if (state == GAP_QUEUED_9932 || state == GAP_FILLED_9932 || state == GAP_PARTIAL_9932) return state
+        if (state == GAP_FAILED_9932 && nowMs - at[0] < RETRY_MS_9932) return state
+        val bf = CoinRecord9909.birthAndFirst9932(mint)
+        val birth = bf?.get(0) ?: 0L
+        if (birth <= 0L) { noBirth.incrementAndGet(); return GAP_NONE_9932 }
+        val heard = bf?.get(1)?.takeIf { it > 0L } ?: nowMs
+        val from = gapFrom9932(birth, heard, nowMs)
+        if (from == 0L) {
+            noGap.incrementAndGet(); CoinRecord9909.gap9932(mint, GAP_FILLED_9932, nowMs); return GAP_FILLED_9932
+        }
+        CoinRecord9909.gap9932(mint, GAP_QUEUED_9932, nowMs)
+        return try {
+            worker.execute { fill9932(mint, from, heard, birth) }
+            queued.incrementAndGet(); GAP_QUEUED_9932
+        } catch (_: RejectedExecutionException) {
+            queueFull.incrementAndGet(); CoinRecord9909.gap9932(mint, GAP_NONE_9932, 0L); GAP_NONE_9932
+        }
+    }
+
+    /** Pure: where the gap's read starts (chain ms), or 0 when there is no gap to read. */
+    internal fun gapFrom9932(birthMs: Long, heardMs: Long, nowMs: Long): Long {
+        if (birthMs <= 0L || heardMs - birthMs < MIN_GAP_MS_9932) return 0L
+        val from = maxOf(birthMs, nowMs - KEEP_MS_9932)
+        return if (heardMs - from < MIN_GAP_MS_9932) 0L else from
+    }
+
+    private fun fill9932(mint: String, fromMs: Long, heardMs: Long, birthMs: Long) {
+        val deadline = System.nanoTime() + WORK_MS_9932 * 1_000_000L
+        var last = 0L
+        val get: (String, JSONArray) -> Any? = { method, params ->
+            val wait = PACE_MS_9932 - (System.currentTimeMillis() - last)
+            if (wait > 0L) try { Thread.sleep(wait) } catch (_: InterruptedException) {}
+            last = System.currentTimeMillis()
+            if (System.nanoTime() >= deadline) null else { calls.incrementAndGet(); keyless9932(method, params) }
+        }
+        val state = try {
+            read9932(mint, fromMs, heardMs, birthMs, get) { ev, sig ->
+                if (HeliusCurveTape8354.gapPrint9932(ev, sig, System.currentTimeMillis())) taped.incrementAndGet()
+            }
+        } catch (_: Throwable) { GAP_FAILED_9932 }
+        when (state) { GAP_FILLED_9932 -> filled; GAP_PARTIAL_9932 -> partial; else -> failed }.incrementAndGet()
+        CoinRecord9909.gap9932(mint, state, System.currentTimeMillis())
+        if (state != GAP_FAILED_9932) try { ChartTurn9727.onTrade(mint, System.currentTimeMillis()) } catch (_: Exception) {}
+    }
+
+    /**
+     * The gap of [mint] from [fromMs] to [heardMs] through [get] (one chain read: the method's `result`, null when no node
+     * answered): every trade the curve's history holds there goes to [sink], oldest first. Returns the GAP_* state.
+     */
+    internal fun read9932(mint: String, fromMs: Long, heardMs: Long, birthMs: Long, get: (String, JSONArray) -> Any?,
+                          sink: (ChainLaunchFeed8179.TradeEvent8179, String) -> Unit): Int {
+        val fromSec = fromMs / 1000L
+        val heardSec = heardMs / 1000L - 1L   // the first heard second is on record already; the gap ends before it
+        val walk = signatures9932(PumpRoute9118.curveOf9118(mint), fromSec, heardSec, get) ?: return GAP_FAILED_9932
+        val picked = pick9932(walk.sigs, MAX_TX_9932)
+        var complete = walk.reached && picked.size == walk.sigs.size && fromMs <= birthMs
+        for ((sig, _) in picked) {
+            val tx = get("getTransaction", JSONArray().put(sig).put(JSONObject().put("encoding", "json").put("commitment", "confirmed")
+                .put("maxSupportedTransactionVersion", ChainLaunchFeed8179.MARKET_TX_VERSION_9101))) as? JSONObject
+            if (tx == null) { complete = false; continue }
+            txRead.incrementAndGet()
+            for (ev in trades9932(mint, tx, sig)) sink(ev, sig)
+        }
+        return if (complete) GAP_FILLED_9932 else if (picked.isEmpty() && !walk.reached) GAP_FAILED_9932 else GAP_PARTIAL_9932
+    }
+
+    internal class Walk9932(val sigs: List<Pair<String, Long>>, val reached: Boolean)
+
+    /**
+     * The curve's successful transactions from [fromSec] to [heardSec] inclusive (chain seconds, oldest first), walked back page by page
+     * from the newest; [Walk9932.reached] when the walk got past [fromSec] or the curve's first transaction. Null when the first
+     * page went unanswered or a row has no time or signature.
+     */
+    internal fun signatures9932(curve: String, fromSec: Long, heardSec: Long, get: (String, JSONArray) -> Any?): Walk9932? {
+        val out = ArrayList<Pair<String, Long>>()
+        var before: String? = null
+        var pages = 0
+        var reached = false
+        while (pages < MAX_PAGES_9932) {
+            val opts = JSONObject().put("limit", PAGE_9932).put("commitment", "confirmed")
+            if (before != null) opts.put("before", before)
+            val page = get("getSignaturesForAddress", JSONArray().put(curve).put(opts)) as? JSONArray
+                ?: return if (pages == 0) null else Walk9932(out.sortedBy { it.second }, false)
+            pages++
+            var oldest = Long.MAX_VALUE
+            for (i in 0 until page.length()) {
+                val row = page.optJSONObject(i) ?: return null
+                val t = row.optLong("blockTime", 0L)
+                val sig = row.optString("signature")
+                if (t <= 0L || sig.isBlank()) return null
+                oldest = minOf(oldest, t)
+                if (t in fromSec..heardSec && (!row.has("err") || row.isNull("err"))) out.add(sig to t)
+            }
+            if (page.length() < PAGE_9932 || oldest < fromSec) { reached = true; break }
+            before = page.optJSONObject(page.length() - 1)?.optString("signature")?.takeIf { it.isNotBlank() } ?: break
+        }
+        return Walk9932(out.sortedBy { it.second }, reached)
+    }
+
+    /** Pure: at most [max] of [sigs] (oldest first): all of them, else the first half and the last half (the middle unread). */
+    internal fun pick9932(sigs: List<Pair<String, Long>>, max: Int): List<Pair<String, Long>> {
+        if (sigs.size <= max) return sigs
+        val head = max / 2
+        return sigs.subList(0, head) + sigs.subList(sigs.size - (max - head), sigs.size)
+    }
+
+    /** Pure: [mint]'s trades in one confirmed transaction, as the pump.fun program itself logged them (SOL-quoted curves). */
+    internal fun trades9932(mint: String, tx: JSONObject, sig: String): List<ChainLaunchFeed8179.TradeEvent8179> {
+        val meta = tx.optJSONObject("meta") ?: return emptyList()
+        if (meta.has("err") && !meta.isNull("err")) return emptyList()
+        val raw = meta.optJSONArray("logMessages") ?: return emptyList()
+        val logs = List(raw.length()) { raw.optString(it) }
+        if (logs.any { it.contains("truncated", true) }) return emptyList()
+        val out = ArrayList<ChainLaunchFeed8179.TradeEvent8179>(2)
+        for (t in PumpTx9728.of(logs, sig).trades) {
+            if (t.mint != mint || t.emitted != true) continue
+            val ev = try { ChainLaunchFeed8179.decodeTradeEvent8952(t.bytes) { Double.NaN } } catch (_: Throwable) { null } ?: continue
+            if (ev.mint == mint && ev.quote8952 == QuoteTruth8952.SOL) out.add(ev)
+        }
+        return out
+    }
+
+    /** One read from the free public nodes only: the method's `result` (object or array), null when none answered. */
+    private fun keyless9932(method: String, params: JSONArray): Any? {
+        val body = JSONObject().put("jsonrpc", "2.0").put("id", "9932").put("method", method).put("params", params).toString()
+        val http = com.lifecyclebot.network.SharedHttpClient.base
+        for (url in KeylessRpc8359.marketLadder8359(KeylessRpc8359.KEYLESS_8359, method)) {
+            if (!KeylessRpc8359.isKeyless8359(url) || !KeylessRpc8359.beforeCall8359(url)) continue
+            try {
+                val req = Request.Builder().url(url).header("Content-Type", "application/json")
+                    .post(body.toRequestBody("application/json".toMediaType())).build()
+                val got = http.newCall(req).execute().use { r ->
+                    if (!r.isSuccessful) { KeylessRpc8359.afterCall8359(url, r.code); return@use null }
+                    val j = try { JSONObject(r.body?.string().orEmpty()) } catch (_: Throwable) { null }
+                    if (j == null) { KeylessRpc8359.afterCall8359(url, 0); return@use null }
+                    j.optJSONObject("error")?.let { e ->
+                        KeylessRpc8359.noteRpcError8441(url, method, e.optInt("code", -1), e.optString("message"))
+                        KeylessRpc8359.afterCall8359(url, r.code, e.optInt("code", -1)); return@use null
+                    }
+                    KeylessRpc8359.afterCall8359(url, r.code)
+                    if (j.isNull("result")) null else j.opt("result")
+                }
+                if (got != null) return got
+            } catch (_: Throwable) { KeylessRpc8359.afterCall8359(url, 0) }
+        }
+        return null
+    }
+
+    fun statusLine9932(): String = "chainGap9932{queued=${queued.get()} filled=${filled.get()} partial=${partial.get()} failed=${failed.get()} " +
+        "noGap=${noGap.get()} noBirth=${noBirth.get()} queueFull=${queueFull.get()} calls=${calls.get()} tx=${txRead.get()} trades=${taped.get()}}"
+}
