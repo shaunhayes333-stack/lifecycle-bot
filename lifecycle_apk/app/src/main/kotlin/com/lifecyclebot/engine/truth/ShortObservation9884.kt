@@ -87,8 +87,20 @@ internal object ShortObservation9884 {
         waiting.remove(mint, w)
         return false
     }
+    /**
+     * V5.0.9892 (R923) — the first-wave rule: a launch of unknown birth waits here only until its first wave of outside money
+     * comes, the same trigger R233 (EarlyProbation9751) gives a launch of known birth: its own tape holds
+     * [ChartDirection9607.OUTSIDE_SOL_9751] SOL more bought than sold after its opener's first seconds
+     * ([ChartDirection9607.moneyCame9751]). 9884 asked a parked coin for six prints over 20 s and new signed buyers after the
+     * park, up to 30 minutes, so a coin whose first wave had come still waited for a second one. A tape whose start was not
+     * heard has no first-wave sum; it keeps 9884's sustained-trade release.
+     */
+    internal fun firstWave9892(mint: String, nowMs: Long, came: (String, Long) -> Boolean = ChartDirection9607::moneyCame9751): Boolean =
+        try { came(mint, nowMs) } catch (_: Throwable) { false }
+
     internal fun ready(mint: String, nowMs: Long): Boolean {
         val w = current(mint, nowMs) ?: return false
+        if (firstWave9892(mint, nowMs)) return true
         if (!BuyerFlow8666.followThroughAfter(mint, w.parkedMs, nowMs)) return false
         return ready(w, read(mint, nowMs), nowMs, true)
     }
@@ -110,6 +122,7 @@ internal object ShortObservation9884 {
             return null
         }
         if (CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs) != null) return null
+        if (firstWave9892(mint, nowMs)) return null   // R923: its first wave already came; nothing to watch for
         val s = read(mint, nowMs) ?: return null
         if (!short(s, nowMs)) return null
         if (waiting.size >= CAP) waiting.entries.removeIf { nowMs - it.value.parkedMs !in 0L..WAIT_MS }

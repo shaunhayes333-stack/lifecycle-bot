@@ -40,35 +40,24 @@ class Aate9880MemeExitTest {
         assertEquals(0.8 to now, CoinExit9452.exitMark9880(null, 1.0, 0, 0.8 to now, now - 10, now))
     }
 
-    @Test fun onlySignedCurrentBuyersPresentAtTheExitCanPostponeIt() {
+    // V5.0.9892 (R921) — superseded the 9880 signed-live-timed-only read: the hold reads the coin's own minute as 5.0.9807 did.
+    @Test fun theCoinsOwnMinuteHoldsAsIn9807EvenFromUnsignedProviderPrints() {
         Buyers.clearForTest()
-        val mint = "Runner9880"
+        val mint = "Runner9892"
         val t = 100_000L
-        fun buy(id: String, time: Long, available: Long = time, live: Boolean = true, timed: Boolean = true, sig: String = id) =
-            Buyers.note(mint, id.repeat(43), 1.0, true, time, sig, time, available, timed, live)
+        fun print(w: String, sol: Double, buy: Boolean, at: Long) =
+            Buyers.note(mint, w.repeat(43), sol, buy, at, "", at, at, false, false)
         try {
-            buy("A", t-2000)
-            buy("B", t-1000)
-            buy("C", t-999, t+2)
-            buy("D", t-222, live = false)
-            buy("E", t-200, timed = false)
-            buy("F", t-160, sig = "")
-            buy("G", t+400)
-            val before = Buyers.runnerDemand9880(mint,t)!!
-            assertEquals(2, before.buyers)
-            assertFalse(Hold.arriving9880(before))
-            assertNull(Buyers.runnerDemand9880("other", t))
-            val verified = Buyers.runnerDemand9880(mint,t+2)!!
-            assertEquals(3, verified.buyers)
-            assertTrue(Hold.arriving9880(verified))
-            assertNull(Buyers.runnerDemand9880(mint,t+61_000))
-            assertEquals(2, Buyers.runnerDemand9880(mint,t)!!.buyers)
-            // A few big buys can dominate SOL while sells dominate the trade count.
-            for (i in 0..3) Buyers.note(mint,"",0.05,false,t,"sell$i")
-            val fading = Buyers.runnerDemand9880(mint,t+2)!!
-            assertTrue(fading.solShare > 90.0)
-            assertTrue(fading.tradeShare < 50.0)
-            assertFalse(Hold.arriving9880(fading))
+            // a paper position's flow: provider prints with no signature, no source clock, not the live socket
+            print("A", 1.0, true, t - 3_000)
+            print("B", 1.0, true, t - 2_000)
+            print("C", 1.0, true, t - 1_000)
+            assertTrue("three buyers, a buy in 15 s, more bought than sold", Hold.holds(mint, "noPath9892", 10.0, t))
+            assertFalse("at or under entry is never held", Hold.holds(mint, "noPath9892", 0.0, t))
+            assertFalse("another coin's buyers hold nothing", Hold.holds("Other9892", "noPath9892", 10.0, t))
+            // sellers take the lead: the next mark sells
+            for (i in 0..3) print("S$i", 2.0, false, t + 100 + i)
+            assertFalse(Hold.holds(mint, "noPath9892", 10.0, t + 500))
         } finally { Buyers.clearForTest() }
     }
 

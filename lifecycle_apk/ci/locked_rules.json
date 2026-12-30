@@ -9553,7 +9553,7 @@
     },
     {
       "id": "R270_HOLD_A_RUNNER_WHILE_ITS_BUYERS_ARRIVE_9807",
-      "rule": "When the profit-lock floor or the per-coin trail is due on a LIVE position in profit, the sale waits while the coin's own last minute shows buyers arriving (more SOL bought than sold, 55 %+ of trades buys, 3+ distinct buyers, a buy in the last 15 s) and the position is above its own last higher low. The first mark that shows either break sells. A position at or under entry is never held; stops, safety and hand sales are unchanged. From 5.0.9809 the same hold applies to the shared green floor every hold reads (GreenFloor8363.breachedFor8363: RunnerGrab7967, LifecycleHold8065, paper and live) and to the runner doctrine's ladder rungs and trails. A due exit consumes only signed, source-timed live swaps available by its decision, checks trade share and retains the existing SOL share protection. The verified lot lock releases if its separately proven entry fee consumes the remaining gain.",
+      "rule": "When the profit-lock floor or the per-coin trail is due on a LIVE position in profit, the sale waits while the coin's own last minute shows buyers arriving (more SOL bought than sold, 55 %+ of trades buys, 3+ distinct buyers, a buy in the last 15 s) and the position is above its own last higher low. The first mark that shows either break sells. A position at or under entry is never held; stops, safety and hand sales are unchanged. From 5.0.9809 the same hold applies to the shared green floor every hold reads (GreenFloor8363.breachedFor8363: RunnerGrab7967, LifecycleHold8065, paper and live) and to the runner doctrine's ladder rungs and trails. From 5.0.9892 (R921) the arrival test reads the coin's own one-minute flow as 5.0.9807 did (more SOL bought than sold, 55 %+ of the SOL bought, 3+ distinct buyers, a buy in the last 15 s), and the doctrine hold reads the lot's verified net when it has one, else the coin's own price on entry, paper and live. The verified lot lock releases if its separately proven entry fee consumes the remaining gain.",
       "owner": "Owner 28 Dec 2026 (phone time) 23:22: \"wins are still way to fucking small\" (his bar: 25 % to 200 % a trade after costs).",
       "evidence": "10:47 PM report: CBXQ4kVP sold at +22.1 % with 141 SOL bought against 117 sold in the hour after, then x4.78; 4wDAvK and 7zkB5M sold with buyers still ahead; Cx6gJ9 sold with sellers ahead (held by nothing here).",
       "datamap": "## 5.0.9807. A running coin is held past its green exit while its own buyers arrive (R270)",
@@ -9588,15 +9588,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt",
-          "contains": "BuyerFlow8666.runnerDemand9880(mint, nowMs)"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
-          "contains": "val required = F_LIVE or F_SIGNED or F_TIMED"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
-          "contains": "if (q.available[i] in 1L..at && (f and required) == required)"
+          "contains": "BuyerFlow8666.read(mint, nowMs)"
         }
       ],
       "history": [
@@ -9617,6 +9609,12 @@
           "change": "A pooled exit cannot withhold the rung. Require on-time current buyer evidence and fee coverage in the untouched verified lock.",
           "datamap": "## 5.0.9880. A live meme exit belongs to its lot (R103, R191, R270, R280)",
           "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
+        },
+        {
+          "version": "5.0.9892",
+          "change": "9880's signed-live-timed-only read and second trade-count share removed; the doctrine hold reads verified net or the coin's own price, so paper holds again (R921).",
+          "datamap": "## 5.0.9892. 5.0.9793's setup, hold and stop logic restored (R920-R923, R270 amended)",
+          "approval": "Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: \"any good trading behaviour is fucking gone\"; 31 Dec 2026 00:25: \"start all 5 now\"; 28 Dec 2026 23:43: \"lock known good code and trading logic and build forward off that when identified\"."
         }
       ]
     },
@@ -11336,6 +11334,114 @@
           "change": "Added.",
           "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
           "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
+        }
+      ]
+    },
+    {
+      "id": "R920_NO_SETUP_MEANS_NOTHING_FIRED_9892",
+      "rule": "A LIVE coin at stage NO_SETUP with no supported record is refused LIVE_NO_SETUP_UNPROVEN_9678 only when no setup fired on its own frame: every lane setup executable on it (matchedSetups8083 filtered by triggered8535), its live lane-menu pick and native name, and R282's families. The chosen setup need not be the one that fired (5.0.9793).",
+      "owner": "Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: \"any good trading behaviour is fucking gone\"; 31 Dec 2026 00:25: \"start all 5 now\"; 28 Dec 2026 23:43: \"lock known good code and trading logic and build forward off that when identified\".",
+      "evidence": "613w3AVZ (MOONSHOT, HIGHER_LOW_PULLBACK, stage NO_SETUP, +33.5 %, bought by 5.0.9793); 9881 + 9885 could refuse it.",
+      "datamap": "## 5.0.9892. 5.0.9793's setup, hold and stop logic restored (R920-R923, R270 amended)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "internal fun anySetupFired9892(c: Candidate8136): Boolean = c.firedSetups8528.any { it.isNotBlank() }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "!anySetupFired9892(c) && !dumpingRunnerAllowed9697) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "firedSetups8528 = (try { pb.matchedSetups8083(ts, lane, nowMs).filter(::triggered8535).toSet() } catch (_: Throwable) { emptySet() }) +"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9892",
+          "change": "Added.",
+          "approval": "Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: \"any good trading behaviour is fucking gone\"; 31 Dec 2026 00:25: \"start all 5 now\"; 28 Dec 2026 23:43: \"lock known good code and trading logic and build forward off that when identified\".",
+          "datamap": "## 5.0.9892. 5.0.9793's setup, hold and stop logic restored (R920-R923, R270 amended)"
+        }
+      ]
+    },
+    {
+      "id": "R921_RUNNER_HOLD_READS_ITS_OWN_MINUTE_9892",
+      "rule": "RunnerHold9807 reads the coin's own one-minute flow through BuyerFlow8666.read (every print the flow holds) for R270's arrival test; the doctrine hold (CoinExit9452.runnerHolds9809) reads the lot's verified net when a fresh held quote gives one, released when a known entry fee eats the gain, and the coin's own price on entry otherwise, paper and live.",
+      "owner": "Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: \"any good trading behaviour is fucking gone\"; 31 Dec 2026 00:25: \"start all 5 now\"; 28 Dec 2026 23:43: \"lock known good code and trading logic and build forward off that when identified\".",
+      "evidence": "CBXQ4kVP sold at +22 % with 141 SOL bought against 117 sold in the hour after, then x4.78; 9880's signed-live-timed read and verified-quote-only hold never held a paper position.",
+      "datamap": "## 5.0.9892. 5.0.9793's setup, hold and stop logic restored (R920-R923, R270 amended)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt",
+          "contains": "BuyerFlow8666.read(mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt",
+          "contains": "arriving9807(v.netSol60s, v.buySharePct, v.distinctBuyers60s, v.buyTx15s)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val g = holdReturn9892(p?.pnlPct, p?.runnerEntryFeePct ?: Double.NaN, ts.lastPrice, pos.entryPrice)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9892",
+          "change": "Added.",
+          "approval": "Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: \"any good trading behaviour is fucking gone\"; 31 Dec 2026 00:25: \"start all 5 now\"; 28 Dec 2026 23:43: \"lock known good code and trading logic and build forward off that when identified\".",
+          "datamap": "## 5.0.9892. 5.0.9793's setup, hold and stop logic restored (R920-R923, R270 amended)"
+        }
+      ]
+    },
+    {
+      "id": "R922_EVERY_LOT_SEEDS_ITS_OWN_STOP_9892",
+      "rule": "A lot's stop seed (the floor under its R) is its own seal's, in its own mode, PAPER or LIVE, frozen at entry; a seal without a seed reads the coin's own closed pre-entry minute bars (entrySeed) once.",
+      "owner": "Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: \"any good trading behaviour is fucking gone\"; 31 Dec 2026 00:25: \"start all 5 now\"; 28 Dec 2026 23:43: \"lock known good code and trading logic and build forward off that when identified\".",
+      "evidence": "9885 read only LIVE seals, so every paper lot started from the default R, against 5.0.9793.",
+      "datamap": "## 5.0.9892. 5.0.9793's setup, hold and stop logic restored (R920-R923, R270 amended)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "it.mode8090.equals(if (paper) \"PAPER\" else \"LIVE\", true)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val sealed = frozenSeed(snap, ts.mint, pos.positionId, pos.isPaperPosition)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9892",
+          "change": "Added.",
+          "approval": "Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: \"any good trading behaviour is fucking gone\"; 31 Dec 2026 00:25: \"start all 5 now\"; 28 Dec 2026 23:43: \"lock known good code and trading logic and build forward off that when identified\".",
+          "datamap": "## 5.0.9892. 5.0.9793's setup, hold and stop logic restored (R920-R923, R270 amended)"
+        }
+      ]
+    },
+    {
+      "id": "R923_UNKNOWN_BIRTH_WAITS_FOR_ITS_FIRST_WAVE_9892",
+      "rule": "A launch ShortObservation9884 parks (unknown birth, thin first minute) is released when its own tape holds R233's first wave (ChartDirection9607.moneyCame9751: 2 SOL more bought than sold after its opener), and is not parked once that wave came; a tape whose start was not heard keeps 9884's sustained-trade release.",
+      "owner": "Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: \"any good trading behaviour is fucking gone\"; 31 Dec 2026 00:25: \"start all 5 now\"; 28 Dec 2026 23:43: \"lock known good code and trading logic and build forward off that when identified\".",
+      "evidence": "9884 parked such launches up to 30 minutes until a second, sustained wave, while a known-birth launch waits only for its first (R233).",
+      "datamap": "## 5.0.9892. 5.0.9793's setup, hold and stop logic restored (R920-R923, R270 amended)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ShortObservation9884.kt",
+          "contains": "if (firstWave9892(mint, nowMs)) return true"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ShortObservation9884.kt",
+          "contains": "if (firstWave9892(mint, nowMs)) return null"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9892",
+          "change": "Added.",
+          "approval": "Owner 31 Dec 2026 00:05 (Brisbane), to the code review against known-good 5.0.9793: \"any good trading behaviour is fucking gone\"; 31 Dec 2026 00:25: \"start all 5 now\"; 28 Dec 2026 23:43: \"lock known good code and trading logic and build forward off that when identified\".",
+          "datamap": "## 5.0.9892. 5.0.9793's setup, hold and stop logic restored (R920-R923, R270 amended)"
         }
       ]
     }

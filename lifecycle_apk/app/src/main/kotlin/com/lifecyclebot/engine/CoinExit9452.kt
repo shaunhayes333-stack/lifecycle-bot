@@ -69,6 +69,7 @@ object CoinExit9452 {
     private class State(var r: Double, var peak: Double) {
         var targetR = r
         var seedPct = Double.NaN
+        var seedTried9892 = false
         var paidPct = Double.NaN
         val closes = ArrayDeque<Double>()   // gross % at each 10 s close
         var barStart = 0L
@@ -223,9 +224,18 @@ object CoinExit9452 {
         return room.takeIf { it.isFinite() && it > 0.0 }
     }
 
-    internal fun frozenSeed(snap: EntryStrategySnapshot6450.Snapshot?, mint: String, positionId: String): Double? =
+    /**
+     * V5.0.9892 (R922) — this lot's stop seed, frozen at its entry: the seal's own seed for this lot in its own mode, PAPER as well
+     * as LIVE (9885 read only a LIVE seal, so a paper lot started with no pre-buy room, against 5.0.9793, where every lot's R
+     * was never narrower than its own pre-buy minute chart). A lot whose seal carried no seed (no chart at the seal) reads the
+     * same sealed window from the coin's own closed pre-entry bars ([entrySeed]) once, at its first close.
+     */
+    internal fun frozenSeed(snap: EntryStrategySnapshot6450.Snapshot?, mint: String, positionId: String, paper: Boolean): Double? =
         snap?.takeIf { positionId.isNotBlank() && it.positionId == positionId && it.mint == mint &&
-            it.mode8090.equals("LIVE", true) }?.entryStopSeedPct?.takeIf { it.isFinite() && it > 0.0 }
+            it.mode8090.equals(if (paper) "PAPER" else "LIVE", true) }?.entryStopSeedPct?.takeIf { it.isFinite() && it > 0.0 }
+
+    internal fun lotSeed9892(sealed: Double?, fromChart: () -> Double?): Double =
+        (sealed ?: try { fromChart() } catch (_: Throwable) { null })?.takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN
 
     // A move smaller than this exact lot's paid entry charges cannot measure its
     // risk. Keep the existing unmeasured fallback until real closes arrive, then
@@ -348,16 +358,30 @@ object CoinExit9452 {
         reason.equals(RunnerDoctrine8584.TRAIL_REASON_8630, true) ||
             reason.equals(com.lifecyclebot.engine.truth.RunnerHunter9230.TRAIL_REASON_9230, true)
 
+    /**
+     * V5.0.9892 (R921) — the position's return the hold reads: this lot's verified net on cost when its fresh held quote gives
+     * one (9880: a known entry fee that eats the gain releases it), otherwise the coin's own price on its entry, as 5.0.9809
+     * read it. 9880 returned "sell" whenever no verified quote was in hand, so a paper position (no held quote) and a live one
+     * between quotes were never held while their own buyers arrived.
+     */
+    internal fun holdReturn9892(verifiedNet: Double?, entryFeePct: Double, lastPrice: Double, entryPrice: Double): Double {
+        if (verifiedNet != null) return if (LiveProfitLock9499.aboveEntry9880(verifiedNet, entryFeePct)) verifiedNet else Double.NaN
+        if (!(entryPrice > 0.0) || !lastPrice.isFinite() || lastPrice <= 0.0) return Double.NaN
+        return (lastPrice / entryPrice - 1.0) * 100.0
+    }
+
     private fun runnerHolds9809(ts: TokenState): Boolean {
         val pos = ts.position
         val now = System.currentTimeMillis()
         val p = try { com.lifecyclebot.engine.truth.PositionDisplayTruth8078.recheckLock9499(ts, now) }
-            catch (_: Throwable) { null } ?: return false
-        if (pos !== ts.position || !p.comparisonKey.startsWith("${ts.mint}|${pos.positionId}|${pos.entryTime}|") ||
-            p.returnBasis != com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST ||
-            !ProfitFloorBook9499.markFresh9843(p.markAtMs, now) ||
-            !LiveProfitLock9499.aboveEntry9880(p.pnlPct, p.runnerEntryFeePct)) return false
-        return com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, pos.positionId, p.pnlPct, now) &&
+            catch (_: Throwable) { null }?.takeIf {
+                it.comparisonKey.startsWith("${ts.mint}|${pos.positionId}|${pos.entryTime}|") &&
+                    it.returnBasis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST &&
+                    ProfitFloorBook9499.markFresh9843(it.markAtMs, now)
+            }
+        val g = holdReturn9892(p?.pnlPct, p?.runnerEntryFeePct ?: Double.NaN, ts.lastPrice, pos.entryPrice)
+        if (pos !== ts.position || !g.isFinite()) return false
+        return com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, pos.positionId, g, now) &&
             pos === ts.position
     }
 
@@ -611,7 +635,12 @@ object CoinExit9452 {
                 if (!taken) {
                     if (!st.seedPct.isFinite()) {
                         val snap = EntryStrategySnapshot6450.cachedManagement8384(pos.positionId)
-                        st.seedPct = frozenSeed(snap, ts.mint, pos.positionId) ?: Double.NaN
+                        val sealed = frozenSeed(snap, ts.mint, pos.positionId, pos.isPaperPosition)
+                        val chartOnce = !st.seedTried9892
+                        st.seedTried9892 = true
+                        st.seedPct = lotSeed9892(sealed) {
+                            if (chartOnce) entrySeed(ts, EntryWindow(ts.mint, pos.entryTime, pos.entryPrice, ts.lastPricePoolAddr)) else null
+                        }
                     }
                     if (!st.paidPct.isFinite()) {
                         val lot = CanonicalPositionAuthority6441.getPosition(pos.positionId)

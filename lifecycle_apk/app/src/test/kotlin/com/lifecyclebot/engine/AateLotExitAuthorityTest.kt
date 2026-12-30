@@ -55,9 +55,17 @@ class AateLotExitAuthorityTest {
         assertNull(prior.entryStopSeedPct)
         val snap = prior.copy(mint = window.mint, mode8090 = "LIVE", entryStopSeedPct = seed)
         val restored = Snapshots.decodeSnapshot(Snapshots.encodeSnapshot(snap).toString(), "id")
-        assertEquals(seed, exit.frozenSeed(restored, window.mint, "id")!!, 0.0)
-        assertNull(exit.frozenSeed(restored, window.mint, "replacement"))
-        assertNull(exit.frozenSeed(restored.copy(mode8090 = "PAPER"), window.mint, "id"))
+        assertEquals(seed, exit.frozenSeed(restored, window.mint, "id", paper = false)!!, 0.0)
+        assertNull(exit.frozenSeed(restored, window.mint, "replacement", paper = false))
+        // V5.0.9892 (R922): a paper lot reads its own PAPER seal; neither mode reads the other's
+        assertNull(exit.frozenSeed(restored.copy(mode8090 = "PAPER"), window.mint, "id", paper = false))
+        assertEquals(seed, exit.frozenSeed(restored.copy(mode8090 = "PAPER"), window.mint, "id", paper = true)!!, 0.0)
+        assertNull(exit.frozenSeed(restored, window.mint, "id", paper = true))
+        // no sealed seed: the lot's own closed pre-entry bars, once; nothing is not a seed
+        assertEquals(seed, exit.lotSeed9892(seed) { 99.0 }, 0.0)
+        assertEquals(12.5, exit.lotSeed9892(null) { 12.5 }, 0.0)
+        assertTrue(exit.lotSeed9892(null) { null }.isNaN())
+        assertTrue(exit.lotSeed9892(null) { -1.0 }.isNaN())
     }
 
     @Test fun schedulerUsesTheMatchedQuoteAndBothDispatchersRequireTheSameLiveLot() {

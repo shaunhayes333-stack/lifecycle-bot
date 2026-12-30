@@ -600,6 +600,9 @@ object CandidateAdmission8136 {
             chosen != null && chosen == c.nativeSetup8213 && chosen in c.firedSetups8528 &&
             nativeQualifiedClears8259(c, gross) && (ownNetAtSizedCost9553(c, chosen) ?: 0.0) > 0.0
 
+    /** Pure (V5.0.9892, R920): a setup fired on this coin's own frame, any of them (5.0.9793's NO_SETUP test). */
+    internal fun anySetupFired9892(c: Candidate8136): Boolean = c.firedSetups8528.any { it.isNotBlank() }
+
     private fun ownNetAtSizedCost9553(c: Candidate8136, setup: String?): Double? {
         if (setup.isNullOrBlank() || !c.costSizeSol.isFinite() || c.costSizeSol <= 0.0 ||
             !c.costPct.isFinite() || c.costPct < 0.0) return null
@@ -1216,7 +1219,6 @@ object CandidateAdmission8136 {
         }
         val stageUpper9697 = c.stage?.trim()?.uppercase().orEmpty()
         val setupForDumping9697 = chosen ?: c.nativeSetup8213
-        val chosenFired = setupForDumping9697 != null && setupForDumping9697 in c.firedSetups8528
         val setupRecForDumping9697 = c.setups.firstOrNull { it.id == setupForDumping9697 } ?: chosenRec
         val isReversalSetup9697 = com.lifecyclebot.engine.cortex.EntryClock8535.actsBeforeHourTurns(setupForDumping9697) ||
             (setupForDumping9697 != null && (setupForDumping9697.contains("RECLAIM", ignoreCase = true) || setupForDumping9697.contains("REVERSAL", ignoreCase = true)))
@@ -1230,8 +1232,11 @@ object CandidateAdmission8136 {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_DUMPING_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, "LIVE_DUMPING_UNPROVEN_9678", true, chosen)
         }
+        // V5.0.9892 (R920) — 5.0.9793's test restored: stage NO_SETUP refuses a live coin only when NO setup fired on its own
+        //    frame. 9885 asked the chosen setup itself to be among them; with 9881's menu-order pick that refused coins a setup
+        //    had fired on (613w3AVZ). R229 stands: a coin with nothing fired and no supported record is still refused.
         if (c.live && stageUpper9697 == "NO_SETUP" && !supported8136(chosenRec, c.costPct) &&
-            !chosenFired && !dumpingRunnerAllowed9697) {
+            !anySetupFired9892(c) && !dumpingRunnerAllowed9697) {
             trace += "liveNoSetupUnproven9678 native=${c.nativeSetup8213 ?: "-"} edge=${edge?.compact ?: "-"}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_NO_SETUP_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, "LIVE_NO_SETUP_UNPROVEN_9678", true, chosen)
@@ -1304,7 +1309,7 @@ object CandidateAdmission8136 {
         // or post-pump exhaustion / fading conditions, even when a generic liveEdge8114 or demoted door is present.
         if (nativeLive8259 && c.live) {
             val stageUpper9678 = stageUpper9697
-            if (stageUpper9678 == "NO_SETUP" && !supported8136(chosenRec, c.costPct) && !chosenFired && !dumpingRunnerAllowed9697) {
+            if (stageUpper9678 == "NO_SETUP" && !supported8136(chosenRec, c.costPct) && !anySetupFired9892(c) && !dumpingRunnerAllowed9697) {
                 trace += "liveNoSetupUnproven9678 native=${c.nativeSetup8213 ?: "-"}"
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_NO_SETUP_UNPROVEN_9678_${c.lane.uppercase()}") } catch (_: Throwable) {}
                 return done(Terminal8136.REFUSE, "LIVE_NO_SETUP_UNPROVEN_9678", true, chosen)
@@ -3071,8 +3076,12 @@ object CandidateAdmission8136 {
             selectedSetup = selected,
             // V5.0.9825 (R282) — the meme families that fired on this coin's own tape in the last two minutes are its setups
             //    too (MemeStrategies8546.firedNow9824): they opened paper positions and never reached a live buy.
-            firedSetups8528 = (if (liveMeme) setOfNotNull(selected, nativeIdentity8650) else
-                try { pb.matchedSetups8083(ts, lane, nowMs).filter(::triggered8535).toSet() } catch (_: Throwable) { emptySet() }) +
+            // V5.0.9892 (R920) — every setup of the lane's menu that fired and is executable on THIS coin's own frame, in paper
+            //    and live alike, as in 5.0.9793. 9881 cut a live meme coin's set to its one menu pick and its native name, so the
+            //    NO_SETUP check could refuse a coin a setup had fired on (613w3AVZ, HIGHER_LOW_PULLBACK at stage NO_SETUP, +33.5 %).
+            //    The live pick itself stays 9881's lane menu order: no pooled ranking picks a live setup.
+            firedSetups8528 = (try { pb.matchedSetups8083(ts, lane, nowMs).filter(::triggered8535).toSet() } catch (_: Throwable) { emptySet() }) +
+                (if (liveMeme) setOfNotNull(selected, nativeIdentity8650) else emptySet()) +
                 (try { MemeStrategies8546.firedNow9824(ts.mint, nowMs) } catch (_: Throwable) { emptySet() }),
             edgeDecisionAt9470 = nowMs,
             edge8537 = edge8874,  // V5.0.8537 (read once above, V5.0.8874)

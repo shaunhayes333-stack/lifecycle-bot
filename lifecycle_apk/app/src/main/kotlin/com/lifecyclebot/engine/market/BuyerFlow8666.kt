@@ -414,28 +414,6 @@ object BuyerFlow8666 {
         return view
     }
 
-    internal data class RunnerDemand9880(val netSol: Double, val solShare: Double, val tradeShare: Double,
-                                         val buyers: Int, val buys15s: Int)
-
-    /** The same native one-minute window for a due profit exit. Do not let a later receipt,
-     * backfill or skew-tolerated future print postpone this sale. Only eligibility flags are
-     * masked in thread-local scratch. The original wallet IDs, volume and clocks stay intact. */
-    internal fun runnerDemand9880(mint: String, at: Long): RunnerDemand9880? {
-        val q = prints[mint] ?: return null
-        val eligible = work9822.get().exitFlags
-        val required = F_LIVE or F_SIGNED or F_TIMED
-        return synchronized(q) {
-            for (i in 0 until q.size) {
-                val f = q.flags[i].toInt()
-                eligible[i] = if (q.available[i] in 1L..at && (f and required) == required) q.flags[i] else 0
-            }
-            val o = readRows9822(q.at, q.sol, q.wid, eligible, q.size, at, 0L, true) ?: return@synchronized null
-            // Native view[4] is BUY SOL / total SOL. The R270 trade share comes from evidence[1] / evidence[0].
-            if (o[13] <= 0.0) return@synchronized null
-            RunnerDemand9880(o[5], o[4], o[14] * 100.0 / o[13], o[1].toInt(), o[6].toInt())
-        }
-    }
-
     /** A frozen research view; late delivery or identity repair cannot leak into an older decision.
      * Live readers remain on the existing read() contract. No provider request or order authority.
      */
@@ -479,7 +457,6 @@ object BuyerFlow8666 {
 
     // ── V5.0.9822 — the read itself, in native/aate_core flow.rs (flowRead, ABI 9822) over the store's own arrays. ──
     private class Work9822 {
-        val exitFlags = ByteArray(CAP)
         var table = IntArray(64); var scratch = DoubleArray(96); val out = DoubleArray(27)
         fun fit(n: Int) {
             val t = 2 * (Integer.highestOneBit(maxOf(2 * n, 16)) shl 1)

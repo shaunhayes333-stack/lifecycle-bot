@@ -1,17 +1,18 @@
 {
-  "version": "5.0.9891",
-  "baseline": "77bd56e3a714cc22ac68a885a7fd9ffd43ca3c4b",
+  "version": "5.0.9892",
+  "baseline": "d135887055968c69b588c90a68cdf08f64fe9798",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Since 5.0.9884 the live chart gate counted a coin's trades as seen only when SOL traded in the window and never held a falling coin, while CI replayed a different, unused function; so locked losers 94gHQf, C44Mhq and 6tnF34 would be signed again with CI green. One verdict for the admission, the signing door and the replay, with a flat silence counted as seen and a fall waiting unless the coin's own buyers reclaim, holds those three and keeps 613w3AVZ and the unread rising coins of 27 Dec free.",
+  "hypothesis": "Commits 9880, 9881 and 9885 narrowed 5.0.9793's per-coin setup test, runner hold and stop seed. Restoring them (any setup that fired on the coin answers stage NO_SETUP; the hold reads the coin's own minute and, without a verified quote, its own price; every lot seeds its stop from its own pre-buy room; an unknown-birth launch waits only for its first wave) lets 613w3AVZ-type buys and CBXQ4kVP-type holds happen again, paper and live.",
   "authority": {
-    "entry": "ChartDirection9607.executionWait9884 (the admission note's wait and the signing door): adds the fall without a reclaim, the stall at the high and the fresh selling turn at any height on a seen read; drops sellers ahead as a top wait; a flat silence on the coin is a seen read.",
-    "exit": "No change.",
+    "entry": "A live NO_SETUP coin is refused only when nothing fired on its own frame; an unknown-birth launch parked by ShortObservation9884 is released by its first wave (R233's trigger). Every other gate unchanged.",
+    "exit": "RunnerHold9807 reads BuyerFlow8666.read (9807); the doctrine hold reads verified net or the coin's own price; paper lots get their own stop seed.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin whose stream is silent while its polled price is also flat now waits on no buyers until its trades are read; a stream gap on a coin that is not moving delays its buy",
-    "A falling coin with fewer than three buys or sellers ahead in its wave now waits (R276), including runners that dip on thin buying",
-    "At the top, sellers ahead no longer waits (R265 as approved), so a top with sellers ahead is signed unless another top read holds it"
+    "A coin whose lane-menu pick did not fire but another setup did is admitted on that setup at stage NO_SETUP.",
+    "A few large buys can hold a runner while many small sells arrive (SOL share, not trade count).",
+    "A launch with 2 SOL net in and then sold is re-looked on its first wave instead of waiting for a second.",
+    "No saved tape of 613w3AVZ or CBXQ4kVP at their decisions, so neither is replayed."
   ],
   "metrics": {
     "discovery": {
@@ -39,13 +40,13 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No change to the read path: one extra wave read at signing reuses the same locked tape.",
-      "measure": "cycleClock9238 ENTRY_CHECKS p90 and exec5s9115 decided->call, same device and mode, before and after.",
-      "acceptance": "No rise in ENTRY_CHECKS p90 or decided->call p50/p90 against the 5.0.9889 report.",
-      "missing": "No phone run of 5.0.9891 exists. No measured operational or financial gain."
+      "mechanism": "An unknown-birth launch leaves the short-observation park on its first wave of outside money instead of a second sustained wave.",
+      "measure": "Per parked coin in the next report: PROBATION_SHORT_EXECUTED_OBSERVATION_9884 park time, release time, its outside SOL at release, and its first buy decision; same device and mode.",
+      "acceptance": "No parked coin whose own tape reached 2 SOL net after its opener stays parked; every release is followed by an ordinary full re-look.",
+      "missing": "No phone run of 5.0.9892 exists. No measured operational or financial gain."
     },
     "profit_capture": {
-      "mechanism": "Replay opening reprice and next tick separately. After sustained verified quotes, protect the fee-adjusted share of this lot on a subsequent crossing. Recheck recovery and runner continuation before signing.",
+      "mechanism": "R270's hold reads the coin's own minute flow as 9807 did; the doctrine hold reads verified net or price on entry, so paper holds; every lot's R starts from its own pre-buy room.",
       "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9885 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
       "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
@@ -58,7 +59,11 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ShortObservation9884.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,24 +74,31 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-    "lifecycle_apk/ci/test_buy_authority_9882.py"
+    "lifecycle_apk/ci/test_buy_authority_9882.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9892Restore9793Test.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9880MemeExitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLotExitAuthorityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9885AdmissionContinuityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9892Restore9793Test.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHold9807.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9880MemeExitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9880MemeExitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateLotExitAuthorityTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ShortObservation9884.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9892Restore9793Test.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a59cdc6707864e78d600628576b967c2172ac3a7512aa618b6a94b7e6433fee5",
+    "tested_change": "4cec69b49c242dcdacc3dc1a1801a2c57b8cddf5b306e4b864797c7cf17474ee",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Protected replay through the live function: 94gHQf, C44Mhq, 6tnF34 signed on 5.0.9889, wait on 5.0.9891; 8pyD4T and 2H3oWM wait on both; 613w3AVZ bought on both; CM8HcX49 waits on both (owner-accepted).",
-    "No phone run of 5.0.9891 exists."
+    "613w3AVZ (5.0.9793 buy, stage NO_SETUP, HIGHER_LOW_PULLBACK, +33.5 %): with a setup fired on its frame and no live menu pick, main 9890's code drops that setup from the live set and refuses LIVE_NO_SETUP_UNPROVEN_9678 (read from the code, not run); this build's decide8136 does not refuse it, and refuses with nothing fired (Aate9892Restore9793Test, unit test, CI run pending).",
+    "CBXQ4kVP (+20.8 %, sold +22 %, then x4.78): no minute flow at its sale was kept; the hold's read now matches 9807's (Aate9880MemeExitTest).",
+    "No phone run of 5.0.9892 exists."
   ]
 }

@@ -45,21 +45,24 @@ object RunnerHold9807 {
         netSol60s.isFinite() && netSol60s > 0.0 && buySharePct.isFinite() && buySharePct >= MIN_SHARE_9807 &&
             distinctBuyers60s >= MIN_BUYERS_9807 && buyTx15s >= 1
 
-    internal fun arriving9880(flow: com.lifecyclebot.engine.market.BuyerFlow8666.RunnerDemand9880): Boolean =
-        flow.solShare.isFinite() && flow.solShare >= MIN_SHARE_9807 &&
-            arriving9807(flow.netSol, flow.tradeShare, flow.buyers, flow.buys15s)
-
     /** Pure: does a due green exit wait? In profit, buyers arriving, above the position's own higher low. */
     internal fun holds9807(grossPct: Double, higherLow: Double, arriving: Boolean): Boolean =
         grossPct.isFinite() && grossPct > 0.0 && arriving && grossPct > higherLow
 
-    /** A green exit is due on LIVE [positionId] of [mint] at gross [grossPct]: true when it waits on the coin's own buyers. */
+    /**
+     * A green exit is due on [positionId] of [mint] at gross [grossPct]: true when it waits on the coin's own buyers.
+     * V5.0.9892 (R921) — the coin's own one-minute flow is read as 5.0.9807 read it (BuyerFlow8666.read: every print the
+     * coin's flow holds, its SOL bought share, distinct buyers, a buy in 15 s). 9880 read only signed, timed, live-socket
+     * prints and asked a second 55 % share of the trade count: CBXQ4kVP's hour after its +22 % sale (141 SOL bought, 117 sold,
+     * on to x4.78) is the case this hold exists for, and paper's provider prints carried no such flags, so paper never held.
+     * The position's own path is still cut at [nowMs] (9880): no later point moves its higher low.
+     */
     fun holds(mint: String, positionId: String, grossPct: Double, nowMs: Long): Boolean {
         if (!grossPct.isFinite() || grossPct <= 0.0) return false
-        val v = try { com.lifecyclebot.engine.market.BuyerFlow8666.runnerDemand9880(mint, nowMs) } catch (_: Throwable) { null }
+        val v = try { com.lifecyclebot.engine.market.BuyerFlow8666.read(mint, nowMs) } catch (_: Throwable) { null }
         if (v == null) { blind.incrementAndGet(); return false }
         val path = try { PositionExcursion8082.points9441(positionId) } catch (_: Throwable) { emptyList() }
-        val hold = holds9807(grossPct, higherLow9807(path, nowMs), arriving9880(v))
+        val hold = holds9807(grossPct, higherLow9807(path, nowMs), arriving9807(v.netSol60s, v.buySharePct, v.distinctBuyers60s, v.buyTx15s))
         (if (hold) held else released).incrementAndGet()
         return hold
     }
