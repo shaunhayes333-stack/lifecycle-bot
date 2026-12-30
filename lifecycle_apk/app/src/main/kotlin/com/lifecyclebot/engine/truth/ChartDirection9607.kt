@@ -725,7 +725,12 @@ object ChartDirection9607 {
             val sol = PriceShapeBars8287.solUsd8287(nowMs)
             if (usd > 0.0 && sol > 0.0) usd / sol else Double.NaN
         } catch (_: Throwable) { Double.NaN }
-        val supported = topSupport9910(own, v.distinctBuyers60s, v.atMs, mcapSol, nowMs)
+        // V5.0.9930: the same minute by wallet, the creator's own buys left out
+        val spread = try {
+            if (own.flowMs > 0L) com.lifecyclebot.engine.market.BuyerFlow8666.spread9930(mint, nowMs, own.flowMs,
+                LaunchFacts8840.creatorOf9930(mint)) else null
+        } catch (_: Throwable) { null }
+        val supported = topSupport9910(own, v.distinctBuyers60s, v.atMs, mcapSol, nowMs, spread)
         return if (supported == own.supported9910) own else own.copy(supported9910 = supported)
     }
 
@@ -751,21 +756,27 @@ object ChartDirection9607 {
     internal const val TOP_NET_SHARE_9910 = 0.10
     internal const val TOP_PACE_X_9911 = 2.0
     internal const val ONE_BUY_SHARE_9928 = 0.5
-    internal fun topSupport9910(w: Wave9735, distinctBuyers60s: Int, viewAtMs: Long, mcapSol: Double, nowMs: Long): Boolean {
+    internal fun topSupport9910(w: Wave9735, distinctBuyers60s: Int, viewAtMs: Long, mcapSol: Double, nowMs: Long,
+                                spread: com.lifecyclebot.engine.market.BuyerFlow8666.Spread9930? = null): Boolean {
         if (viewAtMs <= 0L || nowMs - viewAtMs !in 0L..OWN_BUYERS_FRESH_MS_9826) return false
         if (w.buys < MIN_BUYS_9735 || distinctBuyers60s < MIN_BUYS_9735) return false
-        val all = w.buySol; val sell = w.sellSol
-        if (!all.isFinite() || !sell.isFinite() || w.flowMs <= 0L) return false
-        // V5.0.9928: one buy is one wallet, and one wallet is not the coin's buyers. The largest buy may not be most of the
-        // wave, and the support is read without it (mimbo: the creator's 15.98 SOL at birth, then one wallet's 59.0 SOL)
-        val top = w.maxBuySol9928.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        if (!w.buySol.isFinite() || !w.sellSol.isFinite() || w.flowMs <= 0L) return false
+        // V5.0.9928 / 9930: one wallet is not the coin's buyers. With its signed wallets of the window (BuyerFlow8666), each
+        // wallet's net SOL, the creator's buys left out: three or more net buyers, the largest one wallet no more than half
+        // of their buying, and the support read without it. Without wallets, one buy print stands for one wallet.
+        // (mimbo: the creator's 15.98 SOL at birth, then one wallet's 59.0 SOL at 31 s, 75.0 of its 87.07 SOL)
+        val byWallet = spread != null && spread.wallets > 0 && nowMs - spread.atMs in 0L..OWN_BUYERS_FRESH_MS_9826
+        val all = if (byWallet) spread!!.bought else w.buySol
+        val sell = if (byWallet) spread!!.sold else w.sellSol
+        val top = (if (byWallet) spread!!.top else w.maxBuySol9928).takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        if (byWallet && spread!!.wallets < MIN_BUYS_9735) return false
         if (top > ONE_BUY_SHARE_9928 * all) return false
         val buy = all - top
         if (buy <= sell) return false
         val priorMs = w.lifeSpanMs - w.flowMs
         if (priorMs >= w.flowMs && w.lifeBuySol.isFinite() && w.lifeSellSol.isFinite()) {
-            val priorBuy = (w.lifeBuySol - all).coerceAtLeast(0.0)
-            val priorSell = (w.lifeSellSol - sell).coerceAtLeast(0.0)
+            val priorBuy = (w.lifeBuySol - w.buySol).coerceAtLeast(0.0)
+            val priorSell = (w.lifeSellSol - w.sellSol).coerceAtLeast(0.0)
             val pace = buy / w.flowMs >= TOP_PACE_X_9911 * priorBuy / priorMs
             val share = priorBuy + priorSell <= 0.0 || buy / (buy + sell) >= priorBuy / (priorBuy + priorSell)
             return pace && share

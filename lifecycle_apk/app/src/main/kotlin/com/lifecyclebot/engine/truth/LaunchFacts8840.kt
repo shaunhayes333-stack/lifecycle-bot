@@ -662,6 +662,13 @@ object LaunchFacts8840 {
     internal fun resetForTest8840() { createsLoaded9436 = true; live.clear(); creators.clear(); creates.set(0); printsSeen.set(0); retired.set(0); full.set(0); attached9340.set(0); evictedDead9340.set(0); unseenWhy9340.clear(); lastEvictMs9340 = 0L }
 
     /** V5.0.9515 — a heard or restored create of [mint]: (chain ms, create signature), or null without both. Read-only. */
+    /** V5.0.9930 (R936): the wallet that created [mint], when its create was heard or recovered. */
+    fun creatorOf9930(mint: String): String? {
+        if (!createsLoaded9436 && com.lifecyclebot.AATEApp.appContextOrNull() == null) return null
+        ensureCreatesLoaded9436()
+        return creators[mint.trim()]?.creator?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
     fun heardCreate9515(mint: String): Pair<Long, String>? {
         if (!createsLoaded9436 && com.lifecyclebot.AATEApp.appContextOrNull() == null) return null   // never load before the app exists
         ensureCreatesLoaded9436()

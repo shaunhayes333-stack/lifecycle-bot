@@ -67,6 +67,32 @@ class Aate9910TopSupportTest {
         assertFalse(s(wave(44, 24.89, 2.55, 26.97, 4.12, 60_000L, 30_000L, maxBuy = 20.0)))
     }
 
+    /** V5.0.9930 — by wallet: each wallet's net SOL of the window, the creator's buys left out (mimbo's chain tape). */
+    @Test fun walletsNotBuysCarryIt() {
+        fun rows(vararg r: Triple<String, Double, Boolean>): Array<Any> {
+            val n = r.size
+            val at = LongArray(n) { now - 30_000L + it * 100L }; val sol = DoubleArray(n) { r[it].second }
+            val flags = ByteArray(n) { if (r[it].third) 1 else 0 }; val wal = Array<String?>(n) { r[it].first }
+            return arrayOf(at, sol, flags, wal, n)
+        }
+        fun spread(creator: String?, vararg r: Triple<String, Double, Boolean>) = rows(*r).let {
+            com.lifecyclebot.engine.market.BuyerFlow8666.spreadOf9930(it[0] as LongArray, it[1] as DoubleArray, it[2] as ByteArray,
+                @Suppress("UNCHECKED_CAST") (it[3] as Array<String?>), it[4] as Int, now, 60_000L, creator)
+        }
+        val w = wave(25, 75.82, 0.28, 75.82, 0.28, 31_000L, 60_000L)
+        // one wallet split into ten buys is one wallet
+        val oneInTen = spread(null, *Array(10) { Triple("HXos9G", 5.9, true) }, Triple("a", 0.1, true), Triple("b", 0.1, true), Triple("c", 0.1, true))!!
+        assertEquals(4, oneInTen.wallets)
+        assertFalse(cd.topSupport9910(w, 25, now - 2_000L, 345.0, now, oneInTen))
+        // the creator's own buy is left out: mimbo's 15.98 SOL at birth with 21 small buyers is not support
+        val dev = spread("8oi3cD", Triple("8oi3cD", 15.98, true), *Array(21) { Triple("w$it", 0.03, true) })!!
+        assertEquals(21, dev.wallets)
+        assertFalse(cd.topSupport9910(wave(22, 16.61, 0.1, 16.61, 0.1, 14_000L, 60_000L), 22, now - 2_000L, 67.0, now, dev))
+        // twenty-five real buyers carry it
+        val broad = spread(null, *Array(25) { Triple("w$it", 2.4, true) })!!
+        assertTrue(cd.topSupport9910(w, 25, now - 2_000L, 345.0, now, broad))
+    }
+
     @Test fun thinBuyersAtTheTopStillWait() {
         val thin = ChartDirection9607.Wave9735(4, 0.29, 0.0, 1.0, 0.0, false, 85.0, 0.5, 64_000L, 60_000L, supported9910 = true)
         assertEquals(cd.THIN_AT_TOP_REASON_9852, cd.waveWait9735(thin, 1.0))
@@ -75,7 +101,7 @@ class Aate9910TopSupportTest {
     @Test fun theSupportIsReadAtEveryLiveDoor() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
         val own = src.substring(src.indexOf("internal fun ownBuyers9826("))
-        assertTrue(own.contains("topSupport9910(own, v.distinctBuyers60s, v.atMs, mcapSol, nowMs)"))
+        assertTrue(own.contains("topSupport9910(own, v.distinctBuyers60s, v.atMs, mcapSol, nowMs, spread)"))
         assertTrue(src.contains("!w.supported9910 -> TOP_REASON_9735"))
     }
 }

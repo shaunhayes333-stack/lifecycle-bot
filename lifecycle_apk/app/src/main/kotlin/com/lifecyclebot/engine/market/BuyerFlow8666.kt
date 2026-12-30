@@ -472,6 +472,41 @@ object BuyerFlow8666 {
         }.sortedByDescending { it.second }.take(limit).map { it.first }
     }
 
+    /**
+     * V5.0.9930 (R936) — the coin's own buying by wallet over its last [windowMs]: each wallet's net SOL (buys less sells),
+     * the creator's buys left out and its sells kept. [bought] is the net of the wallets that bought more than they sold,
+     * [top] the largest one wallet's net, [wallets] how many such wallets. One wallet in ten buys is one wallet.
+     */
+    data class Spread9930(val bought: Double, val sold: Double, val top: Double, val wallets: Int, val atMs: Long)
+
+    /** Pure, over time-ordered rows (the store's own arrays or a test's). */
+    internal fun spreadOf9930(at: LongArray, sol: DoubleArray, flags: ByteArray, wallet: Array<String?>, n: Int,
+                              nowMs: Long, windowMs: Long, creator: String?): Spread9930? {
+        val net = HashMap<String, Double>(); var creatorSold = 0.0; var newest = 0L
+        for (i in 0 until n) {
+            val t = at[i]
+            if (t > nowMs || nowMs - t > windowMs) continue
+            val w = (wallet[i] ?: "").trim()
+            val s = sol[i]
+            if (w.isEmpty() || !s.isFinite() || s <= 0.0) continue
+            val buy = (flags[i].toInt() and F_BUY) != 0
+            if (t > newest) newest = t
+            if (creator != null && w == creator) { if (!buy) creatorSold += s; continue }
+            net[w] = (net[w] ?: 0.0) + if (buy) s else -s
+        }
+        if (newest == 0L) return null
+        var bought = 0.0; var sold = creatorSold; var top = 0.0; var wallets = 0
+        for (v in net.values) {
+            if (v > 0.0) { bought += v; wallets++; if (v > top) top = v } else sold -= v
+        }
+        return Spread9930(bought, sold, top, wallets, newest)
+    }
+
+    fun spread9930(mint: String, nowMs: Long, windowMs: Long, creator: String?): Spread9930? {
+        val q = prints[mint] ?: return null
+        return synchronized(q) { spreadOf9930(q.at, q.sol, q.flags, q.wallet, q.size, nowMs, windowMs, creator) }
+    }
+
     // ── V5.0.9822 — the read itself, in native/aate_core flow.rs (flowRead, ABI 9822) over the store's own arrays. ──
     private class Work9822 {
         var table = IntArray(64); var scratch = DoubleArray(96); val out = DoubleArray(27)

@@ -1740,3 +1740,5 @@ R936 amended (5.0.9928): support at the high is read without the wave's largest 
 
 ## R611. CORE's own bar waits while the coin's own tape is too thin to read (5.0.9929)
 When CORE would refuse a coin on its own ensemble bar and the coin's own record holds under 8 trades or under 20 s of them, CORE waits on the coin's tape and is asked again on its next print, for at most 180 s from its first trade. Owner, 31 December 2026: "build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer". Evidence: 5.0.9902, MIL (+1,495 %) refused by CORE's bar 6 s after birth on 5 trades; its run started at 76 s. Test: Aate9929CoreTapeWaitTest.
+
+R936 amended (5.0.9930): support at the high is read by wallet (each wallet's net SOL in the window, the creator's buys left out, three or more net buyers, the largest wallet no more than half and left out). Before: by buy print. Coins: mimbo's creator buy at birth and one wallet's 59.0 SOL at 31 s both wait.

@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9929",
-  "baseline": "2c5750f376cf540e4557b2fd5ebcb7ed502491e0",
+  "version": "5.0.9930",
+  "baseline": "de89942eb4c3eaa1589a57bc4c11264da1f276dc",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin with fewer than 8 trades or 20 s of tape cannot be judged by CORE's ensemble; waiting for its own next prints lets CORE read launches like MIL on a real tape.",
+  "hypothesis": "5.0.9928 read one buy print as one wallet, so one wallet in ten prints, or the creator's buy beside a larger one, still counted. Support at the high is now read by wallet (each wallet's net SOL in the window, the creator's buys left out, the largest wallet no more than half and left out).",
   "authority": {
-    "entry": "CORE waits instead of refusing on its own bar while the coin's tape is thin (at most 180 s).",
+    "entry": "ChartDirection9607.topSupport9910 reads BuyerFlow8666.spread9930 (the coin's own wallets).",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A thin coin is re-asked on each print for up to 3 minutes before CORE's bar refuses it"
+    "A coin carried by its creator or one wallet now waits at its high",
+    "BuyerFlow8666 keeps 256 prints: on a very busy coin the wallet window can be shorter than the flow window, reading less buying (stricter)"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One record read (life9909) on CORE's own-bar path only.",
+      "mechanism": "One pass over at most 256 prints, under the mint's own lock, on a wave read at the high.",
       "measure": "coreTapeWait9929 in runnerGrab8343's status line and CORE's decisions on runners per coin.",
       "acceptance": "No runner refused by CORE's own bar on under 8 trades in its first 20 s.",
-      "missing": "No phone run of 5.0.9929 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9930 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,8 +57,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -70,15 +72,17 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9929CoreTapeWaitTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8861RunnerModelTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8861RunnerModelTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9929CoreTapeWaitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9929CoreTapeWaitTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "1e74f04a0e274a0cc504e54f18017768619aa8d95137952bb38f4a0e046221d8",
+    "tested_change": "58be4ea1c7f45c5ceff1fea71300a17b757dc52967a3ca78f94481754effaf4f",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
