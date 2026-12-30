@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9917",
-  "baseline": "bf63b18bb1221bd630b7dc5e56278ec397fbe3cf",
+  "version": "5.0.9918",
+  "baseline": "04989709dcad7bbd2e48fe4de1d0fc14db0180d7",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A module with no proven per-coin edge should not veto entries or delay them; taking the Cortex's refusal and its synchronous assess off the decision gate removes up to 354 ms per cache miss and any pooled-record refusal, while its read keeps being filed to grade its rebuild.",
+  "hypothesis": "The lanes read a curve's depth from a frame heard late instead of the chain's newer statement of its reserves; keeping the chain's own statements in order in the coin's record gives the exact depth.",
   "authority": {
-    "entry": "The Cortex refuses no entry in any mode; its read is advisory.",
+    "entry": "Launch lanes read an active SOL curve's liquidity from the chain's newest statement of its reserves; the buy door still re-reads before a send.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A paper entry the Cortex's pooled scoreboard or timing would have refused now goes on to the other doors",
-    "A first-seen candidate is judged without a Cortex read until its scheduled assess lands"
+    "A PumpPortal frame newer on the chain than the record's statement by under its own lag is read after the record's statement for up to 30 s"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No assess on the decision path; one cached read and counters per call.",
-      "measure": "assessMs8187 on the decision path and heardToDecision9075, same device and mode; ADVISORY_WOULD_REFUSE counts by coin for the rebuild's replay.",
-      "acceptance": "No Cortex refusal at the gate; no synchronous assess on a cache miss.",
-      "missing": "No phone run of 5.0.9917 exists. No measured operational or financial gain."
+      "mechanism": "Two array writes per decoded event; one record read per hydrate; no fetch.",
+      "measure": "LANE_LIQ_UNHYDRATED_DEFER_8140 per lane coin by coin, buyFloor9912 chainReserves9918 and applied counts, same device and mode.",
+      "acceptance": "No runner deferred at liq=$0 while the chain has stated reserves for it after the held reading.",
+      "missing": "No phone run of 5.0.9918 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,7 +56,11 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveReserves7951.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,23 +71,26 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9917CortexNoVetoTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8310SelectionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8019TruthGuardsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9912BuyFloorTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9917CortexNoVetoTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveReserves7951.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9918ChainReservesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "8f4c648185b0717e9993792f567bb93052d9062269c06f273c12996bd4f35b05",
+    "tested_change": "ceb9615060a29eb501af7e2cd51e29d2a92ee08cdc9e7daa08db1198ebb61fdd",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9902: 361 calls, 0 refusals, assess p90 354 ms.",
-    "No phone run of 5.0.9917 exists."
+    "5.0.9902: Ck1sZx at liq=$0, reading 519 ms old, about 10 SOL in its curve by its own trades.",
+    "No phone run of 5.0.9918 exists."
   ]
 }

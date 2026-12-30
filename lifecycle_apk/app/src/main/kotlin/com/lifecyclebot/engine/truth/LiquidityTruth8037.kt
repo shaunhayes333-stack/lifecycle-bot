@@ -73,21 +73,36 @@ object LiquidityTruth8037 {
     private val buyFloorApplied9912 = AtomicLong(0L)
     private val buyAt9912 = ThreadLocal.withInitial { LongArray(1) }
 
-    /** V5.0.9912 (R604): writes the curve's floor from the coin's own newest buy when it beats the reading [curveReal] (SOL). */
+    private val chainReserves9918 = AtomicLong(0L)
+
+    /**
+     * V5.0.9918 (R607): the curve's depth from the chain's own last statement of its reserves (a decoded trade event at its chain
+     * second, or an account read) in the coin's record, when that statement is at least as new as the reading this store holds,
+     * or when the held reading is a stream frame stamped with the phone's clock and the chain's statement is under 30 s old.
+     * Without one, the floor from the coin's own newest buy (R604) is the fallback. [curveReal] is the reading's real SOL.
+     */
     private fun buyFloor9912(ts: TokenState, curveReal: Double?, now: Long) {
         val mint = ts.mint
         if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint)) return
         if (!com.lifecyclebot.network.QuoteTruth8952.solCurveKnown9865(mint)) return
-        val readAt = CurveReserves7951.readingAtMs8173(mint) ?: 0L
-        val at = buyAt9912.get()
-        val floor = CoinRecord9909.curveBuyFloorSol9912(mint, readAt, at)
-        if (floor.isNaN() || floor <= (curveReal ?: 0.0)) return
         val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
         if (!solUsd.isFinite() || solUsd <= 0.0) return
+        val readAt = CurveReserves7951.readingAtMs8173(mint) ?: 0L
+        val at = buyAt9912.get()
+        val chain = CoinRecord9909.reservesReal9918(mint, at)
+        if (!chain.isNaN() && (at[0] >= readAt || (CurveReserves7951.phoneStampedFrame9918(mint) && now - at[0] in 0L..CHAIN_FRESH_MS_9918))) {
+            if (TokenFacts.writeLiquidity(ts, chain * solUsd, "CHAIN_RESERVES_9918", TokenFacts.Rank.CHAIN, at[0], now)) chainReserves9918.incrementAndGet()
+            return
+        }
+        val floor = CoinRecord9909.curveBuyFloorSol9912(mint, readAt, at)
+        if (floor.isNaN() || floor <= (curveReal ?: 0.0)) return
         if (TokenFacts.writeLiquidity(ts, floor * solUsd, "OWN_BUY_FLOOR_9912", TokenFacts.Rank.CHAIN, at[0], now)) buyFloorApplied9912.incrementAndGet()
     }
 
-    fun buyFloorLine9912(): String = "buyFloor9912{applied=${buyFloorApplied9912.get()}}"
+    /** V5.0.9918 — a chain statement of the reserves this young beats a phone-stamped stream frame. */
+    const val CHAIN_FRESH_MS_9918 = 30_000L
+
+    fun buyFloorLine9912(): String = "buyFloor9912{applied=${buyFloorApplied9912.get()} chainReserves9918=${chainReserves9918.get()}}"
 
     fun hydrate8037(ts: TokenState): Double {
         val now = System.currentTimeMillis()

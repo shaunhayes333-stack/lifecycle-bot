@@ -12712,7 +12712,7 @@
     },
     {
       "id": "R604_A_CURVE_ITS_OWN_BUY_FILLED_IS_NOT_ZERO_9912",
-      "rule": "On an active, SOL-quoted pump.fun curve, when the coin's own newest trade is a buy filed after the curve reading held, the curve's real SOL is read at no less than the invariant at that buy's own price with the highest fee off, at CHAIN rank and the buy's chain time; a later sell, a newer reading, a graduated or non-SOL curve, or a price beyond a complete curve gives none.",
+      "rule": "On an active, SOL-quoted pump.fun curve, when the coin's own newest trade is a buy filed after the curve reading held, the curve's real SOL is read at no less than the invariant at that buy's own price with the highest fee off, at CHAIN rank and the buy's chain time; a later sell, a newer reading, a graduated or non-SOL curve, or a price beyond a complete curve gives none. Since 5.0.9918 (R607) the floor is the fallback when the record holds no chain statement of the reserves.",
       "owner": "Owner 31 Dec 2026: \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\"",
       "evidence": "5.0.9902 report: Ck1sZx (+6,380 %) and 8w3PDT (+376 %) deferred LANE_LIQ_UNHYDRATED at liq=$0, reserve read 519 ms old, own trades at about 10 SOL of curve.",
       "datamap": "## 5.0.9912. A curve the coin's own newest buy filled is not read at $0 (R604)",
@@ -12741,6 +12741,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9912. A curve the coin's own newest buy filled is not read at $0 (R604)",
           "approval": "Owner 31 Dec 2026: \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\" (relayed by the coordinator: lanes read data the bot already holds)."
+        },
+        {
+          "version": "5.0.9918",
+          "change": "Before: the newest buy's floor was the record's only curve read. After: the chain's own last statement of the reserves comes first and the floor is the fallback (R607).",
+          "datamap": "## 5.0.9918. A curve's depth is the chain's own last statement of its reserves (R607)",
+          "approval": "Owner 31 Dec 2026: \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\" (relayed by the coordinator: take the curve's exact reserves from the newest trade event, the floor only as fallback)."
         }
       ]
     },
@@ -12891,6 +12897,44 @@
           "change": "Added. Before: paper refusals on the pooled scoreboard and timing; live refusals once proven over the stack; a synchronous assess on a cache miss. After: no refusal, no wait, read off the path. Coins: none of 5.0.9902's runners was refused by it (refusedLive=0); the change is the owner's rule for an unproven module, and removes up to 354 ms from the decision path.",
           "datamap": "## 5.0.9917. The Cortex holds no veto at the decision gate (R606)",
           "approval": "Owner 31 Dec 2026: \"the Cortex is garbage\" (relayed by the coordinator: until the rebuild replays better on named coins, the Cortex has no veto at the decision gate)."
+        }
+      ]
+    },
+    {
+      "id": "R607_A_CURVES_DEPTH_IS_THE_CHAINS_OWN_STATEMENT_9918",
+      "rule": "The coin's record keeps the curve's reserves as the chain last stated them (decoded trade event at its chain second, or account read), newest first, never a phone-stamped frame; the lanes' liquidity for an active SOL pump.fun curve is that statement when at least as new as the held reading, or under 30 s old against a phone-stamped frame; R604's floor is the fallback.",
+      "owner": "Owner 31 Dec 2026: \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\"",
+      "evidence": "5.0.9902: Ck1sZx read real SOL 0 on a reading 519 ms old while its own trades put about 10 SOL in the curve; PumpPortal frames are stamped with the phone's receive time and outrank later chain-timed trades.",
+      "datamap": "## 5.0.9918. A curve's depth is the chain's own last statement of its reserves (R607)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "com.lifecyclebot.engine.truth.CurveReserves7951.noteChainReserves9918(mint, ev.virtualSol, ev.virtualTokens,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt",
+          "contains": "com.lifecyclebot.engine.truth.CurveReserves7951.noteChainReserves9918(mint, ev.virtualSol, ev.virtualTokens, ev.realSol,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveReserves7951.kt",
+          "contains": "if (!byTrade9729) noteChainReserves9918(mint, virtualSol, virtualTokens, realSol, atMs, converted9106)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt",
+          "contains": "val chain = CoinRecord9909.reservesReal9918(mint, at)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiquidityTruth8037.kt",
+          "number": "const val CHAIN_FRESH_MS_9918 = ([0-9_]+)L",
+          "max": 30000
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9918",
+          "change": "Added.",
+          "datamap": "## 5.0.9918. A curve's depth is the chain's own last statement of its reserves (R607)",
+          "approval": "Owner 31 Dec 2026: \"all that data is in the bot. we were meant to have built a smart rust data processor to solve the internal data interpretation speed and supply issues\" (relayed by the coordinator: take the curve's exact reserves from the newest trade event, the floor only as fallback)."
         }
       ]
     }

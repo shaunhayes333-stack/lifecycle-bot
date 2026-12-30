@@ -78,10 +78,30 @@ object CurveReserves7951 {
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) return
         if (!virtualSol.isFinite() || virtualSol <= 0.0) return
         if (!realSol.isFinite() || realSol < 0.0) return
+        // V5.0.9918 (R607) — an account read is the chain's statement at the read: the coin's record keeps it
+        if (!byTrade9729) noteChainReserves9918(mint, virtualSol, virtualTokens, realSol, atMs, converted9106)
         if (put(mint, virtualSol, virtualTokens, realSol, atMs, true, converted9106, byTrade9729) == null) return
         if (converted9106) pairedWrites9106.incrementAndGet()
         try { LiquidityTruth8037.onCurveObserved8346(mint, realSol, fromAccount = true, atMs = atMs) } catch (_: Throwable) {}   // V5.0.8346 — the curve read writes the tick
         try { ChainConfirm8950.curveObserved9326(mint.trim()) } catch (_: Throwable) {}   // V5.0.9326
+    }
+
+    /**
+     * V5.0.9918 (R607) — a decoded pump.fun trade event's own reserves at its own chain time, into the coin's record before this
+     * store's newest-row rule runs: a stream frame stamped with the phone's clock can make this store refuse a newer chain
+     * trade (tradeAt9729 answers 0), and the record keeps the chain's own order. A paired (non-SOL) event only when converted.
+     */
+    fun noteChainReserves9918(mint: String, vSol: Double, vTok: Double, realSol: Double, chainAtMs: Long, converted9106: Boolean) {
+        if (!PumpCurveKeys7269.isPumpMint8658(mint) || !vSol.isFinite() || vSol <= 0.0) return
+        if (!converted9106 && !com.lifecyclebot.network.QuoteTruth8952.solCurveKnown9865(mint)) return
+        val real = if (realSol.isFinite() && realSol >= 0.0) realSol else realSolFromVirtual7951(vSol)
+        try { CoinRecord9909.reserves9918(mint, real, vSol, vTok, chainAtMs) } catch (_: Throwable) {}
+    }
+
+    /** V5.0.9918 — true when this coin's held reading is a stream frame stamped with the phone's clock (not a chain event or account read). */
+    fun phoneStampedFrame9918(mint: String): Boolean {
+        val r = rows[mint.trim()] ?: return false
+        return synchronized(r) { !r.accountObserved && !r.byTrade9729 }
     }
 
     data class AcceptedObservation8385(val atMs: Long, val source: String, val version: Long)

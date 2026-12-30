@@ -1147,6 +1147,11 @@ object ChainLaunchFeed8179 {
             )
             if (com.lifecyclebot.engine.truth.LaunchEvidence8136.noteSwap8136(mint, key)) tradeSwapsNew.incrementAndGet()
             val now9729 = System.currentTimeMillis()
+            // V5.0.9918 (R607) — the event's own reserves at its own chain second go into the coin's record first
+            if (ev.virtualSol > 0.0 && ev.virtualTokens > 0.0) try {
+                com.lifecyclebot.engine.truth.CurveReserves7951.noteChainReserves9918(mint, ev.virtualSol, ev.virtualTokens, ev.realSol,
+                    PumpSwapTape8307.eventMs8307(ev.timestampSec, now9729), converted9106 = ev.quote8952 != QuoteTruth8952.SOL)
+            } catch (_: Throwable) {}
             val tradeAt9729 = com.lifecyclebot.engine.truth.CurveReserves7951.tradeAt9729(mint, PumpSwapTape8307.eventMs8307(ev.timestampSec, now9729), now9729)
             if (ev.virtualSol > 0.0 && ev.virtualTokens > 0.0 && tradeAt9729 > 0L) {
                 com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol, tradeAt9729,

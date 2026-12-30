@@ -36,6 +36,12 @@ object CoinRecord9909 {
     /** V5.0.9912 (R604) — the coin's newest buy (its own price, chain time); 0 when its newest trade is not a buy. */
     private val buyPx = DoubleArray(CAP_9909)
     private val buyAt = LongArray(CAP_9909)
+    /** V5.0.9918 (R607) — the curve's reserves as the chain last stated them (a decoded trade event or an account read): real
+     *  SOL, virtual SOL, virtual tokens, and the chain's time of that statement. */
+    private val resReal = DoubleArray(CAP_9909)
+    private val resVSol = DoubleArray(CAP_9909)
+    private val resVTok = DoubleArray(CAP_9909)
+    private val resAt = LongArray(CAP_9909)
     private val slots = ConcurrentHashMap<String, Int>()
     private val stripes = Array(STRIPES) { Any() }
     private val alloc = Any()
@@ -70,6 +76,7 @@ object CoinRecord9909 {
                 java.util.Arrays.fill(d, s * ND_9909, (s + 1) * ND_9909, 0.0)
                 java.util.Arrays.fill(l, s * NL_9909, (s + 1) * NL_9909, 0L)
                 buyPx[s] = 0.0; buyAt[s] = 0L
+                resReal[s] = 0.0; resVSol[s] = 0.0; resVTok[s] = 0.0; resAt[s] = 0L
                 owner[s] = mint
                 slots[mint] = s
             }
@@ -189,15 +196,44 @@ object CoinRecord9909 {
         return if (real > 0.0 && real <= MAX_ACTIVE_REAL_SOL_9912) real else Double.NaN
     }
 
+    private val reservesNoted9918 = AtomicLong()
+
+    /**
+     * V5.0.9918 (R607) — the curve's reserves as the chain stated them at [chainAtMs]: a decoded pump.fun trade event (its own
+     * virtual and real reserves after the trade, at its chain second) or an account read (at the read). The newest statement
+     * wins; at an equal time the later arrival wins (the stream's own order). A stream frame stamped with the phone's clock is
+     * never written here.
+     */
+    fun reserves9918(mint: String, realSol: Double, vSol: Double, vTok: Double, chainAtMs: Long) {
+        if (mint.isBlank() || !realSol.isFinite() || realSol < 0.0 || chainAtMs <= 0L) return
+        val s = slotFor(mint)
+        synchronized(stripe(s)) {
+            if (owner[s] != mint || chainAtMs < resAt[s]) return
+            resReal[s] = realSol; resVSol[s] = vSol; resVTok[s] = vTok; resAt[s] = chainAtMs
+        }
+        reservesNoted9918.incrementAndGet()
+    }
+
+    /** V5.0.9918 — the curve's real SOL as the chain last stated it, NaN without one; [atOut] gets that statement's time. */
+    fun reservesReal9918(mint: String, atOut: LongArray? = null): Double {
+        val s = slots[mint] ?: return Double.NaN
+        return synchronized(stripe(s)) {
+            if (owner[s] != mint || resAt[s] <= 0L) return Double.NaN
+            atOut?.let { if (it.isNotEmpty()) it[0] = resAt[s] }
+            resReal[s]
+        }
+    }
+
     fun statusLine9909(): String =
         "coinRecord9909{coins=${slots.size}/$CAP_9909 trades=${trades.get()} ignored=${ignored.get()} seeds=${seeds.get()} " +
-            "births=${births.get()} evicted=${evicted.get()} nativeAbsent=${nativeAbsent.get()}}"
+            "births=${births.get()} reserves9918=${reservesNoted9918.get()} evicted=${evicted.get()} nativeAbsent=${nativeAbsent.get()}}"
 
     internal fun resetForTest9909() {
         synchronized(alloc) {
             slots.clear(); java.util.Arrays.fill(owner, null); next = 0
             java.util.Arrays.fill(d, 0.0); java.util.Arrays.fill(l, 0L)
             java.util.Arrays.fill(buyPx, 0.0); java.util.Arrays.fill(buyAt, 0L)
+            java.util.Arrays.fill(resReal, 0.0); java.util.Arrays.fill(resVSol, 0.0); java.util.Arrays.fill(resVTok, 0.0); java.util.Arrays.fill(resAt, 0L)
         }
         trades.set(0); ignored.set(0); nativeAbsent.set(0); seeds.set(0); evicted.set(0); births.set(0)
     }

@@ -682,6 +682,12 @@ object HeliusCurveTape8354 {
         // V5.0.9106 — a paired curve's event states its own virtual and real reserves, already valued in SOL at its quote
         //    asset's chain rate: filed as the curve's reading (the 30-SOL arithmetic of a frame never runs on it)
         // V5.0.9729 — the trade's own chain second, and only when nothing later is known about this curve (0 = older)
+        // V5.0.9918 (R607) — the event's own reserves at its own chain second go into the coin's record first
+        try {
+            com.lifecyclebot.engine.truth.CurveReserves7951.noteChainReserves9918(mint, ev.virtualSol, ev.virtualTokens,
+                if (ev.quote8952 != QuoteTruth8952.SOL || ev.mayhem9726 == true) ev.realSol else Double.NaN,
+                PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs), converted9106 = ev.quote8952 != QuoteTruth8952.SOL)
+        } catch (_: Throwable) {}
         val tradeAt9729 = com.lifecyclebot.engine.truth.CurveReserves7951.tradeAt9729(mint, PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs), nowMs)
         if (tradeAt9729 > 0L) try {
             if (ev.quote8952 != QuoteTruth8952.SOL && ev.realSol.isFinite() && ev.realSol >= 0.0)
