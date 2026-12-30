@@ -885,7 +885,7 @@ object SpecialistBrainBridge7542 {
                 when { ensemble -> "CORE_ENSEMBLE_${s.take(4).joinToString("+") { it.lane }}"
                     fallback -> "CORE_GENERALIST_NO_SPECIALIST_FIT"
                     green9608 -> com.lifecyclebot.engine.truth.ChartDirection9607.CORE_GREEN_REASON_9608
-                    else -> RunnerGrabLane8343.coreYieldReason8343(s.isEmpty(), out.values) },
+                    else -> RunnerGrabLane8343.coreYieldReason8343(s.isEmpty(), out.values, ts.mint, now) },
                 a?.setup ?: "MAINSTREAM_CRYPTO_SWING", "core_native_ensemble", "core_inherit_ensemble_exit",
                 1.0, 0.8, 1.0, NativeCandidateValues8527.coreTools(s))
                 .copy(firedSetup8535 = fired8651, signalAtMs8535 = now)

@@ -31,7 +31,8 @@ class Aate8539CortexEarnsAndFluidFloorsTest {
         val auth = cx.substringAfter("private fun authorityFraction8366(lane: String): Double {").substringBefore("/** Caller holds the lock. What keeps")
         assertTrue("authority (sizing, overrule, STRONG evidence, ordering, native grants) is zero until proven",
             auth.contains("if (!beatsStack8539(lane)) { entryGrants8506.remove(lane); return 0.0 }"))
-        assertTrue("live refusals other than hard safety", cx.contains("if (nativeOwnsSelection8506(laneRaw) || (!paper && !provenOverStack8539(laneRaw))) {"))
+        // superseded by V5.0.9917 (R606): the live refusals are removed with the Cortex's veto
+        org.junit.Assert.assertFalse(cx.contains("if (nativeOwnsSelection8506(laneRaw) || (!paper && !provenOverStack8539(laneRaw))) {"))
         assertTrue("the operator inverse opportunity in live", cx.contains("(mode != \"LIVE\" || provenOverStack8539(lane)))"))
         assertTrue("the yardstick is the stack's own admits", cx.contains("ForwardReturnLabeler7731.laneAdmittedExecutable8539(lane)"))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("Cortex7885.stackLine8539()"))

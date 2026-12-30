@@ -144,7 +144,7 @@ class Aate8861RunnerModelTest {
         val tape = src("engine/truth/TradeTape8100.kt")
         val stored = tape.indexOf("LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue)")
         val live = tape.indexOf("RunnerModel8861.onPrint8861(mint, eventMs, recvMs, stored, sol, isBuy, wallet)")
-        assertTrue("beside the store, with the stored price", stored >= 0 && live > stored && live - stored < 500)
+        assertTrue("beside the store, with the stored price", stored >= 0 && live > stored && live - stored < 700)   // 9909: the coin record's write sits between
         assertTrue(tape.contains("if (sig.isNotBlank()) LaunchHour8628.observedPrice8642(sol, tokenQty, priceSol)?.let { stored ->"))
         val replay = src("engine/truth/LaunchReplay8744.kt")
         assertTrue(replay.contains("RunnerModel8861.onLaunch8861(r, solUsd, nowMs)") && replay.contains("RunnerModel8861.evaluate8861(cost, need, nowMs)"))

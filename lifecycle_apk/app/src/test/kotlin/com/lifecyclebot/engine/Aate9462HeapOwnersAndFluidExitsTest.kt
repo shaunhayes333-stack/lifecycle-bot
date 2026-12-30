@@ -71,7 +71,8 @@ class Aate9462HeapOwnersAndFluidExitsTest {
 
     @Test fun the_score_floor_is_a_record_door() {
         assertEquals("CANONICAL_V3_SCORE_FLOOR_7243", PerCoinTruth9256.door9256("CANONICAL_V3_SCORE_FLOOR_7243"))
-        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
+        // superseded by V5.0.9916 (R406): the score floor is answered by the coin's own admission and setup; the record-door aside is gone
+        org.junit.Assert.assertFalse(File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
             .contains("PerCoinTruth9256.asideAt9256(\"CANONICAL_V3_SCORE_FLOOR_7243\", ts.mint, lane)"))
     }
 

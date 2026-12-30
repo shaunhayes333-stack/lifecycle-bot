@@ -188,7 +188,7 @@ class Aate8169CortexTest {
         for (k in listOf("ENTRY_REFUSAL", "SIZE_SHAPE", "VETO_AUDIT")) {   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort / stake
             assertTrue(k, cx.contains("CortexAudit8169.call(\"$k\")"))
         }
-        assertTrue(cx.contains("CortexAudit8169.noteGate(a.lane, true, a.bucket == CortexScoreboard7885.Bucket.REFUSE, proven || relative8019, rule != null)"))
+        assertTrue(cx.contains("CortexAudit8169.noteGate(a.lane, true, a.bucket == CortexScoreboard7885.Bucket.REFUSE, proven, false)"))   // superseded by V5.0.9917 (R606): the Cortex refuses nothing
         assertTrue(cx.contains("inc(\"REALIZED_UNBOUND_OLDER_THAN_BOOK_8169\")"))
         assertTrue(com.lifecyclebot.engine.truth.CandidateAccumulator6430.deadNote8169(0L).contains("NO_CALLERS_8169"))
         assertEquals("", com.lifecyclebot.engine.truth.CandidateAccumulator6430.deadNote8169(5L))

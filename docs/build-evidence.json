@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9928",
-  "baseline": "4e190196316425e953f8ae57fd3055ebf61ed486",
+  "version": "5.0.9929",
+  "baseline": "2c5750f376cf540e4557b2fd5ebcb7ed502491e0",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9911's support at a coin's high counted every buy's SOL. mimbo's own chain tape shows two wallets bought 75.0 of its 87.07 SOL on the curve (the creator 15.98 at birth, one wallet 59.0 at 31 s), so its 'support' was one wallet each time. Support is now read without the wave's largest single buy, which may not be half of it.",
+  "hypothesis": "A coin with fewer than 8 trades or 20 s of tape cannot be judged by CORE's ensemble; waiting for its own next prints lets CORE read launches like MIL on a real tape.",
   "authority": {
-    "entry": "ChartDirection9607.topSupport9910: spread buying only.",
+    "entry": "CORE waits instead of refusing on its own bar while the coin's tape is thin (at most 180 s).",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin carried by one large buyer now waits at its high (mimbo at 14 s and 31 s)",
-    "Coins with one large early buy and real spread buying still pass if the spread part meets the bar"
+    "A thin coin is re-asked on each print for up to 3 minutes before CORE's bar refuses it"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One comparison per buy print in the existing wave walk.",
-      "measure": "coinCortex9926 reads, skipped and queueFull per hour in CoinLife9603's status line; the runner rows' cortex field.",
-      "acceptance": "No added time on the trade path; young runners show a cortex read from their first seconds.",
-      "missing": "No phone run of 5.0.9928 exists. No measured operational or financial gain."
+      "mechanism": "One record read (life9909) on CORE's own-bar path only.",
+      "measure": "coreTapeWait9929 in runnerGrab8343's status line and CORE's decisions on runners per coin.",
+      "acceptance": "No runner refused by CORE's own bar on under 8 trades in its first 20 s.",
+      "missing": "No phone run of 5.0.9929 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,7 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,24 +68,24 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9395EveryRunnerOnItsOwnLineTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9929CoreTapeWaitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8861RunnerModelTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9929CoreTapeWaitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9929CoreTapeWaitTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4f6c1fc3278dad7c2d26c2d2449ca079dfb5a6222dbd3a91fdfe7852e8415d5b",
+    "tested_change": "1e74f04a0e274a0cc504e54f18017768619aa8d95137952bb38f4a0e046221d8",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9926: at most one read per 15 s per coin.",
-    "No phone run of 5.0.9927 exists."
+    "5.0.9902: MIL refused by CORE's bar on 5 trades at 6 s.",
+    "No phone run of 5.0.9929 exists."
   ]
 }

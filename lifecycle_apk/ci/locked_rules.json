@@ -13183,6 +13183,35 @@
           "approval": "Owner 28 Dec 2026: \"too many reports and not enough physical positive changes to the code. keep that in mind\" (relayed by the coordinator: grade in the record, one field on the runner row; event-driven read for young coins)."
         }
       ]
+    },
+    {
+      "id": "R611_CORE_WAITS_FOR_THE_COINS_OWN_TAPE_9929",
+      "rule": "When CORE would refuse a coin on its own ensemble bar and the coin's own record holds under 8 trades or under 20 s of them, CORE waits on the coin's tape (asked again on its next print), for at most 180 s from its first trade.",
+      "owner": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\"",
+      "evidence": "5.0.9902: MIL (+1,495 %) refused CORE_OWN_ENSEMBLE_BELOW_BAR 6 s after birth on 5 trades; its run started at 76 s.",
+      "datamap": "## 5.0.9929. CORE's own bar waits while the coin's own tape is too thin to read (R611); four red tests from 9909 to 9917 repinned",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+          "contains": "if (life != null && life.state >= 0 && tapeThin9929(life.trades, life.sinceFirstMin * 60.0)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+          "contains": "internal const val THIN_TRADES_9929 = 8"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "else -> RunnerGrabLane8343.coreYieldReason8343(s.isEmpty(), out.values, ts.mint, now) },"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9929",
+          "change": "Added.",
+          "datamap": "## 5.0.9929. CORE's own bar waits while the coin's own tape is too thin to read (R611); four red tests from 9909 to 9917 repinned",
+          "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (relayed by the coordinator: CORE's bar on the per-coin record)."
+        }
+      ]
     }
   ]
 }

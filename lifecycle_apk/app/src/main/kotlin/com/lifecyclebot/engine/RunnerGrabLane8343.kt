@@ -472,10 +472,26 @@ object RunnerGrabLane8343 {
      */
     const val CORE_VOTERS_WAIT_9919 = "CORE_VOTERS_UNHYDRATED_DEFER_9919"
     private val coreVotersWait9919 = AtomicLong(0)
-    fun coreVotersWaitCount9919(): Long = coreVotersWait9919.get()
+
+    /**
+     * V5.0.9929 (R611) §CORE_WAITS_FOR_THE_COINS_OWN_TAPE — 5.0.9902: CORE refused MIL (+1,495 %) with its own bar 6 s after birth,
+     * on 5 trades (1 buy, 4 sells); its run came from 76 s. An ensemble score on a tape that thin reads nothing yet. When CORE would
+     * fall to its own bar and the coin's own record holds under [THIN_TRADES_9929] trades or under [THIN_SEC_9929] s of them, CORE
+     * waits on the coin's tape ([OwnTape9893.waitReason9893], asked again on the coin's next print), for at most [THIN_MAX_SEC_9929]
+     * s from its first trade; after that, or on a coin with a real tape, its own bar stands.
+     */
+    internal const val THIN_TRADES_9929 = 8
+    internal const val THIN_SEC_9929 = 20.0
+    internal const val THIN_MAX_SEC_9929 = 180.0
+    private val coreTapeWait9929 = AtomicLong(0)
+
+    /** Pure: does a coin with [trades] own trades over [sinceFirstSec] s read too thin for CORE's own bar? */
+    fun tapeThin9929(trades: Int, sinceFirstSec: Double): Boolean =
+        sinceFirstSec.isFinite() && sinceFirstSec < THIN_MAX_SEC_9929 && (trades < THIN_TRADES_9929 || sinceFirstSec < THIN_SEC_9929)
 
     /** SpecialistBrainBridge7542: CORE's refusal name when no specialist took the coin (counted), else the yield-clear. */
-    fun coreYieldReason8343(noEligibleSpecialist: Boolean, specialists: Collection<SpecialistBrainBridge7542.Opinion>): String {
+    fun coreYieldReason8343(noEligibleSpecialist: Boolean, specialists: Collection<SpecialistBrainBridge7542.Opinion>,
+                            mint: String? = null, nowMs: Long = System.currentTimeMillis()): String {
         val refusals = specialists.filter { it.lane != "CORE" && it.authoritative && !it.eligible }.map { it.reason }
         if (noEligibleSpecialist && refusals.any { ContinuationRead8348.dataDefer8348(it) }) {
             coreVotersWait9919.incrementAndGet()
@@ -485,6 +501,14 @@ object RunnerGrabLane8343 {
         if (!coreYieldFalls8343(if (noEligibleSpecialist) 0 else 1, refusals)) {
             try { PipelineHealthCollector.labelInc(if (noEligibleSpecialist) "CORE_NO_ELIGIBLE_OWNER_9291" else "CORE_NAMED_SPECIALIST_OWNER_9291") } catch (_: Exception) {}
             return "CORE_YIELD_CLEAR_SPECIALIST_OWNER"
+        }
+        if (mint != null) {
+            val life = try { com.lifecyclebot.engine.truth.CoinRecord9909.life9909(mint, nowMs) } catch (_: Throwable) { null }
+            if (life != null && life.state >= 0 && tapeThin9929(life.trades, life.sinceFirstMin * 60.0)) {
+                coreTapeWait9929.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("CORE_TAPE_WAIT_9929") } catch (_: Throwable) {}
+                return com.lifecyclebot.engine.truth.OwnTape9893.waitReason9893("CORE", "TAPE_THIN_9929:${life.trades}t")
+            }
         }
         coreYieldFallback.incrementAndGet()
         try { PipelineHealthCollector.labelInc("CORE_YIELD_FALLBACK_8343") } catch (_: Throwable) {}
@@ -525,7 +549,7 @@ object RunnerGrabLane8343 {
         val rows = synchronized(closes) { closes.toList() }
         return "runnerGrab8343[detected=${detected.get()} admitted=${admitted.get()} refused=[$refused] open=${openGrabs8343(nowMs)}/$MAX_OPEN_8343 " +
             "paper=${paperAdmits.get()} live=${liveAdmits.get()} closes=${closesLine8343(rows)} notForming=${notForming.get()} " +
-            "coreYieldFallback8343=${coreYieldFallback.get()} lane=$LANE_8343@${GRAB_LANES_8343.joinToString("|")}] ${HydrationReeval8343.statusLine8343(nowMs)}" +
+            "coreYieldFallback8343=${coreYieldFallback.get()} coreVotersWait9919=${coreVotersWait9919.get()} coreTapeWait9929=${coreTapeWait9929.get()} lane=$LANE_8343@${GRAB_LANES_8343.joinToString("|")}] ${HydrationReeval8343.statusLine8343(nowMs)}" +
             ContinuationRead8348.statusLine8348() + " " + pickVenueLine9462()   // V5.0.8348 / 9462
     }
 

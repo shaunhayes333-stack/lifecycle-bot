@@ -81,8 +81,9 @@ class Aate8269CortexVerdictTruthTest {
         // grades, so the 8114 Cortex veto keeps its evidence across the upgrade (refusalCohort8418).
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText().contains("val (b, history) = refusalCohort8418(lane, null, CortexScoreboard7885.Bucket.REFUSE.ordinal, minN.toDouble())"))
         assertTrue(live.contains("refusalCurrent8372(a.lane, a.runnerLane, paper) || refusalAuthority8269(a.lane, a.runnerLane, paper)"))
-        assertTrue(live.contains("relativeRefusalCurrent8372(a.lane, a.runnerLane) ||"))
-        assertTrue(live.contains("heldFraction8153(a.lane) >= OVERRULE_FRACTION_7955"))
+        // superseded by V5.0.9917 (R606): the relative and held-fraction refusals are gone; the Cortex refuses nothing at the gate
+        org.junit.Assert.assertFalse(live.contains("relativeRefusalCurrent8372(a.lane, a.runnerLane) ||"))
+        assertTrue(live.contains("return null\n    }"))
         val screen = File("src/main/kotlin/com/lifecyclebot/ui/LearningCounterActivity.kt").readText()
         assertTrue(screen.contains("aateTakeGrossMedian8269"))
         assertTrue(screen.contains("aateRefuseGrossMedian8269"))
