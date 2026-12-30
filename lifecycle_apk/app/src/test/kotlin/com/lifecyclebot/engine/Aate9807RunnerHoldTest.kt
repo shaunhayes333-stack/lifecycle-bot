@@ -48,7 +48,9 @@ class Aate9807RunnerHoldTest {
         val order = full.indexOf("if (wholeTrail9880(reason)")
         assertTrue(order > full.indexOf("if (hasOwnedProtectiveStop(") && order >= 0)
         assertTrue(order < full.indexOf("if (greenPasses9829("))
-        val partial = s.substringAfter("fun partialHeld9452(").substringBefore("fun onMark9452(")
+        // partialHeld9452's own body only: 5.0.9888 put ownLineHolds9887 / outsideTrail9887 right after it, and outsideTrail9887
+        // reads wholeTrail9880 to leave the doctrine trails to their own check (R501), which is not partialHeld9452's.
+        val partial = s.substringAfter("fun partialHeld9452(").substringBefore("\n    }\n")
         assertFalse(partial.contains("wholeTrail9880"))
         assertTrue(partial.indexOf("greenPasses9829") in 0 until partial.indexOf("runnerHolds9809"))
     }

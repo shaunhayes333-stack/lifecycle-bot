@@ -13201,3 +13201,6 @@ Not checked: no phone run of 5.0.9892 exists; no saved tape covers 613w3AVZ's, C
 
 ## 5.0.9898 — CI repair for 5.0.9894: the dip depth pin follows R905
 - 5.0.9894's CI (run 52780899529, first Kotlin compile of that build) compiled and signed; its complete suite showed one new failure from 9894: Aate8535HandoffReceiptTest.no_observed_high_is_a_wait_or_a_dated_row_reference_never_a_zero_dip still asserted 8535's WAIT for an observed high above the price on three points, which R905 changed on purpose (the depth is read at once; the bounce witness keeps its four points). Test only: it now asserts OBSERVED_HIGH there, and WAIT for a high only at the price on a few points. No production change.
+
+## 5.0.9899 — CI repair for 5.0.9892: the runner hold pin reads partialHeld9452 only
+- 5.0.9892's complete suite (run 52779481105) and 5.0.9894's (run 52780899529) failed Aate9807RunnerHoldTest.theWholeTrailChecksContinuationFirstAndPartialBanksStayIndependent at line 52: the test sliced CoinExit9452 from partialHeld9452 to onMark9452, and 5.0.9888 placed ownLineHolds9887 and outsideTrail9887 between them; outsideTrail9887 reads wholeTrail9880 to leave the doctrine trails to their own check (R501). The slice now ends at partialHeld9452's own closing brace. Test only, no production change.
