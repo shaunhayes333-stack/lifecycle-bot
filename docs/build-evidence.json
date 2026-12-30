@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9920",
-  "baseline": "9c614f327a223663cef95b6f0cddb5840c3c8cc4",
+  "version": "5.0.9921",
+  "baseline": "dd8114a10870b7a4f654d25f3c67887e1650c6f3",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin that migrates while held is sold through its pool on the first build, not after a refused curve build.",
+  "hypothesis": "Fixes the new_dead_code CI failures of 9909, 9912 and 9914; no trading behaviour changes.",
   "authority": {
     "entry": "No change.",
-    "exit": "A held coin's kept curve route is not used once its curve has filled.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A sale on a just-filled curve waits for the chain read instead of the 1.2 s kept-route cut-off."
+    "None: visibility and a status line only"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One list scan in CORE's yield; no new read.",
-      "measure": "CORE_VOTERS_WAIT_9919 and NATIVE_CORE_OWN_ENSEMBLE_BELOW per coin for runners, same device and mode.",
-      "acceptance": "No runner refused by CORE's own bar while every specialist was waiting on its data.",
-      "missing": "No phone run of 5.0.9919 exists. No measured operational or financial gain."
+      "mechanism": "No runtime change.",
+      "measure": "CI new_dead_code step passes.",
+      "acceptance": "new_dead_code reports nothing for this change.",
+      "missing": "No phone run of 5.0.9921 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,22 +68,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9920FilledCurveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730StopFromFileTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9920FilledCurveTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinRecord9909.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9909CoinRecordTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "f11f0f8be56ee8db02317d65b0bd80009f18f271b068729c58f7a7f867c4a0f9",
+    "tested_change": "c7e832510e2b44970ab038bdbf62eb6c4abc94d3031535147a133f5deee0bfa2",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "UXK6kw (5.0.9902 live): curve filled ~1,047 s, sale landed through the pool at 1,077 s, -2.1 %.",
-    "No phone run of 5.0.9920 exists."
+    "CI new_dead_code failed 9909, 9912, 9914.",
+    "No phone run of 5.0.9921 exists."
   ]
 }

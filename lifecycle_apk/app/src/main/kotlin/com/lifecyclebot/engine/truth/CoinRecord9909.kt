@@ -21,13 +21,13 @@ import java.util.concurrent.atomic.AtomicLong
  * Memory: two fixed arrays, [CAP_9909] coins x 96 bytes (786 KB), no object per trade or per read.
  */
 object CoinRecord9909 {
-    const val ND_9909 = 4
-    const val NL_9909 = 8
+    private const val ND_9909 = 4
+    private const val NL_9909 = 8
     const val CAP_9909 = 8_192
     /** Two of the coin's own trades in different slots of this length make a peak (life.rs SLOT_MS; CoinLife9603's rule). */
     const val SLOT_MS_9909 = 5_000L
     /** A coin whose newest trade is older than this gives its slot up first when the record is full. */
-    const val IDLE_MS_9909 = 48L * 3_600_000L
+    private const val IDLE_MS_9909 = 48L * 3_600_000L
     private const val STRIPES = 64
 
     private val d = DoubleArray(CAP_9909 * ND_9909)
@@ -185,7 +185,7 @@ object CoinRecord9909 {
     }
 
     /** pump.fun's highest fee tier: a buy's SOL may include it, so the floor takes it off the price first. */
-    const val MAX_FEE_9912 = 0.0125
+    private const val MAX_FEE_9912 = 0.0125
     /** A curve completes near 85 real SOL; a price beyond it is not an active curve's. */
     private const val MAX_ACTIVE_REAL_SOL_9912 = 85.02
 

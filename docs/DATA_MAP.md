@@ -13394,3 +13394,11 @@ Replaced code. When no specialist took the coin and one or more of them is waiti
 ## 5.0.9920. A filled curve is not sold on its kept route (R506)
 
 Changed code: network/PumpRoute9118 (curveFilled9920, pure; fromFile9730 refuses a kept curve hop whose streamed row is at the curve's fixed floor and counts it, filledCurveRefused9920 in line9730; withReserves9730 moves the curve's tokens left with the streamed reserves instead of keeping the buy's). Chain record of UXK6kw read from the public RPC (wallet's own signatures, the curve's signatures, the sale's instructions). No phone run exists.
+
+## 5.0.9921. The 9909, 9912 and 9914 declarations nothing else read are wired or made private
+
+Owner, 28 December 2026: "ensure we dont carry forward errors add the fix to the next build if not done already".
+
+What was wrong. CI's new_dead_code step failed 5.0.9909 (ND_9909, NL_9909, IDLE_MS_9909, Life9909), 5.0.9912 (MAX_FEE_9912) and 5.0.9914 (statusLine9914): each was declared public and read only inside its own file.
+
+Replaced code. The four constants in CoinRecord9909.kt are private. CoinLife9603.kt names CoinRecord9909.Life9909 at both of its reads. CoinTrades9914.statusLine9914 is printed beside the record's line in CoinLife9603's report section. No trading behaviour changes. No phone run of 5.0.9921 exists.

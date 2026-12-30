@@ -227,7 +227,7 @@ object CoinLife9603 {
 
     /** V5.0.9909 — the coin's life from its own record: newest own trade over its corroborated peak, that peak's chain age. */
     private fun positionOf9909(mint: String, nowMs: Long, seeded: Boolean): Position9603 {
-        val life = try { CoinRecord9909.life9909(mint, nowMs) } catch (_: Throwable) { null }
+        val life: CoinRecord9909.Life9909? = try { CoinRecord9909.life9909(mint, nowMs) } catch (_: Throwable) { null }
         if (life == null || !life.hasPeak) return Position9603(Double.NaN, Double.NaN, seeded)
         return Position9603(life.share, life.peakAgeMin, seeded)
     }
@@ -355,7 +355,7 @@ object CoinLife9603 {
     /** The admission refused a live buy of this coin as past its peak: keep the coin so the report can grade the refusal. */
     fun noteRefusal9603(mint: String, lane: String, nowMs: Long) {
         refusals.incrementAndGet()
-        val life = try { CoinRecord9909.life9909(mint, nowMs) } catch (_: Throwable) { null } ?: return
+        val life: CoinRecord9909.Life9909 = try { CoinRecord9909.life9909(mint, nowMs) } catch (_: Throwable) { null } ?: return
         val px = life.lastPx
         if (!px.isFinite() || px <= 0.0) return
         synchronized(refused) {
@@ -440,7 +440,7 @@ object CoinLife9603 {
         appendLine("  flat hour (9724): a LIVE buy also waits while the coin's own prices of the last hour (4+ five-minute slots over 20+ min, by the price's own clock) stay inside $FLAT_RANGE_PCT_9724 %; the first move out of it ends the wait; waits=${flats.get()} (each is graded in the rows below)")
         appendLine("  coinsRead=${recs.size} refusals=${refusals.get()} waitedForTape=${pendings.get()} tapeSeeds: read=${seedsDone.get()} " +
             "noPrints=${seedsEmpty.get()} failed=${seedsFailed.get()} queueFull=${seedsDropped.get()} waiting=${queue.size} " +
-            "record=${CoinRecord9909.statusLine9909()}")
+            "record=${CoinRecord9909.statusLine9909()} ${CoinTrades9914.statusLine9914()}")
         val rows = synchronized(refused) { refused.values.map { r -> gradeLine9603(r, nowMs) } }
         if (rows.isEmpty()) { appendLine("  no live buy refused as past its peak in this session"); return@buildString }
         appendLine("  coins refused as past their peak, and what each did after the refusal (highest and latest of its own trades):")
