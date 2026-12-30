@@ -142,7 +142,8 @@ class Aate9455DecideOnceTest {
         assertTrue(bind in 1 until launch)
         assertTrue(adm.contains("VerdictLedger9455.noteAdmission9455(ts.mint, candidate.lane, it.terminal.name, it.reason, VerdictLedger9455.metricsOf9455(ts, it.costSizeSol), nowMs)"))
         val fdg = src("engine/FinalDecisionGate.kt")
-        assertTrue(fdg.contains("        else floorNo9455(ts, lane, candidateAdmission)\n        return clears"))
+        // V5.0.9916 (R406): the floor's later no is still recorded, on the coin's own setup failing to clear it
+        assertTrue(fdg.contains("        return fdgOwnSetupClears(candidateAdmission).also { if (!it) floorNo9455(ts, lane, candidateAdmission) }"))
         assertTrue(fdg.contains("\"CANONICAL_V3_SCORE_FLOOR_7243\", com.lifecyclebot.engine.truth.VerdictLedger9455.metricsOf9455(ts))"))
         val edge = src("engine/truth/LiveEdgeGate7877.kt")
         assertTrue(edge.indexOf("VerdictLedger9455.laterNo9455(ts.mint, lane, VerdictLedger9455.Family9455.TIMING,") < edge.indexOf("chaseRefused8065.incrementAndGet()"))

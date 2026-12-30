@@ -34,7 +34,8 @@ class Aate9885AdmissionContinuityTest {
         val c = candidate()
         val d = Admission.decide8136(c)
         assertEquals(d.reason, Admission.decide8136(c.copy(chartWait9607 = "CHART_RED_60S_9607")).reason)
-        assertEquals(d.reason, Admission.decide8136(c.copy(chartWait9607 = ChartDirection9607.RED_REASON_9607)).reason)
+        // R933 (5.0.9905): a held fall with no reclaim by its own buyers is explicit opposition; it refuses a signed setup too
+        assertEquals(ChartDirection9607.RED_REASON_9607, Admission.decide8136(c.copy(chartWait9607 = ChartDirection9607.RED_REASON_9607)).reason)
         assertEquals(d.trace.toString(), Admission.SIGNED_NATIVE_9885, d.reason)
         assertTrue(d.admitted && d.specific && fdgOwnSetupClears(d))
         assertNull(LiveEdgeGate7877.liveNo9746(d))

@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9930",
-  "baseline": "de89942eb4c3eaa1589a57bc4c11264da1f276dc",
+  "version": "5.0.9931",
+  "baseline": "bf9eb585b8cad7a94b96388e135db5c7aa88adbf",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9928 read one buy print as one wallet, so one wallet in ten prints, or the creator's buy beside a larger one, still counted. Support at the high is now read by wallet (each wallet's net SOL in the window, the creator's buys left out, the largest wallet no more than half and left out).",
+  "hypothesis": "CI repair: two unit tests still pinned code that 5.0.9905 (R933) and 5.0.9916 (R406) changed on purpose; main's test run is red until they follow.",
   "authority": {
-    "entry": "ChartDirection9607.topSupport9910 reads BuyerFlow8666.spread9930 (the coin's own wallets).",
+    "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin carried by its creator or one wallet now waits at its high",
-    "BuyerFlow8666 keeps 256 prints: on a very busy coin the wallet window can be shorter than the flow window, reading less buying (stricter)"
+    "None in the app: test files only."
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One pass over at most 256 prints, under the mint's own lock, on a wave read at the high.",
+      "mechanism": "No change.",
       "measure": "coreTapeWait9929 in runnerGrab8343's status line and CORE's decisions on runners per coin.",
       "acceptance": "No runner refused by CORE's own bar on under 8 trades in its first 20 s.",
-      "missing": "No phone run of 5.0.9930 exists. No measured operational or financial gain."
+      "missing": "Test-only build."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,9 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -70,19 +68,13 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9929CoreTapeWaitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8861RunnerModelTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9455DecideOnceTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9885AdmissionContinuityTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "58be4ea1c7f45c5ceff1fea71300a17b757dc52967a3ca78f94481754effaf4f",
+    "tested_change": "79a8317dbc22246fb7d2d05f4cdabfb46e50a0c91919381f44f0378c336b83bc",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
