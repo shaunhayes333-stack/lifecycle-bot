@@ -39,26 +39,23 @@ class Aate9886SustainedFloorTest {
         return sent
     }
 
-    @Test fun matureRunnerGivesBackAfterSustainedGainWhileStillAboveEntryCosts() {
-        // Time since entry and sale estimate on the unchanged principal.
+    // superseded by V5.0.9897 (R229 restored): under +20 % the runner floor is break-even (after the entry fee), not 65 % of a
+    // sub-20 % peak. The same marks that 9886 sold at +4.67 % now ride: the coin never fell to its floor.
+    @Test fun matureRunnerUnderTwentyRidesOnTheBreakEvenFloor() {
         val marks = listOf(119843L to top, 123162L to 6.15, 130249L to 6.69, 142835L to 5.68,
             151038L to 5.64, 161658L to 7.31, 173632L to 6.68, 185822L to 6.81, 200760L to 6.40,
             207340L to 6.02, 207722L to 4.673871905262219)
         val old = GreenFloor8363.floor8370(top, fee)
         assertEquals(1.041259673867538, old, 1e-10)
         assertTrue(marks.all { it.second > old })
-        assertEquals(floor, GreenFloor8363.sustainedLevel9886(top, fee), 1e-10)
-        val sale = runner(marks).single()
-        assertEquals(207722L, sale.first)
-        assertFalse(sale.second.endsWith(RunCapture9513.RED_9513))
+        assertTrue(runner(marks).isEmpty())
         assertTrue(runner(marks, withFee = false).isEmpty())
+        assertFalse(java.io.File("src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt").readText().contains("fun sustainedLevel9886("))
     }
 
     @Test fun shortSpikeUnarmedPartialAndUpperRatchetDoNotGetThisIncrease() {
         assertTrue(runner(listOf(6_000L to top, 20_000L to 7.0, 23_000L to 3.0)).isEmpty())
         assertTrue(runner(listOf(90_000L to top, 99_999L to 6.0, 100_000L to 4.0)).isEmpty())
-        for ((peak, cost) in listOf(5.3 to fee, top to Double.NaN, top to 0.0, top to 2.0, 20.0 to fee, 64.6 to fee))
-            assertTrue(GreenFloor8363.sustainedLevel9886(peak, cost).isNaN())
     }
 
     @Test fun aRedNetStillSellsAndNamesTheEntryCostLoss() {
@@ -70,8 +67,8 @@ class Aate9886SustainedFloorTest {
     @Test fun triggerAndProofUseTheSameQuoteAgeAndLotClock() {
         val book = ProfitFloorBook9499()
         val key = "mint|lot|entry|1|1"
-        fun tick(at: Long, value: Double, age: Long = 0L, held: Boolean = true, k: String = key, level: Double = floor) =
-            book.observe(k, at, at + age, value, top, 1.04, 3000L, held, level)
+        fun tick(at: Long, value: Double, age: Long = 0L, held: Boolean = true, k: String = key) =
+            book.observe(k, at, at + age, value, top, 1.04, 3000L, held)
         tick(1000, top)
         tick(1000, top, 10000)
         tick(11000, 7.0, 20001)
@@ -79,17 +76,12 @@ class Aate9886SustainedFloorTest {
         tick(12000, 7.0, k = "mint|lot|entry|1|2")
         assertEquals(1.04, book.saved(key)!!, 0.0)
         tick(13000, 5.0)
-        tick(14000, 7.0)
-        tick(34001, 7.0)
-        tick(40000, 7.0, held = false)
         tick(44001, 7.0)
-        tick(53000, 7.0, level = floor + 0.1)
+        // superseded by V5.0.9897 (R229 restored): no held quote raises the floor above its candidate
         assertEquals(1.04, book.saved(key)!!, 0.0)
-        assertNull(tick(63000, 7.0, 6000, level = floor + 0.1))
-        assertEquals(floor + 0.1, book.saved(key)!!, 0.0)
-        assertEquals(70000L, tick(70000, 4.7))
-        assertTrue(book.stillDue(key, 70000, 70000, 76000, 4.7, heldQuote = true))
-        assertFalse(book.stillDue(key, 70000, 70000, 76000, 4.7))
+        assertEquals(70000L, tick(70000, 1.0))
+        assertTrue(book.stillDue(key, 70000, 70000, 76000, 1.0, heldQuote = true))
+        assertFalse(book.stillDue(key, 70000, 70000, 76000, 1.0))
         assertNull(tick(77000, 6.1))
         assertFalse(book.stillDue(key, 70000, 77000, 77000, 6.1, heldQuote = true))
     }

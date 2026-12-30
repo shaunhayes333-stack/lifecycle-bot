@@ -192,19 +192,8 @@ class CanonicalPartialReceipt8527(
     }
 }
 ''')
-    # New paper-only guards precede the full-door dispatch. Bind their decisions
-    # to explicit boundary inputs, not to unconditional acceptance. The bank
-    # classifier and refusal callback themselves are extracted from production.
-    bank = read('PaperRunnerBank9864.kt')
-    put('PaperBankBoundary', 'package com.lifecyclebot.engine\nimport com.lifecyclebot.data.*\nobject PaperRunnerBank9864 {\n' +
-        cut(bank, '    const val PREFIX', '    private const val ARM') +
-        cut(bank, '    fun bank(reason:', '    private fun untouched') +
-        '''
-    var validOffer = false
-    fun valid(ts: TokenState, reason: String, fraction: Double) =
-        validOffer && ts.position.isPaperPosition && bank(reason) && fraction == 0.25
-}
-''')
+    # superseded by V5.0.9897 (R279 restored): 9864's paper quarter bank is gone from Executor, so no
+    # PaperRunnerBank9864 boundary is extracted; a paper partial now takes the ordinary partial door.
     put('RecoveryBoundary', '''package com.lifecyclebot.engine.truth
 object CanonicalPaperTerminalBridge6469 {
     var pendingPosition: String? = null
@@ -362,25 +351,12 @@ class FullDoorRouting9510Test {
         assertSame(ts.position, after.submittedLot); assertEquals(reason, after.submittedReason)
         assertEquals(1, after.calls); assertFalse(after.partialReached)
     }
-    @Test fun paperBankCannotEscalateOrReachPartialWithoutValidOffer() {
+    @Test fun paperQuarterTakesTheOrdinaryPartialDoor() {
+        // V5.0.9897 (R279): no paper-only bank refusal sits before the partial door any more.
         val paper = ts.copy(position = ts.position.copy(isPaperPosition = true))
-        val bank = PaperRunnerBank9864.PREFIX + "123_10"
-        try {
-            PaperRunnerBank9864.validOffer = false
-            val bad = CurrentFullExit9510()
-            assertEquals("PAPER_RUNNER_BANK_INVALID_9864", requireNotNull(bad.route(paper, 0.25, bank)).authority)
-            assertFalse(bad.partialReached); assertEquals(0, bad.calls)
-            PaperRunnerBank9864.validOffer = true
-            val wrongFraction = CurrentFullExit9510()
-            assertEquals("PAPER_RUNNER_BANK_INVALID_9864", requireNotNull(wrongFraction.route(paper, 1.0, bank)).authority)
-            assertEquals(0, wrongFraction.calls)
-            val live = CurrentFullExit9510()
-            assertEquals("PAPER_RUNNER_BANK_INVALID_9864", requireNotNull(live.route(ts, 0.25, bank)).authority)
-            assertFalse(live.partialReached)
-            val valid = CurrentFullExit9510()
-            assertNull(valid.route(paper, 0.25, bank))
-            assertTrue(valid.partialReached); assertEquals(0, valid.calls)
-        } finally { PaperRunnerBank9864.validOffer = false }
+        val partial = CurrentFullExit9510()
+        assertNull(partial.route(paper, 0.25, "PROFIT_LOCK_9897"))
+        assertTrue(partial.partialReached); assertEquals(0, partial.calls)
     }
     @Test fun unresolvedPaperSaleStopsBothDoorsButNotOtherLots() {
         val paper = ts.copy(position = ts.position.copy(isPaperPosition = true))

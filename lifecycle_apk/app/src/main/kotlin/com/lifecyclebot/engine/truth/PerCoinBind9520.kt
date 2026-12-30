@@ -47,8 +47,15 @@ object PerCoinBind9520 {
      * decision time, the verdict (REFUSE, or WALKED_ON when the no was advisory), the door that said no, and the coin's own
      * price, liquidity, market cap, pool and venue at that moment.
      */
-    fun census9526(mint: String, symbol: String, lane: String, decisionMs: Long, bound: Boolean, door: String, f: Facts9526): String =
-        "mint=$mint sym=${word(symbol)} lane=${word(lane)} decisionMs=$decisionMs verdict=${if (bound) "REFUSE" else "WALKED_ON"} " +
+    /**
+     * V5.0.9897 — [shadow]: the row's door did not bind this decision (its proof does not bind), so it is printed SHADOW_ONLY,
+     * never REFUSE. 5.0.9891's report printed 44 MANDATE_MOVE_SPENT_9526 rows as REFUSE on proof LIVE_UNGRADED while the
+     * admission costed those coins on the full lane number (ELONGATE, 7AUhpG, FpC2Ng, G4y4HS, QUANT, EFQgXo were stopped by
+     * other doors; QUANT was bought).
+     */
+    fun census9526(mint: String, symbol: String, lane: String, decisionMs: Long, bound: Boolean, door: String, f: Facts9526,
+                   shadow: Boolean = false): String =
+        "mint=$mint sym=${word(symbol)} lane=${word(lane)} decisionMs=$decisionMs verdict=${if (shadow) "SHADOW_ONLY" else if (bound) "REFUSE" else "WALKED_ON"} " +
             "door=${word(door)} priceUsd=${price(f.priceUsd)} liqUsd=${usd(f.liquidityUsd)} mcapUsd=${usd(f.mcapUsd)} " +
             "pool=${word(f.pool)} venue=${word(f.venue)}"
 

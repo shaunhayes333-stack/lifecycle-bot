@@ -32,8 +32,8 @@ import java.util.concurrent.atomic.AtomicLong
  *  The profit is a tail: 18 % of trades win, 2.4 % return 4x+, without the best 1 % the mean is -4 %. Holding winners is the edge.
  *
  * So, for a pump.fun mint in its first hour:
- *  - ENTRY ([gate9275], CandidateAdmission8136, LIVE): refused when its creator has launched before on this phone
- *    ([REASON_REPEAT_9275]); with snipers on 10 %+ of supply it waits for their exit (V5.0.9823, [snipersLeft9820]); waits while it is under 30 s old or the
+ *  - ENTRY ([gate9275], CandidateAdmission8136, LIVE): refused when its creator's own record on this phone shows rugs
+ *    ([REASON_REPEAT_9275], V5.0.9897 [ruggerOwnRecord9897]; a repeat creator with a clean record is judged like a first one); with snipers on 10 %+ of supply it waits for their exit (V5.0.9823, [snipersLeft9820]); waits while it is under 30 s old or the
  *    phone has not folded its launch ([REASON_WAIT_9275]). Off pump.fun, past the hour: untouched.
  *  - EXIT ([holds9275], the doctrine's door at Executor.runnerDoctrineHolds8584: FULL, PARTIAL and paper): a position bought
  *    on a coin that passed holds every exit that is not a stop, safety, rug, liquidity or tier-1 exit while it is above -10 %
@@ -99,13 +99,24 @@ object LaunchEdge9275 {
 
     /**
      * Pure: a pump.fun mint ([pump]) [ageMs] old ([ageMs] null = unknown birth) whose creator launched [priorLaunches] times
-     * before on this phone and whose snipers bought [sniperPct] % of supply ([seen] false = the phone has not folded it).
+     * before on this phone, dumping [priorDumps] of them in their first 10 minutes, and whose snipers bought [sniperPct] % of
+     * supply ([seen] false = the phone has not folded it).
+     *
+     * V5.0.9897 §A_REPEAT_CREATOR_IS_JUDGED_ON_ITS_OWN_RECORD (R20, owner 30 Dec "fix it all") — 9275 refused every creator that
+     * had launched before, on one pooled line over 1,380 other creators' coins ("creator launched before: -9.35"). R281 ended the
+     * same kind of pooled refusal for snipers. In 9842: BIND 9nkNW4 +509 % (x6.5) and NORA 2eTM2Z +303 % (x4.1) were refused
+     * LAUNCH_CREATOR_REPEAT_9275 with one prior launch each; QRL 979E6G ran x7.8 from a creator with four. Now only this creator's
+     * own record refuses: a known rugger (two or more dumps, R286) or a creator that dumped every launch it made before.
      */
-    internal fun verdict9275(pump: Boolean, ageMs: Long?, seen: Boolean, priorLaunches: Int, sniperPct: Double): Verdict9275 = when {
+    internal fun ruggerOwnRecord9897(priorLaunches: Int, priorDumps: Int): Boolean =
+        priorLaunches >= 1 && (priorDumps >= 2 || priorDumps >= priorLaunches)
+
+    internal fun verdict9275(pump: Boolean, ageMs: Long?, seen: Boolean, priorLaunches: Int, sniperPct: Double,
+                             priorDumps: Int = 0): Verdict9275 = when {
         !pump || ageMs == null || ageMs < 0L || ageMs >= LAUNCH_HOUR_MS_9275 -> Verdict9275.NOT_LAUNCH
         ageMs < MIN_AGE_MS_9275 -> Verdict9275.TOO_YOUNG
         !seen -> Verdict9275.UNSEEN
-        priorLaunches >= 1 -> Verdict9275.REPEAT_CREATOR
+        ruggerOwnRecord9897(priorLaunches, priorDumps) -> Verdict9275.REPEAT_CREATOR
         !(sniperPct.isFinite() && sniperPct >= 0.0) -> Verdict9275.UNSEEN
         sniperPct >= MAX_SNIPER_PCT_9275 -> Verdict9275.SNIPERS
         else -> Verdict9275.PASS
@@ -126,7 +137,8 @@ object LaunchEdge9275 {
         if (age !in MIN_AGE_MS_9275 until LAUNCH_HOUR_MS_9275)
             return verdict9275(true, age, false, 0, Double.NaN)
         val facts = LaunchFacts8840.entryFacts9278(mint) ?: return Verdict9275.UNSEEN
-        return verdict9275(true, age, true, facts.first, facts.second)
+        val dumps = if (facts.first > 0) (LaunchFacts8840.creatorRecord9829(mint)?.third ?: return Verdict9275.UNSEEN) else 0
+        return verdict9275(true, age, true, facts.first, facts.second, dumps)
     }
 
     /** CandidateAdmission8136.assess8136, after MicroCapHolders9138: a LIVE admitted launch answers for its creator and snipers. */

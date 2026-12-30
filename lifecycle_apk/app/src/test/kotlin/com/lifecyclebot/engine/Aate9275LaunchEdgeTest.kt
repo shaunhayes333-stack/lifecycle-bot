@@ -16,8 +16,13 @@ import java.io.File
 class Aate9275LaunchEdgeTest {
     @Test fun theEntryFollowsTheCreatorAndTheSnipers() {
         assertEquals(Verdict9275.PASS, LaunchEdge9275.verdict9275(true, 90_000L, true, 0, 3.0))
-        assertEquals(Verdict9275.REPEAT_CREATOR, LaunchEdge9275.verdict9275(true, 90_000L, true, 1, 3.0))
-        assertEquals(Verdict9275.REPEAT_CREATOR, LaunchEdge9275.verdict9275(true, 90_000L, true, 25, 0.0))
+        // V5.0.9897 (R20): the creator's own record refuses, never the repeat alone (BIND, NORA: one clean prior launch each).
+        assertEquals(Verdict9275.PASS, LaunchEdge9275.verdict9275(true, 90_000L, true, 1, 3.0))
+        assertEquals(Verdict9275.PASS, LaunchEdge9275.verdict9275(true, 90_000L, true, 4, 3.0, priorDumps = 1))
+        assertEquals(Verdict9275.REPEAT_CREATOR, LaunchEdge9275.verdict9275(true, 90_000L, true, 1, 3.0, priorDumps = 1))
+        assertEquals(Verdict9275.REPEAT_CREATOR, LaunchEdge9275.verdict9275(true, 90_000L, true, 25, 0.0, priorDumps = 2))
+        assertEquals("a clean repeat creator with snipers waits like a first one", Verdict9275.SNIPERS,
+            LaunchEdge9275.verdict9275(true, 90_000L, true, 2, 12.0))
         assertEquals(Verdict9275.SNIPERS, LaunchEdge9275.verdict9275(true, 90_000L, true, 0, 10.0))
         assertEquals(Verdict9275.TOO_YOUNG, LaunchEdge9275.verdict9275(true, 20_000L, true, 0, 3.0))
         assertEquals(Verdict9275.UNSEEN, LaunchEdge9275.verdict9275(true, 90_000L, false, 0, Double.NaN))

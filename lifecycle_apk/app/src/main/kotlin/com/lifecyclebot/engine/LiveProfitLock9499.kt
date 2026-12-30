@@ -150,13 +150,11 @@ internal object LiveProfitLock9499 {
         if (ts.position !== lot) return
         // Retain the policy return separately from the candidate level.
         val candidate9593 = if (newPositiveMark) LossRecovery9593.floorFor9593(candidate, p.peakPct, lot.costSol) else candidate
-        // Leave the launch minute, forecast slides, banked lots and the
-        // established +20% ratchet alone. No polling time counts as a quote.
-        val sustained = if (newPositiveMark && usesRunnerFloor && lot.entryTime > 0L &&
-            p.markAtMs - lot.entryTime >= 60_000L && fee > 0.0)
-            GreenFloor8363.sustainedLevel9886(p.peakPct, fee) else Double.NaN
+        // V5.0.9897 (R229 restored) — the runner floor is the one GreenFloor8363 floor: break-even under +20 %. superseded:
+        // 9886's sustained level (fee + 0.65 of a sub-20 % peak after 10 s above it, read by this lock only) sold the protected
+        // exits CBXQ4k, 7zkB5M, 4wDAvK at the first pullback before their +20 % tier.
         val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate9593, CoinExit9452.SELL_RETRY_MS_9452,
-            heldQuote = p.heldQuote?.observedAtMs == p.markAtMs, sustainedLevel = sustained)
+            heldQuote = p.heldQuote?.observedAtMs == p.markAtMs)
         val floor = book.saved(key) ?: return
         // Save the unchanged sliding calculation on the normal position checkpoint.
         // No write on cached prints or on the hot path to disk; no saved sell intent.

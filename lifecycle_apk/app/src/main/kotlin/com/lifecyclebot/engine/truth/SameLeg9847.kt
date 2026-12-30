@@ -128,15 +128,44 @@ object SameLeg9847 {
         return after.size - 1 - lowAt >= BASE_WINDOWS_9847 && last.closePx.isFinite() && last.closePx > low
     }
 
-    /** V5.0.9862 (R403): this coin, past its own peak, built a new base and its own buyers are arriving now (R276's read). */
+    /**
+     * V5.0.9897 §THE_NEW_BASE_IS_READ_FROM_THE_COINS_OWN_LOW_SINCE_ITS_LIFE_PEAK (R174/R403, owner 30 Dec "fix it all") —
+     * [baseAfterHigh9862] anchors the base on the highest price the TAPE holds. R174 refuses against the coin's LIFE peak. An
+     * older coin whose tape starts after that life peak and turns straight up has no "tape high, then base": the tape's high is
+     * its newest window, so it stayed LIFE_SPENT_9603 while it ran. 29 Dec 04:46 report (5.0.9842), refused LIFE_SPENT_9603
+     * while running: 67Wboo +1,252 % (429 h old), 2TLmZs +917 % (2.6 h), PERC 2egvfk +810 % (3.6 h), 8swZnH +497 %, dINU 45A4Vf
+     * +383 % (75 min). Here, on whatever tape exists since [lifePeakAtMs] (the coin's own corroborated life peak time,
+     * CoinLife9603), its lowest low is followed by [BASE_WINDOWS_9847] closed windows and the last close is above it. Times only:
+     * the life peak's price unit is never compared with the tape's.
+     */
+    fun baseSinceLifePeak9897(w: List<DistributionExit9835.Window9835>, lifePeakAtMs: Long): Boolean {
+        if (lifePeakAtMs <= 0L) return false
+        val since = w.filter { it.startMs >= lifePeakAtMs }
+        if (since.size < BASE_WINDOWS_9847 + 1) return false
+        var lowAt = -1
+        var low = Double.POSITIVE_INFINITY
+        for (i in since.indices) if (since[i].lowPx.isFinite() && since[i].lowPx > 0.0 && since[i].lowPx < low) { low = since[i].lowPx; lowAt = i }
+        if (lowAt < 0) return false
+        val last = since.last()
+        return since.size - 1 - lowAt >= BASE_WINDOWS_9847 && last.closePx.isFinite() && last.closePx > low
+    }
+
+    /**
+     * V5.0.9862 (R403): this coin, past its own peak, built a new base and its own buyers are arriving now (R276's read).
+     * V5.0.9897: the base is the one after the tape's high (9862) or the one from the coin's own low since its life peak.
+     */
     fun newLegNow9862(ts: TokenState, nowMs: Long): Boolean {
         val w = try { windowsOf(ts.mint, nowMs) } catch (_: Throwable) { null } ?: return false
-        if (!baseAfterHigh9862(w)) return false
+        val lifePeakAt = try { CoinLife9603.peakAt9897(ts.mint) } catch (_: Throwable) { 0L }
+        val tapeHigh9862 = baseAfterHigh9862(w)
+        val since9897 = !tapeHigh9862 && baseSinceLifePeak9897(w, lifePeakAt)
+        if (!tapeHigh9862 && !since9897) return false
         val own = try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }   // V5.0.9896 — R403's own read (9862), not 9882's buyers-only read
-        if (own) newLegs9862.incrementAndGet()
+        if (own) { newLegs9862.incrementAndGet(); if (since9897) sinceLifePeak9897.incrementAndGet() }
         return own
     }
     private val newLegs9862 = AtomicLong(0L)
+    private val sinceLifePeak9897 = AtomicLong(0L)
 
-    fun line9847(): String = "sameLeg9847[sameLeg=${refusedSame.get()} newBaseNoBuyers=${refusedNoBuyers.get()} newBasePassed=${newBase.get()} pastPeakNewLegs9862=${newLegs9862.get()}]"
+    fun line9847(): String = "sameLeg9847[sameLeg=${refusedSame.get()} newBaseNoBuyers=${refusedNoBuyers.get()} newBasePassed=${newBase.get()} pastPeakNewLegs9862=${newLegs9862.get()} fromLifePeakLow9897=${sinceLifePeak9897.get()}]"
 }

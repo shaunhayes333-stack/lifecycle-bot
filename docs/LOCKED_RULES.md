@@ -787,7 +787,7 @@ Owner, 24 December 2026: "the data in complete defer ... this shouldn't exist ..
 
 ## R196. A coin that has not moved in its own last hour waits
 
-Owner, 24 December 2026: "fix the late buying and profit locks next as a priority!!!!" and "you can modify anyrule that is costing money and good trades". A live buy waits while every price of the coin's own last hour sits inside 4 %. The hour counts only when it was read: four or more five-minute slots over at least 20 minutes, the newest within one slot, by the price's own clock, so a stuck feed never reads as flat. An unread hour refuses nothing. The first price outside the band ends the wait. It reads no cost, lane, setup, cohort or other coin. Paper is unchanged.
+Owner, 24 December 2026: "fix the late buying and profit locks next as a priority!!!!" and "you can modify anyrule that is costing money and good trades". A live buy waits while every price of the coin's own last hour sits inside 4 %. The hour counts only when it was read: all twelve five-minute slots of that hour each hold a price, by the price's own clock, so a stuck feed or a four-point burst never reads as flat (text matched to the code in 5.0.9897; the code has needed twelve slots since 5.0.9885). An unread hour refuses nothing. The first price outside the band ends the wait. It reads no cost, lane, setup, cohort or other coin. Paper is unchanged.
 
 ## R197. A profit lock refused before it was sent asks again at once
 
@@ -1597,3 +1597,15 @@ An active pump.fun curve is known by its reserve read or by its curve key while 
 The free program tape stays on the free node until its own link there is lost; a late joiner of a shared provider read makes its own read; a signed, chain-timed trade the buyer book missed is added once; a landed proof re-runs its coin after a PAPER/LIVE switch; a USD mark more than 2x off the coin's own newest trade is read at that trade (FUeQC7); a full quote book keeps what fits; a regrade keeps the coin's own proven buys.
 
 R76, R243, R252, R310, R403 restored (5.0.9896): see R950. R243's 9882 sentence ("no synchronous quiet chart veto at signing") is struck; the rest of each rule stands as locked.
+
+## R953. A shadow cut is never printed as a refusal (5.0.9897)
+A MANDATE_MOVE_SPENT_9526 row whose proof does not bind (LIVE_UNGRADED, MISSING_CONTEXT) prints verdict=SHADOW_ONLY and counts as advisory: the admission costed that coin on the full lane number. A binding proof, or a row with none recorded, keeps REFUSE. On 5.0.9891 the report printed 44 such rows as REFUSE; ELONGATE, 7AUhpG, FpC2Ng were stopped by other doors and QUANT was bought.
+
+Amended in 5.0.9897 on the owner's "fix it all" (31 Dec 01:44 Brisbane), each with before, after and coins in its history:
+- R174 / R403: a coin past its life peak is a new leg when its own lowest trade since that peak is followed by a base and its own buyers arrive (67Wboo, 2TLmZs, PERC, 8swZnH, dINU were refused while running).
+- R20: a creator is refused only on its own record: two or more launches dumped, or every prior launch dumped (BIND, NORA, QRL).
+- R163 / R289: a held stop fires on a later mark of the same pool still under its own line; the line still moves with the coin (HyzRYs -22.4 %, C44Mhq -24.3 %, E9TE8T -24.5 %).
+- R306 / R307: a farm copy or follower is bought on its own run and waits while it has none, never refused for being a copy (Hedwig x5.6, NORA follower x4.1).
+- R229: under +20 % the floor is break-even again, as locked (CBXQ4k, 7zkB5M, 4wDAvK).
+- R279 / R131: paper's quarter bank at +25 % is removed; paper sells on its own exits.
+- R196: text matched to the code's twelve slots.

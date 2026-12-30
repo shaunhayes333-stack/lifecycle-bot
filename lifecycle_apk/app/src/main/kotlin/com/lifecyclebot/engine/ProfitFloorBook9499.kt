@@ -13,23 +13,6 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
         var trigger = 0L
         var lastOffer = 0L
         var unsent9724 = 0
-        private var aboveSince = 0L
-        private var testedLevel = Double.NaN
-
-        /** Use distinct verified quote clocks. A higher target starts a new
-         * observation. A dip or a gap loses only the unconfirmed increase.
-         * Confirm strictly above the level so it cannot sell on its own arm. */
-        fun confirm(atMs: Long, current: Double, level: Double) {
-            if (!floor.isFinite() || !level.isFinite() || level <= floor || current <= level) {
-                aboveSince = 0L
-            } else if (aboveSince == 0L || level != testedLevel || atMs - at > QUOTE_MARK_FRESH_MS_9843) {
-                aboveSince = atMs
-                testedLevel = level
-            } else if (atMs - aboveSince >= 10_000L) {
-                floor = level
-                aboveSince = 0L
-            }
-        }
     }
     private val windows = object : LinkedHashMap<String, Window>(16, .75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Window>?) = size > capacity
@@ -47,18 +30,16 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
 
     /** Returns the triggering quote clock only when this floor should offer its exit. */
     @Synchronized fun observe(key: String, at: Long, now: Long, current: Double, peak: Double,
-                              candidate: Double, retryMs: Long, heldQuote: Boolean = false,
-                              sustainedLevel: Double = Double.NaN): Long? {
+                              candidate: Double, retryMs: Long, heldQuote: Boolean = false): Long? {
         // R309: only a proven held sell quote keeps its own 20s clock; a venue mark keeps 5s.
         if (key.isBlank() || !(if (heldQuote) markFresh9843(at, now) else fresh(at, now)) || !current.isFinite() || !peak.isFinite() || current > peak) return null
         val w = windows.getOrPut(key) { Window() }
         if (at < w.at || (at == w.at && current != w.now)) return null
         if (at > w.at) {
-            if (candidate.isFinite() && candidate > 0.0 && candidate < peak &&
-                (!w.floor.isFinite() || candidate > w.floor)) w.floor = candidate
-            w.confirm(at, current, if (heldQuote) sustainedLevel else Double.NaN)
             w.at = at
             w.now = current
+            if (candidate.isFinite() && candidate > 0.0 && candidate < peak &&
+                (!w.floor.isFinite() || candidate > w.floor)) w.floor = candidate
             if (!w.floor.isFinite() || current > w.floor) {
                 w.trigger = 0L
                 w.lastOffer = 0L

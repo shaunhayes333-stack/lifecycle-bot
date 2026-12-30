@@ -773,7 +773,7 @@
     },
     {
       "id": "R20_LAUNCH_EDGE",
-      "rule": "A pump.fun launch in its first hour is bought (LIVE) only when its creator has not launched before on this phone (30 s+ old, folded by LaunchFacts8840); with snipers on 10 %+ of supply it waits for their own exit and buys when buyers win with the price held (R281), never refused for its snipers; a position bought on a pass holds every exit that is not a stop, safety, rug, liquidity, manual or tier-1 exit above -10 % until a +50 % peak (for the hour), then while the price is above 60 % of the peak multiple (LaunchEdge9275). Since 9277 a learned refusal (records, ranks, stage, the high, timing, plan, score floor, edge model) does not stop a LIVE launch that passes; safety, structure, proofs, critical data, wallet, liquidity floors, loss locks, danger stages, sizing and the kill switch bind. Changed in 5.0.9735 (R227): a coin with no buyers now, with sellers ahead, or at its high with no pullback waits here too, launch pass or fire included.",
+      "rule": "A pump.fun launch in its first hour is refused (LIVE) for its creator only on that creator's own record on this phone: a known rugger (two or more launches dumped in their first 10 minutes, R286) or a creator that dumped every launch it made before (30 s+ old, folded by LaunchFacts8840); a repeat creator with a clean record is judged like a first-time one, its snipers read too; with snipers on 10 %+ of supply it waits for their own exit and buys when buyers win with the price held (R281), never refused for its snipers; a position bought on a pass holds every exit that is not a stop, safety, rug, liquidity, manual or tier-1 exit above -10 % until a +50 % peak (for the hour), then while the price is above 60 % of the peak multiple (LaunchEdge9275). Since 9277 a learned refusal (records, ranks, stage, the high, timing, plan, score floor, edge model) does not stop a LIVE launch that passes; safety, structure, proofs, critical data, wallet, liquidity floors, loss locks, danger stages, sizing and the kill switch bind. Changed in 5.0.9735 (R227): a coin with no buyers now, with sellers ahead, or at its high with no pullback waits here too, launch pass or fire included.",
       "owner": "5 Dec 13:34 'if its losing money we need to assess why and develope the correct behaviour so it does make money'",
       "evidence": "20 Nov - 5 Dec 10 s paths: first launch & snipers < 10 % n3,786 +12.75 +- 4.08 (halves +13.08 / +12.23, 13/13 days); creator launched before n1,380 -9.35 +- 1.50; today's exits on the same coins -10.0",
       "datamap": "## 381. The launch edge: who launched it, and holding the tail (9275)",
@@ -788,7 +788,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
-          "contains": "priorLaunches >= 1 -> Verdict9275.REPEAT_CREATOR"
+          "contains": "ruggerOwnRecord9897(priorLaunches, priorDumps) -> Verdict9275.REPEAT_CREATOR"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
@@ -805,6 +805,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
           "contains": "LaunchEdge9275.passesAtGate9277(reason, admission)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+          "contains": "priorLaunches >= 1 && (priorDumps >= 2 || priorDumps >= priorLaunches)"
         }
       ],
       "history": [
@@ -849,6 +853,12 @@
           "change": "amended: snipers wait, never refuse (R281 wins). Before: bought only when snipers hold under 10 % of supply. After: with snipers on 10 %+ it waits for their exit and buys when buyers win with the price held. Coins: NORA (44.9 % snipers at 15 s, ran x17.8; refused LAUNCH_SNIPERS_9275 on a build before 9823), RIGZ (41 %), Pumpdit (55 %).",
           "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
           "approval": "Owner 30 Dec 2026, answering the three build 5 questions: \"1 yes 2 it should wait 3 yes own score\"."
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Built on build 5's 5.0.9895 version (snipers wait, R281). Before: any creator that had launched before on this phone was refused for the whole launch hour, on one pooled line over 1,380 other creators' coins (creator launched before: -9.35). After: only the creator's own record refuses (two or more dumps, or every prior launch dumped); a clean repeat creator is judged like a first one and its snipers are read. Coins refused LAUNCH_CREATOR_REPEAT_9275 in 9842: BIND 9nkNW4 +509 % (x6.5, one prior launch), NORA 2eTM2Z +303 % (x4.1, one prior launch); QRL 979E6G ran x7.8 from a creator with four launches.",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
@@ -4623,7 +4633,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-          "contains": "if (!bank9499 && !paperBank9864) profitEscalated8189"
+          "contains": "if (!bank9499) profitEscalated8189"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
@@ -4658,6 +4668,12 @@
           "change": "Preserve never-escalate rule for the existing live bank and the one exact paper quarter. No live bank rule or fraction changed.",
           "datamap": "## 5.0.9866 — Exact learning, paper runner bank, provider reuse and crypto bridging",
           "approval": "Owner 29 Dec 06:43: \"it may still have run but im not stupidly greedy\"; 06:51 directive P0-10 repair runner promotion, partial-profit banking and residual position protection."
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Before: the never-escalate pin also named 9864's paper quarter (paperBank9864). After: the paper quarter bank is removed (R279), so the pin names the live bank only. The live quarter, its arm and fraction are unchanged.",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
@@ -5824,7 +5840,7 @@
     },
     {
       "id": "R163_STOP_VENUE_READ_ANSWERS_THE_BREACH_9580",
-      "rule": "A live price-loss stop held for its venue is answered only by a venue read or executable quote observed at or after the breach began (the first ask, kept while the stop keeps asking and ended by a mark back above the line). A second, later mark of the position's own pool past the line, with no recovery between, fires the stop without waiting for the 6 s read; one own-pool print, or marks of another pool or no named pool, still wait as before (30 s bound, -60 % at once). The decision row names the hold: STOP_REFUTED_BY_VENUE_8489 only when a read refuted it, else STOP_HELD_AWAITING_VENUE_READ_8631 or STOP_HELD_OFF_VENUE_MARK_UNREAD_8706. 9606: a later mark of the same position 5 points or more below the mark the breach was first asked on fires the stop without waiting out the unread hold.",
+      "rule": "A live price-loss stop held for its venue is answered only by a venue read or executable quote observed at or after the breach began (the first ask, kept while the stop keeps asking and ended by a mark back above the line). A second, later mark of the position's own pool past the line, with no recovery between, fires the stop without waiting for the 6 s read; from 5.0.9897 a later mark of the same named pool as the first asked mark, still at or under the stop's own line (the coin's own R, which still moves with the coin), fires it too: the breach was not a wick taken back. One print, or marks with no named pool, still wait as before (30 s bound, -60 % at once). The decision row names the hold: STOP_REFUTED_BY_VENUE_8489 only when a read refuted it, else STOP_HELD_AWAITING_VENUE_READ_8631 or STOP_HELD_OFF_VENUE_MARK_UNREAD_8706. 9606: a later mark of the same position 5 points or more below the mark the breach was first asked on fires the stop without waiting out the unread hold.",
       "owner": "Owner, 14 December Brisbane: \"it needs to speed up the point from where a decision is made to landing\"; 23:54 \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; 16 December: \"brother this is fucking bullshit!!!\" on the 15 Dec report (6Hwpem stop sold at -17 %).",
       "evidence": "6Hwpem (15 Dec 16:26, 9546 live, QUALITY, line -8 %): asked at -11 %, own-pool mark still past the line 3.5 s later, held 10.9 s for a read that never came, filled -17.2 % (-18.12 % with costs); the decision rows logged STOP_REFUTED_BY_VENUE_8489 for those unread waits. CHROME (EoyU9N, 14 Dec 20:45, 9512 live): a -16 % stop on its own pool's mark was refuted by a -6.48 % venue read matching the mark 2.7 s earlier; it sold the same second at -22.87 %. BEAT (3yEaii, 14 Dec 22:01): -11/-13 % marks off its own pool were refuted by its venue read at -5.4/-5.3 % and still wait under this rule. Aate9580StopVenueReadTest.",
       "datamap": "## 5.0.9580. A live stop's venue check: a read from before the fall cannot refute it, two own-pool marks sell, a hold says why",
@@ -5848,6 +5864,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
           "contains": "const val FALL_THROUGH_PTS_9606 = 5.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+          "contains": "nowMarkMs > firstMarkMs && samePool && nowPnlPct <= depthPct"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+          "contains": "|| falling9606 || confirmed9897"
         }
       ],
       "history": [
@@ -5862,6 +5886,12 @@
           "change": "Added: a later, 5-point-deeper mark of the same position fires the stop inside the unread hold. Existing lines unchanged. Downside: a deeper later mark from another pool can fire a stop its venue would have refuted; the venue read is still asked first.",
           "datamap": "## 5.0.9606. A coin falling from a fresh top on a selling tape waits, and a stop that is still falling is not held as a wick (report 23:04, 5.0.9605, LIVE)",
           "approval": "Owner, 17 December: \"nearly everything it buys has just pumped, is at peak or is flat\"; \"build the peak guard and stop landing fix,and anything else that will be additive\". CIA (HkkuEc, 17 Dec 23:04 report): -25 % stop realised -42.8 % after a 4.7 s hold."
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Before: a held stop whose marks came from another pool than the position's own waited for a venue read up to 30 s even while every later mark stayed under its line, so the catastrophe stop sold first. After: a later mark of the same named pool as the first asked mark, still at or under the stop's own line, fires the stop; a refuting venue read still holds it, and the line itself (R289) still moves with the coin. Coins, live 29 Dec 04:46 report (5.0.9842): HyzRYs stop asked near -18 %, held STOP_HELD_AWAITING_VENUE_READ_8631, sold by RAPID_CATASTROPHE_STOP at -22.4 %; C44Mhq -24.3 % after a 16 s hold; E9TE8T -24.5 %; 9vtJCg -17.2 %. On 9793 owned stops sold at their own line (HARD_STOP_R15_-15..-18PCT).",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
@@ -6294,6 +6324,12 @@
           "change": "Before: PAST_PEAK refused a live buy for the rest of the coin's life under the band. After: a new base after its tape's high with its own buyers arriving is a new leg (R403).",
           "datamap": "## 5.0.9862 — A coin past its peak that built a new base with its own buyers is a new leg (R403, amends R174)",
           "approval": "Owner 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"; \"fix everything you find along the way\""
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Amended through R403: the life read and its bands (0.60 / 10 min, 0.85 / 60 min) are unchanged; a coin past its life peak that built a base from its own lowest trade since that peak, with its own buyers arriving now, is a new leg and is not refused. Before: only a base after the tape's high counted. Coins: 67Wboo +1252 %, 2TLmZs +917 %, PERC +810 %, 8swZnH +497 %, dINU +383 % were refused while they ran.",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
@@ -7139,7 +7175,7 @@
     },
     {
       "id": "R196_A_COIN_FLAT_FOR_ITS_OWN_HOUR_WAITS_9724",
-      "rule": "A LIVE buy waits while every price of the coin's own last hour (four or more five-minute slots over 20+ minutes, newest within one slot, by the price's own clock, synthetic rows excluded) sits inside 4 %. It is a wait on that coin's own prices: no cost, lane, setup, cohort or other coin is read, an unread hour refuses nothing, and the first price outside the band ends it. PAPER is unchanged.",
+      "rule": "A LIVE buy waits while every price of the coin's own last hour (all twelve five-minute slots of that hour each holding a price, by the price's own clock, synthetic rows excluded) sits inside 4 %. It is a wait on that coin's own prices: no cost, lane, setup, cohort or other coin is read, an unread hour refuses nothing, and the first price outside the band ends it. PAPER is unchanged.",
       "owner": "Owner, 24 December 2026: \"fix the late buying and profit locks next as a priority!!!!\"; \"you can modify anyrule that is costing money and good trades\".",
       "evidence": "Per coin on the bot's own looks (14 to 24 December, first look per coin, one-hour outcome): of 350 coins whose own last hour moved under 4 %, 26 reached +10 %; of 713 that moved over 10 %, 302 did; the same in both halves of the period. Live lots bought in such an hour: 85cQsF (1.7 %) and 2akXpu (2.1 %), both lost. Buying near the hour's high was tested and separated nothing, so it is not a rule. Live effect unproven. Aate9724FlatHourAndLockRetryTest.",
       "datamap": "## 5.0.9724. A coin that has not moved in an hour waits, and a refused profit lock asks again at once (R196, R197)",
@@ -7151,6 +7187,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
           "contains": "if (c.live && c.flatHour9724 != null) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "if (n != FLAT_SLOTS_9724) return Double.NaN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "private const val FLAT_SLOTS_9724 = 12"
         }
       ],
       "history": [
@@ -7159,6 +7203,12 @@
           "change": "New.",
           "datamap": "## 5.0.9724. A coin that has not moved in an hour waits, and a refused profit lock asks again at once (R196, R197)",
           "approval": "Owner, 24 December 2026: \"fix the late buying and profit locks next as a priority!!!!\"; \"you can modify anyrule that is costing money and good trades\"."
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Text only. Before: the rule said the hour is read from four or more five-minute slots over 20+ minutes. After: it says all twelve five-minute slots, which is what the code has done since 5.0.9885 (30062d272), where a four-point burst in twenty minutes no longer counts as a flat hour. No code changed.",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
@@ -8235,6 +8285,12 @@
           "change": "locked",
           "datamap": "## 5.0.9742. The profit lock ratchets with the peak, and no live buy without a setup (R229, R130)",
           "approval": "Owner, 26 December 2026 17:51: \"the no set up bullshit needs to be fixed now! the ratcheting profit locks do not slide up and lock peak profits\"."
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Restored as locked. Before (5.0.9886, never written into this rule): under +20 % the live lock alone also read GreenFloor8363.sustainedLevel9886, raising the floor once quotes held above fee + 0.65 of the peak gain for 10 s. After: under +20 % the floor is break-even again and the live lock and every hold read the one floor (LiveProfitLock9499, ProfitFloorBook9499, Exits8363 back to their pre-9886 form; the 9886 after-fee label is kept). Coins: protected exits the owner wants held, each peaking just past +20 %: CBXQ4k BONNIE peak +26 %, banked +21 %, x2.42 at the sale and x4.78 at 4 h; 7zkB5M peak +22 %; 4wDAvK peak +33 %.",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
@@ -10004,6 +10060,12 @@
           "change": "Reversed: paper is no longer owned by CoinExit9452; paper's own exits sell it again.",
           "approval": "Owner 29 Dec 2026 02:29 (Brisbane): \"the sliding profit locks only run in paper. alot of it only runs in paper theres still hundreds of features tools setups tactics cheat sheets that are already built and function but sit dormant\".",
           "datamap": "## 5.0.9831. A green live coin sells with paper's profit exits (R288)"
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Before (5.0.9864): every doctrine-lane paper position sold a quarter at +25 % through PaperRunnerBank9864, the live R131 exit, so paper kept only 75 % for the rest of the run and its results stopped matching paper at 9793. After: PaperRunnerBank9864 is deleted and its offer (SpikeCapture7943), plan line (RunnerPlan8153) and Executor branch are gone; paper is sold by its own exits as this rule says. Coins: the paper meme trader's runs into the thousands of per cent (owner 28 Dec) are the runs the quarter cut.",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
@@ -10344,6 +10406,12 @@
           "change": "The pre-buy chart of this coin remains the seed. Remove the wider floor from other mints.",
           "datamap": "## 5.0.9880. Historical matches cannot veto a different mint or widen its stop (R257, R269, R272, R273, R289)",
           "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Unchanged levels: R and the stop still move with the coin. Through R163 (5.0.9897) a held stop no longer waits under that line on later marks of the same pool, so a loss is held to the coin's own stop. Coins: HyzRYs -22.4 %, C44Mhq -24.3 %, E9TE8T -24.5 % past their own stops.",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
@@ -10754,7 +10822,7 @@
     },
     {
       "id": "R306_COPY_FARM_REFUSED_9844",
-      "rule": "A launch whose ticker was launched 3+ times within the hour with the opening cap within 1 SOL (over 29 SOL), counted at its own birth, is refused at CandidateAdmission8136 in its first hour, paper and live. Decided in Rust (copies.rs verdict).",
+      "rule": "A launch whose ticker was launched 3+ times within the hour with the opening cap within 1 SOL (over 29 SOL), counted at its own birth, is a farm copy (decided in Rust, copies.rs verdict). From 5.0.9897 a farm copy is read on its own run: in its first hour it is bought only when its own buyers lead with no fresh selling and it is not stalled at its own top (ChartDirection9607.runNow9840, R276), and waits (COPY_FARM_WAITS_OWN_RUN_9897) while it has none; the launch edge never lifts that wait. Paper and live.",
       "owner": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
       "evidence": "27-28 Dec hunter rows: 25 farm copies (hedwig 66/79 SOL, 2027 83 SOL, tapp 79, falcon9 83); none ran 4x; 2027 FdUW1r7p reached 3.9x at 70 s.",
       "checks": [
@@ -10769,6 +10837,14 @@
         {
           "file": "app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
           "contains": "@Test fun theTemplateFarmIsRefusedFromItsThirdCopy()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt",
+          "contains": "FARM, FOLLOWER -> {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt",
+          "contains": "val own = try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }"
         }
       ],
       "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)",
@@ -10778,12 +10854,18 @@
           "change": "Added.",
           "approval": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
           "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)"
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Before: every farm copy from the third was refused outright in its first hour, on what the ticker's other copies did. After: the farm verdict decides how the copy is read; it is bought on its own run (runNow9840) and waits while it has none. Coin: 2027 FdUW1r7p, a farm copy, reached 3.9x at 70 s (W+1 +263 %).",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
     {
       "id": "R307_COPY_WAR_FOLLOWERS_REFUSED_9844",
-      "rule": "When a ticker has 2+ launches inside 20 minutes (not a farm, not one same-second burst), only the copy with the most distinct buyers at its 15 s cut among those born in the wave's first 10 minutes stays buyable; every other copy is refused in its first hour, paper and live. A copy in the first 10 minutes waits up to 90 s for its own 15 s buyers. Decided in Rust (copies.rs verdict).",
+      "rule": "When a ticker has 2+ launches inside 20 minutes (not a farm, not one same-second burst), the copy with the most distinct buyers at its 15 s cut among those born in the wave's first 10 minutes leads (decided in Rust, copies.rs verdict). A copy in the first 10 minutes waits up to 90 s for its own 15 s buyers. From 5.0.9897 a follower is read on its own run: in its first hour it is bought only when its own buyers lead with no fresh selling and it is not stalled at its own top (runNow9840, R276), and waits (COPY_FOLLOWER_WAITS_OWN_RUN_9897) while it has none; it is never refused for being a follower. Paper and live.",
       "owner": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
       "evidence": "Leaders kept: NORA HBmEsQ x17.8, RADIUM Bwt9tT x6.2, CASTRO 6FHoeW x8.6. Refused: 105 followers that did not run (HUSS EqpYoQ3n paper -42.4 %) and one that ran, Hedwig 4tEE3K x5.6.",
       "checks": [
@@ -10798,6 +10880,10 @@
         {
           "file": "app/src/test/kotlin/com/lifecyclebot/engine/truth/Aate9844LabEdgesTest.kt",
           "contains": "@Test fun theCastroWarKeepsItsLeaderAndRefusesTheCopiesAfterIt()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt",
+          "contains": "private const val REASON_FOLLOWER_9844 = \"COPY_FOLLOWER_WAITS_OWN_RUN_9897\""
         }
       ],
       "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)",
@@ -10807,6 +10893,12 @@
           "change": "Added.",
           "approval": "Owner 29 Dec 2026 03:19 (Brisbane): \"honestly just build all that in rust bro\"; \"the lab can keep finding and building the list\".",
           "datamap": "## 5.0.9844. The lab's three finds in Rust: the fuel fade sells, copy farms and copy-war followers are refused (R305, R306, R307)"
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Before: every follower copy was refused outright for its first hour because another copy of the ticker had more buyers at 15 s. After: a follower is bought on its own run and waits while it has none. Coins: Hedwig 4tEE3K, a war follower, ran x5.6 at 57 min (hunter pick, W+1 +356 %) and was refused; NORA follower 2eTM2Z ran +303 % (x4.1).",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
@@ -11215,7 +11307,7 @@
     },
     {
       "id": "R403_PAST_PEAK_NEW_BASE_IS_A_NEW_LEG_9862",
-      "rule": "A coin staged PAST_PEAK is not refused LIFE_SPENT_9603 when its own trades show a new base after the highest price its tape holds and its own buyers are arriving now.",
+      "rule": "A coin staged PAST_PEAK is not refused LIFE_SPENT_9603 when its own trades show a new base and its own buyers are arriving now (R276's run read). The new base is the one after the highest price its tape holds, or, from 5.0.9897, the one from the coin's own lowest trade since its corroborated life peak time (CoinLife9603), on whatever tape exists: that low followed by four closed 30 s windows and a last close above it. Only times are compared with the life peak, never its price unit.",
       "owner": "Owner 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"; \"fix everything you find along the way\"",
       "evidence": "His 29 Dec 04:46 report: 6n4ev4Eu refused LIFE_SPENT at x9-x13 after a x37.8 peak, with 113.5 SOL bought vs 93.0 in its 8 h bucket, then x187.",
       "datamap": "## 5.0.9862 — A coin past its peak that built a new base with its own buyers is a new leg (R403, amends R174)",
@@ -11230,11 +11322,15 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
-          "contains": "if (!baseAfterHigh9862(w)) return false"
+          "contains": "if (!tapeHigh9862 && !since9897) return false"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
           "contains": "val own = try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
+          "contains": "val since = w.filter { it.startMs >= lifePeakAtMs }"
         }
       ],
       "history": [
@@ -11249,6 +11345,12 @@
           "change": "Restored (R950): live reads the coin's own run (buyers lead, no fresh selling, not stalled at the top of its own wave) as paper does; 9878/9882 gave live a buyers-only read, so live bought a new leg at its wave top.",
           "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
           "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
+        },
+        {
+          "version": "5.0.9897",
+          "change": "Before: the new base was read only after the highest price the TAPE holds, so an older coin whose tape starts after its life peak and turns straight up had no base and stayed LIFE_SPENT_9603. After: the base may also be read from the coin's own lowest trade since its life peak time; the buyers test (runNow9840) is unchanged. Coins refused LIFE_SPENT_9603 while running (29 Dec 04:46 report, 5.0.9842): 67Wboo +1252 % (429 h old), 2TLmZs +917 % (2.6 h), PERC 2egvfk +810 % (3.6 h), 8swZnH +497 %, dINU 45A4Vf +383 % (75 min).",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     },
@@ -12053,6 +12155,31 @@
           "change": "added",
           "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
           "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
+        }
+      ]
+    },
+    {
+      "id": "R953_A_SHADOW_CUT_IS_NEVER_PRINTED_AS_A_REFUSAL_9897",
+      "rule": "A MANDATE_MOVE_SPENT_9526 row whose proof does not bind (LIVE_UNGRADED, MISSING_CONTEXT) is printed verdict=SHADOW_ONLY and counted as advisory, never REFUSE: the admission costed that coin on the full lane number. A row with a binding proof, or with none recorded, keeps REFUSE.",
+      "owner": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\". Owner 28 Dec 2026: \"too many reports and not enough physical positive changes to the code\".",
+      "evidence": "31 Dec 01:44 report (5.0.9891, LIVE, 255 s): spentMove9526 printed boundCoins=16 and 44 rows verdict=REFUSE, every one on proof LIVE_UNGRADED or MISSING_CONTEXT, which do not bind (NetEdge8030.unshadowMandateMove9683, CandidateAdmission8136 setupGross9885). The FDG counted ADMISSION8136_EXECUTION_ECONOMICS_8136 10 times in all. The named coins were stopped by other doors: ELONGATE GJhEFG and FpC2Ng by CHART_NOT_GREEN_9607_THIN_BUYERS_AT_TOP_9852, 7AUhpG and FpC2Ng by STRUCTURAL_RISK_8136 (curve coins, fixed in 5.0.9896 R951), FpC2Ng by SAFETY_REFUSED_8136; QUANT BVLW7v was bought. Room +0.0 % is a real read: the price was at its own hour high.",
+      "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt",
+          "contains": "internal fun refused9897(r: Row9526): Boolean = r.bound && r.proof9527?.binds != false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinBind9520.kt",
+          "contains": "verdict=${if (shadow) \"SHADOW_ONLY\" else if (bound) \"REFUSE\" else \"WALKED_ON\"}"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9897",
+          "change": "added",
+          "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
+          "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
         }
       ]
     }

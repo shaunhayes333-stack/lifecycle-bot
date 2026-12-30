@@ -28,8 +28,10 @@ import java.util.concurrent.atomic.AtomicLong
  * reports never printed; the counts above are the printed coins only.
  */
 object CopyLaunch9844 {
-    private const val REASON_FARM_9844 = "COPY_FARM_REFUSE_9844"
-    private const val REASON_FOLLOWER_9844 = "COPY_WAR_FOLLOWER_REFUSE_9844"
+    // V5.0.9897: a farm copy or follower without its own run waits (was: refused outright as COPY_FARM_REFUSE_9844 /
+    // COPY_WAR_FOLLOWER_REFUSE_9844).
+    private const val REASON_FARM_9844 = "COPY_FARM_WAITS_OWN_RUN_9897"
+    private const val REASON_FOLLOWER_9844 = "COPY_FOLLOWER_WAITS_OWN_RUN_9897"
     private const val REASON_WAIT_9844 = "COPY_WAIT_OWN_FACTS_9844"
     internal const val NONE = 0
     internal const val FARM = 1
@@ -53,7 +55,7 @@ object CopyLaunch9844 {
     }
     private val counts = LongArray(6)
     private val refusedFarm = AtomicLong(); private val refusedFollower = AtomicLong(); private val waited = AtomicLong()
-    private val unknownPast = AtomicLong(); private val nativeAbsent = AtomicLong()
+    private val unknownPast = AtomicLong(); private val nativeAbsent = AtomicLong(); private val ownRun9897 = AtomicLong()
 
     /** Pure: the ticker key the lab grouped launches by (letters and digits, lower case; under 2 characters is no key). */
     internal fun key9844(symbol: String): Long {
@@ -127,10 +129,25 @@ object CopyLaunch9844 {
         synchronized(counts) { if (v in counts.indices) counts[v]++ }
         val line = "copyLaunch9844 verdict=${name9844(v)}" + if (d.admitted) "" else " was=${d.reason.take(48)}"
         return when (v) {
-            FARM -> { refusedFarm.incrementAndGet(); inc("FARM_${c.lane}")
-                d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REASON_FARM_9844, specific = true, trace = d.trace + line) }
-            FOLLOWER -> { refusedFollower.incrementAndGet(); inc("FOLLOWER_${c.lane}")
-                d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REASON_FOLLOWER_9844, specific = true, trace = d.trace + line) }
+            // V5.0.9897 §A_COPY_IS_READ_ON_ITS_OWN_BUYERS (R306/R307, owner 30 Dec "fix it all") — 9844 refused every farm copy
+            //    from the third and every war follower outright, on what other copies of the ticker did. Hedwig 4tEE3K (a war
+            //    follower, x5.6 at 57 min, the hunter's pick) and NORA follower 2eTM2Z (+303 %, x4.1) were refused. Now the copy
+            //    verdict decides only how the coin is read: a farm copy or a follower is bought on its own run (its own buyers
+            //    lead, no fresh selling, not stalled at its own top: ChartDirection9607.runNow9840, R276) and waits while it has
+            //    none, in its first hour. A wait is never lifted past by the launch edge (edgePast9277 lifts only a REFUSE).
+            FARM, FOLLOWER -> {
+                val own = try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }
+                val kind = if (v == FARM) "FARM" else "FOLLOWER"
+                if (own) {
+                    ownRun9897.incrementAndGet(); inc("${kind}_OWN_RUN_9897_${c.lane}")
+                    if (d.admitted) d.copy(trace = d.trace + "$line ownRun9897") else d
+                } else {
+                    (if (v == FARM) refusedFarm else refusedFollower).incrementAndGet(); inc("${kind}_WAIT_9897_${c.lane}")
+                    d.copy(terminal = CandidateAdmission8136.Terminal8136.DEFER_DATA,
+                        reason = if (v == FARM) REASON_FARM_9844 else REASON_FOLLOWER_9844, specific = false,
+                        trace = d.trace + line + " missing=launch:OWN_RUN_9897")
+                }
+            }
             WAIT_CAP, WAIT_BUYERS -> {
                 if (nowMs - born > (if (v == WAIT_CAP) CAP_WAIT_MS_9844 else BUYERS_WAIT_MS_9844)) {
                     unknownPast.incrementAndGet(); d.copy(trace = d.trace + "$line factUnreadHoldsNothing")
@@ -153,7 +170,7 @@ object CopyLaunch9844 {
     fun statusLine9844(): String {
         val c = synchronized(counts) { counts.copyOf() }
         return "copyLaunch9844[rows=${synchronized(this) { used }} asked{none=${c[0]} farm=${c[1]} leader=${c[2]} follower=${c[3]} waitCap=${c[4]} waitBuyers=${c[5]}} " +
-            "refused{farm=${refusedFarm.get()} follower=${refusedFollower.get()}} waited=${waited.get()} unreadPastWait=${unknownPast.get()} nativeAbsent=${nativeAbsent.get()}]"
+            "waitedOwnRun9897{farm=${refusedFarm.get()} follower=${refusedFollower.get()}} boughtOnOwnRun9897=${ownRun9897.get()} waited=${waited.get()} unreadPastWait=${unknownPast.get()} nativeAbsent=${nativeAbsent.get()}]"
     }
 
     internal fun resetForTest9844() {

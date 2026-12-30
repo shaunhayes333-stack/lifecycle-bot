@@ -364,6 +364,12 @@ object CoinLife9603 {
         return pos
     }
 
+    /** V5.0.9897 (R174/R403): when this coin's own corroborated life peak was printed (ms), or 0 when it has none. */
+    fun peakAt9897(mint: String): Long {
+        val rec = recs[mint] ?: return 0L
+        return synchronized(rec) { rec.peak.peakAt }
+    }
+
     /** The last answer for a coin without a new mark (the admission's own read of what the stage read just saw). */
     fun position9603(mint: String, nowMs: Long): Position9603 {
         val rec = recs[mint] ?: return UNREAD

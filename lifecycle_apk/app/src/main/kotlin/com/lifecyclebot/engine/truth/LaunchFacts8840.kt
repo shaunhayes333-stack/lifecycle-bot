@@ -546,7 +546,7 @@ object LaunchFacts8840 {
         // on its facts gets them and is judged on them instead of waiting for good.
         val creator = create?.creator ?: l?.fold?.creator?.takeIf { it.isNotBlank() } ?: run { unseen9340("NO_CREATE_HEARD_9348"); reAsk9512(mint); return null }
         val prior = create?.prior?.first ?: l?.prior?.first ?: run { unseen9340("CREATOR_HISTORY_UNREAD_9348"); return null }
-        if (prior > 0) return prior to Double.NaN
+        // superseded by V5.0.9897 (R20): a repeat creator's snipers are read too, since its own record, not the repeat, decides.
         if (l != null && create?.recovered != true && l.fold.creator == creator) {
             val anchor = if (create != null && create.liveAtBirth9340) create.chainMs else Long.MIN_VALUE
             val pct = synchronized(l.fold) { l.fold.sniperShare9278(creator, anchor) }

@@ -25005,9 +25005,8 @@ class Executor(
             return rejectPartial9539(receipt6566, "SALE_RECOVERY_PENDING_9865")
         val requested8337 = sellPercentage.coerceIn(0.0, 1.0)
         val bank9499 = RunnerBank9499.bank(reason)
-        val paperBank9864 = PaperRunnerBank9864.bank(reason)
-        if (paperBank9864 && !PaperRunnerBank9864.valid(ts, reason, sellPercentage))
-            return rejectPartial9539(receipt6566, "PAPER_RUNNER_BANK_INVALID_9864")
+        // superseded by V5.0.9897 (R279 restored): 9864's paper quarter bank at +25 % (PaperRunnerBank9864) is removed; paper
+        // sells on its own exits again (owner 30 Dec "fix it all" on the R279 item).
         if (bank9499 && !RunnerBank9499.valid(ts, reason, sellPercentage)) {
             receipt6566?.invoke(PartialSellReceipt6566(false))
             return
@@ -25029,7 +25028,7 @@ class Executor(
         // V5.0.8094 — a discretionary profit slice whose net its own exit costs consume is not sent.
         if (partialUneconomic8094(ts, requested8337, reason)) {
             // A requested full exit can still be refused by its quote/route/finality doors. Preserve that result.
-            if (!bank9499 && !paperBank9864) profitEscalated8189(ts, reason, wallet, walletBalance, delivery8527)?.let { receipt6566?.invoke(it); return }
+            if (!bank9499) profitEscalated8189(ts, reason, wallet, walletBalance, delivery8527)?.let { receipt6566?.invoke(it); return }
             try { DecisionReasons8031.hold8031(ts, "PARTIAL_EXIT_NET_UNECONOMIC", reason) } catch (_: Throwable) {}
             spikeRefused8337(reason, "UNECONOMIC")
             receipt6566?.invoke(PartialSellReceipt6566(false))
@@ -25040,7 +25039,7 @@ class Executor(
             spikeRefused8337(reason, "SHARE_BUDGET_OR_TICKET_8502")
             return rejectPartial9539(receipt6566, "SHARE_BUDGET_OR_TICKET_8502")
         }
-        if ((bank9499 || paperBank9864) && pct != RunnerBank9499.FRACTION) {
+        if (bank9499 && pct != RunnerBank9499.FRACTION) {
             return rejectPartial9539(receipt6566, "RUNNER_BANK_FRACTION_MISMATCH_9499")
         }
         // V5.0.8034 — a moonbag tail sells no ordinary slice (only its own TAIL_ milestones or a structural exit).
@@ -25181,12 +25180,8 @@ class Executor(
                 ((1.0 - (pricing9863.preRaw - pricing9863.soldRaw).toDouble() / pricing9863.originalRaw.toDouble()) * 100.0).coerceIn(0.0, 100.0)
                 else return rejectPartial9539(receipt6566, "PAPER_PARTIAL_ORIGINAL_RAW_INVALID_9863")
             val partialSellFee = paperPartialFeeSol7287(ts, pricing9863.proceedsSol).coerceAtMost(pricing9863.proceedsSol)
-            if (paperBank9864 && !PaperRunnerBank9864.validateQuote(ts, reason, pct,
-                    pricing9863.preRaw, pricing9863.soldRaw, pricing9863.basisSol, pricing9863.proceedsSol,
-                    partialSellFee, pricing9863.quotedAtMs))
-                return rejectPartial9539(receipt6566, "PAPER_RUNNER_BANK_QUOTE_NET_NOT_PROVEN_9864")
             val manualReason6510 = if (pricing9863.soldRaw == pricing9863.preRaw) "FULL_EXIT_100PCT"
-                else if (paperBank9864) reason else "partial_${newSoldPct.toInt().coerceAtMost(99)}pct"
+                else "partial_${newSoldPct.toInt().coerceAtMost(99)}pct"
             val pid6510 = pricing9863.positionId
             val partial6510 = com.lifecyclebot.engine.truth.CanonicalPaperPartialOperation6510.commit(
                 pid6510, ts.mint, ts.symbol, pct, pricing9863.proceedsSol, partialSellFee, manualReason6510,

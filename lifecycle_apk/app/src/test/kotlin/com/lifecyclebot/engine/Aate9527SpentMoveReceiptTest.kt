@@ -60,7 +60,9 @@ class Aate9527SpentMoveReceiptTest {
         val report = SpentMove9526.line9526()
         assertTrue(report, report.contains("door=MANDATE_MOVE_SPENT_9526 verdictScope=CUT_COMPARISON"))
         assertTrue(report, report.contains("persistence=PROCESS_ONLY verdictScope=CUT_COMPARISON"))
-        assertTrue(report, report.contains("verdict=REFUSE"))
+        // V5.0.9897: a LIVE_UNGRADED cut did not refuse (the admission costs the full lane number), so it prints SHADOW_ONLY.
+        assertTrue(report, report.contains("verdict=SHADOW_ONLY"))
+        assertFalse(report, report.contains("verdict=REFUSE"))
         assertTrue(report, report.contains("proof=LIVE_UNGRADED"))
         assertTrue(report, report.contains("selected=+0.0% selectedBasis=CUT_COMPARISON shadowGross=+30.0%"))
     }

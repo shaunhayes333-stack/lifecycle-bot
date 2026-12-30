@@ -29,7 +29,8 @@ class Aate9862PastPeakNewLegTest {
         val a = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         assertTrue(a.contains("!(try { SameLeg9847.newLegNow9862(ts, nowMs) } catch (_: Throwable) { false }))"))
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt").readText()
-        assertTrue(s.contains("if (!baseAfterHigh9862(w)) return false"))
+        // V5.0.9897: the base after the tape's high, or the one from the coin's own low since its life peak (R174).
+        assertTrue(s.contains("if (!tapeHigh9862 && !since9897) return false"))
         assertTrue(s.contains("val own = try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }"))
     }
 }

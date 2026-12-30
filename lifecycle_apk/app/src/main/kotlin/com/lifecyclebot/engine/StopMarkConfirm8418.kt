@@ -580,6 +580,31 @@ object StopMarkConfirm8418 {
 
     /** key -> (breach start, mark PnL at the first ask, that mark's time). */
     private val firstBreachMark9606 = java.util.concurrent.ConcurrentHashMap<String, Triple<Long, Double, Long>>()
+    /** V5.0.9897 — key -> (breach start, the pool the first asked mark came from). */
+    private val firstBreachPool9897 = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, String>>()
+
+    /**
+     * V5.0.9897 §EVERY_LOSS_IS_HELD_TO_THE_COINS_OWN_STOP (R163/R289, owner 30 Dec "fix it all") — the unread hold is for a
+     * wick: one bad mark that the next mark takes back. 29 Dec 04:46 report (5.0.9842), live: HyzRYs (MOONSHOT) asked its own
+     * stop near -18 % and was held STOP_HELD_AWAITING_VENUE_READ_8631 while later marks stayed under the line, until
+     * RAPID_CATASTROPHE_STOP sold it at -22.4 %; C44Mhq -24.3 % (16 s hold), E9TE8T -24.5 %, 9vtJCg -17.2 % went the same
+     * way. On 9793 owned stops sold at their own line (HARD_STOP_R15_-15..-18PCT). A LATER mark from the same pool as the
+     * first asked mark, or on the position's own venue, that is still at or under the stop's own line ([depthPct], the coin's
+     * R, which still moves with the coin) is not a wick taken back: the breach is confirmed and the stop fires. A venue read
+     * that refutes the stop is still asked first and still holds it.
+     */
+    fun confirmedBreach9897(depthPct: Double?, firstMarkMs: Long, nowPnlPct: Double, nowMarkMs: Long, samePool: Boolean): Boolean =
+        depthPct != null && depthPct.isFinite() && depthPct < 0.0 && nowPnlPct.isFinite() && firstMarkMs > 0L &&
+            nowMarkMs > firstMarkMs && samePool && nowPnlPct <= depthPct
+
+    private fun confirmed9897(ts: TokenState, key: String, breachStartMs: Long, depthPct: Double?, onVenue: Boolean): Boolean {
+        val pool = ts.lastPricePoolAddr
+        val rec = firstBreachPool9897[key]
+        if (rec == null || rec.first != breachStartMs) { firstBreachPool9897[key] = breachStartMs to pool; return false }
+        val first = firstBreachMark9606[key]?.takeIf { it.first == breachStartMs } ?: return false
+        val samePool = onVenue || (pool.isNotBlank() && pool == rec.second)
+        return confirmedBreach9897(depthPct, first.third, markPnlPct8706(ts), ts.lastPriceUpdate, samePool)
+    }
 
     private fun fallingThrough9606(ts: TokenState, key: String, breachStartMs: Long): Boolean {
         val pnl = markPnlPct8706(ts)
@@ -593,14 +618,16 @@ object StopMarkConfirm8418 {
     }
 
     private fun holdForVenueRead8631(ts: TokenState, key: String, nowMs: Long, depthPct: Double?): Boolean {
-        if (noReadSince8631.size > MAX_AWAITS_8419) { noReadSince8631.clear(); lastUnreadAsk8712.clear(); breachDepth8759.clear(); firstBreachMark9606.clear() }
+        if (noReadSince8631.size > MAX_AWAITS_8419) { noReadSince8631.clear(); lastUnreadAsk8712.clear(); breachDepth8759.clear(); firstBreachMark9606.clear(); firstBreachPool9897.clear() }
         val first = breachStart8712(noReadSince8631[key], lastUnreadAsk8712.put(key, nowMs), nowMs)
         noReadSince8631[key] = first
         if (depthPct != null) breachDepth8759[key] = depthPct
         val onVenue = markOnVenue8706(ts)
         val falling9606 = fallingThrough9606(ts, key, first)   // V5.0.9606 — a later, deeper mark is not a wick
-        val fires = unreadStopFires8706(first, nowMs, markPnlPct8706(ts), onVenue, onVenueMarks9580(key, ts, onVenue)) || falling9606
+        val confirmed9897 = confirmed9897(ts, key, first, depthPct ?: breachDepth8759[key], onVenue)   // V5.0.9897 — a later mark still under the line is not a wick
+        val fires = unreadStopFires8706(first, nowMs, markPnlPct8706(ts), onVenue, onVenueMarks9580(key, ts, onVenue)) || falling9606 || confirmed9897
         if (falling9606) try { PipelineHealthCollector.labelInc("STOP_FIRED_FALLING_THROUGH_9606") } catch (_: Throwable) {}
+        if (confirmed9897 && !falling9606) try { PipelineHealthCollector.labelInc("STOP_FIRED_LINE_HELD_UNDER_9897") } catch (_: Throwable) {}
         // V5.0.8759 — a fired breach keeps its clock: the sell-time check reads the same wait (was: removed on fire).
         try {
             if (!fires && FullExitRefusal9510.current() != null) FullExitRefusal9510.note(ts,
@@ -648,6 +675,6 @@ object StopMarkConfirm8418 {
 
     internal fun resetForTest8419() {
         awaitSince8419.clear(); noReadSince8631.clear(); lastUnreadAsk8712.clear(); breachDepth8759.clear()
-        breachSince9580.clear(); lastBreachAsk9580.clear(); onVenueMarks9580.clear(); firstBreachMark9606.clear()
+        breachSince9580.clear(); lastBreachAsk9580.clear(); onVenueMarks9580.clear(); firstBreachMark9606.clear(); firstBreachPool9897.clear()
     }
 }

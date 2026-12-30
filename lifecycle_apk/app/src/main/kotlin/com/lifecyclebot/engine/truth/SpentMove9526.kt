@@ -188,6 +188,9 @@ object SpentMove9526 {
 
     fun rows9526(): List<Row9526> = synchronized(rows) { rows.values.toList() }
 
+    /** V5.0.9897 — the cut refused this decision only when its proof binds; a row with no proof recorded keeps its own verdict. */
+    internal fun refused9897(r: Row9526): Boolean = r.bound && r.proof9527?.binds != false
+
     internal fun receipts9527(): List<Receipt9527> = synchronized(rows) {
         receipts9527.values.map { Receipt9527(it.first, it.latest, it.reads) }
     }
@@ -213,7 +216,7 @@ object SpentMove9526 {
         val text = shown.joinToString(" · ") { receipt ->
             val r = receipt.first
             val e = r.episode9527
-            PerCoinBind9520.census9526(r.mint, r.symbol, r.lane, r.atMs, r.bound, DOOR_9526, r.facts) +
+            PerCoinBind9520.census9526(r.mint, r.symbol, r.lane, r.atMs, r.bound, DOOR_9526, r.facts, shadow = r.bound && !refused9897(r)) +
                 " setup=${word9527(r.setup9527)} proof=${r.proof9527?.name ?: "UNKNOWN"}" +
                 " mode=${e?.mode ?: "UNKNOWN"} candidateVersion=${e?.candidateVersion ?: "UNKNOWN"}" +
                 " runtimeGeneration=${e?.runtimeGeneration ?: "UNKNOWN"} candidateAtMs=${e?.candidateAtMs ?: "UNKNOWN"}" +
@@ -233,13 +236,13 @@ object SpentMove9526 {
         val advisoryMints = HashSet<String>()
         val boundMints = HashSet<String>()
         for (row in all) {
-            if (row.bound) boundMints.add(row.mint) else advisoryMints.add(row.mint)
+            if (refused9897(row)) boundMints.add(row.mint) else advisoryMints.add(row.mint)
         }
         val shared = advisoryMints.count { it in boundMints }
         val unique = advisoryMints.size + boundMints.size - shared
         val shown = all.takeLast(MAX_PRINT_9526).asReversed()
         val coins = if (shown.isEmpty()) "none yet" else shown.joinToString(" · ") { r ->
-            PerCoinBind9520.census9526(r.mint, r.symbol, r.lane, r.atMs, r.bound, DOOR_9526, r.facts) +
+            PerCoinBind9520.census9526(r.mint, r.symbol, r.lane, r.atMs, r.bound, DOOR_9526, r.facts, shadow = r.bound && !refused9897(r)) +
                 " run=${pct(r.runFromLowPct)}% room=${pct(r.roomToHighPct)}% mandate=${pct(r.mandatePct)}% " +
                 "left=${pct(r.leftPct)}% cost=${pct(r.costPct)}%"
         }
