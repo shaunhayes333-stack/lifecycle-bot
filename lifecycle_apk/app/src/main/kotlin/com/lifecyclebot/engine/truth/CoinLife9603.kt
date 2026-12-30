@@ -312,6 +312,9 @@ object CoinLife9603 {
     internal fun gapPending9933(mint: String, nowMs: Long): Boolean {
         val at = LongArray(1)
         val state = try { CoinRecord9909.gapState9932(mint, at) } catch (_: Throwable) { return false }
+        // V5.0.9935 (R613) — the coin the buy is waiting on is read now, ahead of the queue
+        if (state == ChainGap9932.GAP_QUEUED_9932 && at[0] > 0L && nowMs - at[0] in 0L until GAP_WAIT_MS_9933)
+            try { ChainGap9932.urgent9935(mint, nowMs) } catch (_: Throwable) {}
         return state == ChainGap9932.GAP_QUEUED_9932 && at[0] > 0L && nowMs - at[0] in 0L until GAP_WAIT_MS_9933
     }
     internal const val GAP_WAIT_MS_9933 = 9L * 60_000L

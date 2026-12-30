@@ -1753,3 +1753,6 @@ Amended 5.0.9934: a gap of more than 800 transactions is read as 400 transaction
 Owner 31 Dec 2026: "id rather it miss a little than keep buying losers"; the per-coin record is filled in full on the first read.
 
 Before: a late-heard coin's life was judged on the trades heard since, so a peak made before was invisible. After: the first live look waits while the chain gap read is queued, at most 9 minutes; then the life read judges it from birth.
+
+## R613. A coin whose buy waits on its gap is read at once through the trade reads, six an hour at most (5.0.9935)
+When the buy gate holds a coin on its queued gap (R408), that coin's gap read starts at once on its own thread through the trade path's own RPC reads (Helius first), at most 6 coins an hour, with R612's caps. Every other gap read stays on the free nodes; a coin is read by one route only. Owner, 31 December 2026: "anyone can read from the block chain tho. the data is free". Evidence: 5.0.9932 reads gaps one coin at a time at 450 ms a call; 5.0.9933 holds such a coin's first live look up to 9 minutes. Test: Aate9935UrgentGapTest.

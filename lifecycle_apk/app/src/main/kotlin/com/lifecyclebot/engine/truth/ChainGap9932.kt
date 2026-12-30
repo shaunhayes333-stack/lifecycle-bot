@@ -87,12 +87,51 @@ object ChainGap9932 {
             noGap.incrementAndGet(); CoinRecord9909.gap9932(mint, GAP_FILLED_9932, nowMs); return GAP_FILLED_9932
         }
         CoinRecord9909.gap9932(mint, GAP_QUEUED_9932, nowMs)
+        jobs9935[mint] = longArrayOf(from, heard, birth)
         return try {
-            worker.execute { fill9932(mint, from, heard, birth) }
+            worker.execute { fill9932(mint, from, heard, birth, paid = false) }
             queued.incrementAndGet(); GAP_QUEUED_9932
         } catch (_: RejectedExecutionException) {
+            jobs9935.remove(mint)
             queueFull.incrementAndGet(); CoinRecord9909.gap9932(mint, GAP_NONE_9932, 0L); GAP_NONE_9932
         }
+    }
+
+    // ── V5.0.9935 (R613) §A_COIN_AT_THE_BUY_DOES_NOT_WAIT_IN_LINE — a coin whose first live look is waiting on its gap
+    //    (CoinLife9603.gapPending9933, R408) would otherwise wait behind every coin queued before it, one at a time at the free
+    //    nodes' pace. Such a coin is read at once on its own thread through the trade path's own reads (Helius first), at most
+    //    [URGENT_PER_HOUR_9935] coins an hour; every other coin stays on the free nodes. ──
+    private const val URGENT_PER_HOUR_9935 = 6
+    private const val URGENT_PACE_MS_9935 = 120L
+    private val jobs9935 = java.util.concurrent.ConcurrentHashMap<String, LongArray>()
+    private val started9935 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val urgentTimes9935 = java.util.ArrayDeque<Long>()
+    private val urgent9935 = AtomicLong(); private val urgentRefused9935 = AtomicLong()
+    private val urgentWorker9935 by lazy {
+        ThreadPoolExecutor(1, 1, 30L, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(4)) { r ->
+            Thread(r, "chain-gap-urgent-9935").apply { isDaemon = true }
+        }.apply { allowCoreThreadTimeOut(true); rejectedExecutionHandler = ThreadPoolExecutor.AbortPolicy() }
+    }
+
+    /** Pure: may one more coin be read on the paid route at [nowMs], given the times of those read in the last hour? */
+    internal fun urgentAllowed9935(times: java.util.ArrayDeque<Long>, nowMs: Long, perHour: Int): Boolean {
+        while (times.isNotEmpty() && nowMs - times.peekFirst() >= 3_600_000L) times.pollFirst()
+        if (times.size >= perHour) return false
+        times.addLast(nowMs); return true
+    }
+
+    /** The buy gate is waiting on [mint]'s gap: read it now, ahead of the queue, if it has not started and the hour allows. */
+    fun urgent9935(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (CoinRecord9909.gapState9932(mint) != GAP_QUEUED_9932 || mint in started9935) return false
+        val job = jobs9935[mint] ?: return false
+        if (!synchronized(urgentTimes9935) { urgentAllowed9935(urgentTimes9935, nowMs, URGENT_PER_HOUR_9935) }) {
+            urgentRefused9935.incrementAndGet(); return false
+        }
+        if (!started9935.add(mint)) return false
+        return try {
+            urgentWorker9935.execute { fill9932(mint, job[0], job[1], job[2], paid = true) }
+            urgent9935.incrementAndGet(); true
+        } catch (_: RejectedExecutionException) { started9935.remove(mint); false }
     }
 
     /** Pure: where the gap's read starts (chain ms), or 0 when there is no gap to read. */
@@ -102,23 +141,34 @@ object ChainGap9932 {
         return if (heardMs - from < MIN_GAP_MS_9932) 0L else from
     }
 
-    private fun fill9932(mint: String, fromMs: Long, heardMs: Long, birthMs: Long) {
-        val deadline = System.nanoTime() + WORK_MS_9932 * 1_000_000L
-        var last = 0L
-        val get: (String, JSONArray) -> Any? = { method, params ->
-            val wait = PACE_MS_9932 - (System.currentTimeMillis() - last)
-            if (wait > 0L) try { Thread.sleep(wait) } catch (_: InterruptedException) {}
-            last = System.currentTimeMillis()
-            if (System.nanoTime() >= deadline) null else { calls.incrementAndGet(); keyless9932(method, params) }
-        }
-        val state = try {
-            read9932(mint, fromMs, heardMs, birthMs, get) { ev, sig ->
-                if (HeliusCurveTape8354.gapPrint9932(ev, sig, System.currentTimeMillis())) taped.incrementAndGet()
+    private fun fill9932(mint: String, fromMs: Long, heardMs: Long, birthMs: Long, paid: Boolean) {
+        // V5.0.9935 — whichever route starts a coin reads it; the other skips it
+        if (!paid && !started9935.add(mint)) return
+        try {
+            val deadline = System.nanoTime() + WORK_MS_9932 * 1_000_000L
+            var last = 0L
+            val pace = if (paid) URGENT_PACE_MS_9935 else PACE_MS_9932
+            val get: (String, JSONArray) -> Any? = { method, params ->
+                val wait = pace - (System.currentTimeMillis() - last)
+                if (wait > 0L) try { Thread.sleep(wait) } catch (_: InterruptedException) {}
+                last = System.currentTimeMillis()
+                if (System.nanoTime() >= deadline) null else { calls.incrementAndGet(); if (paid) trade9935(method, params) else keyless9932(method, params) }
             }
-        } catch (_: Throwable) { GAP_FAILED_9932 }
-        when (state) { GAP_FILLED_9932 -> filled; GAP_PARTIAL_9932 -> partial; else -> failed }.incrementAndGet()
-        CoinRecord9909.gap9932(mint, state, System.currentTimeMillis())
-        if (state != GAP_FAILED_9932) try { ChartTurn9727.onTrade(mint, System.currentTimeMillis()) } catch (_: Exception) {}
+            val state = try {
+                read9932(mint, fromMs, heardMs, birthMs, get) { ev, sig ->
+                    if (HeliusCurveTape8354.gapPrint9932(ev, sig, System.currentTimeMillis())) taped.incrementAndGet()
+                }
+            } catch (_: Throwable) { GAP_FAILED_9932 }
+            when (state) { GAP_FILLED_9932 -> filled; GAP_PARTIAL_9932 -> partial; else -> failed }.incrementAndGet()
+            CoinRecord9909.gap9932(mint, state, System.currentTimeMillis())
+            if (state != GAP_FAILED_9932) try { ChartTurn9727.onTrade(mint, System.currentTimeMillis()) } catch (_: Exception) {}
+        } finally { jobs9935.remove(mint); started9935.remove(mint) }
+    }
+
+    /** V5.0.9935 — one read through the trade path's own RPC order (Helius first), for a coin the buy gate waits on. */
+    private fun trade9935(method: String, params: JSONArray): Any? {
+        val root = com.lifecyclebot.engine.WalletManager.getWallet()?.boundedTradeRead9292(method, params, 2_500L) ?: return null
+        return if (root.isNull("result")) null else root.opt("result")
     }
 
     /**
@@ -273,5 +323,6 @@ object ChainGap9932 {
     }
 
     fun statusLine9932(): String = "chainGap9932{queued=${queued.get()} filled=${filled.get()} partial=${partial.get()} failed=${failed.get()} " +
-        "noGap=${noGap.get()} noBirth=${noBirth.get()} queueFull=${queueFull.get()} calls=${calls.get()} tx=${txRead.get()} trades=${taped.get()}}"
+        "noGap=${noGap.get()} noBirth=${noBirth.get()} queueFull=${queueFull.get()} calls=${calls.get()} tx=${txRead.get()} trades=${taped.get()} " +
+        "urgent9935=${urgent9935.get()} urgentRefused9935=${urgentRefused9935.get()}}"
 }

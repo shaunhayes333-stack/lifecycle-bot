@@ -13507,3 +13507,13 @@ What was wrong. 5.0.9932 read a gap of more than 800 transactions as its first 4
 Replaced code. ChainGap9932.read9932: the whole signature list of the gap is walked first (up to 16 pages of 1,000, was 8). Up to 800 transactions are all read as before. Past that, 400 transactions spread evenly over the whole gap are read first (sample9932, the first and the last included); then the remaining 400 are every transaction between the samples around the highest curve prices those samples showed, the highest first, nearest first (dense9932). The peak's own transaction and its time are read from the coin's own trades. pick9932 (first 400 plus last 400) is removed. The gap stays PARTIAL.
 
 Checked: Aate9932ChainGapTest (a 2,000-transaction gap with its top at index 1,234: the top's transaction is read). No phone run of 5.0.9934 exists.
+
+## 5.0.9935. A coin whose buy waits on its gap is read at once, ahead of the free-node queue (R613)
+
+Owner, 31 December 2026 (Brisbane): "anyone can read from the block chain tho. the data is free" (relayed by the coordinator: the free nodes for the gap read, Helius only for a coin about to be bought whose gap the free nodes could not serve in time).
+
+What was wrong. 5.0.9932 reads each late-heard coin's gap on one thread from the free nodes, one call every 450 ms, in the order coins were asked; 5.0.9933 (R408) holds such a coin's first live look while its gap is queued, up to 9 minutes. A coin at the buy gate could wait behind every coin queued before it.
+
+New code. CoinLife9603.gapPending9933, when it holds a coin, asks ChainGap9932.urgent9935: a coin still queued and not started is read at once on its own thread through the trade path's own reads (SolanaWallet.boundedTradeRead9292, Helius first), one call every 120 ms, the same caps (16 signature pages, 800 transactions, 8 minutes), at most 6 coins an hour. Whichever route starts a coin reads it; the other skips it. Every other coin stays on the free nodes. Counts: urgent9935 and urgentRefused9935 in chainGap9932's status line.
+
+Checked: Aate9935UrgentGapTest. No phone run of 5.0.9935 exists.
