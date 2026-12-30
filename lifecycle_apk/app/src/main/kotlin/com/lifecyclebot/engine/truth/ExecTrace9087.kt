@@ -943,6 +943,17 @@ object ExecTrace9087 {
         return SellTiming9497.summary(spans, fallback, legacy, sells.size - spans.size - fallback - legacy)
     }
 
+    /** The stage trail stores a proposal by mint. Only the signed closed lot can name its recorded setup. */
+    internal fun saleStage9886(leg: Leg9087, sold: LegMoney9607?,
+                               lookup: (String, String) -> String? = { id, mint ->
+                                   CanonicalFinalizedTradeBus6464.reportEntrySetup9886(id, mint)
+                               }): String {
+        val setup = sold?.takeIf { it.closed }?.let { lookup(it.positionId, leg.mint) }
+        val trail = leg.stage9806
+        if (trail.isBlank()) return if (setup == null) "" else " stage9806{setup=$setup}"
+        return trail.replace(" setup=", " setup=${setup ?: "UNKNOWN"} proposedSetup=")
+    }
+
     /**
      * Brief: the last [n] legs, one per line, newest first. superseded by V5.0.9603 — a BUY row also carries its decision,
      * call, quote and fill prices and the door that admitted it ([buyPrice9603]); was n = 12 rows of clocks and paths only.
@@ -964,7 +975,7 @@ object ExecTrace9087 {
                 (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "") +   // V5.0.9114
                 (if (l.side == "BUY") buyPrice9603(l, opened?.entryPriceUsd ?: Double.NaN, opened?.entryPriceSource.orEmpty(), opened?.entryCostSol ?: Double.NaN) else "") +   // V5.0.9603
                 (if (l.side == "SELL") sellPrice9604(l, sold?.entryPriceUsd ?: Double.NaN, sold?.entryPriceSource.orEmpty(), sold?.entryCostSol ?: Double.NaN,
-                    sold?.realizedProceedsSol ?: Double.NaN, sold?.feesSol ?: Double.NaN, sold?.closed == true) + stopBasis9607(l) + l.stage9806 else "") +   // V5.0.9604; 9607; 9806
+                    sold?.realizedProceedsSol ?: Double.NaN, sold?.feesSol ?: Double.NaN, sold?.closed == true) + stopBasis9607(l) + saleStage9886(l, sold) else "") +   // V5.0.9604; 9607; 9806
                 (if (l.side == "SELL") " sellTiming9497{origin=" + when (l.observedTrigger9497) {
                     null -> "LEGACY_UNKNOWN"
                     false -> if (l.partialPosition != null) "PARTIAL_TRIGGER_UNKNOWN" else "CALL_FALLBACK"

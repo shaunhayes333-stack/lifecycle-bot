@@ -115,7 +115,7 @@ class PipelineHealthActivity : AppCompatActivity() {
         try {
             if (intent?.getBooleanExtra("aate_heap_map_8866", false) == true &&
                 (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-                com.lifecyclebot.engine.HeapMap8866.start8866(applicationContext, "device-check", save = { _, _ -> null })
+                deviceHeapRequested = true
             }
         } catch (_: Throwable) {}
 
@@ -196,16 +196,43 @@ class PipelineHealthActivity : AppCompatActivity() {
         }
     }
 
+    // The debug check launches a second task. Even on a worker, ART stops
+    // the entire process to write a heap dump. Let both windows acknowledge
+    // focus before taking it. Never start a stale request while leaving.
+    private var deviceHeapRequested = false
+    private val captureDeviceHeap = Runnable {
+        if (deviceHeapRequested && activityVisible && !destroyed && !isFinishing && hasWindowFocus()) {
+            deviceHeapRequested = false
+            intent?.removeExtra("aate_heap_map_8866")
+            com.lifecyclebot.engine.HeapMap8866.start8866(applicationContext, "device-check", save = { _, _ -> null })
+        }
+    }
+
+    private fun scheduleDeviceHeap(focused: Boolean) {
+        if (!deviceHeapRequested) return
+        mainHandler.removeCallbacks(captureDeviceHeap)
+        if (focused && activityVisible && !destroyed && !isFinishing) {
+            mainHandler.postDelayed(captureDeviceHeap, 1_000L)
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        scheduleDeviceHeap(hasFocus)
+    }
+
     override fun onResume() {
         super.onResume()
         activityVisible = true
         renderGeneration++
+        if (deviceHeapRequested) scheduleDeviceHeap(hasWindowFocus())
         if (viewsBound) mainHandler.post(refreshRunnable)
     }
 
     override fun onPause() {
         activityVisible = false
         renderGeneration++
+        mainHandler.removeCallbacks(captureDeviceHeap)
         mainHandler.removeCallbacks(refreshRunnable)
         super.onPause()
     }

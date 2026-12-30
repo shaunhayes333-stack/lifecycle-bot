@@ -5404,7 +5404,11 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-          "contains": "key.substringAfterLast('|') + tail9513(p.pnlPct)"
+          "contains": "val afterEntryPct = p.pnlPct - fee"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "key.substringAfterLast('|') + tail9513(afterEntryPct)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
@@ -5417,6 +5421,12 @@
           "change": "Red floor sales named red; every +20 % run printed.",
           "datamap": "## 5.0.9513. Every run told, and a red floor sale named red",
           "approval": "Owner 14 December Brisbane, “dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains” and “all evidence and all faults per build”."
+        },
+        {
+          "version": "5.0.9886",
+          "change": "Supersede the trigger label pin with the same signed quote less the proved separate entry fee. Keep red exits eligible and validate the suffix on receipts.",
+          "datamap": "## 5.0.9886. Opening stops and sustained gains",
+          "approval": "Owner, 30 December 2026, “itd make sense if it was selling profit locks into green tokens” and “actually deliver fixes for EVERYTHING you find”."
         }
       ]
     },

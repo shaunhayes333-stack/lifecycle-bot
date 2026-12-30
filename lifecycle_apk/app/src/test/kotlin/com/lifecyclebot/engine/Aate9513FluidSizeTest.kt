@@ -86,7 +86,7 @@ class Aate9513FluidSizeTest {
 
     @Test fun wiredIntoTheFloorAndTheMoneyBlock() {
         val lock = src("engine/LiveProfitLock9499.kt")
-        assertTrue(lock.contains("key.substringAfterLast('|') + tail9513(p.pnlPct)"))
+        assertTrue(lock.contains("key.substringAfterLast('|') + tail9513(afterEntryPct)"))
         assertTrue(lock.contains("honest9513["))
         val money = src("engine/truth/EconomicScorecard9037.kt")
         assertTrue(money.contains("FluidSize9513.block9513("))

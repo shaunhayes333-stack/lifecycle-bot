@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.Trade
+import com.lifecyclebot.engine.truth.RunCapture9513
 
 /**
  * V5.0.4024 — close-outcome label sanitizer.
@@ -56,7 +57,8 @@ object CloseOutcomeLabelSanitizer {
             !LiveTerminalJournal9325.hasAppliedTerminalWitness(t) ||
             t.economicEventId != "CHAIN_SELL_8422|${t.mint}|${t.sig}" ||
             t.entryTsMs <= 0L || !t.entryPriceSnapshot.isFinite() || t.entryPriceSnapshot <= 0.0) return null
-        val proof = t.reason.substring(EXACT_GREEN_FLOOR_9562.length)
+        // A red trigger describes the observed mark. The signed receipt still determines the return.
+        val proof = t.reason.substring(EXACT_GREEN_FLOOR_9562.length).removeSuffix(RunCapture9513.RED_9513)
         val split = proof.indexOf('_')
         if (split <= 0) return null
         val trigger = proof.substring(0, split).toLongOrNull() ?: return null
