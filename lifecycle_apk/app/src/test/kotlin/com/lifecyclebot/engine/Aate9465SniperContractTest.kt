@@ -90,19 +90,20 @@ class Aate9465SniperContractTest {
     }
 
     @Test fun electionAndNativeUseOneMarketOwnerWithoutCallingNativeTwice() {
-        val contract = src("engine/LaneEntryContract6342.kt").substringAfter("fun isSniperLaunch7393(").substringBefore("/** Liquidity each lane")
+        val contract = src("engine/LaneEntryContract6342.kt").substringAfter("fun sniperLaunchStage9895(").substringBefore("/** Liquidity each lane")   // 9895: the facts half
         val native = src("v3/scoring/ProjectSniperAI.kt").substringAfter("fun assessTarget(").substringBefore("fun checkExit(")
         assertTrue(contract.contains("ProjectSniperAI.marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd)"))
         assertFalse(contract.contains("ProjectSniperAI.assessTarget("))
         assertTrue(native.contains("marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd)?.let { return noEngage(it, tokenAgeSecs) }"))
-        assertTrue(native.indexOf("PREIGNITION_FLOW_NOT_PROVEN buyers=") < native.indexOf("marketRefusal9465(ts.mint"))
+        assertTrue(native.indexOf("preIgnitionFlowRefusal9895(launch7449)") in 0 until native.indexOf("marketRefusal9465(ts.mint"))
         assertTrue(native.indexOf("marketRefusal9465(ts.mint") < native.indexOf("GRADUATED: not a launch"))
     }
 
     @Test fun routeFlowAndOwnPriceChecksRemainCurrentAuthorities() {
         val contract = src("engine/LaneEntryContract6342.kt")
         assertTrue(contract.contains("route8136 != null && !route8136.eligible"))
-        assertTrue(contract.contains("launch.distinctBuyers60s < 3 || !launch.accelerationRising || launch.buySharePct < 60.0"))
+        assertTrue(contract.contains("ProjectSniperAI.preIgnitionFlowRefusal9895(launch) == null"))
+        assertTrue(src("v3/scoring/ProjectSniperAI.kt").contains("launch.distinctBuyers60s < 3 || !launch.accelerationRising || launch.buySharePct < 60.0"))
         val native = src("v3/scoring/ProjectSniperAI.kt")
         for (guard in listOf("SniperPriceBasis8535.changeFromFirstPct8535", "priceChange < MIN_PRICE_CHANGE_PCT",
             "priceChange > MAX_PRICE_CHANGE_PCT", "ts.lastBuyPressurePct < MIN_BUY_PRESSURE_PCT", "RECENT_TARGET: cooldown"))

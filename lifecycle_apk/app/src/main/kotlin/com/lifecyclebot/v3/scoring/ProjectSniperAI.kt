@@ -262,6 +262,18 @@ object ProjectSniperAI {
     }
 
     /**
+     * V5.0.9895 §R901 — the sniper's one pre-ignition flow test (3+ distinct buyers in 60 s, rising acceleration, 60 %+ buy
+     * share), read by [assessTarget]. Election had its own copy (LaneEntryContract6342.isSniperLaunch7393) and re-ran it on a
+     * newer snapshot after this trader's READY verdict, so a verdict this trader had just given could lose its owner the next
+     * cycle (29 Dec: nativeFired 6, ownerOffered 6, reached the gate 3). Election now proposes on this same test and a READY
+     * verdict is held on the launch's facts alone (LaneEntryContract6342.sniperLaunchStage9895). Null = the flow is proven.
+     */
+    fun preIgnitionFlowRefusal9895(launch: com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.Snapshot): String? =
+        if (launch.distinctBuyers60s < 3 || !launch.accelerationRising || launch.buySharePct < 60.0)
+            "PREIGNITION_FLOW_NOT_PROVEN buyers=${launch.distinctBuyers60s} buyShare=${launch.buySharePct.toInt()} accel=${launch.accelerationRising}"
+        else null
+
+    /**
      * V5.0.9465 — election reads the native trader's existing market authority.
      * Keep this order and these reasons identical to the former assessTarget
      * block: the active-curve exit witness, fluid cap floor and native ceilings
@@ -321,13 +333,9 @@ object ProjectSniperAI {
         }
         // A pre-ignition snipe must have actual expanding demand, not just age +
         // market-cap eligibility. This is deliberately causal flow evidence.
-        if (launch7449.distinctBuyers60s < 3 || !launch7449.accelerationRising || launch7449.buySharePct < 60.0) {
+        preIgnitionFlowRefusal9895(launch7449)?.let { why ->
             try { PipelineHealthCollector.labelInc("SNIPER_PREIGNITION_FLOW_NOT_PROVEN_7794") } catch (_: Throwable) {}
-            return noEngage(
-                "PREIGNITION_FLOW_NOT_PROVEN buyers=${launch7449.distinctBuyers60s} buyShare=${launch7449.buySharePct.toInt()} accel=${launch7449.accelerationRising}",
-                tokenAgeSecs,
-                ThreatLevel.YELLOW,
-            )
+            return noEngage(why, tokenAgeSecs, ThreatLevel.YELLOW)
         }
         
         // ═══════════════════════════════════════════════════════════════════

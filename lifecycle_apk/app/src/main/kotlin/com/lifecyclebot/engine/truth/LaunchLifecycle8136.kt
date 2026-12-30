@@ -15,7 +15,9 @@ import java.util.concurrent.atomic.AtomicLong
  *     BIRTH -> PRE_IGNITION -> IGNITION -> EXPANDING -> MIGRATION -> CONTINUATION -> DISTRIBUTION
  * fed with decision-time evidence only. Evidence (what was observed, with its timestamp and provenance) is kept apart
  * from routing ([sniperRoute8136] reads a state; it never re-derives one):
- *  - a launch never moves backwards; skipped stages carry no entry timestamp (they were not observed);
+ *  - a launch never moves backwards, with one exit: DISTRIBUTION is left only as [exitDistribution9895] says (V5.0.9895:
+ *    a launch that reclaims inside its window on its own buying, or a coin past the window that holds a base);
+ *    skipped stages carry no entry timestamp (they were not observed);
  *  - evidence stamped after the decision time, or older than the last evidence applied, is ignored;
  *  - PRE_IGNITION = real early buying (swap records) while the price has not yet moved 1.5x from the create price;
  *    IGNITION = that buying has moved the price (1.5x..1.8x), or a price impulse observed without swap records;
@@ -71,14 +73,16 @@ object LaunchLifecycle8136 {
     private val handoffs = ConcurrentHashMap<String, SniperRoute8136>()
     private val counters = ConcurrentHashMap<String, AtomicLong>()
 
+    /** Pure (V5.0.9895 — one copy, read by PRE_IGNITION and by the DISTRIBUTION reclaim): the launch's own early buying, from swap records. */
+    internal fun earlyFlow9895(ev: Evidence8136): Boolean =
+        ev.provenance == LaunchEvidence8136.Provenance8136.SWAP_RECORDS && !ev.devSold && (ev.buyTx60s ?: 0) >= 2 && (ev.buySharePct ?: 0.0) >= 55.0
+
     /** Pure: the stage the evidence alone supports (before the never-backwards rule), with its reason. */
     fun target8136(ev: Evidence8136, prior: State8136?): Pair<Stage8136, String> {
         val age = ev.ageMs ?: return Stage8136.BIRTH to "BIRTH_UNRESOLVED"
         val mult = ev.createMultiple?.takeIf { it.isFinite() && it > 0.0 }
         val swaps = ev.provenance == LaunchEvidence8136.Provenance8136.SWAP_RECORDS
-        val buyTx = ev.buyTx60s ?: 0
-        val share = ev.buySharePct ?: 0.0
-        val earlyFlow = swaps && !ev.devSold && buyTx >= 2 && share >= 55.0
+        val earlyFlow = earlyFlow9895(ev)
         val ignitionAt = prior?.enteredAt8136(Stage8136.IGNITION)
         return when {
             ev.fade -> Stage8136.DISTRIBUTION to "FADE"
@@ -106,13 +110,7 @@ object LaunchLifecycle8136 {
     fun advance8136(prior: State8136?, ev: Evidence8136, nowMs: Long): State8136 {
         if (ev.atMs > nowMs) return prior ?: State8136(Stage8136.BIRTH, emptyMap(), 0L, "FUTURE_EVIDENCE_IGNORED", LaunchEvidence8136.Provenance8136.NONE)
         if (prior != null && ev.atMs < prior.lastEvidenceAtMs) return prior
-        // V5.0.9727 §A_BASE_STARTS_A_NEW_LIFE (P1-04) — DISTRIBUTION had no way out: one fade read refused the coin by that name for
-        // good and handed it to no lane. A coin that is no longer fading and holds a base starts its next move past the launch,
-        // so the runner lanes are handed it again. It never becomes a launch a second time.
-        if (prior?.stage == Stage8136.DISTRIBUTION && ev.based9727 && !ev.fade) {
-            val next = if (ev.migrated) Stage8136.CONTINUATION else Stage8136.EXPANDING
-            return State8136(next, (prior.enteredAtMs - Stage8136.DISTRIBUTION) + (next to ev.atMs), ev.atMs, "BASE_AFTER_FADE_9727", ev.provenance)
-        }
+        if (prior?.stage == Stage8136.DISTRIBUTION) exitDistribution9895(prior, ev)?.let { return it }
         val (target, why) = target8136(ev, prior)
         val from = prior?.stage ?: Stage8136.BIRTH
         val next = if (target.ordinal > from.ordinal) target else from
@@ -124,10 +122,43 @@ object LaunchLifecycle8136 {
     }
 
     /**
+     * Pure (V5.0.9895 §R901, rewrites 9727's single way out): the stage a DISTRIBUTION launch leaves for on [ev], or null when
+     * it stays. A fade read is evidence at its moment, not the coin's fate; the coin leaves DISTRIBUTION only on a read that
+     * is no longer fading ([Evidence8136.fade] false: no dev sale, no acute cascade, no break under the peak) and one of:
+     *  - INSIDE the launch window (age <= [LAUNCH_WINDOW_MS], not graduated): its own swap-proven buying (the same flow that
+     *    makes PRE_IGNITION: buyers' prints, 2+ buys, 55 %+ buy share, no dev sale). The stage is re-read from this evidence
+     *    with [target8136]. 2027 (2Ntc3gW..pump, 29 Dec): born +0 s, a 15 % wick to x0.87 at 68 s broke the first-second
+     *    peak, so it was DISTRIBUTION and SNIPER_TERMINAL for life, handed to no lane; it was x1.88 on 47 buys by 2 min and
+     *    x9.39 at 13 min 20 s. 9727's base rule could not reach it: the base is read only past 3 minutes and only while the
+     *    coin is still under its peak, so a coin that RECLAIMS the peak never had a base.
+     *  - PAST the window: a base of its own ([Evidence8136.based9727], 9727): the next move past the launch, EXPANDING or
+     *    CONTINUATION after graduation. A coin past the window never becomes a launch a second time.
+     * Stages entered after the one it returns to lose their stamps (they are no longer the coin's present); earlier stamps stay,
+     * so the entered order is still the enum order. A dev sale keeps it in DISTRIBUTION ([LaunchEvidence8136] early flow).
+     */
+    internal fun exitDistribution9895(prior: State8136, ev: Evidence8136): State8136? {
+        if (ev.fade) return null
+        val age = ev.ageMs
+        val inWindow = age != null && age <= LAUNCH_WINDOW_MS && !ev.migrated
+        if (inWindow) {
+            if (!earlyFlow9895(ev)) return null
+            val (target, why) = target8136(ev, prior)
+            if (target == Stage8136.DISTRIBUTION) return null
+            val kept = prior.enteredAtMs.filterKeys { it.ordinal < target.ordinal }
+            return State8136(target, kept + (target to ev.atMs), ev.atMs, "RECLAIM_IN_LAUNCH_WINDOW_9895_$why", ev.provenance)
+        }
+        if (!ev.based9727) return null
+        val next = if (ev.migrated) Stage8136.CONTINUATION else Stage8136.EXPANDING
+        val kept = prior.enteredAtMs.filterKeys { it.ordinal < next.ordinal }
+        return State8136(next, kept + (next to ev.atMs), ev.atMs, "BASE_AFTER_FADE_9727", ev.provenance)
+    }
+
+    /**
      * Pure: PROJECT_SNIPER's window. PRE_IGNITION is assessed; IGNITION only when its setup is proven in the lane
      * ([provenSetup], V5.0.8118) AND the flow is swap-proven; every later stage is an explicit handoff
      * (MOONSHOT at/above [moonshotFloorUsd], SHITCOIN below it, EXPRESS for a fresh graduation) and DISTRIBUTION is a
-     * terminal refusal. BIRTH is handed on with its reason (flow unknown vs no early interest).
+     * refusal while it lasts (it ends only by [exitDistribution9895]). BIRTH is handed on with its reason (flow unknown vs no
+     * early interest).
      */
     fun sniperRoute8136(state: State8136, capUsd: Double, provenSetup: Boolean, moonshotFloorUsd: Double): SniperRoute8136 {
         val runner = if (capUsd.isFinite() && capUsd >= moonshotFloorUsd) "MOONSHOT" else "SHITCOIN"

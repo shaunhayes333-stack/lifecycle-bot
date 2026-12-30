@@ -62,7 +62,11 @@ object SpecialistElection8136 {
     private const val SWEEP_MS_8136 = 5_000L
     private const val FDG_REFUSAL_TTL_MS_8136 = 90_000L
     private const val NATIVE_REFUSED_8136 = "NATIVE_REFUSED:"
-    /** CORE and CYCLIC have no per-token buy block (BotService RESCUE_EXCLUDED_8031): never the rescue. */
+    /**
+     * Never a lottery pick or a named hand-off receiver (BotService RESCUE_EXCLUDED_8031). CYCLIC has no per-token buy block.
+     * V5.0.9895 (R942) — CORE does buy per token (BotService.executeNativeCore8527) on its own READY verdict, and that verdict
+     * claims the rescue slot through [cyclePrimary8136] like any READY lane; it is only kept out of these two routes.
+     */
     val RESCUE_EXCLUDED_8136: Set<String> = setOf("CORE", "CYCLIC")
 
     /** FDG refusals that hold for every lane (token-wide wall / capital / identity): a rescue meets the same wall. */

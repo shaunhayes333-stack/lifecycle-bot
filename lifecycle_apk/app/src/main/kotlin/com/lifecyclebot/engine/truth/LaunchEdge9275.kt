@@ -437,8 +437,10 @@ object LaunchEdge9275 {
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}" +
             " passStoppedBefore9276{" + upstream.entries.sortedByDescending { it.value.get() }.take(12)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}" +
-            " rule=a pump.fun launch in its first hour is bought only when its creator has not launched before on this phone and " +
-            "snipers hold under ${MAX_SNIPER_PCT_9275.toInt()}% (30 s+ old, folded); its exit holds everything but stops and safety " +
+            // V5.0.9895 — the line states R20 as it runs since 9823 (R281): sniper-heavy launches wait for their snipers' exit.
+            " rule=a pump.fun launch in its first hour is bought only when its creator has not launched before on this phone; " +
+            "with snipers on ${MAX_SNIPER_PCT_9275.toInt()}%+ of supply it waits for their exit and buys when buyers win with the price held " +
+            "(30 s+ old, folded); its exit holds everything but stops and safety " +
             "above -${STOP_PCT_9275.toInt()}% until a +50% peak (the hour), then while above ${(KEEP_9275 * 100).toInt()}% of the peak multiple]"
 
     internal fun resetForTest9275() { counts.clear(); held.clear(); passedExit.set(0L); upstream.clear(); upstreamSeen.clear(); past.clear(); passAt9436.clear(); after9436.clear(); afterSeen9436.clear() }

@@ -127,7 +127,9 @@ class Aate7803ResidentPipelineArchitectureTest {
         // constant is now also the election/executor alias's source.
         assertTrue(contract.contains("SNIPER_LAUNCH_MAX_AGE_SECS_7393 = com.lifecyclebot.v3.scoring.ProjectSniperAI.SNIPER_WINDOW_SECS_8169 * 1L"))
         assertTrue(contract.contains("Phase.PRE_IGNITION"))
-        assertTrue(contract.contains("launch.distinctBuyers60s < 3"))
+        // 9895: election reads the trader's one flow test (R940), no copy of its thresholds.
+        assertTrue(contract.contains("ProjectSniperAI.preIgnitionFlowRefusal9895(launch) == null"))
+        assertTrue(sniper.contains("launch.distinctBuyers60s < 3"))
         assertTrue(sniper.contains("MAX_TOKEN_AGE_SECONDS = 180"))
         assertTrue(sniper.contains("Phase.PRE_IGNITION"))
         assertEquals(com.lifecyclebot.v3.scoring.ProjectSniperAI.SNIPER_WINDOW_SECS_8169.toLong(),

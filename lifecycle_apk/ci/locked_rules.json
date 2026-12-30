@@ -773,7 +773,7 @@
     },
     {
       "id": "R20_LAUNCH_EDGE",
-      "rule": "A pump.fun launch in its first hour is bought (LIVE) only when its creator has not launched before on this phone and snipers hold under 10 % of supply (30 s+ old, folded by LaunchFacts8840); a position bought on a pass holds every exit that is not a stop, safety, rug, liquidity, manual or tier-1 exit above -10 % until a +50 % peak (for the hour), then while the price is above 60 % of the peak multiple (LaunchEdge9275). Since 9277 a learned refusal (records, ranks, stage, the high, timing, plan, score floor, edge model) does not stop a LIVE launch that passes; safety, structure, proofs, critical data, wallet, liquidity floors, loss locks, danger stages, sizing and the kill switch bind. Changed in 5.0.9735 (R227): a coin with no buyers now, with sellers ahead, or at its high with no pullback waits here too, launch pass or fire included.",
+      "rule": "A pump.fun launch in its first hour is bought (LIVE) only when its creator has not launched before on this phone (30 s+ old, folded by LaunchFacts8840); with snipers on 10 %+ of supply it waits for their own exit and buys when buyers win with the price held (R281), never refused for its snipers; a position bought on a pass holds every exit that is not a stop, safety, rug, liquidity, manual or tier-1 exit above -10 % until a +50 % peak (for the hour), then while the price is above 60 % of the peak multiple (LaunchEdge9275). Since 9277 a learned refusal (records, ranks, stage, the high, timing, plan, score floor, edge model) does not stop a LIVE launch that passes; safety, structure, proofs, critical data, wallet, liquidity floors, loss locks, danger stages, sizing and the kill switch bind. Changed in 5.0.9735 (R227): a coin with no buyers now, with sellers ahead, or at its high with no pullback waits here too, launch pass or fire included.",
       "owner": "5 Dec 13:34 'if its losing money we need to assess why and develope the correct behaviour so it does make money'",
       "evidence": "20 Nov - 5 Dec 10 s paths: first launch & snipers < 10 % n3,786 +12.75 +- 4.08 (halves +13.08 / +12.23, 13/13 days); creator launched before n1,380 -9.35 +- 1.50; today's exits on the same coins -10.0",
       "datamap": "## 381. The launch edge: who launched it, and holding the tail (9275)",
@@ -843,6 +843,12 @@
           "change": "Preserve the R20 call and its known-birth creator/sniper authority; the pin follows the same production call before the owner's scoped unknown-birth short-observation probation.",
           "datamap": "## 5.0.9884. Short execution observation before spending (candidate)",
           "approval": "Owner, 30 December 2026: a longer probation on unstable coins would fix the immediate buy/sell churn."
+        },
+        {
+          "version": "5.0.9895",
+          "change": "amended: snipers wait, never refuse (R281 wins). Before: bought only when snipers hold under 10 % of supply. After: with snipers on 10 %+ it waits for their exit and buys when buyers win with the price held. Coins: NORA (44.9 % snipers at 15 s, ran x17.8; refused LAUNCH_SNIPERS_9275 on a build before 9823), RIGZ (41 %), Pumpdit (55 %).",
+          "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
+          "approval": "Owner 30 Dec 2026, answering the three build 5 questions: \"1 yes 2 it should wait 3 yes own score\"."
         }
       ]
     },
@@ -7509,7 +7515,7 @@
     },
     {
       "id": "R208_A_PICK_EARNS_ITS_PASSES_9727",
-      "rule": "A hunter pick is found, graded and offered to every lane; it passes a floor, cost test or learned door only when its own fire has earned that.",
+      "rule": "A hunter pick is found, graded and offered to every lane; it passes a floor, cost test or learned door only when its own fire has earned that. Changed in 5.0.9895 (R943): its own fire is its own coin's positive score inside its window; the model's pooled forward book no longer decides.",
       "owner": "Owner, 24 December 2026: \"reassess rules as you go\"; \"no average fucking testing\"; the cumulative engineering repair order (\"follow the attached exactly\").",
       "evidence": "38 forward picks graded one by one, four won. Aate9727BaseAndPickTest.",
       "datamap": "## 5.0.9727. A hunter pick earns its passes (R208, R04, R40, R155)",
@@ -7525,6 +7531,12 @@
           "change": "locked",
           "datamap": "## 5.0.9727. A hunter pick earns its passes (R208, R04, R40, R155)",
           "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; \"no average fucking testing\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        },
+        {
+          "version": "5.0.9895",
+          "change": "amended by R943: a tree pick earns on its own score, not the 60-pick pooled book.",
+          "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
+          "approval": "Owner 30 Dec 2026, answering the three build 5 questions: \"1 yes 2 it should wait 3 yes own score\"."
         }
       ]
     },
@@ -11788,6 +11800,114 @@
           "change": "added",
           "datamap": "## 5.0.9894 — Big-coin lanes get their own inputs; the LP lock is a fresh launch's question (R900-R906)",
           "approval": "Owner 28 Dec 2026 18:58 UTC: \"the lanes tradrrs specialists really do fuck all - set a worker on them to assess design trading intent and where they csn be upgraded and improved\"; 30 Dec 14:25 UTC \"start all 5 now\"."
+        }
+      ]
+    },
+    {
+      "id": "R940_SNIPER_FADE_IS_EVIDENCE_NOT_FATE_9895",
+      "rule": "A launch in DISTRIBUTION inside its 3-minute window is read again on its own swap-proven buying once the fade read clears; past the window only its own base ends DISTRIBUTION. A sniper READY verdict at this candidate version keeps its owner on the launch's facts; election proposes the sniper on the trader's one flow test.",
+      "owner": "Owner 30 Dec 2026: \"start all 5 now\"; \"put a worker on each make them socially aware but autistic\". Owner 3 Dec 2026: do not ignore or sideline pump.fun, \"make the pump.fun trading work\". Owner 18 Dec 2026: \"the Sniper lane, should see buys from 5k market cap up\".",
+      "evidence": "2027 (2Ntc3gW..pump) SNIPER_TERMINAL for life after a 68 s wick, then x9.39; SNIPER_TERMINAL=334; nativeFired 6 ownerOffered 6 fdgSeen 3 (29 Dec 04:46 report, 5.0.9842).",
+      "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchLifecycle8136.kt",
+          "contains": "if (prior?.stage == Stage8136.DISTRIBUTION) exitDistribution9895(prior, ev)?.let { return it }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchLifecycle8136.kt",
+          "contains": "\"RECLAIM_IN_LAUNCH_WINDOW_9895_$why\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchLifecycle8136.kt",
+          "contains": "BASE_AFTER_FADE_9727"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt",
+          "contains": "val launch = sniperLaunchStage9895(ts) ?: return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneExecutionCoordinator.kt",
+          "contains": "LaneEntryContract6342.isReadyOwnerIdentityEligible9895(ts, lane)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9895",
+          "change": "added",
+          "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
+          "approval": "Owner 30 Dec 2026: \"start all 5 now\"; \"put a worker on each make them socially aware but autistic\". Owner 3 Dec 2026: do not ignore or sideline pump.fun, \"make the pump.fun trading work\". Owner 18 Dec 2026: \"the Sniper lane, should see buys from 5k market cap up\"."
+        }
+      ]
+    },
+    {
+      "id": "R941_EVERY_CREATE_FILES_ITS_CREATOR_9895",
+      "rule": "Every create frame, PumpPortal or chain decode, first or second, files the launch's creator (creator, else PumpPortal's traderPublicKey) and create signature in LaunchFacts8840; PumpPortal's creator buy goes on the tape like its trade frames.",
+      "owner": "Owner 30 Dec 2026: \"start all 5 now\" (build 5: MANIPULATED bundle facts).",
+      "evidence": "launchFacts8840 creates=284 against NO_CREATE_HEARD_9348=927 (29 Dec 04:46 report, 5.0.9842).",
+      "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+          "contains": "createFacts9895(mint, j, fromPumpPortal)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+          "contains": "val creator = createCreator9895(j.optString(\"creator\", \"\"), j.optString(\"traderPublicKey\", \"\"))"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9895",
+          "change": "added",
+          "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
+          "approval": "Owner 30 Dec 2026: \"start all 5 now\""
+        }
+      ]
+    },
+    {
+      "id": "R942_CORE_TAKES_GREEN_CURVE_COINS_9895",
+      "rule": "CORE may own a pump.fun coin under $69k when its own fresh native opinion is eligible and the coin's own chart reads green (QUALITY stays off curve coins); CORE stops voting for and yielding to a lane the FDG refused on this coin on that lane's own judgement in the last 90 s (a wall or token verdict keeps the yield). CORE's READY verdict claims the rescue slot like any READY lane.",
+      "owner": "Owner 30 Dec 2026, answering the three build 5 questions: \"1 yes 2 it should wait 3 yes own score\". Owner 18 Dec 2026: \"core should be hitting anything moving in a green direction\".",
+      "evidence": "29 Dec 04:46 report: CORE yielded on PCT +6267 %, 6n4ev4 +2459 %, DONROE +1356 %, Porsche +790 %, UMBERFINCH, TENEO, DSI, GCAT, Simpsons, AY1MCg; every one a pump.fun coin under $69k that 7388 barred CORE from owning.",
+      "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt",
+          "contains": "if (onCurve && !(lane == \"CORE\" && coreGreenOnCurve9895(ts))) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "if (o.authoritative && o.eligible && !refusedOnOwnJudgement9895(ts.mint, o.lane, now)) s.add(o)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9895",
+          "change": "added",
+          "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
+          "approval": "Owner 30 Dec 2026, answering the three build 5 questions: \"1 yes 2 it should wait 3 yes own score\"."
+        }
+      ]
+    },
+    {
+      "id": "R943_HUNTER_PICK_EARNS_ON_ITS_OWN_SCORE_9895",
+      "rule": "A runner-hunter tree pick earns its passes (R04, R40, R208 doors) on its own coin: this coin's current pick, inside its window, with its own positive model score over the cut. The producing model's pooled forward book no longer decides; a shadow (replay cell) fire earns nothing; safety, holder, chart, sizing and loss gates bind.",
+      "owner": "Owner 30 Dec 2026, answering the three build 5 questions: \"1 yes 2 it should wait 3 yes own score\".",
+      "evidence": "29 Dec 04:46 report: runner hunter pick rows 95 sent, 0 landed; forward book n22 under the 60-pick rule, so no pick earned. SPEED +659 % (29.9), Starknet +858 % (32.6), Porsche +790 % (35.4), GKiNVV +406 % (12.8) were picked and refused by lanes' own scoring.",
+      "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "return pick.shadow9377 == null && ownScore9561(pick.score)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9895",
+          "change": "added",
+          "datamap": "## 5.0.9895 — A launch's fade is evidence, a READY sniper keeps its owner, every create files its creator, CORE takes green curve coins, a hunter pick earns on its own score (R940-R943, R20 amended)",
+          "approval": "Owner 30 Dec 2026, answering the three build 5 questions: \"1 yes 2 it should wait 3 yes own score\"."
         }
       ]
     }

@@ -31,8 +31,9 @@ class Aate7794LiveEdgeRepairTest {
         val s = src("v3/scoring/ProjectSniperAI.kt")
         assertTrue(s.contains("phase != com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.Phase.PRE_IGNITION"))
         assertTrue(s.contains("distinctBuyers60s < 3"))
-        assertTrue(s.contains("!launch7449.accelerationRising"))
-        assertTrue(s.contains("launch7449.buySharePct < 60.0"))
+        assertTrue(s.contains("!launch.accelerationRising"))   // 9895: the one flow test, preIgnitionFlowRefusal9895
+        assertTrue(s.contains("launch.buySharePct < 60.0"))
+        assertTrue(s.contains("preIgnitionFlowRefusal9895(launch7449)?.let { why ->"))
         assertTrue(s.contains("SNIPER_PREIGNITION_FLOW_NOT_PROVEN_7794"))
     }
 }

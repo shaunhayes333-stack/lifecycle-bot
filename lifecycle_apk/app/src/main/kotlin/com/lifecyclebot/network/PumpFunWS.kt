@@ -1105,6 +1105,36 @@ object PumpFunWS {
         runCreateIntake8773 { mark?.invoke(mint, price, j.optDouble("marketCapSol", 0.0), true) }   // after the launch's own intake, in order
     }
 
+    /**
+     * Pure (V5.0.9895 §R941): the creator a create frame names. The chain decode (OwnFeed9723.createFrame) writes `creator`;
+     * PumpPortal's create frame has no `creator` field, its creator is the frame's `traderPublicKey` (the create's signer, the
+     * same key OperatorRegistry already files as the dev wallet). 8840 read only `creator`, so every launch PumpPortal heard
+     * first reached LaunchFacts8840 with a blank creator and was dropped there: 29 Dec report, creates=284 against
+     * sniperUnread NO_CREATE_HEARD_9348=927, and no first-block (bundle) read for MANIPULATED on those coins.
+     */
+    internal fun createCreator9895(creator: String, traderPublicKey: String): String =
+        creator.trim().takeIf { it.length in 32..44 } ?: traderPublicKey.trim().takeIf { it.length in 32..44 }.orEmpty()
+
+    /**
+     * V5.0.9895 §R941 — every create frame, from either source and in either order, gives LaunchFacts8840 the launch's creator
+     * and create signature (onCreate8840 keeps the first creator and only fills a missing signature / chain time). Before,
+     * the second source's frame went to completeLaunch9726 and its creator and signature were never filed. A PumpPortal
+     * frame's own creator buy is also put on the tape by the same rule as its trade frames (tapeFrame8285: its signature,
+     * venue and stated time), so the create transaction's own print is in the launch fold when the frame states its time.
+     */
+    private fun createFacts9895(mint: String, j: JSONObject, fromPumpPortal: Boolean) {
+        val creator = createCreator9895(j.optString("creator", ""), j.optString("traderPublicKey", ""))
+        try { com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(mint, creator, j.optString("signature", "").trim()) } catch (_: Throwable) {}
+        if (!fromPumpPortal || !pumpCurveFrame8657(j.optString("pool", ""), mint)) return
+        val sol = j.optDouble("solAmount", 0.0)
+        val tokens = j.optDouble("initialBuy", 0.0)
+        val vSol = j.optDouble("vSolInBondingCurve", 0.0)
+        val vTokens = j.optDouble("vTokensInBondingCurve", 0.0)
+        if (!(sol > 0.0 && tokens > 0.0 && vSol > 0.0 && vTokens > 0.0) || !sol.isFinite() || !tokens.isFinite() ||
+            !vSol.isFinite() || !vTokens.isFinite() || j.optString("signature", "").isBlank()) return
+        try { tapeFrame8285(j, mint, vSol / vTokens, sol, tokens, isBuy = true) } catch (_: Throwable) {}
+    }
+
     private fun launchFrame9723(j: JSONObject, fromPumpPortal: Boolean): Boolean {
         val mint = j.optString("mint", "")
         val symbol = j.optString("symbol", "?")
@@ -1112,6 +1142,7 @@ object PumpFunWS {
         val marketCapSol = j.optDouble("marketCapSol", 0.0)
         if (mint.isBlank()) return false
         if (MayhemMark9726.banned(mint)) return false   // V5.0.9726
+        createFacts9895(mint, j, fromPumpPortal)   // V5.0.9895 §R941 — each source's creator and create signature, first or second
         if (!firstHeard9723(mint)) {   // the other source already brought this launch: admitted once, on the first frame
             if (fromPumpPortal) PumpDataCost9513.heard9513(mint, PumpDataCost9513.Heard9513.PUMPPORTAL)
             else completeLaunch9726(mint, j)   // V5.0.9726
@@ -1126,12 +1157,6 @@ object PumpFunWS {
             )
         } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.RunnerLlm9230.onCreate9230(mint, name, symbol) } catch (_: Throwable) {}   // V5.0.9230 — the LLM grade's name and ticker
-        // V5.0.8840 — the same creator and create transaction into the launch's chain facts
-        try {
-            com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(
-                mint, j.optString("creator", "").takeIf { it.length in 32..44 }.orEmpty(), j.optString("signature", "")
-            )
-        } catch (_: Throwable) {}
         // V5.0.7269 — the curve address rides in this payload; keep
         // it so the mark fan-out can read the curve from chain state
         // when no aggregator lists the mint. Recorded before the

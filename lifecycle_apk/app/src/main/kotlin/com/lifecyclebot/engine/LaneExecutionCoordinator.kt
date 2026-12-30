@@ -399,8 +399,9 @@ object LaneExecutionCoordinator {
         // Even an operator override only applies to a NEW, unsealed decision.
         currentElection6600(ts.mint)?.takeIf { it.sealed }?.let { return it.primaryLane }
         if (operatorForced) return proposed
+        // V5.0.9895 §R940 — a READY / sealed owner is held on its launch facts; the sniper's flow is not re-derived here.
         val ready = preferredReadyOwner7820(ts.mint) { lane ->
-            lane in eligibleLanes && LaneEntryContract6342.isLaneIdentityEligible7252(ts, lane) &&
+            lane in eligibleLanes && LaneEntryContract6342.isReadyOwnerIdentityEligible9895(ts, lane) &&
                 (lane != "CYCLIC" || CyclicTradeEngine.isEnabled())
         } ?: return proposed
         if (ready != proposed) try {

@@ -240,6 +240,22 @@ object SpecialistBrainBridge7542 {
     fun edgeRetiredFor8869(mint: String, lane: String): Boolean = try {
         cachedSnapshot7650(mint)?.opinions?.get(lane.uppercase().replace("BLUE_CHIP", "BLUECHIP"))?.reason?.startsWith(EDGE_RETIRED_PREFIX_8869) == true
     } catch (_: Throwable) { false }
+    /**
+     * V5.0.9895 §R942 — CORE's voters are the specialists that would take the coin: a lane whose FDG refused THIS coin in the
+     * last [SpecialistElection8136.lastFdgRefusal8136] window on its own lane's judgement (not a token-wide wall or a token
+     * verdict, [SpecialistOwnership7951.refusalIsJudgement8136]) no longer votes in CORE's ensemble and is no longer the
+     * specialist CORE yields to. Before, CORE kept CORE_YIELD_CLEAR_SPECIALIST_OWNER (ineligible) for as long as that lane's
+     * native opinion stayed eligible, so the coin had no buyer after the lane it yielded to was refused (29 Dec: AY1MCg
+     * +559 %, CORE yielded to EXPRESS, EXPRESS refused at the gate). CORE then reads the coin on its own grounds, and its
+     * existing READY claim is the rescue (SpecialistElection8136.cyclePrimary8136). A wall refusal keeps the yield: CORE
+     * would meet the same wall.
+     */
+    internal fun refusedOnOwnJudgement9895(mint: String, lane: String, nowMs: Long): Boolean {
+        if (lane == "CORE") return false
+        val why = try { SpecialistElection8136.lastFdgRefusal8136(mint, lane, nowMs) } catch (_: Throwable) { null } ?: return false
+        return !SpecialistOwnership7951.refusalIsJudgement8136(why, fdg = true)
+    }
+
     /** CORE is formed after the specialist veto review; only its own measured refusal can rescue it. */
     internal fun reviewCoreYield8077(o: Opinion, ownLaneProof: (String, String) -> Boolean): Opinion {
         // V5.0.8343 — CORE's own-ensemble refusal (no specialist took the coin) is audited the same way.
@@ -839,7 +855,7 @@ object SpecialistBrainBridge7542 {
         // V5.0.9663 — collect authoritative eligible opinions directly without intermediate filter+sort copies when size <= 1.
         val s = ArrayList<Opinion>(4)
         for (o in out.values) {
-            if (o.authoritative && o.eligible) s.add(o)
+            if (o.authoritative && o.eligible && !refusedOnOwnJudgement9895(ts.mint, o.lane, now)) s.add(o)
         }
         val ranks = NativeCandidateValues8527.sortCoreVoters(s) { NativeCandidateValues8527.coreRank8651(it) }
         val a = s.getOrNull(0); val b = s.getOrNull(1)

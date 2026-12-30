@@ -29,16 +29,19 @@ class Aate9727BaseAndPickTest {
         assertFalse(TokenBase9727.basedOnBars9727(minutes(15, 1.0, 1.1).map { it.copy(ts = it.ts - 3_600_000L) }, 1.05, now))
     }
 
-    @Test fun aPickEarnsItsWaiversOnItsOwnForwardRecordAndAReplayCellNeverDoes() {
+    // V5.0.9895 (R943, amends R208; owner 30 Dec 2026 "3 yes own score"): a tree pick earns on its own coin's positive score;
+    // the pooled forward book (was: 60 graded picks, mean - 2 SE > 0) no longer switches it on or off.
+    @Test fun aPickEarnsItsWaiversOnItsOwnScoreAndAReplayCellNeverDoes() {
         RunnerHunter9230.resetForTest9230()
         try {
             val t = System.currentTimeMillis()
             val mint = "Hunt9727AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApump"
             RunnerHunter9230.pickForTest9230(mint, RunnerHunter9230.Pick9230(t, 1.0e-5, 30.0, 1, 120.0))
-            assertTrue("still found, seated and dispatched", RunnerHunter9230.liveFire9230(mint, t))
-            assertFalse("but no gate is waived for it", RunnerHunter9230.earnedFire9727(mint, t))
-            repeat(RunnerHunter9230.MIN_FORWARD_N_9230) { RunnerHunter9230.gradeForTest9230(if (it % 2 == 0) 60.0 else -10.0, 1.0) }
-            assertTrue("until its own model proves itself forward", RunnerHunter9230.earnedFire9727(mint, t))
+            assertTrue("found, seated and dispatched", RunnerHunter9230.liveFire9230(mint, t))
+            assertTrue("its own score earns its passes with no pooled book", RunnerHunter9230.earnedFire9727(mint, t))
+            repeat(RunnerHunter9230.MIN_FORWARD_N_9230) { RunnerHunter9230.gradeForTest9230(-20.0, 1.0) }
+            assertTrue("a losing pooled book does not switch it off", RunnerHunter9230.earnedFire9727(mint, t))
+            assertFalse("outside its window it earns nothing", RunnerHunter9230.earnedFire9727(mint, t + 10L * 60_000L))
             RunnerHunter9230.pickForTest9230(mint, RunnerHunter9230.Pick9230(t, 1.0e-5, 30.0, 1, 120.0,
                 shadow9377 = HunterShadow9375.Proof("W+1/HOLD", 39_688, 11.8, 0.9, 0.3)))
             assertTrue(RunnerHunter9230.liveFire9230(mint, t))

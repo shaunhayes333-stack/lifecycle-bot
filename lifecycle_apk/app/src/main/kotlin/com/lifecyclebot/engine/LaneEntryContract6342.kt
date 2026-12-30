@@ -135,42 +135,61 @@ object LaneEntryContract6342 {
         return null
     }
 
-    fun isSniperLaunch7393(ts: TokenState): Boolean {
-        // V5.0.7807 — the shared identity test first; the setup checks below
-        // (band floors, liquidity, PRE_IGNITION flow) are election-only.
-        // An unknown age falls through to the hydration-pending count below.
+    /**
+     * V5.0.9895 §R940 — election's sniper test in two named parts, rewritten from one function that re-derived the native
+     * trader's flow judgement on every call:
+     *  - [sniperLaunchStage9895]: the launch's FACTS (identity, native market floors, age in the window, resolved birth, the
+     *    ordered-lifecycle route). These are re-read every time, for a READY verdict too: a coin that graduates, outgrows the
+     *    cap, ages out or enters DISTRIBUTION is no longer the sniper's.
+     *  - the pre-ignition FLOW (ProjectSniperAI.preIgnitionFlowRefusal9895, the trader's own one copy): read to PROPOSE the
+     *    sniper ([isSniperLaunch7393]). Once ProjectSniperAI has given a READY verdict at this candidate version, that verdict
+     *    IS the flow proof: LaneExecutionCoordinator holds the owner on [sniperLaunchStage9895] and does not re-run the flow
+     *    on a newer 60 s window (29 Dec: nativeFired 6, ownerOffered 6, reached the gate 3).
+     * Returns the [LaunchPhaseAuthority7401.Snapshot] the stage was read on, or null when the facts refuse.
+     */
+    fun sniperLaunchStage9895(ts: TokenState): com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.Snapshot? {
+        // V5.0.7807 — the shared identity test first. An unknown age falls through to the hydration-pending count below.
         val identity7807 = sniperLaunchIdentityRefusal7807(ts)
-        if (identity7807 != null && identity7807 != "LAUNCH_AGE_UNKNOWN") return false
-        if (try { ts.tokenMap.migratedOrGraduated } catch (_: Throwable) { false }) return false
-        // V5.0.9465 — was two copied positive-value range tests. Those refused
-        // native-compatible fresh/curve launches but let unread liquidity pass.
-        // Read the native checks once; do not call assessTarget a second time.
-        if (com.lifecyclebot.v3.scoring.ProjectSniperAI.marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd) != null) return false
+        if (identity7807 != null && identity7807 != "LAUNCH_AGE_UNKNOWN") return null
+        if (try { ts.tokenMap.migratedOrGraduated } catch (_: Throwable) { false }) return null
+        // V5.0.9465 — the native market checks, read once (assessTarget is not called a second time).
+        if (com.lifecyclebot.v3.scoring.ProjectSniperAI.marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd) != null) return null
         val ageMs = try { com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts) } catch (_: Throwable) { null }
             // V5.0.8265 — the same witness fallback the identity test and ProjectSniperAI read (create frame, curve pair,
             // oldest signature, chain mint init): the door never reads "hydrating" on an age a witness already knows.
             ?: try { com.lifecyclebot.engine.truth.AdmissionBirth8144.provenAgeMs8144(ts, SNIPER_LAUNCH_MAX_AGE_SECS_7393 * 1000L) } catch (_: Throwable) { null }
         if (ageMs == null) {
             try { PipelineHealthCollector.labelInc("SNIPER_BIRTH_HYDRATION_PENDING_7440") } catch (_: Throwable) {}
-            return false
+            return null
         }
-        if (ageMs / 1000L !in SNIPER_LAUNCH_MIN_AGE_SECS_7803..SNIPER_LAUNCH_MAX_AGE_SECS_7393) return false
-
-        // V5.0.9465 — was snapshot(ts), losing a valid 8144 witness after the
-        // identity read. Native 8535 already passes this same resolved age.
+        if (ageMs / 1000L !in SNIPER_LAUNCH_MIN_AGE_SECS_7803..SNIPER_LAUNCH_MAX_AGE_SECS_7393) return null
+        // V5.0.9465 — the resolved age is passed so a valid 8144 witness is not lost after the identity read.
         val launch = try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts, provenAgeMs8535 = ageMs) } catch (_: Throwable) { null }
-            ?: return false
+            ?: return null
+        if (!launch.birthResolved) return null
         // V5.0.8136 — the same ordered-lifecycle route ProjectSniperAI.assessTarget reads (PRE_IGNITION, or swap-proven
-        // IGNITION with a proven setup); the legacy phase test below applies only when no lifecycle state exists.
+        // IGNITION with a proven setup); the legacy phase test applies only when no lifecycle state exists.
         val route8136 = try { com.lifecyclebot.v3.scoring.ProjectSniperAI.phaseRoute8136(ts, launch) } catch (_: Throwable) { null }
-        if (route8136 != null && !route8136.eligible) return false
-        if (!launch.birthResolved ||
-            (route8136 == null && launch.phase != com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.Phase.PRE_IGNITION &&
-                !com.lifecyclebot.v3.scoring.ProjectSniperAI.provenIgnition8118(ts, launch.phase))  // V5.0.8118
-        ) return false
-        if (launch.distinctBuyers60s < 3 || !launch.accelerationRising || launch.buySharePct < 60.0) return false
-        return true
+        if (route8136 != null && !route8136.eligible) return null
+        if (route8136 == null && launch.phase != com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.Phase.PRE_IGNITION &&
+            !com.lifecyclebot.v3.scoring.ProjectSniperAI.provenIgnition8118(ts, launch.phase)) return null  // V5.0.8118
+        return launch
     }
+
+    /** Election's proposal test: the launch's facts ([sniperLaunchStage9895]) and the trader's own pre-ignition flow test. */
+    fun isSniperLaunch7393(ts: TokenState): Boolean {
+        val launch = sniperLaunchStage9895(ts) ?: return false
+        return com.lifecyclebot.v3.scoring.ProjectSniperAI.preIgnitionFlowRefusal9895(launch) == null
+    }
+
+    /**
+     * V5.0.9895 §R940 — identity for a lane that ALREADY holds a READY native verdict at this candidate version (or a sealed
+     * FDG election): the same contract as [isLaneIdentityEligible7252], except that PROJECT_SNIPER is held on its launch facts
+     * ([sniperLaunchStage9895]) because its READY verdict already proved the flow.
+     */
+    fun isReadyOwnerIdentityEligible9895(ts: TokenState, laneRequested: String): Boolean =
+        if (laneRequested.uppercase() == "PROJECT_SNIPER") sniperLaunchStage9895(ts) != null
+        else isLaneIdentityEligible7252(ts, laneRequested)
 
     /** Liquidity each lane's BotService proof (qualityLaneProofOk) requires. */
     const val QUALITY_MIN_LIQ_7389 = 15_000.0
@@ -203,7 +222,10 @@ object LaneEntryContract6342 {
             val src = ts.lastPriceSource.ifBlank { ts.source }.uppercase()
             val onCurve = isPumpFunMint(ts.mint) &&
                 (src.contains("PUMP_FUN_BC") || src.contains("PUMP_PORTAL") || ts.lastMcap < 69_000.0)
-            if (onCurve) return false
+            // V5.0.9895 §R942 — owner 30 Dec 2026, "1 yes": CORE takes a pump.fun coin under $69k when CORE's own native read
+            // is eligible and the coin's own chart reads green (his 18 Dec words: "core should be hitting anything moving in a
+            // green direction"). QUALITY stays off curve coins. Every CORE gate (admission, FDG, safety, sizing) still decides.
+            if (onCurve && !(lane == "CORE" && coreGreenOnCurve9895(ts))) return false
             if (lane == "QUALITY") {
                 // V5.0.7389 — QUALITY's band ends where BLUECHIP's begins ($1M), so a
                 // large cap is owned by BLUECHIP instead of both lanes claiming it.
@@ -234,6 +256,19 @@ object LaneEntryContract6342 {
             ) return false
         }
         return true
+    }
+
+    /**
+     * V5.0.9895 §R942 — CORE may own a pump.fun coin under $69k (7388 barred every one) only when its own fresh native opinion
+     * is eligible ([SpecialistBrainBridge7542.cachedSnapshot7650], the snapshot election already reads) and the coin's own
+     * chart reads green now ([com.lifecyclebot.engine.truth.ChartDirection9607.readOf9608], the read CORE's green ground uses).
+     * The chart is read only for an eligible CORE opinion. 29 Dec: PCT +6267 %, 6n4ev4 +2459 %, DONROE +1356 %, Porsche
+     * +790 % were curve coins CORE yielded on and could never own.
+     */
+    internal fun coreGreenOnCurve9895(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val core = try { SpecialistBrainBridge7542.cachedSnapshot7650(ts.mint, nowMs)?.opinions?.get("CORE") } catch (_: Throwable) { null }
+        if (core == null || !core.authoritative || !core.eligible) return false
+        return try { com.lifecyclebot.engine.truth.ChartDirection9607.readOf9608(ts, nowMs).green } catch (_: Throwable) { false }
     }
 
     /** MINT_ROUTE placeholder means no real pool address is known yet. */

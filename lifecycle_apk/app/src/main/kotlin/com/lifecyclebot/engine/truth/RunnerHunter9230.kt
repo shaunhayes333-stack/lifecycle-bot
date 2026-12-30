@@ -1162,24 +1162,17 @@ object RunnerHunter9230 {
         activePickAt(mint, nowMs) != null
 
     /**
-     * V5.0.9727 §A_PICK_FINDS_A_COIN_IT_DOES_NOT_EXCUSE_ONE — repair order P1-05: "remove unsupported authority while retaining
-     * valid discovery functionality"; P1-04: "research associations must be validated before receiving live authority". A pick let
-     * its coin past the red chart, the holder arms, the lane floors, unread launch facts, the 2 % price band and the learned
-     * waits. What it did so on: a shadow fire carried its replay cell's mean over tens of thousands of other launches (never a
-     * reading of this coin, never filled), and a tree pick a forecast whose own forward picks failed (24 Dec: 38 graded, 4 won).
-     * Every pick is still seated first, dispatched at once, evaluated in full and kept on its own row ([liveFire9230]). It is
-     * excused from a gate only when the exact model that made it has proven itself on its own FORWARD picks; a replay cell never.
+     * V5.0.9895 §R943 (amends R208; owner 30 Dec 2026 "3 yes own score") — a tree pick earns its passes on its OWN coin: it is
+     * this coin's current pick, inside its window, and its own model score on its own bars cleared the cut and is positive
+     * ([activePick9311] / [ownScore9561], R155). 9727 also required the producing model's pooled forward book (60+ graded picks
+     * with mean - 2 SE > 0; 29 Dec: n22), so no pick ever earned: SPEED +659 %, Starknet +858 %, Porsche +790 % and GKiNVV
+     * +406 % were picked on their own bars and each was then refused by a lane's own scoring (95 sent, 0 landed). The pooled
+     * books still grade and print (statusLine9230) and never switch a pick on or off. A shadow fire (a replay cell over other
+     * launches, never this coin's reading) still earns nothing. Every safety, holder, chart, sizing and loss gate still binds.
      */
     fun earnedFire9727(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         val pick = activePick9311(mint, nowMs) ?: return false
-        if (pick.shadow9377 != null) return false
-        val producer = pick.receipt9465?.producer9465
-        return synchronized(this) {
-            val rec = if (pick.pairedAtDispatch) pairedPickRec
-                else if (producer?.source == HunterTape9384.Source9465.SELF) modelRecs9465[modelKey9465(producer)]?.record
-                else shippedBook9468()
-            picks[mint] === pick && rec != null && pairedProves9231(rec.n, rec.mean, rec.se)
-        }
+        return pick.shadow9377 == null && ownScore9561(pick.score)
     }
 
     private fun activePick9311(mint: String, nowMs: Long): Pick9230? {

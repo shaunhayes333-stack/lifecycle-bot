@@ -1,14 +1,18 @@
 {
-  "version": "5.0.9894",
-  "baseline": "df9ce340050becccc09d3785e80d65d0cba3fdda",
+  "version": "5.0.9895",
+  "baseline": "f88647360f3a238ae623ef6188ffa765ea23a99b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "BLUECHIP, CASHGEN, TREASURY, CYCLIC and DIP_HUNTER refused the coins of their own design on inputs that were not the coin's: a meme retrace line on $1M+ coins (Hn459m), StrategyMeta defaults (TREASURY), safety-text word matching and a $15k line (CYCLIC), a lower bound read as an age and a four-point wait with the depth known (DIP_HUNTER), venue-only and desk-guess routing out of band (CASHGEN, big-coin residents); the LP lock refused established coins the owner says often trade unlocked.",
-  "authority": "Owner 28 Dec 2026 18:58 UTC: on fresh launches it makes total sense to enforce the LP lock rule; big SOL tokens often don't lock; set a worker on the lanes, traders and specialists. 30 Dec 14:25 UTC: start all 5 now. Lanes review task notes (main 0540981).",
+  "hypothesis": "Runners were refused by stale or pooled reads, not by their own coin: a launch's first-minute wick made the sniper refuse it for life (2027, x9.39), a READY sniper lost its owner to a re-run flow test, PumpPortal-first launches were filed without a creator so no bundle read existed (927 sniper reads unread), CORE was barred from every pump coin under $69k (PCT, 6n4ev4, DONROE, Porsche), and hunter picks needed a pooled 60-pick book (SPEED, Starknet, Porsche, GKiNVV picked, 0 landed).",
+  "authority": {
+    "entry": "Sniper re-reads a launch that reclaims inside its window and keeps a READY owner on the launch's facts (R940); every create files its creator (R941); CORE may own green pump.fun coins under $69k and stops yielding to a refused lane (R942); a hunter pick earns its passes on its own score (R943, amends R208); R20's words follow R281 (snipers wait).",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "R900: a coin proven 6 h+ old with unlocked LP is no longer refused on its LP; holders, authorities, RugCheck, floors, sellability, Meteora bar and Mayhem ban unchanged",
-    "R901: $1M+ coins may plan deeper pullbacks; stop inside the tier and 2R still bind; memes under $1M unchanged",
-    "R903: TREASURY may now qualify coins it always skipped; sizing, FDG and the role floor still decide",
-    "R905/R906: DIP_HUNTER reads more coins; big-coin lanes read fewer out-of-band pump coins"
+    "A launch that reclaims and then fails is assessed again by the sniper (every sniper gate still decides)",
+    "CORE now buys green curve coins under $69k; CORE's own named setup, admission, FDG, safety and sizing still decide",
+    "Every positive-score hunter pick now passes lane floors, the cost gap and learned doors; safety, holders, chart, sizing and loss gates bind",
+    "When a create's signer is not its creator and PumpPortal is heard first, the signer is filed as the creator"
   ],
   "metrics": {
     "discovery": {
@@ -36,10 +40,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No new network read. LpFreshLaunch9894 reads in-memory birth witnesses; TREASURY reads the cycle's existing history read; desk guesses out of band are no longer read by big-coin lanes each pass.",
-      "measure": "allocMeter9261 NATIVE_LANES_9413 and SHEET_NATIVE_9367 KB/run and specialist cycle time, same device and mode, before and after; per coin, the lanes each coin was read by.",
-      "acceptance": "No rise in NATIVE_LANES_9413 KB/run or cycle time; fewer out-of-band BLUECHIP/TREASURY/CASHGEN reads of launch coins.",
-      "missing": "No device report on this build yet."
+      "mechanism": "Per coin: a reclaiming launch is assessed or handed on by name instead of SNIPER_TERMINAL; a READY sniper owner is held; creates carry their creator; CORE and hunter picks reach the buy gates.",
+      "measure": "Next report, same device and mode: PROJECT_SNIPER nativeWhy SNIPER_TERMINAL and SNIPER_ROUTE_8136_*; chain8364 ownerOffered vs fdgSeen; launchFacts8840 creates vs NO_CREATE_HEARD_9348; CORE natives on curve runners; runner hunter pick rows sent vs landed, coin by coin.",
+      "acceptance": "Named runners that reclaim reach a sniper read or a named hand-off; ownerOffered = fdgSeen for sniper verdicts; NO_CREATE_HEARD_9348 falls with creates rising; picked runners carry hunter evidence to the gate.",
+      "missing": "No phone run of 5.0.9895 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -55,19 +59,15 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LpFreshLaunch9894.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PumpLpStamps9380.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/KineticFlow8506.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TreasuryBrain.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneExecutionCoordinator.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/DipHistory8535.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/DipHunterAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistElection8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchLifecycle8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -78,33 +78,36 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/TreasuryObservationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDipRowContinuityTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9895SniperReclaimTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9895CreateFactsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9895CoreAndPickTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BaseAndPickTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SniperContractTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7794LiveEdgeRepairTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7803ResidentPipelineArchitectureTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LpFreshLaunch9894.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PumpLpStamps9380.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/KineticFlow8506.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TreasuryBrain.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/TreasuryObservationTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/DipHistory8535.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateDipRowContinuityTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/DipHunterAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9894BigCoinLanesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9895SniperReclaimTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneExecutionCoordinator.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9895SniperReclaimTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9895CoreAndPickTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistElection8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9895CoreAndPickTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9895CoreAndPickTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchLifecycle8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9895SniperReclaimTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727BaseAndPickTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/network/Aate9895CreateFactsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9895SniperReclaimTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "06ad406f7508c01238635a4d0df0b4be13a99f0e47d9bf537b4f3dcd3bbf188d",
+    "tested_change": "109df5d445fb0c93fc7add9a73c16fd395b2f444e444914e7be4423345648de9",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Aate9894BigCoinLanesTest: established/fresh LP answers (RUSHPAD stays refused), the same chart planned on a $59.8M tier and refused on the meme line, CASHGEN off venue-only readers, CYCLIC LP facts, DIP age bound, desk guesses in band; TreasuryObservationTest on dated reads; protected winners replay unchanged."
+  "controlled_comparison": [
+    "29 Dec 04:46 report (5.0.9842): 2027 (2Ntc3gW) SNIPER_TERMINAL after a 68 s wick, ran x9.39; SNIPER_TERMINAL=334; launchFacts8840 creates=284 vs NO_CREATE_HEARD_9348=927; CORE yield on PCT, 6n4ev4, DONROE, Porsche (all pump coins under $69k); hunter 95 sent 0 landed, book n22.",
+    "Aate9895SniperReclaimTest replays 2027's shape through LaunchLifecycle8136: PRE_IGNITION at 90 s after the wick, EXPANDING hand-off at x1.88.",
+    "No phone run of 5.0.9895 exists."
+  ]
 }
