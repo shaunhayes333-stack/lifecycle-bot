@@ -447,10 +447,16 @@ object RunnerGrabLane8343 {
     fun reviewNative8343(ts: TokenState, out: MutableMap<String, SpecialistBrainBridge7542.Opinion>, nowMs: Long) {
         verifyLaunchDepth9224(ts, out.values, nowMs)
         var version: Long? = null
+        var running9941: Boolean? = null
         for ((lane, o) in out) {
             if (!o.eligible && o.authoritative && ContinuationRead8348.dataDefer8348(o.reason)) {   // V5.0.8348 — the momentum deferral too
                 val v: Long = version ?: (try { LaneExecutionCoordinator.candidateVersionFor(ts.mint) } catch (_: Throwable) { -1L }).also { version = it }
                 HydrationReeval8343.noteDeferred8343(ts.mint, lane, o.reason, v, nowMs)
+            } else if (!o.eligible && o.authoritative && HydrationReeval8343.scoreRefusal9941(o.reason)) {
+                // V5.0.9941 (R937) — refused on its read: asked again when the coin's own wave starts
+                val v: Long = version ?: (try { LaneExecutionCoordinator.candidateVersionFor(ts.mint) } catch (_: Throwable) { -1L }).also { version = it }
+                val running = running9941 ?: (try { com.lifecyclebot.engine.truth.ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }).also { running9941 = it }
+                HydrationReeval8343.noteQuiet9941(ts.mint, lane, o.reason, v, running, nowMs)
             }
         }
         val host = GRAB_LANES_8343.firstOrNull { l -> out[l]?.let { !it.eligible && it.authoritative && pickMandate9249(it.reason, ts.mint, nowMs) } == true }

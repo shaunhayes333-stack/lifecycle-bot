@@ -13561,3 +13561,14 @@ New code. MintSupply8418.fromCreateEvent9940 files that stated supply as a recor
 Not in this build: the lanes' liquidity, age and momentum waits on curve coins (reserves in the coin's record since 5.0.9918, the buy floor since 5.0.9912, chain births since 5.0.9909); a report on 5.0.9918 or later is needed to name which still wait.
 
 Checked: Aate9940CreateSupplyTest. No phone run of 5.0.9940 exists.
+
+## 5.0.9941. A coin a lane refused before its buyers came is asked again when its own wave starts (R937)
+
+Owner 17 Dec 2026: "we have to relook at coins". 5.0.9902 report (31 Dec 05:12), RUNNERS COIN BY COIN: MOONSHOT answered "score_21_below_30" on 15 runners (DRIPNODE, MIL, FpC2Ng, 8TPMc2, 1M, ACRT, TOKENS, 0, HbRcia, Adobmp, 22M, QUANTPERP, Eve, 68, 6mP1gz). In MoonshotTraderAI a curve coin under $10k scores 18 for its cap and 3 for depth under $3k, and 0 for volume and buying it has not had: 21 is the score of a first look before buyers, not a bar set wrong. The runner charts show when each coin's buyers came:
+- MIL (+1,495 %): decided at 6 s on 1 buy and 4 sells (0.25 / 0.75 SOL); its buying 60 s (17 buys), 2 min (24), 5 min (33), x2.44 at 2 m 39 s.
+- DRIPNODE (+1,660 %): decided at 9 s, one wallet's 37.55 SOL of its first 38.27 SOL; quiet 15 s to 60 s; its run x1.65 at 65 s to x3.19 at 2 m 26 s.
+- 68 (+316 %): decided before its first print was heard.
+A data deferral was asked again when its data came (HydrationReeval8343). A refusal on what was read was not, so these coins were never looked at again.
+After: a lane's refusal on its read (below its own score or ensemble bar, or no continuation) of a coin that was not running at the time is remembered for 10 minutes; when the coin's own wave starts (ChartDirection9607.runNow9840: its own buyers arriving, wallet-capped and boost-free, no fresh selling, not stalled at its top) inside its launch window, its lanes are asked again on the next cycle, the same way a hydrated deferral is. Safety, structure and data stops are not asked again this way. Nothing is bought by the re-ask: the lanes, the chart wait (R936 by wallet) and the admission decide on the coin's new read.
+Not covered: a coin that has left the watchlist by then has no state to evaluate; it is asked again only if it is still on the bench (the watchlist keeps a coin 60 s to 5 min). No phone run of 5.0.9941 exists, so how many of the 15 are now bought is not measured.
+Changed code: engine/HydrationReeval8343.kt, engine/RunnerGrabLane8343.kt. Test: Aate9941WaveReaskTest.

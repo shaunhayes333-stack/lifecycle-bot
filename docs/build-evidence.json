@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9940",
-  "baseline": "b3613f747de2f724186420bad0bcc243ab37f018",
+  "version": "5.0.9941",
+  "baseline": "bc0a842b8cb449fd9d29fb957a7e963c3e055274",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A pump.fun coin's cap is read from its first trade, so no lane waits on its supply read.",
+  "hypothesis": "Runners the runner lanes refused on a first look before their buyers came (MOONSHOT score_21_below_30 on 15 runners of 5.0.9902; MIL decided at 6 s, its buying from 60 s) were never looked at again: only data deferrals were re-asked. A refusal on what was read is now re-asked when the coin's own wave starts, inside its launch window.",
   "authority": {
-    "entry": "No gate changes; the coin's supply is on record sooner.",
+    "entry": "HydrationReeval8343 queues a re-ask; the lanes, chart wait and admission decide as before.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin whose supply was burned after birth reads the birth supply until its mint account is read (seconds)"
+    "More lane evaluations of coins whose wave starts (bounded: 64 checks per cycle, one re-ask per wave)",
+    "A re-asked coin is still refused by any lane, chart or admission stop that holds on its new read"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One record per program create, off the trading path.",
-      "measure": "inputLanded9411 MCAP waits and NATIVE_MCAP_UNHYDRATED_DEFER per runner on the next report.",
-      "acceptance": "No pump.fun runner waits NATIVE_MCAP_UNHYDRATED with a fresh price.",
-      "missing": "No phone run of 5.0.9940 exists. No measured operational or financial gain."
+      "mechanism": "At most 64 wave reads per cycle over remembered refusals.",
+      "measure": "heliusCredits byMethod getTransactionsForAddress on the phone's report against the Helius dashboard.",
+      "acceptance": "The meter's getTransactionsForAddress credits match Helius' own count for the same day.",
+      "missing": "No phone run of 5.0.9941 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,8 +57,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MintSupply8418.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HydrationReeval8343.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,15 +70,16 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9940CreateSupplyTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8354CurveTapeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8354CurveTapeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9941WaveReaskTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MintSupply8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9940CreateSupplyTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9940CreateSupplyTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HydrationReeval8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9941WaveReaskTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9941WaveReaskTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ac5c9aa71a793e12a6eba6e45bba04c3b9e58e50c7449e79f2085cdb132df035",
+    "tested_change": "3b70cb2e3340ecd3def356a57068c94ce7ee5f87b11835a9c3658b7d976d7abe",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

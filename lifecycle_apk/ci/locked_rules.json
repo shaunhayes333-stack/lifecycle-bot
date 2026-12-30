@@ -13521,6 +13521,35 @@
           "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (coordinator: a curve coin's cap from its own create record)."
         }
       ]
+    },
+    {
+      "id": "R937_A_COIN_REFUSED_BEFORE_ITS_BUYERS_IS_ASKED_AGAIN_9941",
+      "owner": "Owner 17 Dec 2026: \"we have to relook at coins\"; 31 Dec 2026: \"build anything thats common sense as you come across it\".",
+      "rule": "A lane's refusal on its read (below its own score or ensemble bar, or no continuation) of a coin that was not running then is remembered for 10 minutes; when the coin's own wave starts (ChartDirection9607.runNow9840) inside its launch window, its lanes are asked again on the next cycle. Safety, structure and data stops are not asked again this way. The re-ask buys nothing by itself.",
+      "evidence": "5.0.9902 report: MOONSHOT score_21_below_30 on 15 runners at a first look (MIL at 6 s on 1 buy, its buying 60 s to 5 min; DRIPNODE at 9 s on one wallet's 37.55 SOL, its run from 65 s).",
+      "datamap": "## 5.0.9941. A coin a lane refused before its buyers came is asked again when its own wave starts (R937)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+          "contains": "HydrationReeval8343.noteQuiet9941(ts.mint, lane, o.reason, v, running, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/HydrationReeval8343.kt",
+          "contains": "val running = try { com.lifecyclebot.engine.truth.ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/HydrationReeval8343.kt",
+          "contains": "        scanQuiet9941(nowMs)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9941",
+          "change": "New rule: a coin refused on its read before its buyers came is asked again when its own wave starts.",
+          "datamap": "## 5.0.9941. A coin a lane refused before its buyers came is asked again when its own wave starts (R937)",
+          "approval": "Owner 17 Dec 2026: \"we have to relook at coins\"; 31 Dec 2026: \"build anything thats common sense as you come across it\"."
+        }
+      ]
     }
   ]
 }

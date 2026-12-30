@@ -215,6 +215,7 @@ object HydrationReeval8343 {
 
     /** HandoffPriority8190: the queued mints (mint -> deadline) that ride the next cycle's priority window. */
     fun targets8343(nowMs: Long = System.currentTimeMillis()): List<Pair<String, Long>> {
+        scanQuiet9941(nowMs)
         val live = ArrayList<Pair<String, Long>>()
         for ((m, q) in queued) {
             if (nowMs <= q.deadlineMs) live.add(m to q.deadlineMs)
@@ -250,15 +251,76 @@ object HydrationReeval8343 {
         }
     }
 
+    // ── V5.0.9941 §A_COIN_REFUSED_BEFORE_ITS_BUYERS_IS_ASKED_AGAIN_WHEN_THEY_COME (R937) — owner 17 Dec: "we have to relook
+    //    at coins"; 31 Dec: the runner lanes' 15 MOONSHOT "score_21_below_30" refusals (5.0.9902 report) were each read at a first
+    //    look before the coin's buyers came: a sub-$10k curve scores 18 for its cap and 3 for its depth, 0 for volume and buying
+    //    it has not had yet. MIL (+1,495 %) was decided at 6 s on 1 buy and 4 sells and its own buying ran from 60 s to 5 min;
+    //    DRIPNODE (+1,660 %) at 9 s on one wallet's 37.55 SOL, its run from 65 s. A data deferral was asked again when its data
+    //    came (above); a refusal on what was read was not, so a coin whose buyers arrived later was never looked at again.
+    //    Now a lane's refusal on its read of a coin that was not running at the time ([scoreRefusal9941]: below its own score
+    //    or ensemble bar, no continuation) is remembered, and when the coin's own wave starts (ChartDirection9607.runNow9840:
+    //    its own buyers arriving, wallet-capped and boost-free, no fresh selling, not stalled at its top) inside its launch
+    //    window and [QUIET_MEMORY_MS_9941], the lanes are asked again on the next cycle, the same way a hydrated deferral is.
+    //    Nothing is bought by this: each lane, the chart wait and the admission decide again on the coin's new read.
+    const val QUIET_MEMORY_MS_9941 = 10L * 60_000L
+    private const val QUIET_SCAN_9941 = 64
+    private val quiet9941 = ConcurrentHashMap<String, Deferred8343>()
+    private val quietNoted9941 = AtomicLong(0)
+    private val waveQueued9941 = AtomicLong(0)
+    private val quietTurn9941 = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /** Pure: a lane's refusal on what it read (below its own bar, no continuation), never a safety, data or structure stop. */
+    fun scoreRefusal9941(reason: String?): Boolean {
+        val r = reason?.uppercase().orEmpty()
+        return r.contains("THRESHOLD_FAIL") || SCORE_BELOW_9941.containsMatchIn(r) || r.contains("OWN_ENSEMBLE_BELOW") ||
+            r.contains("NO_CONTINUATION")
+    }
+    private val SCORE_BELOW_9941 = Regex("SCORE_\\d+_BELOW_\\d+")
+
+    /** RunnerGrabLane8343.reviewNative8343: [lane] refused [mint] on its read while the coin was [running] or not. */
+    fun noteQuiet9941(mint: String, lane: String, reason: String, version: Long, running: Boolean, nowMs: Long = System.currentTimeMillis()) {
+        if (mint.isBlank() || running) return
+        if (quiet9941.size > MAX_8343) quiet9941.entries.removeIf { nowMs - it.value.atMs > QUIET_MEMORY_MS_9941 }
+        quiet9941.compute(mint) { _, prior -> remember8343(prior, mint, lane, reason, version, nowMs) }
+        quietNoted9941.incrementAndGet()
+    }
+
+    /** Pure: the queued row the coin's own new wave makes from its remembered refusal [d], or null. */
+    fun waveQueue9941(d: Deferred8343?, running: Boolean, ageMinutes: Double?, windowMinutes: Double, nowMs: Long): Queued8343? {
+        if (d == null || !running) return null
+        if (nowMs - d.atMs !in 0L..QUIET_MEMORY_MS_9941) return null
+        if (ageMinutes != null && ageMinutes.isFinite() && windowMinutes.isFinite() && ageMinutes > windowMinutes) return null
+        return Queued8343(d.mint, d.lanes, d.version, nowMs, nowMs + QUEUE_TTL_MS_8343, Double.NaN, "OWN_WAVE_9941")
+    }
+
+    /** A bounded turn over the remembered refusals: each coin whose own wave has started is queued once for its lanes. */
+    private fun scanQuiet9941(nowMs: Long) {
+        if (quiet9941.isEmpty()) return
+        val keys = quiet9941.keys.toList()
+        val start = Math.floorMod(quietTurn9941.getAndAdd(QUIET_SCAN_9941), keys.size)
+        val win = window()
+        for (k in 0 until minOf(QUIET_SCAN_9941, keys.size)) {
+            val m = keys[(start + k) % keys.size]
+            val d = quiet9941[m] ?: continue
+            if (nowMs - d.atMs > QUIET_MEMORY_MS_9941) { quiet9941.remove(m, d); continue }
+            if (queued[m]?.let { nowMs <= it.deadlineMs } == true) continue
+            val ts = try { BotService.status.tokens[m] } catch (_: Throwable) { null } ?: continue
+            val running = try { com.lifecyclebot.engine.truth.ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }
+            val row = waveQueue9941(d, running, ageMinutes(ts, nowMs), win, nowMs) ?: continue
+            queued[m] = row; quiet9941.remove(m, d)
+            queuedN.incrementAndGet(); waveQueued9941.incrementAndGet()
+        }
+    }
+
     fun statusLine8343(nowMs: Long = System.currentTimeMillis()): String {
         val (writes, notQueued) = hydrationCounts8345()  // V5.0.8345
         return "hydrationReeval8343[queued=${queuedN.get()} evaluated=${evaluatedN.get()} admitted=${admittedN.get()} pending=${queued.count { nowMs <= it.value.deadlineMs }} " +
-            "deferredRemembered=${deferred.size} outsideWindow=${outsideWindow.get()} expired=${expired.get()} " +
+            "deferredRemembered=${deferred.size} quiet9941=${quiet9941.size}/${quietNoted9941.get()} waveQueued9941=${waveQueued9941.get()} outsideWindow=${outsideWindow.get()} expired=${expired.get()} " +
             "tickWrites8345{${com.lifecyclebot.engine.truth.EvidenceShadow8344.countLine8345(writes)}} whyNotQueued8345{${com.lifecyclebot.engine.truth.EvidenceShadow8344.countLine8345(notQueued)}}]"
     }
 
     internal fun resetForTests8343() {
-        deferred.clear(); queued.clear(); queuedN.set(0); evaluatedN.set(0); admittedN.set(0); outsideWindow.set(0); expired.set(0)
+        deferred.clear(); queued.clear(); quiet9941.clear(); quietNoted9941.set(0); waveQueued9941.set(0); queuedN.set(0); evaluatedN.set(0); admittedN.set(0); outsideWindow.set(0); expired.set(0)
         whyNotQueued8345.clear(); tickWrites8345.clear()
     }
 }
