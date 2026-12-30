@@ -227,13 +227,17 @@ object CurveReserves7951 {
             AcceptedObservation8385(atMs, if (accountObserved) "ACCOUNT" else "FRAME", r.version8385)
         }
         try { com.lifecyclebot.engine.HydrationReeval8343.onCurveRead8343(m, real, atMs) } catch (_: Throwable) {}
-        try {   // V5.0.9411 — V5.0.9422: a cap deferral re-runs on a curve frame only once the coin's supply is verified
-            InputLanded9411.landed9411(m, InputLanded9411.MCAP_9411, capReadable9422 = MintSupply8418.wholeOrZero8418(m) > 0.0)
-            InputLanded9411.landed9411(m, InputLanded9411.LIQ_9411)
-        } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.TicketRetry8327.onReserveObserved8385(m, accepted.atMs, accepted.source, accepted.version) } catch (_: Throwable) {}
         if (accountObserved) try { capFromCurve8952(m, vSol, vTok, atMs) } catch (_: Throwable) {}   // V5.0.8952
         if (accountObserved) try { priceFromCurve8963(m, vSol, vTok, atMs) } catch (_: Throwable) {}   // V5.0.8963
+        // Publish this account's cap and price before launching a review that reads them.
+        try {
+            val now = System.currentTimeMillis()
+            if (InputLanded9411.curveAnswers9411(m, InputLanded9411.MCAP_9411, atMs, real, now))
+                InputLanded9411.landed9411(m, InputLanded9411.MCAP_9411, capReadable9422 = MintSupply8418.wholeOrZero8418(m) > 0.0)
+            if (InputLanded9411.curveAnswers9411(m, InputLanded9411.LIQ_9411, atMs, real, now))
+                InputLanded9411.landed9411(m, InputLanded9411.LIQ_9411)
+        } catch (_: Throwable) {}
         if (accountObserved && vSol.isFinite() && vSol > 0 && vTok.isFinite() && vTok > 0 && real.isFinite() && real >= 0) ChainConfirm8950.marketObserved8959(m, atMs)
         return accepted
     }

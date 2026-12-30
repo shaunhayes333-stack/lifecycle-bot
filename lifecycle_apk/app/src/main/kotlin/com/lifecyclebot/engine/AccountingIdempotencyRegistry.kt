@@ -32,7 +32,9 @@ object AccountingIdempotencyRegistry {
     private const val REJECT_LABEL: String = "ACCOUNTING_IDEMPOTENCY_REJECTED_6324"
     private const val ACCEPT_LABEL: String = "ACCOUNTING_IDEMPOTENCY_CLAIMED_6324"
 
-    private val seen = ConcurrentHashMap<String, Long>()
+    // Reference identity prevents an old, failed attempt releasing a later writer's claim.
+    private class Claim(val atMs: Long = System.currentTimeMillis(), @Volatile var inFlight: Boolean = false)
+    private val seen = ConcurrentHashMap<String, Claim>()
 
     /** Compose the canonical idempotency key. `instructionIndex` is
      *  optional — pass `null` if the callsite doesn't have it (falls
@@ -57,13 +59,15 @@ object AccountingIdempotencyRegistry {
      * on-chain tx yet — those are handled by the canonical position
      * authority ladder, not this registry).
      */
-    fun claim(key: String, reasonForLog: String = ""): Boolean {
+    fun claim(key: String, reasonForLog: String = ""): Boolean = claim(key, reasonForLog, Claim())
+
+    private fun claim(key: String, reasonForLog: String, owner: Claim): Boolean {
         // Blank / obviously synthetic keys always allow — they represent
         // pre-signature estimates that will be superseded once a real
         // signature lands.
         if (key.isBlank() || key.startsWith("NOSIG|") || key.contains("|PHANTOM_")) return true
-        val now = System.currentTimeMillis()
-        val prev = seen.putIfAbsent(key, now)
+        val now = owner.atMs
+        val prev = seen.putIfAbsent(key, owner)?.atMs
         return if (prev == null) {
             // First writer wins.
             evictIfOverCap()
@@ -86,6 +90,28 @@ object AccountingIdempotencyRegistry {
         claim(keyFor(signature, mint, action), reasonForLog) &&
             !ReconcileSignatureGuard8144.alreadyJournaled8144(signature, mint, action) // V5.0.8144 — survives restarts
 
+    /**
+     * A recovered BUY competes for exactly the same key as the executor. Keep the claim only
+     * after journal acknowledgement. A throw, quarantine or silent refusal can then retry.
+     */
+    internal fun claimBuyBackfill9885(signature: String, mint: String, write: () -> Boolean): Boolean {
+        if (mint.isBlank() || signature.isBlank() || signature.startsWith("PHANTOM_") || signature == "NOSIG") return false
+        val key = keyFor(signature, mint, "BUY")
+        val owner = Claim(inFlight = true)
+        if (!claim(key, "journalBackfill7948", owner)) return false
+        var keep = false
+        try {
+            if (ReconcileSignatureGuard8144.alreadyJournaled8144(signature, mint, "BUY")) {
+                keep = true
+                return false
+            }
+            keep = write()
+            return keep
+        } finally {
+            if (keep) owner.inFlight = false else seen.remove(key, owner)
+        }
+    }
+
     fun size(): Int = seen.size
 
     fun reset() = seen.clear()
@@ -95,7 +121,7 @@ object AccountingIdempotencyRegistry {
         // Simple oldest-first eviction — cheap because we only run when
         // the map crosses the cap, which is rare in normal operation.
         try {
-            val toDrop = seen.entries.sortedBy { it.value }.take(seen.size - CAP + 128)
+            val toDrop = seen.entries.filterNot { it.value.inFlight }.sortedBy { it.value.atMs }.take(seen.size - CAP + 128)
             for (e in toDrop) seen.remove(e.key, e.value)
         } catch (_: Throwable) {}
     }

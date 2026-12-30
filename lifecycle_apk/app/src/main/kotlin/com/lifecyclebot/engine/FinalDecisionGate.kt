@@ -193,6 +193,7 @@ object FinalDecisionGate {
         val canonicalVersion = candidateVersion
         return listOf(
             canonicalVersion,
+            candidate.signal,
             candidate.finalSignal.ifBlank { candidate.signal },
             candidate.blockReason,
             laneScore,
@@ -1551,11 +1552,13 @@ object FinalDecisionGate {
         if (!candidate.finalSignal.ifBlank { candidate.signal }.equals("WAIT", true)) return false
         if (candidate.blockReason.isNotBlank() &&
             !(candidate.blockReason.startsWith("Signal is WAIT") && candidate.blockReason.endsWith(", not BUY"))) return false
+        if (admission?.reason == com.lifecyclebot.engine.truth.CandidateAdmission8136.SIGNED_NATIVE_9885)
+            return admission.specific && fdgOwnSetupClears(admission)
         return admission?.admitted == true && admission.reason == "GENERIC_PRIOR_CLEARS_8136" &&
             !admission.chosenSetup.isNullOrBlank() && admission.expectedNetPct.isFinite() && admission.expectedNetPct > 0.0
     }
 
-    private fun baseSignalVerdict8203(
+    internal fun baseSignalVerdict8203(
         candidate: CandidateDecision,
         laneNameForBaseSignal: String?,
         specialistLane: String?,
@@ -1568,6 +1571,10 @@ object FinalDecisionGate {
         if (blockReason != null) return null to false
         // V5.0.8326 — retired compatibility mode: the 8114 base-signal rule read no admission.
         val canonicalAdmission8392 = candidateAdmission8136
+        OwnAdmissionFirst9727.opposingSignal(candidate)?.let { reason ->
+            checks.add(GateCheck("candidate_base_signal", false, reason))
+            return reason to false
+        }
         if (candidate.blockReason.isEmpty()) {
             val nativeWait8210 = nativeGenericWait8210(candidate, specialistLane, canonicalAdmission8392)
             checks.add(GateCheck("candidate_block", true, if (nativeWait8210) "qualified native WAIT superseded by positive admission 8210" else null))
@@ -1582,11 +1589,13 @@ object FinalDecisionGate {
         // candidate-specific proven admission, CURRENT_NEGATIVE refuses).
         val legacyEdgeBlock8207 = candidate.blockReason.startsWith("Edge veto") && laneNameForBaseSignal != null &&
             EdgeOptimizer.legacyVetoClass8207(candidate.blockReason.substringAfter(":", "").trim()) == EdgeOptimizer.LegacyVetoClass8207.GENERIC_PRIOR
-        val staleBaseSignalBlock = ((candidate.blockReason.startsWith("Signal is ") &&
-            candidate.blockReason.endsWith(", not BUY")) || legacyEdgeBlock8207) &&
+        val staleBaseSignalBlock = ((candidate.blockReason == "Signal is WAIT, not BUY" &&
+            candidate.finalSignal.ifBlank { candidate.signal }.equals("WAIT", true) && !candidate.edgeVeto) || legacyEdgeBlock8207) &&
             laneNameForBaseSignal != null &&
             laneNameForBaseSignal != "STANDARD"
         val specificAdmitSupersedes8203 = staleBaseSignalBlock && specialistLane?.isNotBlank() == true &&
+            (canonicalAdmission8392?.reason != com.lifecyclebot.engine.truth.CandidateAdmission8136.SIGNED_NATIVE_9885 ||
+                fdgOwnSetupClears(canonicalAdmission8392)) &&
             canonicalAdmission8392?.let { it.specific && it.admitted && it.basis.isNotBlank() } == true
         if (specificAdmitSupersedes8203 && laneNameForBaseSignal != null) {
             checks.add(GateCheck("candidate_base_signal", true,
@@ -6525,8 +6534,11 @@ object FinalDecisionGate {
     /** V5.0.9507: optional 3% headroom must fit the same position cap that the risk decision will enforce. */
     private fun sealHeadroomRiskCap9507(cash: Double, lane: String): Double {
         val equity = com.lifecyclebot.engine.truth.LiveRiskPolicy7807.liveEquitySol(cash)
-        return com.lifecyclebot.engine.truth.LiveRiskPolicy7807.executableMinimumCap9507(
-            equity * com.lifecyclebot.engine.truth.LiveRiskPolicy7807.budgetFor(lane).maxPositionEquityFrac, equity)
+        // Headroom is optional. It may fit under a hard lane cap but still exceed the balance stake.
+        // When that happens sealMinimum9507 keeps the real route minimum, without the extra 3%.
+        return minOf(com.lifecyclebot.engine.truth.BalanceStake9725.stakeSol9725(equity),
+            com.lifecyclebot.engine.truth.LiveRiskPolicy7807.executableMinimumCap9507(
+                equity * com.lifecyclebot.engine.truth.LiveRiskPolicy7807.budgetFor(lane).maxPositionEquityFrac, equity))
     }
 
     internal fun sealMinimum9507(configuredMinimum7835: Double, currentRoutableMinimum7835: Double,
@@ -6740,7 +6752,7 @@ object FinalDecisionGate {
             val sz = risk8094?.sizing8094
             com.lifecyclebot.engine.truth.LiveRiskPolicy7807.liveEquitySol(cash).let { eq ->
                 com.lifecyclebot.engine.truth.BalanceStake9725.note9725(ts.mint, lane, eq, resolution.finalSizeSol,
-                    if (!balance9725) risk8094?.reason ?: "NO_RISK_READ" else when {
+                    if (!balance9725 || risk8094?.reason != "OPEN_7807") risk8094?.reason ?: "NO_RISK_READ" else when {
                         riskSized + 1e-9 < risk8094!!.sizeSol -> "POOL_OR_CURVE_DEPTH"
                         resolution.finalSizeSol + 1e-9 < riskSized -> "RESOLVER_OR_WALLET_CAP"
                         else -> risk8094!!.labels.lastOrNull { "CAP" in it || "CLAMP" in it } ?: "OTHER"

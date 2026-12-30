@@ -223,11 +223,27 @@ ui_tap() {
     local mode="$1" value="$2" dump="$3"
     local deadline=$((SECONDS + UI_TAP_TIMEOUT_S_7168))
     local coords=""
-    local attempts=0
+    local attempts=0 launcher_waited=0 wait_coords=""
     while :; do
         attempts=$((attempts + 1))
-        adb shell uiautomator dump "/sdcard/$dump" >/dev/null 2>&1 || true
-        adb pull "/sdcard/$dump" "$WS/$dump" >/dev/null 2>&1 || true
+        if ! adb shell uiautomator dump "/sdcard/$dump" >/dev/null 2>&1 ||
+           ! adb pull "/sdcard/$dump" "$WS/$dump" >/dev/null 2>&1; then
+            [ "$SECONDS" -ge "$deadline" ] && break
+            sleep 2
+            continue
+        fi
+        # The emulator's launcher can hang over MainActivity. Wait once for
+        # that exact system dialog, then look again within the original deadline.
+        if [[ "$dump" == ui_start_1.xml && "$mode" == id && "$value" == btnToggle &&
+              "$launcher_waited" == 0 && "$SECONDS" -lt "$deadline" ]] &&
+           wait_coords=$(ui_find_target_7168 "$WS/$dump" launcher-wait Wait); then
+            launcher_waited=1
+            echo "Pixel Launcher ANR over first Start; tapping Android Wait once"
+            cp "$WS/$dump" "$WS/ui_launcher_anr.xml"
+            adb shell input tap $wait_coords
+            sleep 2
+            continue
+        fi
         coords=$(ui_find_target_7168 "$WS/$dump" "$mode" "$value") || coords=""
         [ -n "$coords" ] && break
         # V5.0.8269 — Android can surface the battery background-run dialog
@@ -271,6 +287,22 @@ try:
     root = ET.parse(path).getroot()
 except Exception:
     raise SystemExit(1)
+if mode == "launcher-wait":
+    titles = [n for n in root.iter("node") if n.get("resource-id") == "android:id/alertTitle"]
+    waits = [n for n in root.iter("node") if n.get("resource-id") == "android:id/aerr_wait"]
+    if (len(titles) != 1 or titles[0].get("package") != "android" or
+            titles[0].get("text", "").replace("’", "'") != "Pixel Launcher isn't responding" or
+            len(waits) != 1 or waits[0].get("package") != "android" or waits[0].get("text") != "Wait" or
+            waits[0].get("clickable") != "true" or waits[0].get("enabled") != "true"):
+        raise SystemExit(1)
+    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", waits[0].get("bounds", ""))
+    if not bounds:
+        raise SystemExit(1)
+    x, y, right, bottom = map(int, bounds.groups())
+    if right <= x or bottom <= y:
+        raise SystemExit(1)
+    print((x + right) // 2, (y + bottom) // 2)
+    raise SystemExit(0)
 for node in root.iter("node"):
     attr = node.attrib.get("resource-id", "") if mode in ("id", "id-running") else node.attrib.get("text", "")
     match = attr.endswith(value) if mode in ("id", "id-running") else attr.lower() == value.lower()

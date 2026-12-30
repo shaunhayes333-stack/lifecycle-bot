@@ -23,7 +23,22 @@ object RebuyLockout8019 {
     // 7K52aY, 7536qC and HXHZT27p two and three times each, every one at a loss or a scratch.
     const val LOSS_MEMORY_MS_8022 = 24L * 3_600_000L
     const val MAX_LOSSES_8022 = 2
-    private val losses = ConcurrentHashMap<String, MutableList<Long>>()
+    // Both reporters have the original lot ID. Time alone can merge two fast trades,
+    // or count a late delivery of a single trade twice. Keep old unkeyed files readable.
+    internal data class Loss(val atMs: Long, val positionId: String) {
+        fun encode(): String = if (positionId.isBlank()) atMs.toString()
+            else "$atMs|" + java.net.URLEncoder.encode(positionId, "UTF-8")
+
+        companion object {
+            fun decode(field: String): Loss? {
+                val at = field.substringBefore('|').toLongOrNull() ?: return null
+                val id = try { java.net.URLDecoder.decode(field.substringAfter('|', ""), "UTF-8") }
+                    catch (_: IllegalArgumentException) { return null }
+                return Loss(at, id)
+            }
+        }
+    }
+    private val losses = ConcurrentHashMap<String, List<Loss>>()
     private val lossRefused = AtomicLong(0)
 
     // The memory survives installs and restarts (one line per mint: mint,t1,t2,...).
@@ -31,16 +46,16 @@ object RebuyLockout8019 {
     private fun lossFile8022(): java.io.File? =
         com.lifecyclebot.AATEApp.appContextOrNull()?.let { java.io.File(it.filesDir, "repeat_losers_8022.txt") }
 
-    private fun loadLosses8022() {
+    @Synchronized private fun loadLosses8022() {
         if (lossesLoaded8022) return
         lossesLoaded8022 = true
         val now = System.currentTimeMillis()
         try {
             lossFile8022()?.takeIf { it.exists() }?.readLines()?.forEach { line ->
                 val f = line.split(',')
-                val times = f.drop(1).mapNotNull { it.toLongOrNull() }.filter { now - it < LOSS_MEMORY_MS_8022 }
+                val times = f.drop(1).mapNotNull { Loss.decode(it) }.filter { now - it.atMs in 0L until LOSS_MEMORY_MS_8022 }
                 if (f.isNotEmpty() && f[0].isNotBlank() && times.isNotEmpty())
-                    losses.getOrPut(f[0]) { java.util.Collections.synchronizedList(ArrayList()) }.addAll(times)
+                    losses[f[0]] = times
             }
         } catch (_: Throwable) {}
     }
@@ -48,8 +63,8 @@ object RebuyLockout8019 {
     private fun saveLosses8022(nowMs: Long) {
         try {
             val text = losses.entries.mapNotNull { (m, l) ->
-                val t = synchronized(l) { l.filter { nowMs - it < LOSS_MEMORY_MS_8022 } }
-                if (t.isEmpty()) null else (listOf(m) + t.map { it.toString() }).joinToString(",")
+                val t = l.filter { nowMs - it.atMs < LOSS_MEMORY_MS_8022 }
+                if (t.isEmpty()) null else (listOf(m) + t.map { it.encode() }).joinToString(",")
             }.joinToString("\n")
             lossFile8022()?.writeText(text)
         } catch (_: Throwable) {}
@@ -73,18 +88,25 @@ object RebuyLockout8019 {
     }
 
     /** CanonicalFinalizedTradeBus6464: a whole-position close (its realised return feeds the loss memory). */
-    fun onClose8019(mint: String, atMs: Long, realizedReturnPct: Double = Double.NaN, exitReason: String = "") {
-        if (mint.isBlank()) return
+    @Synchronized
+    fun onClose8019(mint: String, atMs: Long, realizedReturnPct: Double = Double.NaN, exitReason: String = "",
+                    positionId: String = "") {
+        if (mint.isBlank() || atMs <= 0L) return
         loadLosses8022()
-        if (bigLoss8130(realizedReturnPct) || stoppedLoss8529(realizedReturnPct, exitReason)) noteBigLoss8130(mint, atMs)
-        if (realizedReturnPct.isFinite() && realizedReturnPct < 0.0 && !sameClose8531(losses[mint], atMs)) {
-            if (losses.size > 4_000) losses.entries.removeIf { e -> synchronized(e.value) { e.value.none { atMs - it < LOSS_MEMORY_MS_8022 } } }
-            val l = losses.getOrPut(mint) { java.util.Collections.synchronizedList(ArrayList()) }
-            synchronized(l) { l.add(atMs); l.removeAll { atMs - it >= LOSS_MEMORY_MS_8022 } }
-            saveLosses8022(atMs)
-        }
+        val prior = losses[mint].orEmpty()
+        val same = prior.firstOrNull { positionId.isNotBlank() && it.positionId == positionId }
+            ?: prior.firstOrNull { (positionId.isBlank() || it.positionId.isBlank()) &&
+                sameClose8531(listOf(it.atMs), atMs) }
+        val closed = same?.atMs ?: atMs
         if (closedAt.size > 4_000) closedAt.entries.removeIf { atMs - it.value > LOCK_MS_8019 }
-        closedAt[mint] = atMs
+        closedAt[mint] = maxOf(closedAt[mint] ?: 0L, closed)
+        RunnerPlay8018.noteLiveClose(mint, closed)
+        if (!realizedReturnPct.isFinite() || realizedReturnPct >= 0.0) return
+        if (bigLoss8130(realizedReturnPct) || stoppedLoss8529(realizedReturnPct, exitReason)) noteBigLoss8130(mint, closed)
+        if (same != null && (same.positionId.isNotBlank() || positionId.isBlank())) return
+        if (losses.size > 4_000) losses.entries.removeIf { e -> e.value.none { atMs - it.atMs < LOSS_MEMORY_MS_8022 } }
+        losses[mint] = prior.filter { it !== same && atMs - it.atMs < LOSS_MEMORY_MS_8022 } + Loss(closed, positionId)
+        saveLosses8022(atMs)
     }
 
     /**
@@ -104,7 +126,7 @@ object RebuyLockout8019 {
         val runStart8681 = try { RunnerPlay8018.ticketRunStart8681(mint, nowMs) } catch (_: Throwable) { null }
         loadLosses8022()
         losses[mint]?.let { l ->
-            val times = synchronized(l) { l.toList() }
+            val times = l.map { it.atMs }
             val ticket = RunnerPlay8018.ticketPostdates8681(runStart8681, times.maxOrNull())
             if (lossLocked8022(times, nowMs, ticket)) {
                 lossRefused.incrementAndGet()
@@ -118,16 +140,12 @@ object RebuyLockout8019 {
         // report found paying (10-25 % off the peak PF 1.81). A coin this bot itself just lost on stays locked below.
         loadBigLosses8130()
         if (bigLossLocked8130(mint, nowMs, RunnerPlay8018.ticketPostdates8681(runStart8681, bigLossAt8130[mint]))) {
-            // V5.0.8690 — learned, not fixed: the 24 h lock stands aside once its own graded refusals (GateOutcome8418, all
-            // lanes: the lock is per coin) prove it refuses winners on the bar every evidence door is retired on. 8680:
-            // BIG_LOSER_8130 refusals n81 +17.9 % wr38 % (COSTING_MONEY) — below that bar's 100, so it still binds today.
-            // The short rebuy lockout (8019) below still applies to a coin this bot just closed.
+            // Other mints' grades cannot retire this lot's protective loss.
             if (bigLossRetiredByRecord8690()) {
-                try { PipelineHealthCollector.labelInc("BIG_LOSER_RETIRED_BY_RECORD_8690") } catch (_: Throwable) {}
-            } else {
-                try { PipelineHealthCollector.labelInc("BIG_LOSER_REFUSED_8130") } catch (_: Throwable) {}
-                return "BIG_LOSER_8130"
+                try { PipelineHealthCollector.labelInc("BIG_LOSER_WOULD_RETIRE_BY_RECORD_8690") } catch (_: Throwable) {}
             }
+            try { PipelineHealthCollector.labelInc("BIG_LOSER_REFUSED_8130") } catch (_: Throwable) {}
+            return "BIG_LOSER_8130"
         }
         val at = closedAt[mint] ?: return null
         if (!locked8019(nowMs - at, RunnerPlay8018.ticketPostdates8681(runStart8681, at))) return null
@@ -160,6 +178,8 @@ object RebuyLockout8019 {
         if (!realizedReturnPct.isFinite() || realizedReturnPct >= 0.0) return false
         val r = exitReason.uppercase()
         if (r.isBlank() || r.contains("MANUAL") || r.contains("SHUTDOWN") || r.contains("PROFIT")) return false
+        // A time exit or a green-side swing trail can fill red without being a protective stop.
+        if ("TIME_STOP" in r || "STOP_FLOOR_TRAIL" in r) return false
         return STOP_MARKS_8529.any { r.contains(it) }
     }
 
@@ -179,7 +199,7 @@ object RebuyLockout8019 {
 
     private fun noteBigLoss8130(mint: String, atMs: Long) {
         loadBigLosses8130()
-        bigLossAt8130[mint] = atMs
+        bigLossAt8130[mint] = maxOf(bigLossAt8130[mint] ?: 0L, atMs)
         if (bigLossAt8130.size > 4_000) bigLossAt8130.entries.removeIf { atMs - it.value >= LOSS_MEMORY_MS_8022 }
         try {
             bigLossFile8130()?.writeText(bigLossAt8130.entries.filter { atMs - it.value < LOSS_MEMORY_MS_8022 }
@@ -187,7 +207,7 @@ object RebuyLockout8019 {
         } catch (_: Throwable) {}
     }
 
-    private fun loadBigLosses8130() {
+    @Synchronized private fun loadBigLosses8130() {
         if (bigLossLoaded8130) return
         bigLossLoaded8130 = true
         val now = System.currentTimeMillis()
@@ -200,5 +220,5 @@ object RebuyLockout8019 {
         } catch (_: Throwable) {}
     }
 
-    fun statusLine(): String = "locked=${closedAt.values.count { System.currentTimeMillis() - it < LOCK_MS_8019 }} refused=${refused.get()} window=${LOCK_MS_8019 / 60_000}m repeatLosers=${losses.count { (_, l) -> synchronized(l) { l.count { System.currentTimeMillis() - it < LOSS_MEMORY_MS_8022 } } >= MAX_LOSSES_8022 }} repeatRefused=${lossRefused.get()} bigLosers8130=${bigLossAt8130.size}"
+    fun statusLine(): String = "locked=${closedAt.values.count { System.currentTimeMillis() - it < LOCK_MS_8019 }} refused=${refused.get()} window=${LOCK_MS_8019 / 60_000}m repeatLosers=${losses.count { (_, l) -> l.count { System.currentTimeMillis() - it.atMs < LOSS_MEMORY_MS_8022 } >= MAX_LOSSES_8022 }} repeatRefused=${lossRefused.get()} bigLosers8130=${bigLossAt8130.size}"
 }

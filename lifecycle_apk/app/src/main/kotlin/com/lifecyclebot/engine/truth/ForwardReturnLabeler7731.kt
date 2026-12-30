@@ -388,6 +388,11 @@ object ForwardReturnLabeler7731 {
     internal fun adoptLateBasis8524(basisKnown: Boolean, ageMs: Long, mark: LabelMark8386?): Boolean =
         !basisKnown && ageMs > REBASE_MAX_MS_8076 && mark != null && mark.known()
 
+    // A close must predate both the decision and the observed price used as
+    // the denominator. A cached price must not inherit the later decision clock.
+    internal fun runnerStart(decisionAt: Long, observedAt: Long, nowMs: Long): Long? =
+        if (decisionAt in 1L..nowMs && observedAt in 1L..nowMs) minOf(decisionAt, observedAt) else null
+
     /** Pure (V5.0.8418): [mark] is chain-provable and is exactly the observation priced at [px] / [pxAtMs]. */
     internal fun markWitnesses8418(mark: LabelMark8386?, px: Double, pxAtMs: Long): Boolean =
         mark != null && px > 0.0 && px.isFinite() && pxAtMs > 0L && mark.observedAtMs == pxAtMs && mark.usd == px &&
@@ -4709,7 +4714,8 @@ object ForwardReturnLabeler7731 {
             try { NativeZoneLab9058.acceptedMark(mark8386,nowMs) } catch (_: Exception) {}
             o.accepted8891++
             tickWhy9333[TW_ACCEPTED_9333].incrementAndGet()
-            val gross = (px / o.entryPrice - 1.0) * 100.0
+            val basis = o.basis8386
+            val gross = (px / basis.mark.usd - 1.0) * 100.0
             noteOrder9472(o, mark8386)
             noteRunnerPath9049(o, mark8386, gross)
             noteWindowRelease8418(o, gross, mark8386.observedAtMs)   // V5.0.8418 — before the low is graded
@@ -4724,7 +4730,10 @@ object ForwardReturnLabeler7731 {
             } catch (_: Throwable) {}
             // V5.0.8017 — every 4x+ runner joined to the bot's own position (held? entry vs start? share banked?).
             // V5.0.8018 — a confirmed run (+100% over the decision price inside the hour) can earn a second entry.
-            if (gross >= com.lifecyclebot.engine.RunnerPlay8018.RUN_CONFIRM_PCT_8018) try { com.lifecyclebot.engine.RunnerPlay8018.onRun8018(o.mint, gross, nowMs - o.atMs, nowMs) } catch (_: Throwable) {}
+            if (gross >= com.lifecyclebot.engine.RunnerPlay8018.RUN_CONFIRM_PCT_8018) try {
+                val start = runnerStart(o.atMs, basis.mark.observedAtMs, nowMs)
+                if (start != null) com.lifecyclebot.engine.RunnerPlay8018.onRun8018(o.mint, gross, nowMs - start, nowMs)
+            } catch (_: Throwable) {}
             if (gross >= RunnerCapture8017.RUNNER_PEAK_PCT_8017 && gross > o.peakPct) try { RunnerCapture8017.onRunnerPeak8017(o.mint, o.symbol, o.lane, o.entryPrice, gross, if (o.admitted) "" else o.reason7967.take(40), nowMs, mark8386.observedAtMs,
                     o.atMs, o.admitted, o.setup7955, o.basis8386.mark.observedAtMs) } catch (_: Throwable) {}
             // V5.0.9512 — a refused coin's own path (1/5/15/60 min and peak) for the report, coin by coin.

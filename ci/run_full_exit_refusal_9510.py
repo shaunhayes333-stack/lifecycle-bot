@@ -106,8 +106,16 @@ def main():
     authority = authority.replace(sale_noted, '', 1)
     # The 9773 scheduler stop now shares CoinExit ownership. Verify the exact
     # latch, lot checks and caller before comparing the rest to frozen 9509.
-    ownership = cut(read('CoinExit9452.kt'), '    private const val LATCHED_STOP_REASON',
+    ownership = cut(read('CoinExit9452.kt'), '    private fun schedulerStop(',
                     '    /** Executor.requestSellCore7948 / doSell: non-null')
+    # 9885. The same latch is dispatched by both the foreground and the risk clock.
+    # Verify that exact pair and both call sites, then compare every other byte
+    # of the lot, price, age, epoch and ownership proof to the original witness.
+    scheduler = ('    private fun schedulerStop(reason: String): Boolean =\n'
+                 '        reason == "PROTECTIVE_EXIT_STOP_LOSS_6450_RISKCLOCK" || reason == "PROTECTIVE_EXIT_STOP_LOSS_6450"\n')
+    original = '    private const val LATCHED_STOP_REASON = "PROTECTIVE_EXIT_STOP_LOSS_6450_RISKCLOCK"\n'
+    assert ownership.startswith(scheduler) and ownership.count('!schedulerStop(reason)') == 2, 'Unexpected scheduler stop authority'
+    ownership = ownership.replace(scheduler, original, 1).replace('!schedulerStop(reason)', 'reason != LATCHED_STOP_REASON')
     assert hashlib.sha256(ownership.encode()).hexdigest() == (
         '8cafa73ce5d03bab5ced8e9c20e0954509731fa19da282b0417f2ca969e18834'
     ), 'Stop owner or latch proof changed'

@@ -50,6 +50,8 @@ object ProtectiveExitScheduler6450 {
         val triggerTimestamp: Long,
         val quoteAge: Long,
         val thresholdPrice8521: Double? = null,
+        // triggerPrice remains the gross price consumed by dark-market retries.
+        val comparedLossPrice: Double? = null,
     )
 
     private const val STARVATION_MS = 15_000L
@@ -290,11 +292,16 @@ object ProtectiveExitScheduler6450 {
         // Feed the exact holding's newer quote back to the trigger source. A
         // cancelled phantom stop must not instantly re-latch on the same mark.
         // No quote, changed holding or a newer market tick retains normal stops.
-        val lossPx8521 = try {
-            val p = CanonicalPositionAuthority6441.firstOpenForMint(mint, "live")
-            if (p == null || p.positionId != positionId) markPx else lossMark8521(HeldExitQuote8189.last8189(mint),
-                positionId, p.remainingQtyRaw, System.currentTimeMillis() - quoteAgeMs, System.currentTimeMillis()) ?: markPx
-        } catch (_: Throwable) { markPx }
+        val checkedAt = System.currentTimeMillis()
+        val quote = try {
+            val p = CanonicalPositionAuthority6441.getPosition(positionId)
+            if (p == null || p.mint != mint || !p.mode.equals("live", true) || p.remainingQtyRaw.signum() <= 0 ||
+                p.lifecycle !in setOf(CanonicalPositionAuthority6441.Lifecycle.OPEN,
+                    CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED)) null
+            else comparedQuote(HeldExitQuote8189.last8189(mint), positionId, p.remainingQtyRaw,
+                checkedAt - quoteAgeMs, checkedAt)
+        } catch (_: Throwable) { null }
+        val lossPx8521 = quote?.net ?: markPx
         val kind: TriggerKind? = when {
             catastrophePx > 0.0 && lossPx8521 <= catastrophePx -> TriggerKind.CATASTROPHE
             stopPx > 0.0 && lossPx8521 <= stopPx -> TriggerKind.STOP_LOSS
@@ -308,7 +315,9 @@ object ProtectiveExitScheduler6450 {
                 TriggerKind.STOP_LOSS -> stopPx
                 else -> null
             }
-            latchTrigger(positionId, kind, markPx, quoteAgeMs, threshold8521)
+            val lossQuote = quote.takeIf { threshold8521 != null }
+            latchTrigger(positionId, kind, lossQuote?.gross ?: markPx, lossQuote?.ageMs ?: quoteAgeMs,
+                threshold8521, lossPx8521.takeIf { threshold8521 != null })
         }
         // A missing latch does not prove that a threshold was ever compared for this lot.
         try {
@@ -319,9 +328,9 @@ object ProtectiveExitScheduler6450 {
     }
 
     fun latchTrigger(positionId: String, kind: TriggerKind, mark: Double, quoteAgeMs: Long = 0L,
-                     thresholdPrice8521: Double? = null): Latch {
+                     thresholdPrice8521: Double? = null, comparedLossPrice: Double? = null): Latch {
         val epoch = System.currentTimeMillis()
-        val latch = Latch(positionId, epoch, kind, mark, epoch, quoteAgeMs, thresholdPrice8521)
+        val latch = Latch(positionId, epoch, kind, mark, epoch, quoteAgeMs, thresholdPrice8521, comparedLossPrice)
         var advanced7835 = false
         var escalated7884 = false
         val effective7835 = latches.compute(positionId) { _, old ->
@@ -375,6 +384,15 @@ object ProtectiveExitScheduler6450 {
     fun isTriggered(positionId: String): Boolean = latches.containsKey(positionId)
 
     fun latch(positionId: String): Latch? = latches[positionId]
+
+    internal data class ComparedQuote(val net: Double, val gross: Double, val ageMs: Long)
+
+    internal fun comparedQuote(q: HeldExitQuote8189.Quote8189?, positionId: String, raw: java.math.BigInteger,
+                               markAtMs: Long, nowMs: Long): ComparedQuote? {
+        if (q == null || !q.consistentIdentity9743()) return null
+        val net = lossMark8521(q, positionId, raw, markAtMs, nowMs) ?: return null
+        return ComparedQuote(net, q.priceUsd, nowMs - q.observedAtMs)
+    }
 
     /** Gross quote price stays unchanged in HeldExitQuote; only loss comparisons use net exit value. */
     fun lossMark8521(q: HeldExitQuote8189.Quote8189?, positionId: String, raw: java.math.BigInteger,

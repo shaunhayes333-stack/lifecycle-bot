@@ -76,7 +76,11 @@ class Aate9275LaunchEdgeTest {
 
     @Test fun wired() {
         fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
-        assertTrue(src("engine/truth/CandidateAdmission8136.kt").contains(".let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {"))
+        val adm = src("engine/truth/CandidateAdmission8136.kt")
+        val launch = adm.indexOf(".let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }")
+        val observation = adm.indexOf("ShortObservation9884.review(ts, nowMs)")
+        val publish = adm.indexOf("noteDecision8144(ts.mint, candidate.lane, candidate, it, version")
+        assertTrue(launch >= 0 && launch < observation && observation < publish)
         assertTrue(src("engine/Executor.kt").contains("(try { com.lifecyclebot.engine.truth.LaunchEdge9275.holds9275(ts, reason, door) } catch (_: Throwable) { false }) ||"))  // V5.0.9336 — then the lane's own exit, then the doctrine
         assertTrue(src("engine/TradePath9074.kt").contains("LaunchEdge9275.statusLine9275()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 381. The launch edge: who launched it, and holding the tail (9275)"))

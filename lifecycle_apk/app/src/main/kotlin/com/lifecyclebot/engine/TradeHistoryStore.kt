@@ -1011,15 +1011,35 @@ object TradeHistoryStore {
         t.mode.equals("live", true) && t.side.equals("SELL", true) && t.mint.isNotBlank() &&
             com.lifecyclebot.engine.truth.LiveTerminalSemanticsAuthority7236.isTerminalOutcome(t.mode, t.proofState)
 
+    // Resume rows can carry the *remaining* quantity as entryRawQty. Only the
+    // exact lot or an applied terminal receipt can prove the original quantity.
+    private fun originalForRebuy(t: Trade): java.math.BigInteger? {
+        if (t.positionId.isBlank()) return null
+        val lot = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(t.positionId)
+        if (lot == null) return t.entryRawQty.takeIf { LiveTerminalJournal9325.hasAppliedTerminalWitness(t) }
+        if (lot.positionId != t.positionId || lot.mint != t.mint || !lot.mode.equals("live", true) ||
+            (t.entryTsMs > 0L && lot.openedAtMs != t.entryTsMs)) return null
+        return lot.originalQtyRaw
+    }
+
+    // A terminal slice starts the short cooldown immediately. After a partial
+    // sale only the finalized whole-position outcome can count a loss.
+    internal fun rebuyReturnPct(t: Trade, originalRaw: java.math.BigInteger?): Double = when {
+        originalRaw == null || originalRaw.signum() <= 0 || t.canonicalConsumedRaw != originalRaw -> Double.NaN
+        t.entryRawQty.signum() > 0 && t.entryRawQty != originalRaw -> Double.NaN
+        t.remainingRawQty.signum() != 0 || t.partialSequence > 0L -> Double.NaN
+        !RebuyLockout8019.hasEntryForLoss9100(t.mint, t.positionId) -> Double.NaN
+        t.entryCostSol > 0.0 && t.pnlSol.isFinite() -> t.pnlSol / t.entryCostSol * 100.0
+        else -> t.pnlPct
+    }
+
     private fun lockOnLiveSell8531(t: Trade) {
-        if (!t.mode.equals("live", true) || !t.side.equals("SELL", true) || t.mint.isBlank()) return
-        if (!com.lifecyclebot.engine.truth.LiveTerminalSemanticsAuthority7236.isTerminalOutcome(t.mode, t.proofState)) return
-        val pct = when {
-            !RebuyLockout8019.hasEntryForLoss9100(t.mint, t.positionId) -> Double.NaN
-            t.entryCostSol > 0.0 && t.pnlSol.isFinite() -> t.pnlSol / t.entryCostSol * 100.0
-            else -> t.pnlPct
-        }
-        try { RebuyLockout8019.onClose8019(t.mint, if (t.ts > 0L) t.ts else System.currentTimeMillis(), pct, t.reason) } catch (_: Throwable) {}
+        if (!terminalLiveCloseForRebuy(t)) return
+        val pct = try { rebuyReturnPct(t, originalForRebuy(t)) } catch (_: Exception) { Double.NaN }
+        try {
+            RebuyLockout8019.onClose8019(t.mint, if (t.ts > 0L) t.ts else System.currentTimeMillis(),
+                pct, t.originalExitReason.ifBlank { t.reason }, t.positionId)
+        } catch (_: Throwable) {}
     }
 
     /** One chain transaction/token movement, independent of caller, lane or partial label. No proof is inferred. */
@@ -1179,7 +1199,7 @@ object TradeHistoryStore {
             } catch (_: Throwable) {}
             return
         }
-        if (terminalLiveCloseForRebuy(trade)) lockOnLiveSell8531(trade)
+        if (!historicalProjection9528 && terminalLiveCloseForRebuy(trade)) lockOnLiveSell8531(trade)
         try { LearningRejectLabelSentinel.inspect(tradeToStore, "TradeHistoryStore.recordTrade.prePersistence") } catch (_: Throwable) {}
 
         // V5.0.7669 - Project Sniper's partial ladder previously never advanced:

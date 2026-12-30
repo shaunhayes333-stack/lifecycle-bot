@@ -15,8 +15,8 @@ import java.util.concurrent.atomic.AtomicLong
  * landed birth re-ran nothing: the coin waited for its next scheduled pass. Now the native desk remembers, per coin,
  * which inputs its lanes deferred on ([noteOpinions9411]); a landed supply (MCAP), curve reading (MCAP, LIQ) or birth
  * (BIRTH) for a coin that deferred on that input in the last [MEMORY_MS_9411] runs the coin's full pass at once through
- * the fast lane ([ProofLanded9409.rerun9409]), at most once per coin per [ProofLanded9409.SLOT_MS_9409]; the deferral
- * is cleared on the re-run and noted again only if the lanes still defer. Every gate runs; no value is filled in. The
+ * the fast lane ([ProofLanded9409.rerun9409]), once per input per [ProofLanded9409.SLOT_MS_9409]. Only that
+ * deferral is cleared and noted again only if the lanes still defer. Every gate runs; no value is filled in. The
  * report gets how long each coin waited from its deferral to the landing (p50 / p90 per input) — the measure the runner
  * research could not find.
  */
@@ -30,9 +30,12 @@ object InputLanded9411 {
 
     /** mint -> input -> when the lanes deferred on it. */
     private val deferred = ConcurrentHashMap<String, ConcurrentHashMap<String, Long>>()
-    private val lastRun = ConcurrentHashMap<String, Long>()
     /** V5.0.9422 — per coin: when its first deferral was noted in this window, and how many re-runs it has had since. */
-    private val window9422 = ConcurrentHashMap<String, LongArray>()
+    private class Budget(val start: Long) {
+        val last = LongArray(3) { Long.MIN_VALUE }
+        var used = 0
+    }
+    private val window9422 = ConcurrentHashMap<String, Budget>()
     internal const val MAX_RERUNS_9422 = 3L
     private val capped9422 = AtomicLong(0L)
     private val noSupply9422 = AtomicLong(0L)
@@ -54,50 +57,96 @@ object InputLanded9411 {
     /** Pure: does a landing at [nowMs] re-run a deferral noted at [deferredAtMs]? */
     internal fun wanted9411(deferredAtMs: Long?, nowMs: Long): Boolean = deferredAtMs != null && nowMs - deferredAtMs in 0L..MEMORY_MS_9411
 
+    /** Preserve the chain clock. A delayed but still current first answer may predate
+     * the request. A stale frame or a zero reserve cannot answer a liquidity wait. */
+    internal fun curveAnswers9411(mint: String, kind: String, observedAtMs: Long, realSol: Double, nowMs: Long): Boolean =
+        wanted9411(deferred[mint]?.get(kind), nowMs) && observedAtMs > 0L &&
+            nowMs - observedAtMs in 0L..MEMORY_MS_9411 &&
+            (kind == MCAP_9411 || kind == LIQ_9411 && realSol.isFinite() && realSol > 0.0)
+
     /** The native desk's verdicts for [mint]: remember which inputs its lanes deferred on. */
     fun noteOpinions9411(mint: String, reasons: Iterable<String>, nowMs: Long) {
         if (mint.isBlank()) return
-        var row: ConcurrentHashMap<String, Long>? = null
         for (reason in reasons) for (k in kinds9411(reason)) {
-            if (row == null) {
-                if (deferred.size >= CAP_9411 && !deferred.containsKey(mint)) trim9411(nowMs)
-                row = deferred.computeIfAbsent(mint) { ConcurrentHashMap(4) }
+            if (deferred.size >= CAP_9411 && !deferred.containsKey(mint)) trim9411(nowMs)
+            deferred.compute(mint) { _, old ->
+                val row = old ?: ConcurrentHashMap(4)
+                // An expired first observation cannot swallow the next real deferral.
+                val first = row[k]
+                if (first == null || nowMs - first > MEMORY_MS_9411) row[k] = nowMs
+                row
             }
-            row.putIfAbsent(k, nowMs)   // the FIRST deferral's time: the wait is measured from it
         }
     }
 
-    /** [kind] landed for [mint] (a supply, a curve reading, a birth): re-run the coin if its lanes deferred on it. */
+    private fun index(kind: String): Int = when (kind) {
+        MCAP_9411 -> 0
+        LIQ_9411 -> 1
+        BIRTH_9411 -> 2
+        else -> -1
+    }
+
+    /** Atomically consume just the input that landed. A supply and a birth landing a millisecond apart
+     * must not erase each other or share a fast-lane claim. All three still share one bounded budget. */
     fun landed9411(mint: String, kind: String, nowMs: Long = System.currentTimeMillis(), capReadable9422: Boolean = true) {
-        val row = deferred[mint] ?: return
-        val at = row[kind]
-        if (!wanted9411(at, nowMs)) { if (at != null) row.remove(kind); return }
-        // V5.0.9422 — a curve frame re-runs a cap deferral only when the cap can now be read (the curve prices the coin, but the
-        // cap is that price x the VERIFIED supply: with no supply the re-run would defer again, every frame, every 10 s)
-        if (!capReadable9422) { noSupply9422.incrementAndGet(); return }
-        // V5.0.9422 — at most [MAX_RERUNS_9422] re-runs per coin inside [MEMORY_MS_9411] of its first deferral (the lanes note a
-        // still-missing input again after each re-run; without this a trading coin whose input never lands re-ran every 10 s)
-        val w = window9422.compute(mint) { _, old -> if (old == null || nowMs - old[0] !in 0L..MEMORY_MS_9411) longArrayOf(nowMs, 0L) else old }!!
-        if (w[1] >= MAX_RERUNS_9422) { capped9422.incrementAndGet(); return }
-        landed.getOrPut(kind) { AtomicLong() }.incrementAndGet()
-        val last = lastRun[mint]
-        if (last != null && nowMs - last in 0L until ProofLanded9409.SLOT_MS_9409) return
+        val i = index(kind)
+        if (i < 0 || !deferred.containsKey(mint)) return
         val f = ProofLanded9409.rerun9409 ?: return
-        lastRun[mint] = nowMs
-        if (lastRun.size > CAP_9411) lastRun.entries.removeIf { nowMs - it.value !in 0L until ProofLanded9409.SLOT_MS_9409 }
-        deferred.remove(mint)   // noted again by the re-run if the lanes still defer
-        w[1]++
-        if (window9422.size > CAP_9411) window9422.entries.removeIf { nowMs - it.value[0] !in 0L..MEMORY_MS_9411 }
+        var acceptedAt: Long? = null
+        deferred.computeIfPresent(mint) { _, row ->
+            val at = row[kind] ?: return@computeIfPresent row
+            if (nowMs < at) return@computeIfPresent row
+            if (!wanted9411(at, nowMs)) {
+                row.remove(kind)
+                return@computeIfPresent row.takeUnless { it.isEmpty() }
+            }
+            if (!capReadable9422) { noSupply9422.incrementAndGet(); return@computeIfPresent row }
+            val w = window9422.compute(mint) { _, old ->
+                if (old == null || nowMs - old.start > MEMORY_MS_9411) Budget(nowMs) else old
+            }!!
+            val prev = w.last[i]
+            if (w.used >= MAX_RERUNS_9422) { capped9422.incrementAndGet(); return@computeIfPresent row }
+            landed.getOrPut(kind) { AtomicLong() }.incrementAndGet()
+            if (nowMs < w.start || prev != Long.MIN_VALUE && nowMs - prev < ProofLanded9409.SLOT_MS_9409)
+                return@computeIfPresent row
+            // A second mutable curve update cannot consume the only remaining turn for pending birth.
+            if (prev != Long.MIN_VALUE && w.used + row.keys.count {
+                    it != kind && wanted9411(row[it], nowMs) && w.last[index(it)] == Long.MIN_VALUE
+                } >= MAX_RERUNS_9422) return@computeIfPresent row
+            row.remove(kind)
+            w.last[i] = nowMs
+            w.used++
+            acceptedAt = at
+            row.takeUnless { it.isEmpty() }
+        }
+        val at = acceptedAt ?: return
+        if (window9422.size > CAP_9411) window9422.entries.removeIf { nowMs - it.value.start > MEMORY_MS_9411 }
+        // Negative keys are reserved for hydrated inputs. Safety proof keys are positive.
+        try { f(mint, -(nowMs / ProofLanded9409.SLOT_MS_9409 * 3L + i + 1L)) }
+        catch (_: Throwable) {
+            deferred.compute(mint) { _, old ->
+                val row = old ?: ConcurrentHashMap(4)
+                window9422[mint]?.let { w ->
+                    if (w.last[i] == nowMs) {
+                        w.last[i] = Long.MIN_VALUE
+                        w.used--
+                        row.putIfAbsent(kind, at)
+                    }
+                }
+                row
+            }
+            return
+        }
         reruns.getOrPut(kind) { AtomicLong() }.incrementAndGet()
         val q = waits.getOrPut(kind) { java.util.concurrent.ConcurrentLinkedDeque() }
-        q.addLast(nowMs - (at ?: nowMs))
+        q.addLast(nowMs - at)
         while (q.size > 300) q.pollFirst()
-        try { f(mint, nowMs / ProofLanded9409.SLOT_MS_9409) } catch (_: Throwable) {}
     }
 
     private fun trim9411(nowMs: Long) {
-        deferred.entries.removeIf { e -> e.value.values.all { nowMs - it !in 0L..MEMORY_MS_9411 } }
-        if (deferred.size >= CAP_9411) deferred.clear()
+        deferred.entries.removeIf { e -> e.value.values.all { nowMs - it > MEMORY_MS_9411 } }
+        // Never wipe thousands of unrelated pending mints to admit one new wait.
+        if (deferred.size >= CAP_9411) deferred.keys.firstOrNull()?.let { deferred.remove(it) }
     }
 
     fun line9411(): String = "inputLanded9411{" + listOf(MCAP_9411, LIQ_9411, BIRTH_9411).joinToString(" ") { k ->

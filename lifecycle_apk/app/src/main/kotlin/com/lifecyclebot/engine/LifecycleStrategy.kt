@@ -1302,7 +1302,7 @@ class LifecycleStrategy(
             paperEdgeSkipFloor -> "Paper floor: edge=SKIP + conf<5% (${edgeConfidence.toInt()}%)"
             paperLowQualityFloor -> "Paper floor: quality=C + conf<10% (${edgeConfidence.toInt()}%)"
             belowCopilotFloor -> "🧭 Copilot floor: conf=${edgeConfidence.toInt()}% < ${copilotConfFloor.toInt()}% (${copilot.mood.name})"
-            rawSignal == "BUY" && edgeVeto && !isPaperMode -> "Edge veto: ${edgeFilter.reason}"
+            (rawSignal == "BUY" || rawSignal == "WAIT") && edgeVeto && !isPaperMode -> "Edge veto: ${edgeFilter.reason}"
             rawSignal != "BUY" -> "Signal is $rawSignal, not BUY"
             ts.position.isOpen -> "Position already open"
             else -> ""

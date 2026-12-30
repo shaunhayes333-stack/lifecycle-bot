@@ -95,10 +95,9 @@ object CoinLife9603 {
     private const val FLAT_RANGE_PCT_9724 = 4.0
     private const val FLAT_SLOT_MS_9724 = 300_000L
     private const val FLAT_SLOTS_9724 = 12
-    /** An hour is read only from prices in this many different 5-minute slots, the first at least 20 minutes before the last. */
-    private const val FLAT_MIN_SLOTS_9724 = 4
-    private const val FLAT_MIN_SPAN_SLOTS_9724 = 4L
-    private const val FLAT_NEWEST_SLOTS_9724 = 1L
+    // A four-point burst in twenty minutes does not establish a flat hour.
+    // Cover all twelve five-minute buckets. Prices are still dated by their
+    // actual observation and duplicates cannot manufacture extra buckets.
 
     /** The low and high of each 5-minute slot of the last hour, by the PRICE's own clock: a stuck feed adds no slot. */
     class Hour9724 {
@@ -126,15 +125,15 @@ object CoinLife9603 {
         /** High over low of the last hour in %, or NaN when the hour is not read (too few slots, too short, or not current). */
         fun rangePct(nowMs: Long): Double {
             val now = nowMs / FLAT_SLOT_MS_9724
-            var n = 0; var first = Long.MAX_VALUE; var last = 0L; var low = Double.MAX_VALUE; var high = 0.0
+            var n = 0; var low = Double.MAX_VALUE; var high = 0.0
             for (i in 0 until FLAT_SLOTS_9724) {
                 val s = slot[i]
                 if (s <= 0L || s > now || now - s >= FLAT_SLOTS_9724) continue
-                n++; if (s < first) first = s; if (s > last) last = s
+                n++
                 if (lo[i] < low) low = lo[i]
                 if (hi[i] > high) high = hi[i]
             }
-            if (n < FLAT_MIN_SLOTS_9724 || last - first < FLAT_MIN_SPAN_SLOTS_9724 || now - last > FLAT_NEWEST_SLOTS_9724) return Double.NaN
+            if (n != FLAT_SLOTS_9724) return Double.NaN
             return (high / low - 1.0) * 100.0
         }
     }

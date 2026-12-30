@@ -59,14 +59,6 @@ class BotService : Service() {
         fun manipulatedBuyerEnabled7609(): Boolean = true
 
 
-        // V5.0.6604 §SPECIALIST_CONSENSUS_GATE (troubleshoot_agent P0 fix).
-        //   Min UnifiedPolicyHead.predictWinProb required for a MEME specialist
-        //   to be elected as primary/rescue owner once its lane head has
-        //   graduated to AUTHORITATIVE. Below this floor the head itself has
-        //   voted the candidate as a loser; specialist affinity must not
-        //   overrule the learned negative signal.
-        private const val SPECIALIST_MIN_PWIN_6604 = 0.45
-
         // V5.9.1455 — TICK-TIME catastrophic loss floor for memes (Moonshot/ShitCoin).
         // Evaluated INSIDE the 1Hz openPositionTickLoop on every fresh price → no
         // 2s hotExit / 30s sweep slippage window. The lane-specific HARD_FLOOR_STOP
@@ -11342,7 +11334,9 @@ class BotService : Service() {
         }
         // V5.0.9409 — a coin whose buy deferred on a proof runs its full pipeline when the proof lands (every gate stands)
         com.lifecyclebot.engine.truth.ProofLanded9409.rerun9409 = { mint, slot ->
-            if (status.running && status.tokens.containsKey(mint)) fastLaneEvaluate7277(mint, cfg, "PROOF_LANDED_9409", onceKey = "$mint|9409|$slot")
+            if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) &&
+                RuntimeModeAuthority.isPaper() == cfg.paperMode && status.tokens.containsKey(mint))
+                fastLaneEvaluate7277(mint, cfg, "PROOF_LANDED_9409", onceKey = "$mint|9409|$slot")
         }
         // V5.0.9727 — a coin its own chart refused runs its full pipeline on the trade that turns it green (every gate stands)
         com.lifecyclebot.engine.truth.ChartTurn9727.rerun = { mint, historyKey ->
@@ -14574,13 +14568,17 @@ class BotService : Service() {
         // an unpopulated (0) aiConfidence carries it instead of reaching FDG as
         // ZERO_CONFIDENCE_LIVE_DEFER_7403 (TREASURY / MANIPULATED / PROJECT_SNIPER / V3 trunk).
         val base = MemeChokes7951.laneConfidence7951(candidate7951, confidenceFloor)
+        OwnAdmissionFirst9727.opposingSignal(base)?.let {
+            return base.copy(shouldTrade = false, blockReason = it)
+        }
         val tokenTactic8077 by lazy {
             status.tokens[mintForProbe]?.let {
                 com.lifecyclebot.engine.learning.TacticSwitcher.tacticForToken8050(it, lane, base.entryScore.toInt())
             }
         }
         // V5.0.7950 — the chart read decides first: a shape that historically runs is a buy.
-        chartBuyDecision7950(base, lane, liquidityUsd, mintForProbe)?.let { return it }
+        if (!RuntimeModeAuthority.isLive() || !MemeEntrySetups.applies(mintForProbe, lane))
+            chartBuyDecision7950(base, lane, liquidityUsd, mintForProbe)?.let { return it }
         val cleanQuality = when {
             base.finalQuality.isNotBlank() && base.finalQuality != "SKIP" -> base.finalQuality
             base.setupQuality.isNotBlank() && base.setupQuality != "SKIP" -> base.setupQuality
@@ -15680,7 +15678,7 @@ class BotService : Service() {
         // contradicts the standing "never disable a lane / don't disable, re-educate"
         // mandate (V5.9.1358), and bleeding lanes ARE genuinely shaped — by
         // LaneExpectancyDamper (size multiplier plus the V5.0.6838 admission
-        // score-floor delta), BleederLaneProbation6747, BandLossVetoGuard and
+        // score-floor delta), BleederLaneProbation6747 and
         // LaneAutoPauseGuard. What was wrong was the label: an operator reading
         // L7_LANE_NEGATIVE_EDGE_SHAPED_6613_SHITCOIN in a dump would conclude that
         // lane was being throttled here, and go looking for a throttle that is not
@@ -15744,93 +15742,9 @@ class BotService : Service() {
                 // evaluates its own strategy instead of being dropped as NON_OWNER_NOT_RESCUE behind a hash-lottery rescue.
                 SpecialistElection8136.nativeEvalSlot8214(ts.mint, l, primaryLane, candidateVersion6600,
                     huntedByLane7297 || designatedDeskHypothesis6599 != null || ownBrainReady8429))   // V5.0.8429 — a READY resident proposal is a native claim
-        // V5.0.6604 §SPECIALIST_CONSENSUS_GATE (troubleshoot_agent P0 fix).
-        //   Root cause slice of the <10% MemeTrader WR: MEME specialists
-        //   (SHITCOIN / EXPRESS / MOONSHOT / PROJECT_SNIPER) could satisfy
-        //   `designatedDeskQualified6599` and become primary/rescue while
-        //   BrainConsensusGate would independently HARD_BLOCK the same
-        //   candidate downstream. But because the specialist was already
-        //   the elected desk, capital was already committed to the buy
-        //   path; the downstream veto only reshaped the trade instead of
-        //   preventing it. Fix: hoist the two strongest binding signals
-        //   (proven-dead HARD_BLOCK equivalent + AUTHORITATIVE lane pWin
-        //   floor) into the specialist election itself for MEME lanes.
-        //   • provenDeadHardBlock6604: mirror BrainConsensusGate's
-        //     proven-dead classifier (`LosingPatternMemory.isDangerZone`
-        //     with a non-trivial sample) — this is the same input BCG
-        //     uses to emit its HARD_BLOCK verdict.
-        //   • lanePWinBelowGate6604: when the lane's own head has
-        //     graduated to AUTHORITATIVE, require predictWinProb ≥
-        //     SPECIALIST_MIN_PWIN_6604 (0.45). Below that, the head
-        //     itself says this candidate loses — specialist affinity
-        //     is not enough to override a learned negative signal.
-        //   Both are lane-rotational, never lane-disabling: when the
-        //   bucket recovers (rotation heals danger-zone stats, head pWin
-        //   climbs above 0.45), specialists automatically resume.
-        val memeSpecialistLane6604 = l in setOf("SHITCOIN", "EXPRESS", "MOONSHOT", "PROJECT_SNIPER", "MEMETRADER")
-        val provenDeadHardBlock6604 = if (!memeSpecialistLane6604 || !specialistEvaluationAllowed6600) false else try {
-            val v3 = ts.entryScore.toInt()
-            val bucket = com.lifecyclebot.engine.LosingPatternMemory.stats(l, v3)
-            val sample = bucket.wins + bucket.losses
-            val lossRate = if (sample > 0) bucket.losses.toDouble() / sample else 0.0
-            // Same shape as BrainConsensusGate.isProvenDead: mature sample,
-            // decisively net-negative, high loss rate.
-            sample >= 20 && bucket.meanPnl <= -1.0 &&
-                (lossRate >= 0.75 && bucket.losses >= 15 || (bucket.losses >= 20 && bucket.wins <= 1))
-        } catch (_: Throwable) { false }
-        if (provenDeadHardBlock6604) {
-            try {
-                PipelineHealthCollector.labelInc("MEME_SPECIALIST_CONSENSUS_HARD_BLOCK_6604_$l")
-                SpecialistElection8136.noteGateReason8144(ts.mint, l, "MEME_CONSENSUS_HARD_BLOCK_6604")
-                ForensicLogger.lifecycle(
-                    "MEME_SPECIALIST_CONSENSUS_HARD_BLOCK_6604",
-                    "lane=$l mint=${ts.mint.take(10)} score=${ts.entryScore.toInt()} action=terminal_specialist_election_block_7406",
-                )
-            } catch (_: Throwable) {}
-            return false
-        }
-        val lanePWinBelowGate6604 = if (!memeSpecialistLane6604 || !specialistEvaluationAllowed6600) false else try {
-            // V5.0.6605 §PWIN_BOOTSTRAP_SEMANTICS (operator REPAIR L).
-            //   REGRESSION FROM V5.0.6604: the previous version gated on
-            //   `currentAuthority(l) == AUTHORITATIVE` which quietly falls back
-            //   to globalAuthority() when the lane has no own head — so EXPRESS
-            //   with score=0 and 0 own-head samples was being hard-blocked as
-            //   "lane head says this loses" using the GLOBAL bias, not a lane-
-            //   specific learned negative. Operator diagnosis (V5.0.6604
-            //   snapshot): 19 MEME_SPECIALIST_PWIN_GATE_6604 hits on EXPRESS
-            //   with score=0 while EXPRESS has 102 buy intents and 0
-            //   executions. Convert missing learning data (UNKNOWN/BOOTSTRAP)
-            //   into a neutral pass; only allow an actual LEARNED lane head
-            //   to exercise authoritative negative pressure via pWin.
-            val ownTier6605 = com.lifecyclebot.engine.UnifiedPolicyHead.laneOwnHeadAuthority6605(l)
-            val laneLearnedOrBetter6605 = ownTier6605 == com.lifecyclebot.engine.UnifiedPolicyHead.AuthorityTier.LEARNED ||
-                ownTier6605 == com.lifecyclebot.engine.UnifiedPolicyHead.AuthorityTier.AUTHORITATIVE
-            if (!laneLearnedOrBetter6605) false else {
-                val sigs6604 = com.lifecyclebot.engine.UnifiedPolicyHead.Signals(
-                    mlEntryConf = (ts.entryScore / 100.0).coerceIn(0.0, 1.0),
-                    symGreenLight = 0.5,
-                    evRatio = 0.5,
-                    metaConviction = 0.5,
-                    fwdPWin = 0.5,
-                    candConf = (ts.entryScore / 100.0).coerceIn(0.0, 1.0),
-                )
-                val pWin6604 = com.lifecyclebot.engine.UnifiedPolicyHead.predictWinProb(l, sigs6604)
-                pWin6604 < SPECIALIST_MIN_PWIN_6604
-            }
-        } catch (_: Throwable) { false }
-        if (lanePWinBelowGate6604) {
-            try {
-                PipelineHealthCollector.labelInc("MEME_SPECIALIST_PWIN_GATE_6604_$l")
-                SpecialistElection8136.noteGateReason8144(ts.mint, l, "MEME_PWIN_GATE_6604")
-                ForensicLogger.lifecycle(
-                    "MEME_SPECIALIST_PWIN_GATE_6604",
-                    "lane=$l mint=${ts.mint.take(10)} score=${ts.entryScore.toInt()} floor=${"%.2f".format(SPECIALIST_MIN_PWIN_6604)} " +
-                        "ownTier=${com.lifecyclebot.engine.UnifiedPolicyHead.laneOwnHeadAuthority6605(l).name} " +
-                        "action=terminal_specialist_election_block_7406",
-                )
-            } catch (_: Throwable) {}
-            return false
-        }
+        // R271: the elected lane gets to evaluate this mint. Score-bucket outcomes
+        // and predictions made from placeholder features cannot terminate an election.
+        // Sniper provenance, lane eligibility and the actual order checks still apply.
         if (l == "PROJECT_SNIPER") {
             val sniperSetup6599 = designatedDeskHypothesis6599?.setup
             val genuineSniperPool6599 = sniperSetup6599 == ToolkitSignalSheet.Setup.DEGEN_MICRO_SNIPE ||
@@ -26977,6 +26891,7 @@ if (hotExitHandledSweep) {
         if (mint.isBlank() || !status.running) { abandoned9645(); curveAnswer9327?.finish(false); return }
         val generation9054 = BotRuntimeController.currentGeneration()
         val nowNs9311 = System.nanoTime()
+        val discoveryKey = onceKey.takeIf { origin == com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 }
         val originalRemaining9311 = armedRemainingMs9311(mint, origin, onceKey, System.currentTimeMillis(), nowNs9311)
         // Superseded by V5.0.9311: the generic 5-second job and 3-second first-slot deadline discarded
         // still-valid armed events. Wait only within this exact fire's original remaining proof window.
@@ -27070,6 +26985,7 @@ if (hotExitHandledSweep) {
                     PipelineHealthCollector.labelInc("FAST_LANE_SATURATED_7277")
                     DecisionWait9478.record(mint, origin, generation9054, cfg.paperMode, t0, nowNs9311,
                         dispatchNs9478, slotNs9478, null, "NO_SLOT_OR_INVALID")
+                    if (discoveryKey != null) DecisionEpisode8535.noteDiscoveryPass9885(discoveryKey, mint, generation9054, cfg.paperMode, "NO_SLOT_OR_INVALID")
                     return@launch
                 }
                 try {
@@ -27083,7 +26999,8 @@ if (hotExitHandledSweep) {
                     fastLaneOrigin9302.set(origin)
                     val completed9302 = try {
                         if (chartWake == null && walletReview == null) {
-                            processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())
+                            if (discoveryKey == null) processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())
+                            else processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis(), discoveryKey)
                         } else {
                             // Seeding the tape and loading configuration can outlast this particular refusal.
                             val liveCfg = cycleCfg8779(cfg)
@@ -27247,9 +27164,12 @@ if (hotExitHandledSweep) {
     private fun earlyToProbation9751(ts: TokenState): Boolean = try {
         val now = System.currentTimeMillis()
         val why = if (ts.position.pendingVerify || GlobalTradeRegistry.isMintHeldAnywhere(ts.mint)) null
+            else if (com.lifecyclebot.engine.truth.ShortObservation9884.holds(ts.mint, now))
+                com.lifecyclebot.engine.truth.ShortObservation9884.REASON
             else com.lifecyclebot.engine.truth.ChartDirection9607.earlyOf9751(ts, now)
         if (why != null) {
-            com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts, now)
+            if (why != com.lifecyclebot.engine.truth.ShortObservation9884.REASON)
+                com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts, now)
                 ?.let { com.lifecyclebot.engine.truth.EarlyProbation9751.hold(ts.mint, now - it, now) }
             com.lifecyclebot.engine.truth.ChartTurn9727.refused(ts.mint, why, now)
             returnGreenToProbation9738(ts, early9751 = true)
@@ -34900,17 +34820,20 @@ if (hotExitHandledSweep) {
     /** V5.0.9238 — set on the fast lane's thread around each pass (no suspension inside), so the pass clock can tell it apart. */
     private val fastLanePass9238 = ThreadLocal<Boolean?>()
     private val fastLaneOrigin9302 = ThreadLocal<String?>()
-    private fun processTokenCycleTraced8869(mint: String, cfg: BotConfig, wallet: SolanaWallet?, lastSuccessfulPollMs: Long): Boolean {
+    private fun processTokenCycleTraced8869(mint: String, cfg: BotConfig, wallet: SolanaWallet?, lastSuccessfulPollMs: Long,
+                                           discoveryKey: String? = null): Boolean {
         val key = DecisionCycleQueue9302.Key(mint, BotRuntimeController.currentGeneration(), cfg.paperMode)
         if (routeCanonicalOpenBeforeDecision9302(mint)) {
             DecisionCycleQueue9302.runtime.clearPendingForOpen(key)
             acknowledgeCopySignal9311(key, "HELD_POSITION_EXIT_ROUTING")
+            if (discoveryKey != null) DecisionEpisode8535.noteDiscoveryPass9885(discoveryKey, mint, key.generation, key.paper, "HELD_POSITION_EXIT_ROUTING")
             return true
         }
         val origin = fastLaneOrigin9302.get()
         val entry = DecisionCycleQueue9302.runtime.enter(key, origin ?: "SUPERVISOR", retainIfBusy = origin != null)
         if (entry === DecisionCycleQueue9302.Coalesced) {
             PipelineHealthCollector.labelInc("DECISION_CYCLE_COALESCED_9302")
+            if (discoveryKey != null) DecisionEpisode8535.noteDiscoveryPass9885(discoveryKey, mint, key.generation, key.paper, "COALESCED")
             return false  // no false processed mark, no terminal gate stamped on another worker's open candidate
         }
         try {
@@ -34939,6 +34862,7 @@ if (hotExitHandledSweep) {
                     try { CycleClock9238.record9238(trace.pass9238, if (fastLanePass9238.get() == true) "FAST_LANE" else "OTHER") } catch (_: Throwable) {}   // V5.0.9238
                     cycleTrace8869.set(prev)
                     val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
+                    if (discoveryKey != null) DecisionEpisode8535.noteDiscoveryPass9885(discoveryKey, mint, key.generation, key.paper, gate ?: "LANES_REACHED")
                     if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)
                     PassInputs9414.completed9414(mint,
                         PassInputs9414.origin9640(fastLanePass9238.get() == true, origin), inputs9414, if (trace.lanesReached) null else gate)
@@ -36289,6 +36213,8 @@ if (hotExitHandledSweep) {
         // LIVE/PAPER change or row replacement must never let an old network answer schedule work in its successor.
         val hydrationGeneration9641 = BotRuntimeController.currentGeneration()
         val hydrationPaper9641 = RuntimeModeAuthority.isPaper()
+        val separateReview = !hydrationPaper9641 &&
+            com.lifecyclebot.engine.truth.HeardClock9075.strictBudgetRemaining9642(mint) == null
         val beforeHydration9641 = com.lifecyclebot.engine.truth.EntryHydrationWake9641.snapshot9641(ts)
         fun handoffEntryHydration9641(afterHydration9641: com.lifecyclebot.engine.truth.EntryHydrationWake9641.Snapshot9641) {
             val hydrationWake9641 = com.lifecyclebot.engine.truth.EntryHydrationWake9641
@@ -36302,8 +36228,15 @@ if (hotExitHandledSweep) {
                 RuntimeModeAuthority.isPaper() != hydrationPaper9641 ->
                     hydrationWake9641.noteModeChanged9641()
                 currentRow9641 !== ts -> hydrationWake9641.noteTokenReplaced9641()
-                strictBudgetRemaining9642 == null ->
+                strictBudgetRemaining9642 == null -> {
                     hydrationWake9641.noteNoOpenHeardClock9642()
+                    // Never reopen the strict intake clock. Only an independent, already armed
+                    // economics/current-stage refusal may use a changed, current price.
+                    if (separateReview && beforeHydration9641.priceUsd != afterHydration9641.priceUsd &&
+                        ts.lastPrice == afterHydration9641.priceUsd && ts.lastPriceUpdate == afterHydration9641.priceObservedAtMs)
+                        com.lifecyclebot.engine.truth.ChartTurn9727.onPriceAdvanced(
+                            mint, afterHydration9641.priceObservedAtMs, System.currentTimeMillis())
+                }
                 strictBudgetRemaining9642 <= 0L ->
                     hydrationWake9641.noteStrictDeadlinePassed9642()
                 else -> {

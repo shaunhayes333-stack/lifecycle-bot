@@ -956,10 +956,10 @@ object ChartDirection9607 {
 
     /**
      * The admission's own value ([Note.wait], the signing door's return) is already what a live buy waits on
-     * ([executionWait9884]); this keeps it as it is. superseded by V5.0.9884 — `reason?.takeIf { it == EARLY_REASON_9751 }`
+     * ([executionWait9884]); only a known execution hold survives. Raw chart colours and legacy direction strings cannot bind. superseded by V5.0.9884 — `reason?.takeIf { it == EARLY_REASON_9751 }`
      * (5.0.9882) made every wave read a record again, so a coin at its own high with sellers ahead was signed.
      */
-    internal fun executionChartWait9882(reason: String?): String? = reason
+    internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == SAME_RUN_REASON_9744 || it.startsWith(NO_BUYERS_REASON_9735) || it in AT_TOP_REASONS_9805 }
 
     // ── V5.0.9884 §A_WAVE_READ_BINDS_ONLY_WHEN_THE_COINS_OWN_TRADES_WERE_SEEN — owner, 30 Dec 18:57, on main at 5.0.9882:
     //    "its gone backwards it won't make money again". The gate has swung twice. 9816 (R276) held a buy on "no buyers"

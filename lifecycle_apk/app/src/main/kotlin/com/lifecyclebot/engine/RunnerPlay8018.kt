@@ -21,8 +21,7 @@ import java.util.concurrent.atomic.AtomicLong
  * 2x, 35% at 5x and 11x, soft exits deferred while the structure stands, out on the structure
  * break, 35% below a 3x+ peak, or -35%.
  *   Closed loop: every promoted close is graded against the scalp ladder it replaced, on its own
- *   peak and last mark (SpikeCapture7943.realisableGrossPct). Once [MIN_N] promotions show the
- *   runner hold banking less (mean + SE < 0), promotion stands down until the record recovers.
+ *   peak and last mark (SpikeCapture7943.realisableGrossPct). This record is advisory.
  *
  * SIZE (on confirmation, not prediction). The Cortex already sizes STRONG reads toward a
  * quarter-Kelly stake; on a ~0.13 SOL wallet that stake is below the route minimum, so the
@@ -37,10 +36,9 @@ import java.util.concurrent.atomic.AtomicLong
  * [RUN_MAX_AGE_MS], not held, chart firming now, not Mayhem, not hard-blocked, is a re-entry
  * ticket for [TICKET_TTL_MS]: it clears watch-first, rides the chart-admit path past the soft
  * refusals, opens at the executable minimum and is held on the runner ladder. At most
- * [MAX_OPEN_REENTRIES] open at once; one ticket per coin per [SEEN_MS].
+ * [MAX_OPEN_REENTRIES] open at once. An independent run after settlement starts a new window.
  *   Closed loop: every confirmed run (ticketed or not) is graded [GRADE_AFTER_MS] later on the
- *   same tape; once [MIN_N] grades show mean + SE < 0, tickets stand down (grading continues and
- *   they re-arm when it recovers).
+ *   same tape for research. Live tickets depend on this coin’s current run.
  */
 object RunnerPlay8018 {
     const val PROMOTE_MIN_PCT_8018 = 25.0
@@ -95,7 +93,7 @@ object RunnerPlay8018 {
         // V5.0.8153 — every mark keeps the position's continuation / give-back / distribution / structure state and its
         // gross opportunity (RunnerLive8153), promoted or not.
         try { RunnerLive8153.onMark8153(ts, gross, nowMs) } catch (_: Throwable) {}
-        val key = "${ts.mint}|${pos.entryTime}"
+        val key = "${ts.mint}|${pos.positionId.ifBlank { pos.entryTime.toString() }}"
         promos[key]?.let { p -> if (gross > p.peak) p.peak = gross; p.last = gross; return }
         // V5.0.8144 — runner eligibility has one authority (ExitTruthArbiter8144.runnerBasis8144): the immutable sealed
         // entry style / strategy, or a PROVEN peak (+100% corroborated, RunnerExitContract8136). A position sealed as a
@@ -109,10 +107,14 @@ object RunnerPlay8018 {
         // the print at +25% with the chart firming promotes (before the +40% rung); a corroborated +100% peak latches what
         // the plan already reads; an uncorroborated print, bad units, a broken structure or distribution is refused.
         ensureLoaded()
-        val down = synchronized(promoteRecord) { standsDown8018(promoteRecord) }
+        // Grades remain research. A replacement lot cannot inherit this mark.
+        if (ts.position !== pos) return
+        val down = false  // The pooled promoteRecord has no veto over this position.
         val verdict = try { RunnerLive8153.promotion8153(ts, gross, down, nowMs) } catch (_: Throwable) { return }
-        if (verdict == RunnerPlan8153.Promotion8153.STOOD_DOWN) { promoteShadow.incrementAndGet(); return }
+        if (ts.position !== pos) return
         if (!RunnerPlan8153.promotes8153(verdict)) return
+        if (synchronized(promoteRecord) { standsDown8018(promoteRecord) }) promoteShadow.incrementAndGet()
+        if (ts.position !== pos) return
         if (!RunnerGrab7967.promote8018(ts)) return
         if (promos.size > 2_000) promos.entries.removeIf { nowMs - it.value.atMs > SEEN_MS }
         promos[key] = Promo(nowMs, gross, gross)
@@ -126,10 +128,9 @@ object RunnerPlay8018 {
 
     /** CanonicalFinalizedTradeBus6464: a promoted position closed — grade the hold against the ladder it replaced. */
     fun onClose8018(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope) {
-        if (env.terminal && env.mint.isNotBlank() && armed.containsKey(env.mint)) closedAt8297[env.mint] = env.atMs  // V5.0.8297
         if (!env.terminal || env.mint.isBlank() || !env.realizedReturnPct.isFinite()) return
         val entryMs = env.atMs - env.holdingTimeMs.coerceAtLeast(0L)
-        val key = promos.keys.firstOrNull { it.startsWith(env.mint + "|") && kotlin.math.abs((it.substringAfter('|').toLongOrNull() ?: 0L) - entryMs) < 120_000L } ?: return
+        val key = "${env.mint}|${env.positionId.ifBlank { entryMs.toString() }}"
         val p = promos.remove(key) ?: return
         if (com.lifecyclebot.engine.truth.AccountingCorrection9865.isCorrection(env.exitReason, env.economicEventId)) return
         val peak = maxOf(p.peak, if (env.mfePct.isFinite()) env.mfePct else 0.0)
@@ -143,7 +144,8 @@ object RunnerPlay8018 {
     // ── re-entry ──
 
     private val considered = ConcurrentHashMap<String, Long>()               // mint -> last check
-    private val armed = ConcurrentHashMap<String, Long>()                    // mint -> ticket issued
+    private data class Ticket(val at: Long, val runStart: Long?)
+    private val armed = ConcurrentHashMap<String, Ticket>()
     private val signals = ConcurrentHashMap<String, Pair<Double, Long>>()    // mint -> (px, at) awaiting grade
     private val reentryRecord = CortexLedger7885.realisedStat8187()  // V5.0.8187 — realised: read raw
     private val runsConfirmed = AtomicLong(0)
@@ -154,9 +156,10 @@ object RunnerPlay8018 {
 
     /** ForwardReturnLabeler7731: a followed coin is [gross]% over its decision price, [runAgeMs] after it. */
     fun onRun8018(mint: String, gross: Double, runAgeMs: Long, nowMs: Long = System.currentTimeMillis()) {
-        if (mint.isBlank() || !gross.isFinite() || gross < RUN_CONFIRM_PCT_8018 || runAgeMs > RUN_MAX_AGE_MS) return
+        if (mint.isBlank() || !gross.isFinite() || gross < RUN_CONFIRM_PCT_8018 || runAgeMs !in 0L..RUN_MAX_AGE_MS) return
         // V5.0.8297 — a lapsed window (not bought, coin not closed since) re-arms while the run still confirms.
-        armed[mint]?.let { prev -> if (nowMs - prev < SEEN_MS && !rearms8297(windows8297[mint] ?: 1, prev, nowMs, (closedAt8297[mint] ?: 0L) >= (firstArmed8297[mint] ?: prev))) return }
+        val runStart = nowMs - runAgeMs
+        if (!windowAvailable(mint, nowMs, runStart)) return
         considered[mint]?.let { if (nowMs - it < RECHECK_MS) return }
         if (considered.size > 4_000) considered.entries.removeIf { nowMs - it.value > RUN_MAX_AGE_MS }
         considered[mint] = nowMs
@@ -175,15 +178,15 @@ object RunnerPlay8018 {
         try { com.lifecyclebot.network.PumpFunWS.deserve8952(mint, "RUN_FOLLOWED", nowMs) } catch (_: Throwable) {}
         val firming = RunnerGrab7967.runStandingNow8019(mint, nowMs)  // V5.0.8019 — firming or standing with buyers
         if (!confirmsRun8018(gross, runAgeMs, firming, ts.position.isOpen)) { if (!firming) notFirming.incrementAndGet(); return }
-        if (armed.size > 2_000) { armed.entries.removeIf { nowMs - it.value > SEEN_MS }; windows8297.keys.retainAll(armed.keys); firstArmed8297.keys.retainAll(armed.keys); closedAt8297.keys.retainAll(armed.keys) }
+        if (armed.size > 2_000) {
+            armed.entries.removeIf { nowMs - it.value.at > SEEN_MS }
+            windows8297.keys.retainAll(armed.keys)
+            firstArmed8297.keys.retainAll(armed.keys)
+        }
         val px = ts.lastPrice
         if (px.isFinite() && px > 0.0 && signals.size < 2_000) signals.putIfAbsent(mint, px to nowMs)
         val open = armed.keys.count { m -> m != mint && try { BotService.status.tokens[m]?.position?.isOpen == true } catch (_: Throwable) { false } }
-        if (!issueTicket8397(mint, nowMs, open)) return
-        // V5.0.8681 — where this run was measured FROM (the labeler decision it is +100 % over), so a lockout can tell a run
-        // after the bot's own sale from one that began before it (RebuyLockout8019.refusal8019).
-        if (runStart8681.size > 2_000) runStart8681.keys.retainAll(armed.keys)
-        runStart8681[mint] = nowMs - runAgeMs.coerceAtLeast(0L)
+        if (!issueTicket8397(mint, nowMs, open, runStart)) return
         try {
             RunnerGrab7967.holdAsRunner7972(ts, nowMs)
             PipelineHealthCollector.labelInc("RUN_REENTRY_TICKET_8018")
@@ -196,8 +199,8 @@ object RunnerPlay8018 {
     // (CHASING_SPIKE_8065: wait for the pullback) or waiting on a data deferral was never offered again, though the
     // labeler kept confirming it. A lapsed window re-arms after [REARM_GAP_MS_8297] while the run still confirms (the same
     // confirmsRun8018 test: +100..+3,000% inside 4 h, structure standing, not held), at most [MAX_WINDOWS_8297] windows
-    // per coin, never after the bot closed a position in it since the first ticket (a ticket clears the repeat-loser
-    // lock), and every other bound (record stand-down, open re-entries, chase rule, gates) is unchanged.
+    // per run. A sale invalidates the old run. Only evidence originating strictly after that
+    // sale can open another window. Capacity, chase rules and firming still apply.
     const val MAX_WINDOWS_8297 = 3
     const val REARM_GAP_MS_8297 = 60_000L
     private val windows8297 = ConcurrentHashMap<String, Int>()
@@ -205,20 +208,33 @@ object RunnerPlay8018 {
     private val closedAt8297 = ConcurrentHashMap<String, Long>()
     private val rearmed8297 = AtomicLong(0)
 
-    /** Publish only an issued ticket: the old writer armed the mint before its own capacity refusal. */
+    internal fun noteLiveClose(mint: String, at: Long) {
+        if (closedAt8297.size > 4_000) closedAt8297.entries.removeIf { at - it.value > SEEN_MS }
+        closedAt8297.merge(mint, at) { a, b -> maxOf(a, b) }
+    }
+
+    private fun windowAvailable(mint: String, now: Long, start: Long?): Boolean {
+        val close = closedAt8297[mint]
+        if (close != null && !ticketPostdates8681(start, close)) return false
+        val previous = armed[mint] ?: return true
+        if (close != null && !ticketPostdates8681(previous.runStart, close)) return true
+        return now - previous.at >= SEEN_MS || rearms8297(windows8297[mint] ?: 1, previous.at, now, false)
+    }
+
+    /** Publish the run observation and the ticket as a single immutable value. */
     @Synchronized
-    internal fun issueTicket8397(mint: String, nowMs: Long, openReentries: Int): Boolean {
-        if (mint.isBlank()) return false
-        if (synchronized(reentryRecord) { standsDown8018(reentryRecord) } || openReentries >= MAX_OPEN_REENTRIES) {
+    internal fun issueTicket8397(mint: String, nowMs: Long, openReentries: Int, runStart: Long? = null): Boolean {
+        if (mint.isBlank() || (runStart != null && nowMs - runStart !in 0L..RUN_MAX_AGE_MS)) return false
+        if (openReentries >= MAX_OPEN_REENTRIES) {
             ticketShadow.incrementAndGet()
             return false
         }
-        armed[mint]?.let { previous ->
-            if (nowMs - previous < SEEN_MS && !rearms8297(windows8297[mint] ?: 1, previous, nowMs,
-                    (closedAt8297[mint] ?: 0L) >= (firstArmed8297[mint] ?: previous))) return false
-        }
-        val before = if (armed.containsKey(mint)) windows8297[mint] ?: 1 else 0
-        armed[mint] = nowMs
+        if (!windowAvailable(mint, nowMs, runStart)) return false
+        val previous = armed[mint]
+        val close = closedAt8297[mint]
+        val before = if (previous != null && (close == null || ticketPostdates8681(previous.runStart, close)) &&
+            nowMs - (firstArmed8297[mint] ?: previous.at) < SEEN_MS) windows8297[mint] ?: 1 else 0
+        armed[mint] = Ticket(nowMs, runStart)
         windows8297[mint] = before + 1
         if (before == 0) { firstArmed8297[mint] = nowMs; runsConfirmed.incrementAndGet() }
         else rearmed8297.incrementAndGet()
@@ -230,29 +246,24 @@ object RunnerPlay8018 {
     fun rearms8297(windowsUsed: Int, lastArmedAtMs: Long, nowMs: Long, closedSinceFirstTicket: Boolean): Boolean =
         !closedSinceFirstTicket && windowsUsed < MAX_WINDOWS_8297 && nowMs - lastArmedAtMs > TICKET_TTL_MS + REARM_GAP_MS_8297
 
-    /** HandoffPriority8190: every active ticket's mint and deadline — the coin is evaluated inside its window. */
+    private fun active(mint: String, ticket: Ticket, now: Long): Boolean {
+        if (now - ticket.at !in 0L..TICKET_TTL_MS) return false
+        val close = closedAt8297[mint] ?: return true
+        return ticketPostdates8681(ticket.runStart, close)
+    }
+
     fun activeTicketTargets8297(nowMs: Long = System.currentTimeMillis()): List<Pair<String, Long>> =
-        if (synchronized(reentryRecord) { standsDown8018(reentryRecord) }) emptyList()
-        else armed.entries.filter { nowMs - it.value in 0L..TICKET_TTL_MS }.map { it.key to it.value + TICKET_TTL_MS }
+        armed.entries.filter { active(it.key, it.value, nowMs) }.map { it.key to it.value.at + TICKET_TTL_MS }
 
-    /** LiveEdgeGate7877 / ChartReader7950 / FinalDecisionGate: a re-entry ticket issued in the last few minutes. */
     fun ticketActive8018(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
-        armed[mint]?.let { nowMs - it in 0L..TICKET_TTL_MS } == true &&
-            synchronized(reentryRecord) { !standsDown8018(reentryRecord) }
+        armed[mint]?.let { active(mint, it, nowMs) } == true
 
-    private val runStart8681 = ConcurrentHashMap<String, Long>()
-
-    /**
-     * V5.0.8681 — when an ACTIVE ticket's run began (its decision time), else null. 8680 live: bro was stopped out at
-     * -7.9 % (01:10:40, a 24 h big-loser lock) and CORE bought it again at 01:29:40 for another -4 %: the ticket's
-     * "+100 %" was measured from a 00:06 decision, i.e. a run that happened BEFORE the bot's own losing trade.
-     */
     fun ticketRunStart8681(mint: String, nowMs: Long = System.currentTimeMillis()): Long? =
-        if (ticketActive8018(mint, nowMs)) runStart8681[mint] else null
+        armed[mint]?.takeIf { active(mint, it, nowMs) }?.runStart
 
     /** Pure (V5.0.8681): a ticket whose run began at [runStartMs] clears a lock set at [lockedAtMs] only if it began after it. */
     fun ticketPostdates8681(runStartMs: Long?, lockedAtMs: Long?): Boolean =
-        runStartMs != null && lockedAtMs != null && runStartMs >= lockedAtMs
+        runStartMs != null && lockedAtMs != null && runStartMs > lockedAtMs
 
     /** TraderSizingBridge6444: a re-entry opens at the executable minimum (the run has to prove itself again). */
     fun sizeMult8018(mint: String, mult: Double): Double {
@@ -302,7 +313,7 @@ object RunnerPlay8018 {
 
     fun statusLine(): String {
         fun rec(st: CortexLedger7885.Stat): String = synchronized(st) {
-            if (st.n < 1.0) "-" else "n${st.n.toInt()}/${"%+.1f".format(st.mean())}%${if (standsDown8018(st)) " STOOD_DOWN" else ""}"
+            if (st.n < 1.0) "-" else "n${st.n.toInt()}/${"%+.1f".format(st.mean())}%${if (standsDown8018(st)) " WOULD_STAND_DOWN" else ""}"
         }
         return "promoted=${promoted.get()} holding=${promos.size} shadow=${promoteShadow.get()} vsLadder=${rec(promoteRecord)} | " +
             "reentry: runsConfirmed=${runsConfirmed.get()} rearmed8297=${rearmed8297.get()} tickets=${tickets.get()} shadow=${ticketShadow.get()} notFirming=${notFirming.get()} " +

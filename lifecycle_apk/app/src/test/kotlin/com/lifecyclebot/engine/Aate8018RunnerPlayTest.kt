@@ -30,7 +30,9 @@ class Aate8018RunnerPlayTest {
         assertFalse(RunnerPlay8018.confirmsRun8018(150.0, 5 * 60 * 60_000L, true, false))   // V5.0.8025: window 4 h
         assertFalse(RunnerPlay8018.confirmsRun8018(150.0, 20 * 60_000L, true, held = true))
         assertFalse(RunnerPlay8018.confirmsRun8018(150.0, 20 * 60_000L, firming = false, held = false))
-        assertTrue(src("engine/truth/ForwardReturnLabeler7731.kt").contains("RunnerPlay8018.onRun8018(o.mint, gross, nowMs - o.atMs, nowMs)"))
+        val forward = src("engine/truth/ForwardReturnLabeler7731.kt")
+        assertTrue(forward.contains("val start = runnerStart(o.atMs, basis.mark.observedAtMs, nowMs)"))
+        assertTrue(forward.contains("if (start != null) com.lifecyclebot.engine.RunnerPlay8018.onRun8018(o.mint, gross, nowMs - start, nowMs)"))
         assertTrue(src("engine/truth/LiveEdgeGate7877.kt").contains("RunnerPlay8018.ticketActive8018(ts.mint, nowMs)"))
         assertTrue(src("engine/chart/ChartReader7950.kt").split("RunnerPlay8018.ticketActive8018(mint, nowMs)").size == 3)
         assertTrue(src("engine/FinalDecisionGate.kt").contains("RunnerPlay8018.ticketActive8018(mint)"))

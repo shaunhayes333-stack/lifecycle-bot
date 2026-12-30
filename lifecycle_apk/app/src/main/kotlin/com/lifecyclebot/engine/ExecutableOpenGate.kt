@@ -165,6 +165,7 @@ object ExecutableOpenGate {
         val copyEntry9311: CopyEntryEvidence9311? = null,
         val crossTalkEntry: EntrySignalCredit.Stamp? = null,
         val forecastCredit9553: ForecastEntryCredit9553.Stamp? = null,
+        val entryStopSeedPct: Double? = null,
     ) {
         /** V5.0.8418 — the SOL notional the executor may submit and record for this ticket. */
         val sealedSpotNotionalSol8418: Double get() = resolvedSize * spotScaleLeverage8418
@@ -2512,6 +2513,7 @@ object ExecutableOpenGate {
                             )
                         } catch (_: Throwable) {}
                     }
+                    var stopSource: TokenState? = null
                     // V5.0.8653: the actual winning LIVE FDG BUY freezes/queues
                     // a Cortex witness BEFORE the executable intent can reach
                     // the executor. The 8648 speculative sample saw
@@ -2526,6 +2528,7 @@ object ExecutableOpenGate {
                                 com.lifecyclebot.engine.BotService.status.tokens[mint]
                             }
                             if (ts8653 != null) {
+                                stopSource = ts8653
                                 val queued8653 = com.lifecyclebot.engine.cortex.Cortex7885.scheduleLiveExecutionRead8653(
                                     ts8653, winner.selectedLane, winner.candidateVersion, System.currentTimeMillis())
                                 PipelineHealthCollector.labelInc(if (queued8653) "FDG_LIVE_ENTRY_READ_QUEUED_8653"
@@ -2577,6 +2580,13 @@ object ExecutableOpenGate {
                     val admissionProof = com.lifecyclebot.engine.truth.AdmissionEdge8180.proof8198(
                         mode6512, mint, canonicalLane6519, winner.candidateVersion)
                     val chartAt9099 = System.currentTimeMillis()
+                    // Optional exit evidence, never a condition of publishing a BUY.
+                    val stopSeed = try {
+                        stopSource?.let { ts ->
+                            val price = seal9127.priceUsd.takeIf { it > 0.0 } ?: entryMark7096?.priceUsd?.value?.toDouble() ?: 0.0
+                            CoinExit9452.entrySeed(ts, CoinExit9452.EntryWindow(mint, chartAt9099, price, ts.lastPricePoolAddr))
+                        }
+                    } catch (_: Exception) { null }
                     var intentPublished7096 = false
                     try {
                         publishFdgIntent6519(
@@ -2593,6 +2603,7 @@ object ExecutableOpenGate {
                             fdgAllowed = true, authorityVersion = immutableAuthority6519?.authorityVersion ?: 0L,
                             resolvedSize = resolvedSize6519, createdAt = chartAt9099, symbol = winner.symbol,
                             copyEntry9311 = CopySignalAttribution9311.capture(mint, mode6512, winner.candidateVersion),
+                            entryStopSeedPct = stopSeed,
                             decisionChart9099 = EntryContextRegistry.decisionKey9099(EntryContextRegistry.peek(mint),
                                 canonicalLane6519,mode6512,winner.candidateVersion,chartAt9099),
                             effectiveEntryScore7256 = winner.entryScore,

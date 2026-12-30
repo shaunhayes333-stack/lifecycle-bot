@@ -37,7 +37,11 @@ class Aate9138MicroCapHoldersTest {
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         // superseded by V5.0.9275 — LaunchEdge9275.gate9275 runs after it, last before the decision is published
         assertTrue(adm.contains(".let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }   // V5.0.9138"))
-        assertTrue(adm.contains(".let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {"))
+        val launch = adm.indexOf(".let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }")
+        val observation = adm.indexOf("ShortObservation9884.review(ts, nowMs)")
+        val publish = adm.indexOf("noteDecision8144(ts.mint, candidate.lane, candidate, it, version")
+        assertTrue(launch >= 0 && launch < observation && observation < publish)
+        assertTrue(adm.indexOf("MicroCapHolders9138.gate9138(") in 1 until launch)
         assertTrue(adm.indexOf("LiveDiscipline8985.discipline8985(candidate, it, nowMs)") < adm.indexOf("MicroCapHolders9138.gate9138("))
         assertTrue(MicroCapHolders9138.line9138().startsWith("microCapHolders9138[passed="))
         assertEquals("MICRO_CAP_HOLDERS_9138", MicroCapHolders9138.REFUSE_REASON_9138)

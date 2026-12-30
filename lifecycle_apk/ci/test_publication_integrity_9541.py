@@ -40,9 +40,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # 9869: extract paper refusal logging and deliver both missing failure receipts. Reverse edits reproduce 9868 exactly.
 # 9879. Nine sizing and advisory hunks replayed on 9878, full source byte compared.
 # 9880. Six unsigned-entry edits applied independently to 5ec8e9b2b and reversed byte for byte.
-EXPECTED_BYTES = 2_258_821
-EXPECTED_LINES = 34_027
-EXPECTED_SHA256 = 'f189086234a4ae55e66c2fe4d922b6cf38b06249e04d5c2186c47a57bdf99326'
+# 9885. Entry-stop handoff, canonical cash-event ordering and unsigned fallback. Full forward and reverse comparisons against 9884.
+EXPECTED_BYTES = 2_259_391
+EXPECTED_LINES = 34_033
+EXPECTED_SHA256 = 'f158089b34fbf6b3b1f850d0dfebfc07a52b52700509b29e5326e2aa74218567'
 
 
 def main() -> None:

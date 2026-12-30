@@ -1,4 +1,6 @@
 """Regression tests for the real second-start log-label loss."""
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from runtime_liveness import has_marker, loop_count, since_epoch
@@ -6,6 +8,48 @@ from datetime import datetime, timezone
 
 
 class RuntimeLivenessTest(unittest.TestCase):
+    def test_first_start_waits_once_only_for_android_pixel_launcher_anr(self):
+        script = Path(__file__).with_name("runtime-test.sh").read_text()
+        tap = script[script.index("ui_tap() {"):script.index("RUNTIME_SINCE_ARGS=()")]
+        launcher = """<hierarchy>
+            <node package="android" resource-id="android:id/alertTitle" text="Pixel Launcher isn't responding"/>
+            <node package="android" resource-id="android:id/aerr_close" text="Close app" bounds="[0,0][80,20]"/>
+            <node package="android" resource-id="android:id/aerr_wait" text="Wait" enabled="true" clickable="true" bounds="[0,20][80,40]"/>
+            </hierarchy>"""
+        start = '<hierarchy><node resource-id="com.lifecyclebot.aate:id/btnToggle" bounds="[10,50][90,70]"/></hierarchy>'
+        # Exercise the actual poller, with a deterministic deadline and no device.
+        def run(first, second, dump="ui_start_1.xml"):
+            with tempfile.TemporaryDirectory() as tmp:
+                Path(tmp, "1").write_text(first)
+                Path(tmp, "2").write_text(second)
+                mock = r"""
+WS=$PWD
+UI_TAP_TIMEOUT_S_7168=30
+poll=0
+sleep() { SECONDS=$((SECONDS + 16)); }
+read_runtime_log8077() { :; }
+adb() {
+    if [[ $1 == pull ]]; then
+        poll=$((poll + 1))
+        cp "$((poll == 1 ? 1 : 2))" "$3"
+    elif [[ $* == "shell input tap "* ]]; then
+        echo "tap $4 $5" >> actions
+    fi
+}
+ui_tap id btnToggle "$1"
+"""
+                result = subprocess.run(["bash", "-c", tap + mock, "test", dump], cwd=tmp,
+                                        capture_output=True, text=True, timeout=8)
+                actions = Path(tmp, "actions")
+                return result.returncode, actions.read_text().splitlines() if actions.exists() else []
+        self.assertEqual((0, ["tap 40 30", "tap 50 60"]), run(launcher, start))
+        self.assertEqual((1, ["tap 40 30"]), run(launcher, launcher))
+        self.assertEqual((1, []), run(launcher, launcher, "ui_start_2.xml"))
+        for other in (launcher.replace("Pixel Launcher", "AATE"), launcher.replace("android:id/aerr_wait", "android:id/button1"),
+                      launcher.replace('package="android"', 'package="com.lifecyclebot.aate"'),
+                      launcher.replace('enabled="true"', 'enabled="false"'), launcher.replace("Wait", "Close app")):
+            self.assertEqual((1, []), run(other, other))
+
     def test_tick_is_loop_evidence(self):
         self.assertTrue(has_marker("I/AATE.FORENSIC: 🧬[SCAN_CB] #8284 _loop  🧬[BOT_LOOP_TICK] n=1 watch=0 localTokens=0", "BOT_LOOP_TICK"))
 

@@ -299,7 +299,7 @@ object CanonicalFinalizedTradeBus6464 {
         if (env.terminal && env.mode.equals("live", true)) MissingMarkExitVeto6835.finalized9292(env.mint, env.atMs)
         if (env.terminal && env.mode.equals("live", true)) try {
             if (com.lifecyclebot.engine.RebuyLockout8019.hasEntryForLoss9100(env.mint, env.positionId))
-                com.lifecyclebot.engine.RebuyLockout8019.onClose8019(env.mint, env.atMs, env.realizedReturnPct, env.exitReason)
+                com.lifecyclebot.engine.RebuyLockout8019.onClose8019(env.mint, env.atMs, env.realizedReturnPct, env.exitReason, env.positionId)
             else com.lifecyclebot.engine.RebuyLockout8019.onClose8019(env.mint, env.atMs)
         } catch (_: Throwable) {}
         // V5.0.7885 — Cortex OutcomeTruth cross-check: realised outcome by entry verdict.

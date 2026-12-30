@@ -11335,6 +11335,7 @@ class Executor(
                     entryExitStyle = policyField6568(snap, "exitStyle7427"),
                     copyEntry9311 = intent.copyEntry9311,
                     candidateVersion8090 = intent.candidateVersion, mode8090 = "LIVE", hunterPickAtMs = intent.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = intent.admissionProof?.launchEdge9278 == true, runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
+                    entryStopSeedPct = intent.entryStopSeedPct,
                 )
             )
         } catch (_: Throwable) {}
@@ -14121,6 +14122,7 @@ class Executor(
                 entryPriceUsd = entry.entryPrice,
                 authorizationReason = "FDG:${intent.fdgVerdict};attempt=${intent.attemptId}" + EntryContinuity8418.summary8418(intent.attemptId),  // V5.0.8418 — approved vs executed
                 hunterPickAtMs = intent.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = intent.admissionProof?.launchEdge9278 == true, runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
+                entryStopSeedPct = intent.entryStopSeedPct,
             )
         } catch (_: Throwable) { null }
     }
@@ -16102,6 +16104,7 @@ class Executor(
                     copyEntry9311 = copyEntry9311,
                     forecastCredit9553 = ForecastEntryCredit9553.freeze(sealedIntent6613, pid6450, tradeId.mint, "PAPER"),
                     hunterPickAtMs = sealedIntent6613?.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = sealedIntent6613?.admissionProof?.launchEdge9278 == true, runnerEntry = sealedIntent6613?.runnerEntry == true, decisionChart9099 = sealedIntent6613?.decisionChart9099.orEmpty(),
+                    entryStopSeedPct = sealedIntent6613?.entryStopSeedPct,
                     mint = tradeId.mint,
                     entryLane = entryLane6450,
                     entryStrategyPid = "",
@@ -22287,6 +22290,19 @@ class Executor(
                         return false
                     }
                     val entryForSeal9508 = VerifiedEntryHandoff9508.forSeal(capturedEntry9508, committedReceipt9508)
+                    // The exact canonical fill owns the cash event even if a later policy or UI hook fails.
+                    com.lifecyclebot.engine.truth.EconomicEventSchema6464.recordBuy(
+                        mode = "live", positionId = pidLive6486, mint = verifyMint, symbol = verifySymbol,
+                        idempotencyKey = "buy_live_tx_${verifySig}",
+                        executedCostSol = actualCostSol6486, entryFeesSol = actualFeeSol6486 + BuyAppFee8418.bookedFeeSol8418(actualCostSol6486),  // V5.0.8418
+                        filledQty = proof.amountRaw,
+                        // Typed durable field is USD/token; SOL/token belongs
+                        // only in CanonicalBuyFillRegistry.entryPriceSol.
+                        fillPrice = entryForSeal9508.entryPrice,
+                        tokenDecimals = proof.decimals,
+                        quantityScale = proof.decimals, lane = sealedIntent7835.canonicalLane,
+                    )
+                    com.lifecyclebot.engine.truth.CanonicalLotQuantity6464.onBuyFilled(pidLive6486, verifyMint, proof.amountRaw)
                     VerifiedEntryHandoff9508.publish(ts, capturedEntry9508, committedReceipt9508)
                     val sealedLiveIntent6613 = sealedIntent7835
                     val sealedLiveDecision6613 = com.lifecyclebot.engine.truth.ExecutionDecisionSnapshot6510.currentForMint(tradeId.mint, tradeId.fdgCandidateVersion, "LIVE")
@@ -22307,6 +22323,7 @@ class Executor(
                             copyEntry9311 = sealedLiveIntent6613.copyEntry9311,
                             forecastCredit9553 = ForecastEntryCredit9553.freeze(sealedLiveIntent6613, pidLive6486, verifyMint, "LIVE"),
                             hunterPickAtMs = sealedLiveIntent6613.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = sealedLiveIntent6613.admissionProof?.launchEdge9278 == true, runnerEntry = sealedLiveIntent6613.runnerEntry, decisionChart9099 = sealedLiveIntent6613.decisionChart9099,
+                            entryStopSeedPct = sealedLiveIntent6613.entryStopSeedPct,
                             entryStrategyPid = "", entryTactic = policyField6568(entryForSeal9508.entryPolicySnapshot, "entryTactic").ifBlank {
                                 try { com.lifecyclebot.engine.learning.TacticSwitcher.tacticForToken8050(ts, liveEntryLane6568, entryForSeal9508.entryScore.toInt()).name } catch (_: Throwable) { "UNKNOWN" }
                             },
@@ -22350,18 +22367,6 @@ class Executor(
                     // (attemptId/candidateVersion survive), not a positionId guess.
                     com.lifecyclebot.engine.ToolkitSignalSheet.recordEntryExecOpen7809(liveEntryLane6568, requireNotNull(sealedLiveIntent6613).attemptId, sealedLiveIntent6613.attemptId)
                     try { PipelineHealthCollector.labelInc("LIVE_ENTRY_POLICY_SNAPSHOT_CANONICAL_6568") } catch (_: Throwable) {}
-                    com.lifecyclebot.engine.truth.CanonicalLotQuantity6464.onBuyFilled(pidLive6486, verifyMint, proof.amountRaw)
-                    com.lifecyclebot.engine.truth.EconomicEventSchema6464.recordBuy(
-                        mode = "live", positionId = pidLive6486, mint = verifyMint, symbol = verifySymbol,
-                        idempotencyKey = "buy_live_tx_${verifySig}",
-                        executedCostSol = actualCostSol6486, entryFeesSol = actualFeeSol6486 + BuyAppFee8418.bookedFeeSol8418(actualCostSol6486),  // V5.0.8418
-                        filledQty = proof.amountRaw,
-                        // Typed durable field is USD/token; SOL/token belongs
-                        // only in CanonicalBuyFillRegistry.entryPriceSol.
-                        fillPrice = entryForSeal9508.entryPrice,
-                        tokenDecimals = proof.decimals,
-                        quantityScale = proof.decimals,
-                    )
                     try { PipelineHealthCollector.labelInc("LIVE_BUY_CANONICAL_TX_TRUTH_COMMITTED_6486") } catch (_: Throwable) {}
                     promoteVerifiedLiveBuy(
                         qtyUi, stage, proof.decimals, actualCostSol6486,
@@ -29580,6 +29585,7 @@ class Executor(
                             }
                         } catch (_: Throwable) {}
                         if (jupiterProviderClassFailure7228) break
+                        if (quote == null && race8083?.mayReplaceQuote9885(tokenUnits, ts.mint, reason) == true) break@jupiterLadder7228
                         if (attempt < 2) {
                             if (!com.lifecyclebot.network.ExitQuoteBudget7863.canRetry(300L)) break@jupiterLadder7228
                             Thread.sleep(300)

@@ -24,6 +24,7 @@ object DecisionEpisode8535 {
         val key = "$mint|9234|$pickAtMs|$identity"
         var dispatch = "NOT_OBSERVED"
         var dispatchAtMs = 0L
+        var firstDiscoveryPass = ""
         var labelerLane = ""
         var labelerAtMs = 0L
         var labelerVerdict = ""
@@ -60,6 +61,7 @@ object DecisionEpisode8535 {
         return runnerPicks9326.values.joinToString("\n", "runnerReview9499[picks=${runnerPicks9326.size} retained=${retained9499.size} maxPicks=256 maxEpisodes=256]\n") { p ->
             val rows = byPick[p.key].orEmpty()
             "  event=${p.key} mode=${p.mode} gen=${p.generation} dispatch=${p.dispatch}@${p.dispatchAtMs} " +
+                "firstDiscoveryPass=${p.firstDiscoveryPass.ifEmpty { "UNOBSERVED" }} " +
                 "firstLabel=${p.labelerLane}/${p.labelerVerdict}@${p.labelerAtMs} firstNative=${p.firstNative} lastNative=${p.lastNative} " +
                 "firstGrab=${p.firstGrab} lastGrab=${p.lastGrab} retainedCandidates=${rows.size}" +
                 rows.joinToString("") { e ->
@@ -87,6 +89,16 @@ object DecisionEpisode8535 {
         val p = runnerPicks9326["$mint|9234|$atMs|$identity"] ?: return
         if (nowMs < p.pickAtMs || state !in setOf("CALLBACK_INVOKED", "CALLBACK_THROWN", "CALLBACK_ABSENT")) return
         p.dispatch = state; p.dispatchAtMs = nowMs
+    }
+
+    /** First worker outcome for this exact dispatch, including unearned picks.
+     * A late return remains visible. It cannot extend a fire or link a candidate. */
+    @Synchronized internal fun noteDiscoveryPass9885(key: String, mint: String, generation: Long,
+                                                     paper: Boolean, result: String, at: Long = System.currentTimeMillis()) {
+        val p = runnerPicks9326[key] ?: return
+        if (p.mint != mint || p.generation != generation || p.mode != (if (paper) "PAPER" else "LIVE") ||
+            p.dispatch != "CALLBACK_INVOKED" || at < p.dispatchAtMs || p.firstDiscoveryPass.isNotEmpty() || result.isBlank()) return
+        p.firstDiscoveryPass = "${result.take(120).replace(' ', '_')}@$at"
     }
 
     /** The labeler's first observation is a separate stage: no candidate version, FDG approval or fill is inferred. */

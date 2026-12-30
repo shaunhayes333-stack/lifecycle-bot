@@ -610,8 +610,22 @@ object TradePlan7739 {
     internal fun turnAnswers9727(stage: String?, turnedNow: Boolean): Boolean =
         turnedNow && (stage == "STILL_FALLING" || stage == "NOT_TURNING_UP" || stage == "NO_RECLAIM")
 
-    private fun stageStands9727(mint: String, stage: String?, nowMs: Long): String? {
-        if (!turnAnswers9727(stage, stage != null && ChartDirection9607.turnedOnTape9727(mint, nowMs))) return stage
+    internal fun newerReclaim9885(stage: String?, bar: Bar?, price: Double, observedAt: Long,
+                                 nowMs: Long, signedDemand: () -> Boolean): Boolean =
+        turnAnswers9727(stage, true) && bar != null && bar.startMs > 0L &&
+            nowMs - bar.startMs in 60_000L..120_000L && observedAt > bar.startMs + 60_000L &&
+            nowMs - observedAt in 0L..5_000L && price.isFinite() && bar.high.isFinite() &&
+            bar.high > 0.0 && price > bar.high && signedDemand()
+
+    private fun stageStands9727(mint: String, stage: String?, nowMs: Long, ts: TokenState, bars: List<Bar>): String? {
+        if (!turnAnswers9727(stage, true)) return stage
+        // A completed bar can predate a signed buyer recovery. Never answer
+        // a live sell imbalance, top, excessive pullback or unretraced impulse.
+        if (!ChartDirection9607.turnedOnTape9727(mint, nowMs) &&
+            !newerReclaim9885(stage, bars.lastOrNull(), ts.lastPrice, ts.lastPriceUpdate, nowMs) {
+                com.lifecyclebot.engine.market.BuyerFlow8666.followThroughAfter(mint, bars.last().startMs + 60_000L, nowMs) &&
+                    ChartDirection9607.ownDemandNow9882(ts, nowMs)
+            }) return stage
         try { PipelineHealthCollector.labelInc("PLAN_STAGE_TURNED_ON_OWN_TRADES_9727_$stage") } catch (_: Throwable) {}
         return null
     }
@@ -630,6 +644,11 @@ object TradePlan7739 {
         // R237 restored: quiet/chart reads are evidence, not a second signing gate.
         // Do not spend a synchronous read turn just to obtain an advisory observation.
         val nowMs = seenAtMs
+        // A concurrent lane cannot sign an old admission while this same mint is on the short-observation watch.
+        if (com.lifecyclebot.engine.RuntimeModeAuthority.isLive() && ShortObservation9884.holds(ts.mint, nowMs)) {
+            ChartTurn9727.refused(ts.mint, ShortObservation9884.REASON, nowMs)
+            return ShortObservation9884.REASON
+        }
         ChartDirection9607.quietOf9771(ts, nowMs)?.let {
             try { PipelineHealthCollector.labelInc("ENTRY_QUIET_ADVISORY_9882") } catch (_: Throwable) {}
         }
@@ -646,7 +665,7 @@ object TradePlan7739 {
         val past = pastLaunch9730(ts, nowMs)
         val tier = tierFor(ts.lastMcap)
         val danger = topStands9730(ts.mint, stageStands9727(ts.mint,
-            currentStageWait8849(read, bars, tier, minBars8317(ageMin8317(ts, nowMs)), nowMs, past), nowMs), read, bars, tier, past, nowMs)
+            currentStageWait8849(read, bars, tier, minBars8317(ageMin8317(ts, nowMs)), nowMs, past), nowMs, ts, bars), read, bars, tier, past, nowMs)
             ?: return null
         if (!moved && !standsUnmoved9730(danger)) return null
         try { PipelineHealthCollector.labelInc("PRE_BROADCAST_STAGE_WAIT_8850_$danger") } catch (_: Throwable) {}
@@ -698,7 +717,7 @@ object TradePlan7739 {
         val stageBars8849 = barsFrom(ts, nowMs, entry8317 = true)
         val read8418 = readForEntry7837(ts, nowMs, stageBars8849)
         val past9730 = pastLaunch9730(ts, nowMs)
-        val currentStage8849 = stageStands9727(ts.mint, currentStageWait8849(read8418, stageBars8849, tierFor(ts.lastMcap), minBars8317(ageMin8317(ts, nowMs)), nowMs, past9730), nowMs)
+        val currentStage8849 = stageStands9727(ts.mint, currentStageWait8849(read8418, stageBars8849, tierFor(ts.lastMcap), minBars8317(ageMin8317(ts, nowMs)), nowMs, past9730), nowMs, ts, stageBars8849)
             .let { topStands9730(ts.mint, it, read8418, stageBars8849, tierFor(ts.lastMcap), past9730, nowMs) }
         if (currentStage8849 != null) {
             ChartTurn9727.refused(ts.mint, "NO_PLAN_WAIT_7739:CURRENT_STAGE_$currentStage8849", nowMs)   // V5.0.9727 — judged again when it turns

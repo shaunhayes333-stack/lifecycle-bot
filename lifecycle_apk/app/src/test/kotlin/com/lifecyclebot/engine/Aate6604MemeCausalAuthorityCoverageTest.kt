@@ -45,20 +45,15 @@ class Aate6604MemeCausalAuthorityCoverageTest {
         val botSrc = java.io.File(
             "src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
         ).readText()
-        assertTrue(
-            "V5.0.6604: MEME specialist election must include proven-dead HARD_BLOCK equivalent gate",
-            botSrc.contains("provenDeadHardBlock6604") &&
-                botSrc.contains("MEME_SPECIALIST_CONSENSUS_HARD_BLOCK_6604") &&
-                botSrc.contains("com.lifecyclebot.engine.LosingPatternMemory.stats(l, v3)")
-        )
-        assertTrue(
-            "V5.0.6604/6605: MEME specialist election keeps the lane-own pWin floor gate",
-            botSrc.contains("lanePWinBelowGate6604") &&
-                botSrc.contains("SPECIALIST_MIN_PWIN_6604") &&
-                botSrc.contains("SPECIALIST_MIN_PWIN_6604 = 0.45") &&
-                botSrc.contains("MEME_SPECIALIST_PWIN_GATE_6604") &&
-                botSrc.contains("laneOwnHeadAuthority6605")
-        )
+        // R271 supersedes 6604. A bucket and a placeholder policy probability
+        // cannot become binding lane decisions before this coin's assessment.
+        assertFalse(botSrc.contains("MEME_SPECIALIST_CONSENSUS_HARD_BLOCK_6604"))
+        assertFalse(botSrc.contains("MEME_SPECIALIST_PWIN_GATE_6604"))
+        val election = botSrc.substringAfter("val specialistEvaluationAllowed6600 =")
+            .substringBefore("return specialistEvaluationAllowed6600")
+        assertTrue(election.contains("designatedDeskQualified6599"))
+        assertFalse(election.contains("LosingPatternMemory.stats("))
+        assertFalse(election.contains("predictWinProb("))
         assertTrue(
             "V5.0.6604: standalone-mission-desk return contract from 6600 must be preserved",
             botSrc.contains("return specialistEvaluationAllowed6600")

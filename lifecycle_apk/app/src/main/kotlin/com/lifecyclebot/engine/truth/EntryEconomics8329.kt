@@ -513,6 +513,16 @@ object EntryEconomics8329 {
     /** V5.0.9127 — the coin's own price at a ticket's seal ([priceUsd] 0 when not taken). */
     internal class SealRef9127(val priceUsd: Double, val atMs: Long, val source: String = "")
 
+    /** Only a witnessed fill on this SOL curve can refresh a stale seal. Never rebase a ticket after election. */
+    internal fun curveSeal9885(t: TradeTape8100.Trade?, solUsd: Double, nowMs: Long, priorAtMs: Long): SealRef9127? {
+        if (priorAtMs <= 0L || nowMs - priorAtMs <= 5_000L || t == null || t.atMs <= priorAtMs ||
+            !TradeTape8100.freshExecutedMark(t, nowMs) || t.recvMs !in t.atMs..nowMs || t.inferred ||
+            !t.sourceTimeKnown8386 || t.source.isBlank() || !t.liveSigned9885 ||
+            t.pool != TradeTape8100.VENUE_CURVE_8285 || !t.sol.isFinite() || !t.tokenQty.isFinite()) return null
+        val price = FirePrice9217.usd9217(t.priceSol, solUsd, t.atMs, nowMs) ?: return null
+        return if (TokenFacts.isReading(price)) SealRef9127(price, t.atMs, t.source) else null
+    }
+
     internal const val SEAL_PRICE_MAX_AGE_MS_9127 = 60_000L
 
     /**
@@ -530,6 +540,14 @@ object EntryEconomics8329 {
         if (hasMark && markAtMs9182 == Long.MAX_VALUE) return SealRef9127(0.0, 0L)
         val ts = try { com.lifecyclebot.engine.HandoffRoute8180.tokenFor8180(mint) } catch (_: Throwable) { null } ?: return SealRef9127(0.0, 0L)
         val px = ts.lastPrice; val at = ts.lastPriceUpdate
+        val priorAt = maxOf(if (TokenFacts.isReading(px)) at else 0L, if (hasMark) markAtMs9182 else 0L)
+        if (priorAt > 0L && nowMs - priorAt > 5_000L && !ts.tokenMap.migratedOrGraduated &&
+            com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint) != null &&
+            !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) &&
+            com.lifecyclebot.network.QuoteTruth8952.solCurveKnown9865(mint)) {
+            curveSeal9885(TradeTape8100.lastWitnessedTrade9058(mint), WalletManager.freshSolPrice8163(nowMs),
+                nowMs, priorAt)?.let { return it }
+        }
         // Only the immutable fact matching this selected value AND clock can supply its source. TokenState's pool field
         // can survive a later source change, so it is deliberately not promoted to this observation's venue.
         val source = TokenFacts.priceFact(ts)?.takeIf { it.value == px && it.observedAtMs == at }?.source.orEmpty()

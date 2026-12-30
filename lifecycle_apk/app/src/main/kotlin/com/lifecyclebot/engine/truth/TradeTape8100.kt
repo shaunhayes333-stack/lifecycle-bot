@@ -49,6 +49,7 @@ object TradeTape8100 {
         val atMs: Long, val priceSol: Double, val sol: Double, val isBuy: Boolean, val priceOnly: Boolean = false,
         val source: String = "", val pool: String = "", val signature: String = "", val recvMs: Long = atMs,
         val tokenQty: Double = 0.0, val inferred: Boolean = false, val sourceTimeKnown8386: Boolean = false,
+        val liveSigned9885: Boolean = false,
     )
 
     // V5.0.8841: a signed swap is one event across Helius, PumpPortal and fallback feeds.
@@ -78,7 +79,7 @@ object TradeTape8100 {
         private var tokenQty = DoubleArray(initialCap)
         private var sourceId = IntArray(initialCap)
         private var poolId = IntArray(initialCap)
-        private var flags = ByteArray(initialCap) // 1=isBuy, 2=priceOnly, 4=inferred, 8=sourceTimeKnown8386
+        private var flags = ByteArray(initialCap) // 1=isBuy, 2=priceOnly, 4=inferred, 8=sourceTimeKnown8386, 16=liveSigned9885
         private var head = 0
         var size = 0; private set
         /** V5.0.9727 — moves on every print added or dropped, so a shared read ([SharedPrints9727]) knows it is still the tape. */
@@ -157,6 +158,7 @@ object TradeTape8100 {
                 priceOnly = (f and 2) != 0, source = MintInterner9650.resolve(sourceId[s]),
                 pool = MintInterner9650.resolve(poolId[s]), signature = "", recvMs = recvMs[s],
                 tokenQty = tokenQty[s], inferred = (f and 4) != 0, sourceTimeKnown8386 = (f and 8) != 0,
+                liveSigned9885 = (f and 16) != 0,
             )
         }
 
@@ -229,7 +231,8 @@ object TradeTape8100 {
         }
 
         private fun writeAt(s: Int, tAt: Long, tPx: Double, tSol: Double, tBuy: Boolean, tPriceOnly: Boolean,
-                            tSrcId: Int, tPoolId: Int, tRecv: Long, tQty: Double, tInferred: Boolean, tSrcTimeKnown: Boolean) {
+                            tSrcId: Int, tPoolId: Int, tRecv: Long, tQty: Double, tInferred: Boolean, tSrcTimeKnown: Boolean,
+                            liveSigned9885: Boolean = false) {
             atMs[s] = tAt; recvMs[s] = tRecv; priceSol[s] = tPx; sol[s] = tSol; tokenQty[s] = tQty
             sourceId[s] = tSrcId; poolId[s] = tPoolId
             var f = 0
@@ -237,6 +240,7 @@ object TradeTape8100 {
             if (tPriceOnly) f = f or 2
             if (tInferred) f = f or 4
             if (tSrcTimeKnown) f = f or 8
+            if (liveSigned9885) f = f or 16
             flags[s] = f.toByte()
         }
 
@@ -261,13 +265,14 @@ object TradeTape8100 {
         }
 
         fun insertOrdered(tAt: Long, tPx: Double, tSol: Double, tBuy: Boolean, tPriceOnly: Boolean,
-                          tSrcId: Int, tPoolId: Int, tRecv: Long, tQty: Double, tInferred: Boolean, tSrcTimeKnown: Boolean) {
+                          tSrcId: Int, tPoolId: Int, tRecv: Long, tQty: Double, tInferred: Boolean, tSrcTimeKnown: Boolean,
+                            liveSigned9885: Boolean = false) {
             version9727++
             if (size == cap()) {
                 if (cap() < maxCap) grow() else removeFirst()
             }
             if (size == 0 || atMs[slot(size - 1)] <= tAt) {
-                writeAt(slot(size), tAt, tPx, tSol, tBuy, tPriceOnly, tSrcId, tPoolId, tRecv, tQty, tInferred, tSrcTimeKnown)
+                writeAt(slot(size), tAt, tPx, tSol, tBuy, tPriceOnly, tSrcId, tPoolId, tRecv, tQty, tInferred, tSrcTimeKnown, liveSigned9885)
                 size++
                 return
             }
@@ -286,7 +291,7 @@ object TradeTape8100 {
                 System.arraycopy(poolId, idx, poolId, idx + 1, move)
                 System.arraycopy(flags, idx, flags, idx + 1, move)
             }
-            writeAt(idx, tAt, tPx, tSol, tBuy, tPriceOnly, tSrcId, tPoolId, tRecv, tQty, tInferred, tSrcTimeKnown)
+            writeAt(idx, tAt, tPx, tSol, tBuy, tPriceOnly, tSrcId, tPoolId, tRecv, tQty, tInferred, tSrcTimeKnown, liveSigned9885)
             size++
         }
     }
@@ -551,9 +556,11 @@ object TradeTape8100 {
         // V5.0.9652 — write straight into primitive TapeBuf9652 (zero Trade object retained, no signature field at all).
         val cleanSol = if (sol.isFinite() && sol > 0.0) sol else 0.0
         val cleanQty = if (tokenQty.isFinite() && tokenQty > 0.0) tokenQty else 0.0
-        add8169(mint, at, priceSol, cleanSol, isBuy, false, src, resolvedPool, recvMs, cleanQty, false, eventKnown)
-        val q = tapes[mint]
         val live9515 = !historyOnly8751 && !backfill9515   // V5.0.9515 — a REST backfill print is history here too
+        // One provenance bit survives the compact ring. No transaction strings are retained.
+        add8169(mint, at, priceSol, cleanSol, isBuy, false, src, resolvedPool, recvMs, cleanQty, false, eventKnown,
+            liveSigned9885 = live9515 && sig.isNotBlank())
+        val q = tapes[mint]
         val newest = q != null && synchronized(q) { q.size > 0 && q.lastAtMs() == at }
         val needExecutedTrade = live9515 && newest && cleanSol > 0.0 && cleanQty > 0.0 && recvMs - at in 0L..5_000L && onExecutedTrade != null
         val needLabTrade = live9515 && eventKnown && sig.isNotBlank() &&
@@ -673,6 +680,7 @@ object TradeTape8100 {
     private fun add8169(
         mint: String, atMs: Long, priceSol: Double, sol: Double, isBuy: Boolean, priceOnly: Boolean,
         source: String, pool: String, recvMs: Long, tokenQty: Double, inferred: Boolean, sourceTimeKnown: Boolean,
+        liveSigned9885: Boolean = false,
     ) {
         val srcId = MintInterner9650.intern(source)
         val poolId = MintInterner9650.intern(pool)
@@ -680,7 +688,7 @@ object TradeTape8100 {
         synchronized(q) {
             if (!priceOnly && q.runPrefix == null && q.runOriginMs() == 0L)
                 q.rememberRunBirth(RunnerHunter9230.barBirthMs(mint))
-            q.insertOrdered(atMs, priceSol, sol, isBuy, priceOnly, srcId, poolId, recvMs, tokenQty, inferred, sourceTimeKnown)
+            q.insertOrdered(atMs, priceSol, sol, isBuy, priceOnly, srcId, poolId, recvMs, tokenQty, inferred, sourceTimeKnown, liveSigned9885)
             val newest = maxOf(atMs, q.lastAtMs())
             while (q.size > MAX_TRADES || (q.size > 0 && newest - q.firstAtMs() > KEEP_MS)) q.removeFirst()
         }

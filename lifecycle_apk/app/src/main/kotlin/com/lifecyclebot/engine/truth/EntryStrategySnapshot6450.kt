@@ -93,6 +93,7 @@ object EntryStrategySnapshot6450 {
         val copyEntry9311: com.lifecyclebot.engine.CopyEntryEvidence9311? = null,
         val metaForecast9320: String = "",
         val forecastCredit9553: com.lifecyclebot.engine.ForecastEntryCredit9553.Bound? = null,
+        val entryStopSeedPct: Double? = null,
     )
 
     private val snapshots = ConcurrentHashMap<String, Snapshot>() // positionId -> Snapshot
@@ -211,6 +212,7 @@ object EntryStrategySnapshot6450 {
                 .put("hunterPickAtMs", snap.hunterPickAtMs)
                 .put("runnerEntry", snap.runnerEntry)
                 .put("decisionChart9099", snap.decisionChart9099)
+                .put("entryStopSeedPct", snap.entryStopSeedPct?.takeIf { it.isFinite() && it > 0.0 })
                 .put("copyEntry9311", snap.copyEntry9311?.json())
 
     private fun persist6567(snap: Snapshot) {
@@ -395,6 +397,7 @@ object EntryStrategySnapshot6450 {
             launchEdge9278 = j.optBoolean("launchEdge9278", false),
             hunterPickAtMs = j.optLong("hunterPickAtMs", 0L),
             runnerEntry = j.optBoolean("runnerEntry", false), decisionChart9099 = j.optString("decisionChart9099"),
+            entryStopSeedPct = j.optDouble("entryStopSeedPct", Double.NaN).takeIf { it.isFinite() && it > 0.0 },
             copyEntry9311 = com.lifecyclebot.engine.CopyEntryEvidence9311.decode(j.optJSONObject("copyEntry9311")),
         )
     }
