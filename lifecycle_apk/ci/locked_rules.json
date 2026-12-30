@@ -13341,6 +13341,51 @@
           "approval": "Owner 31 Dec 2026: \"I always want the better faster smarter\" (coordinator: cheaper and faster in pages; lock the cost cap)."
         }
       ]
+    },
+    {
+      "id": "R614_EACH_HELIUS_CALL_AT_ITS_DOCUMENTED_PRICE_9937",
+      "rule": "The Helius credit meter prices getTransactionsForAddress from its own request (signatures mode 10; full mode 10 per 100 of its limit, rounded up, 10 at least; 100 only when the body cannot be read); every other method keeps Helius' documented price (standard and archival 1, getProgramAccounts and DAS 10, getTransfersByAddress 10, sendBundle 10, Enhanced Transactions 100, Sender 0).",
+      "owner": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\"",
+      "evidence": "5.0.9511: 2,170 signatures-mode birth reads counted as 217.0k credits for about 21.7k spent; the count gates the day's pace, the enrichment share and the decision reserve.",
+      "datamap": "## 5.0.9937. Each Helius call is charged at its documented price: getTransactionsForAddress by its own mode and size (R614)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
+          "contains": "if (opts?.optString(\"transactionDetails\", \"signatures\") != \"full\") return 10.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
+          "contains": "return maxOf(10.0, kotlin.math.ceil(limit / 100.0) * 10.0)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
+          "contains": "body.isNotEmpty() && \"getTransactionsForAddress\" in methods -> bodyCredits9937(body) ?: methods.sumOf { creditsForMethod(it) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
+          "contains": "val cost = creditsFor(host, path, methods, body)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
+          "contains": "in ENHANCED_DAS_METHODS -> 10.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
+          "contains": "host.contains(\"api.helius.xyz\") || path.startsWith(\"/v0/\") -> 100.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCreditMeterInterceptor7881.kt",
+          "contains": "req.tag(HeliusCreditEconomy7881.Reservation8386::class.java), body = bodyText8169)) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9937",
+          "change": "Added.",
+          "datamap": "## 5.0.9937. Each Helius call is charged at its documented price: getTransactionsForAddress by its own mode and size (R614)",
+          "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (coordinator: charge each Helius call at its documented price and lock the prices)."
+        }
+      ]
     }
   ]
 }

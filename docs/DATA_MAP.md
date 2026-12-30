@@ -13529,3 +13529,13 @@ Replaced code. ChainGap9932.readPaged9936: Helius getTransactionsForAddress on t
 Note. HeliusCreditEconomy7881 prices getTransactionsForAddress at 100 credits a call whatever its mode and size; by the docs a signatures-mode call is 10 credits and a full page of 100 is 10. Not changed in this build.
 
 Checked: Aate9932ChainGapTest (thePaidRouteReadsTheGapInPagesOfWholeTransactionsOldestFirst), Aate9935UrgentGapTest. No phone run of 5.0.9936 exists.
+
+## 5.0.9937. Each Helius call is charged at its documented price: getTransactionsForAddress by its own mode and size (R614)
+
+Owner, 31 December 2026 (Brisbane): "build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer" (coordinator: charge each Helius call at its documented price; check what reads the counter; lock the prices).
+
+What was wrong. HeliusCreditEconomy7881 charged every getTransactionsForAddress call 100 credits. Helius' billing page (docs, billing/credits) prices it at 10 credits flat in signatures mode and, in full mode, 10 credits per 100 returned transactions, rounded up, 10 at least (a failed answer free). TokenBirthHydrator7441's birth read is signatures mode, limit 1: on the 14 Dec report (5.0.9511) 2,170 such calls were counted as 217.0k credits for about 21.7k spent. The count is what the wire door admits by (authorizeWire8397): the day's pace (overBudget8066), the enrichment share (25 % of the day, enrichmentCapped8452) and the decision reserve, so the over-count refused reads the plan paid for.
+
+Replaced code. HeliusCreditEconomy7881.creditsFor takes the request's body: a getTransactionsForAddress call is priced by gtfaCredits9937 from its own options (signatures 10; full max(10, ceil(limit / 100) x 10), limit 1,000 when unset, the most it can return before the call). A batch sums each call (bodyCredits9937). Without a readable body (over 64 KB, or unparseable) the upper bound 100 stays. HeliusCreditMeterInterceptor7881 passes the body it already reads to authorizeWire8397 and LoadTelemetry8169. Every other price was checked against the same page and is unchanged: standard calls and archival reads 1, getProgramAccounts and DAS 10, getTransfersByAddress 10, sendBundle 10, Enhanced Transactions 100, Sender 0, streams 2 per 0.1 MB.
+
+Checked: Aate9937HeliusPriceTest, Aate8269HeliusFirstTest (the bodyless upper bound). No phone run of 5.0.9937 exists.

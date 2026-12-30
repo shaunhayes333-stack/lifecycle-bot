@@ -49,14 +49,14 @@ object HeliusCreditMeterInterceptor7881 : Interceptor {
         // The producer's bounded decision reserve is honored at the actual wire door. Optional work still uses
         // the ordinary paced allowance. Admission and metering are atomic, including uncertain network attempts.
         if (!HeliusCreditEconomy7881.authorizeWire8397(host, req.url.encodedPath, methods,
-                req.tag(HeliusCreditEconomy7881.Reservation8386::class.java))) {
+                req.tag(HeliusCreditEconomy7881.Reservation8386::class.java), body = bodyText8169)) {   // V5.0.9937 (R614)
             return Response.Builder().request(req).protocol(okhttp3.Protocol.HTTP_1_1).code(429).message("AATE_HELIUS_BUDGET_8066")
                 .header(HostCircuitInterceptor.SYNTHETIC_HEADER_6969, "1")
                 .body("{\"error\":{\"code\":429,\"message\":\"AATE_HELIUS_BUDGET_8066\"}}".toResponseBody("application/json".toMediaType())).build()
         }
         val resp = chain.proceed(req)
         // V5.0.8169 — this process's Helius calls by caller, and repeated reads of one mint / account within 10 s.
-        try { com.lifecyclebot.engine.LoadTelemetry8169.noteHelius8169(req.url.encodedPath, methods, bodyText8169, HeliusCreditEconomy7881.creditsFor(host, req.url.encodedPath, methods)) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.LoadTelemetry8169.noteHelius8169(req.url.encodedPath, methods, bodyText8169, HeliusCreditEconomy7881.creditsFor(host, req.url.encodedPath, methods, bodyText8169)) } catch (_: Throwable) {}
         // A zero-credit relay can neither exhaust nor restore ordinary RPC credits.
         if (SenderRoute9477.matches(host, req.url.encodedPath)) return resp
         if (resp.code == 402 || resp.code == 403 || resp.code == 429) try {

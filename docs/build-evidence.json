@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9936",
-  "baseline": "38568727c254e4ff5da22ae5a833840c3c8f5e01",
+  "version": "5.0.9937",
+  "baseline": "14eea3a89fd23c7add056785509b9a357bd457d2",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A held late-heard coin's whole gap is read in a few calls and seconds, for about a tenth of the credits.",
+  "hypothesis": "With each Helius call charged at its documented price, the day's budget gates stop refusing reads the plan pays for.",
   "authority": {
-    "entry": "No gate changes.",
+    "entry": "No gate changes; the Helius meter's prices.",
     "exit": "No change.",
-    "accounting": "No change."
+    "accounting": "Helius credit count only."
   },
   "regression_risks": [
-    "A Helius endpoint that refuses getTransactionsForAddress sends the coin to the free-node route"
+    "The meter now counts a full-mode call by its limit, not what it returned (an upper bound before the call)"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One call per 100 transactions instead of one per transaction, off the trading path.",
-      "measure": "urgent9935, pagedRefused9936, calls and tx in chainGap9932's status line.",
-      "acceptance": "A held coin's gap of 800 transactions read in 8 calls.",
-      "missing": "No phone run of 5.0.9936 exists. No measured operational or financial gain."
+      "mechanism": "The body the interceptor already reads is priced; no new read.",
+      "measure": "heliusCredits byMethod getTransactionsForAddress on the phone's report against the Helius dashboard.",
+      "acceptance": "The meter's getTransactionsForAddress credits match Helius' own count for the same day.",
+      "missing": "No phone run of 5.0.9937 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCreditMeterInterceptor7881.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,22 +68,24 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9935UrgentGapTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9937HeliusPriceTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8269HeliusFirstTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727UnansweredReadTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9937HeliusPriceTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCreditMeterInterceptor7881.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9937HeliusPriceTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "56e6c33cb8dc36ffcadda1004d27ea873df55e76373b5c3dcb0e3c38576c226c",
+    "tested_change": "bf5470843516505c84b35dd25dc1fe62614a96ec88fdae9ce77a7d7adc1dee2f",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9935: about 816 calls for an 800-transaction gap on the paid route.",
-    "No phone run of 5.0.9936 exists."
+    "5.0.9511: 2,170 birth reads counted 217.0k credits.",
+    "No phone run of 5.0.9937 exists."
   ]
 }

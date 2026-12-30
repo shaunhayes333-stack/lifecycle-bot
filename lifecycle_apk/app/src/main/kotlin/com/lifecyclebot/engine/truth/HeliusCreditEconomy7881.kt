@@ -104,20 +104,54 @@ object HeliusCreditEconomy7881 {
     /** Pure: credits one JSON-RPC method costs. */
     private fun creditsForMethod(method: String): Double = when (method) {
         in ENHANCED_DAS_METHODS -> 10.0
-        // Helius historical full-transaction RPC is 100 credits/call. Mispricing
-        // it as 10 silently oversubscribes the paid enrichment budget.
+        // V5.0.9937 (R614): without its request body, the most getTransactionsForAddress can cost (full mode, 1,000 returned);
+        // with the body it is priced as Helius documents it ([gtfaCredits9937]).
         "getTransactionsForAddress" -> 100.0
         "getTransfersByAddress" -> 10.0
         "sendBundle" -> 10.0
         else -> 1.0
     }
 
-    /** Pure: credits for a request to [host]/[path] carrying [methods] (empty for REST). */
-    fun creditsFor(host: String, path: String, methods: List<String>): Double = when {
+    /**
+     * Pure: credits for a request to [host]/[path] carrying [methods] (empty for REST). V5.0.9937 (R614): [body] (the request's
+     * JSON text, when read) prices getTransactionsForAddress by its own mode and limit ([bodyCredits9937]).
+     */
+    fun creditsFor(host: String, path: String, methods: List<String>, body: String = ""): Double = when {
         com.lifecyclebot.network.SenderRoute9477.matches(host, path) || host.contains("sender.helius-rpc.com") -> 0.0
         host.contains("api.helius.xyz") || path.startsWith("/v0/") -> 100.0
         methods.isEmpty() -> 1.0
+        body.isNotEmpty() && "getTransactionsForAddress" in methods -> bodyCredits9937(body) ?: methods.sumOf { creditsForMethod(it) }
         else -> methods.sumOf { creditsForMethod(it) }
+    }
+
+    // ── V5.0.9937 (R614) §EACH_HELIUS_CALL_AT_ITS_PRICE — Helius' billing page (docs/billing/credits): getTransactionsForAddress is
+    //    10 credits flat in signatures mode, and in full mode 10 credits per 100 returned transactions, rounded up, 10 at least;
+    //    a failed answer is free. This meter charged every call 100 (2,170 birth reads a day at limit 1, signatures mode: 217k
+    //    credits counted for about 21.7k spent, 14 Dec report 5.0.9511). The count feeds the day's pace gate (overBudget8066),
+    //    the enrichment share (enrichmentCapped8452) and the decision reserve, so the over-count refused reads the plan pays for.
+    //    Before the call the most it can return (its limit, 1,000 when unset) is its price. ──
+
+    /** Pure (V5.0.9937): one getTransactionsForAddress call's credits from its options object (params[1]). */
+    internal fun gtfaCredits9937(opts: org.json.JSONObject?): Double {
+        if (opts?.optString("transactionDetails", "signatures") != "full") return 10.0
+        val limit = opts.optInt("limit", 1000).coerceIn(1, 1000)
+        return maxOf(10.0, kotlin.math.ceil(limit / 100.0) * 10.0)
+    }
+
+    /** Pure (V5.0.9937): a JSON-RPC body's credits (single or batch), each getTransactionsForAddress at its price; null if unread. */
+    internal fun bodyCredits9937(body: String): Double? {
+        val t = body.trim()
+        val reqs = try {
+            if (t.startsWith("[")) org.json.JSONArray(t).let { a -> List(a.length()) { a.optJSONObject(it) } }
+            else listOf(org.json.JSONObject(t))
+        } catch (_: Throwable) { return null }
+        var sum = 0.0
+        for (r in reqs) {
+            val method = r?.optString("method").orEmpty()
+            if (method.isEmpty()) return null
+            sum += if (method == "getTransactionsForAddress") gtfaCredits9937(r?.optJSONArray("params")?.optJSONObject(1)) else creditsForMethod(method)
+        }
+        return sum
     }
 
     /** Pure: the costliest tier any method in the request belongs to. */
@@ -408,9 +442,9 @@ object HeliusCreditEconomy7881 {
 
     /** The wire adapter uses the same lease as the producer. Meter even an uncertain network attempt exactly once. */
     fun authorizeWire8397(host: String, path: String, methods: List<String>, reservation: Reservation8386?,
-                          nowMs: Long = System.currentTimeMillis()): Boolean = synchronized(this) {
+                          nowMs: Long = System.currentTimeMillis(), body: String = ""): Boolean = synchronized(this) {
         rollIfNewDay(nowMs)
-        val cost = creditsFor(host, path, methods)
+        val cost = creditsFor(host, path, methods, body)   // V5.0.9937 (R614) — priced from the request's own body
         val tier8452 = tierFor(host, path, methods)
         val execution = tier8452 == Tier.EXECUTION
         // V5.0.8452 — optional intelligence never takes more than its share of the day, reservation or not: the
