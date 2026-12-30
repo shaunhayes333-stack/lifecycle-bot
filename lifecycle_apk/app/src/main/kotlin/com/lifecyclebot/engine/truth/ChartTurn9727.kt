@@ -334,9 +334,11 @@ object ChartTurn9727 {
                     demandRecovered9878(mint, nowMs)
                 } else if (w.needsMoney) moneyCame(mint, nowMs) && buyersPossible(mint, nowMs)
                 else if (w.nativePressure) {
-                    // The independently requested pressure field landed. It is
-                    // enough to schedule a review, not enough to authorize a buy.
-                    // Do not put the removed chart veto on the wake path.
+                    // Six sized trades establish that pressure is readable,
+                    // not that demand recovered. Do not spend the bounded wake
+                    // on a seller-led sample; require actual executed demand,
+                    // independently of chart direction or proximity to the high.
+                    if (!buyersPossible(mint, nowMs)) return false
                     w.readAtMs = nowMs
                     true
                 } else if (w.needsLaunchProof) {

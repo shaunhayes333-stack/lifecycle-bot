@@ -87,6 +87,24 @@ class AateTapeObservationTimeTest {
         }
     }
 
+    @Test fun playbookAndNativeUseTheSameNewerExecutedBuyAndSellEvidence() {
+        for (buy in listOf(true, false)) {
+            val ts = token()
+            assertTrue(TokenFacts.writeSnapshot(ts, TokenFacts.Field.BUY_PRESSURE_PCT, 50.0, "DEX_PAIR_M5",
+                TokenFacts.Rank.PROVIDER, at, at))
+            fun frame(now: Long) = com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, now).bp
+            repeat(5) { print(ts, at + 1 + it, 1.0, buy) }
+            // Playbook first: a native read cannot pre-overwrite the provider value.
+            assertEquals(50.0, frame(at + 6), 0.0)
+            assertEquals(50.0, LaneInputTruth8236.buyPressure8491(ts, at + 6)!!, 0.0)
+            print(ts, at + 7, 1.0, buy)
+            val expected = if (buy) 100.0 else 0.0
+            assertEquals(expected, frame(at + 7), 0.0)
+            assertEquals(expected, LaneInputTruth8236.buyPressure8491(ts, at + 7)!!, 0.0)
+            assertEquals(expected, frame(at + 8), 0.0)
+        }
+    }
+
     @Test fun historicalReadWaitsForReceiptEvenWhenTheEventTimeIsOlder() {
         val ts = token()
         repeat(5) { print(ts, at + it) }

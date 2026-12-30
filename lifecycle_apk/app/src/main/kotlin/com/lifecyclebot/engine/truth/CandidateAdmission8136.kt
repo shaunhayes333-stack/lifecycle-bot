@@ -2253,8 +2253,9 @@ object CandidateAdmission8136 {
             return d
         }
         try {
-            com.lifecyclebot.engine.SafetyRefreshQueue.request(ts.mint)
             com.lifecyclebot.engine.SafetyProofPriority8310.noteDeferred8310(ts.mint, "ADMISSION_$wait", nowMs)
+            com.lifecyclebot.engine.PreTradeHardGate.requestDeferredHolders9883(ts.mint, door8717?.pendingProofs.orEmpty())
+            com.lifecyclebot.engine.SafetyRefreshQueue.request(ts.mint)
             PipelineHealthCollector.labelInc("ADMISSION_AWAITS_BUY_DOOR_PROOF_8703_$wait")
         } catch (_: Throwable) {}
         return proofDeferred8703(d, wait, door8717?.pendingProofs.orEmpty())

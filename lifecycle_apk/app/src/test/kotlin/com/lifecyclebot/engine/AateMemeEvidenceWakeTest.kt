@@ -59,7 +59,10 @@ class AateMemeEvidenceWakeTest {
         assertTrue("wakes the normal evaluation even without green", Turn.onTrade(mint, t + 2_010L) { _, _ -> false })
         assertEquals(1, dispatched)
         Turn.refused(mint, "ENTRY_ZONE_WAIT_FOR_DISTINCT_BUYERS:2", t + 3_000L)
-        assertTrue("three identified buyers, no chart condition", Turn.onTrade(mint, t + 5_000L) { _, _ -> false })
+        assertFalse("a single burst cannot prove follow-through", Turn.onTrade(mint, t + 4_000L) { _, _ -> false })
+        buy(6, t + 4_001L)
+        assertTrue("three distinct signed buyers with actual follow-through, no chart condition",
+            Turn.onTrade(mint, t + 5_000L) { _, _ -> false })
         assertEquals(2, dispatched)
     }
 

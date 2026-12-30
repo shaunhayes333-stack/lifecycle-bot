@@ -1,72 +1,68 @@
 {
-  "version": "5.0.9882",
-  "baseline": "4671cd53310cc1b33ad0819057ecfc2e6a5a1d4b",
+  "version": "5.0.9883",
+  "baseline": "02006bf4f994ebfc70a1362586d9a26fa7d8368e",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9881 runtime had 0 FDG approvals, 0 tickets, 220 chart-labelled blocks, 135 life-spent and 65 incomplete-data blocks. A reinstated generic chart veto ran at admission and signing; independent proof requests were dropped or held behind ordinary read cooldown. Restore R237 and protect the qualifying candidate\u2019s read path.",
-  "authority": "Owner 30 Dec: chart gate was killed; fix all issues one by one and prove qualifying tokens can pass. Common chart reading is diagnostic only; independently observed launch probation, lane setup, life/stage, safety, quote, funding, execution sellability and exits retain authority.",
+  "hypothesis": "9882 failed the full Android tests: safety-door probe ordering, launch buyer follow-through, native pressure wake, retained probation state. Native and playbook pressure readers also disagree on when genuinely newer executed swaps can displace a provider snapshot. On-device lot protection proof exposed a mismatch between the displayed lane stop and the compared price stop. Repair these boundaries without a generic chart veto.",
+  "authority": "Owner 30 Dec: restore profitable trading behavior, fix gate defects rather than bypassing them; chart gate remains removed. Holder proof receives priority only after real typed deferral. Native/playbook share actual execution freshness, not a chart label; independent safety, life, setup, quote and funding requirements remain. Display compared exact-lot price stop, never a fabricated net-PnL stop. No stop distance, position size or sell authority changes.",
   "regression_risks": [
-    "Previously chart-vetoed highs may now pass their independent checks; compare per-mint selected setup and actual after-cost result, keep prior loser fixtures and safety controls.",
-    "Protected proof read queue may defer background work; fixed bound, rejected requests release reservation, no extra RPC workers.",
-    "A newly landed history page may cause one bounded full-pass retry but may not be interpreted as a live print or confirmed trade.",
-    "Preserve old historical winner/loser comparator and original first-heard clocks; no Android or phone evidence yet."
+    "A read-only probe cannot request safety work before typed deferral; qualify and defer at the same door, keep hard refusals.",
+    "A stale provider pressure can no longer contradict six newer sized swaps in a setup frame; test both buyer and seller turns and the incomplete window.",
+    "Readable but seller-dominated native pressure does not spend the bounded wake; not a green chart requirement. Preserve the pending/retry budget and signed follow-through.",
+    "The displayed ordinary price stop can be unknown. Do not infer a net stop, weaken actual protection, or conflate a prior lot with a new one.",
+    "The frozen parent is a rejected build; historical profitable controls and all prior failure cases remain mandatory. Raw user histories remain outside Git."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Preserve existing intake and wake budget; reconnect returning probation on its own evidence.",
-      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
-      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
-      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
+      "mechanism": "Keep original launch discovery and first-heard times; reinstate actual native demand recovery for a bounded wake without chart direction.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9882 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
+      "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buys": {
-      "mechanism": "Remove generic chart veto at both admission and pre-sign; reserve actual proof reads, keep independent safety and entry requirements.",
-      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
-      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
-      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
+      "mechanism": "Prioritize safety work only after typed decision, then request exact holder proof. Align playbook pressure with native timestamp boundary; keep chart advisory only.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9882 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
+      "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "decision_delay": {
-      "mechanism": "Rerun on real history proof without waiting for a colour turn; bounded priority protects pending holder requests.",
-      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
-      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
-      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
+      "mechanism": "Do not spend a wake on incomplete or seller-led proof. Pending and re-probation retain one budget; no new interval or throttle.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9882 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
+      "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buy_delay": {
-      "mechanism": "Remove unnecessary synchronous quiet chart read, preserve launch probation and actual quote/sign controls.",
-      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
-      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
-      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
+      "mechanism": "No route/sign/fill authority change; qualified safety reads should not start in background priority.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9882 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
+      "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Fixed-size queues and existing read/credit caps, no increased concurrency.",
-      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
-      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
-      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
+      "mechanism": "Use existing read cache and queue; no increased workers, no extra scans or timers.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9882 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
+      "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "profit_capture": {
-      "mechanism": "No exit/stop/profit-lock change. Compare same position entry, partials, peak and exit.",
-      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
-      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
-      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
+      "mechanism": "Actual stop, bank, trail and exit paths unchanged. Display the matched scheduler price stop separately from the after-cost return; no comparison is explicitly unknown.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9882 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
+      "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "net_equity": {
-      "mechanism": "No accounting or cash authority changes. Compare exact automatic position receipts after costs; include refused and no-fill episodes.",
-      "measure": "Matched full-mint/time/lane/setup input against 9881, retain first heard, terminal decision, FDG, approved lane, ticket, quote, sign, send, confirmed receipt, costs, partial and exit separately.",
-      "acceptance": "Qualifying candidate passes modified boundary; adverse independent checks still reject; no lost or slower stage, no weaker after-cost result. Require actual client/CI and matching independent evidence for live acceptance.",
-      "missing": "Phone capture and executable paired per-token replay with fee/slippage, latency, route, confirmation and after-cost outcomes remain unproven."
+      "mechanism": "No cash, stake or accounting changes. Test same lots, winners, losers, no-fills and re-entries; net after costs.",
+      "measure": "Matched full mint/time/lane/setup episode and lot against frozen 9882 and historical controls; causal inputs, original first heard, qualification, FDG, ticket, quote, send, confirmation, partial and terminal cash separately.",
+      "acceptance": "All production and historical regression tests and complete release gates pass; pair exact affected token paths, preserve safety and profitable controls, no timing or net regression. A controlled pass is not a live fill.",
+      "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     }
   },
   "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HeldProtectionEvidence.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneInputTruth8236.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTradeReads9760.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FullHolderRead9410.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderReadQueue9882.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt"
   ],
   "tests": [
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeEntrySetupsTest.kt",
@@ -102,29 +98,30 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9769SeenBeforeBoughtTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt",
     "lifecycle_apk/ci/test_buy_authority_9882.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeEvidenceWakeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeEvidenceWakeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9645ProtectionClockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeObservationTimeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNativePressureWakeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ProbationObservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8703WholeNetworkAndTicketsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8979DoctrineLockTextTest.kt"
   ],
   "non_regression": {
     "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HeldProtectionEvidence.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9645ProtectionClockTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneInputTruth8236.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeObservationTimeTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9401HolderReadNewestFirstTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTradeReads9760.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9882ProofQueueAndFlowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9882QualifiedBuyPathTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727ChartTurnTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceWait8948.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8948EvidenceWaitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FullHolderRead9410.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9401HolderReadNewestFirstTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8948EvidenceWaitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HolderReadQueue9882.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9882ProofQueueAndFlowTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9401HolderReadNewestFirstTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SameLeg9847.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9862PastPeakNewLegTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradePlan7739.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9645ProtectionClockTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateTapeObservationTimeTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9401HolderReadNewestFirstTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartTurn9727.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateNativePressureWakeTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "6d87930795e60e5fddbaebe9702641f1c73f38c6459180ce137b2c5f242e9954",
+    "tested_change": "54ca88496a998f80e2fb17f80c1986e0af38e2c59361f450e78a826a8077d02d",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
-  "controlled_comparison": "Actual queue/read JVM positive and negative controls; chart boundary adapters plus full Android candidate tests. Historical comparator is retained. This is not a gate-to-wire or real-fill proof; Android CI, device and matched per-token evidence remain open."
+  "controlled_comparison": "Source repair and exact typed/provenance regression tests; synthetic controlled cases are explicitly not reconstructed executions. Parent 9882 failed full Android and live screenshot evidence is adverse; candidate CI, qualified gate-to-fill and per-lot field outcomes are open."
 }
