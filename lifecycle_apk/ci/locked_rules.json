@@ -3458,6 +3458,12 @@
           "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
           "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
           "change": "Before: on a doctrine lane the loss side only; elsewhere half at +2R. After: every lane banks the early lock's part and floors the rest. Coins: UXK6kw (5.0.9902 live, held +13.8 % for 6 min, sold -2.1 % on break-even)."
+        },
+        {
+          "version": "5.0.9938",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes\".",
+          "datamap": "## 5.0.9938. One wallet that can drain the pool sets the hold's limit (R508)",
+          "change": "Pin moved: the drain alarm (R508) is asked before the doctrine / own-lane decide."
         }
       ]
     },
@@ -3554,7 +3560,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "val why = (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"
+          "contains": "?: (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
@@ -3633,6 +3639,12 @@
           "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
           "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
           "change": "Before: loss side only on a doctrine lane. After: loss side, then the early lock under the doctrine's trail. Coins: UXK6kw."
+        },
+        {
+          "version": "5.0.9938",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes\".",
+          "datamap": "## 5.0.9938. One wallet that can drain the pool sets the hold's limit (R508)",
+          "change": "Pin moved: the drain alarm (R508) is asked before the doctrine / own-lane decide."
         }
       ]
     },
@@ -7061,7 +7073,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "val why = (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"
+          "contains": "?: (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitPromotion9636.kt",
@@ -7094,6 +7106,12 @@
           "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
           "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
           "change": "Pin moved to the new decide line (no behaviour change for this rule)."
+        },
+        {
+          "version": "5.0.9938",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes\".",
+          "datamap": "## 5.0.9938. One wallet that can drain the pool sets the hold's limit (R508)",
+          "change": "Pin moved: the drain alarm (R508) is asked before the doctrine / own-lane decide."
         }
       ]
     },
@@ -12808,7 +12826,7 @@
     },
     {
       "id": "R504_EARLY_GAINS_ARE_LOCKED_ON_THE_COINS_OWN_NUMBERS_9915",
-      "rule": "On every LIVE meme lane, doctrine or not, CoinExit9452 banks a part of the position once the coin clears its round trip (GreenFloor8363.costPct8363) plus a net gain of 30 - 2R held to 10-20 % (an R of 10 % or more banks at +10 % net, 5 % or less at +20 %); the part is the coin's own deepest recovered pullback as a share of that net gain, 30-70 % (50 % with under three closes of its own). Once banked and the coin has shown its lock level, the rest sells at its round trip plus one of its own median 10 s moves (at least 0.5 %). Above that the rest rides its own trail (other lanes) or the doctrine's ladder and trail (doctrine lanes). The part and the floor sell at once (no RunnerHold9807 wait) and both are named PROFIT_LOCK so the sell door races its routes; the floor ranks as a hard-risk exit. Loss side unchanged.",
+      "rule": "On every LIVE meme lane, doctrine or not, CoinExit9452 banks a part of the position once the coin clears its round trip (GreenFloor8363.costPct8363) plus a net gain of 30 - 2R held to 10-20 % (an R of 10 % or more banks at +10 % net, 5 % or less at +20 %); the part is the coin's own deepest recovered pullback as a share of that net gain, 30-70 % (50 % with under three closes of its own). Once banked and the coin has shown its lock level, the rest sells at its round trip plus one of its own median 10 s moves (at least 0.5 %). Above that the rest rides its own trail (other lanes) or the doctrine's ladder and trail (doctrine lanes). The part and the floor sell at once (no RunnerHold9807 wait) and both are named PROFIT_LOCK so the sell door races its routes; the floor ranks as a hard-risk exit. Loss side unchanged. Amended 5.0.9938 (R508): the part is at least the coin's drain share (the largest share of its venue's SOL one wallet's bag could take), up to 90 %.",
       "owner": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
       "evidence": "5.0.9902 live: UXK6kw (SHITCOIN, doctrine lane, stop -15 %) held +13.8 % for 6 min (peak +15.8 % net), fell to -0.9 % in about 11 s and sold at -2.1 % on the break-even floor after a 23 s sell; the doctrine trail arms at +25 %, so nothing stood between. Protected winners CBXQ4k (peak 26, sold 21), 7zkB5M (22, 12), 4wDAvK (33, 20), Gd4z3p (108, 56): the rest's floor sits under each sale, so none sells its rest earlier.",
       "checks": [
@@ -12826,7 +12844,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "val why = (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"
+          "contains": "?: (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
@@ -12844,12 +12862,18 @@
           "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
           "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
           "change": "Added."
+        },
+        {
+          "version": "5.0.9938",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes\".",
+          "datamap": "## 5.0.9938. One wallet that can drain the pool sets the hold's limit (R508)",
+          "change": "Before: the lock's part was 30-70 % from the coin's own pullbacks. After: at least the coin's drain share, up to 90 %. Coin: mimbo (two early wallets could each take over 70 % of its pool; one sale took 97 % of the price)."
         }
       ]
     },
     {
       "id": "R505_EVERY_LEVEL_MOVES_WITH_THE_COINS_STAGE_9915",
-      "rule": "Owner's design rule: locks, exits, holds and strategy move with the coin as it changes; a $2k launch is not treated like a $2M coin. In CoinExit9452 every level is re-read from the coin's own trades on each mark: R from its own 10 s closes (R289, R502), the early lock's level from its R, its part from its own pullbacks, its floor from its own move and round trip (R504). No single fixed level for every coin; a new exit level for live meme positions is set from the coin's own measured moves or its own stage, never one number for all.",
+      "rule": "Owner's design rule: locks, exits, holds and strategy move with the coin as it changes; a $2k launch is not treated like a $2M coin. In CoinExit9452 every level is re-read from the coin's own trades on each mark: R from its own 10 s closes (R289, R502), the early lock's level from its R, its part from its own pullbacks, its floor from its own move and round trip (R504). No single fixed level for every coin; a new exit level for live meme positions is set from the coin's own measured moves or its own stage, never one number for all. Amended 5.0.9938 (R508): the lock's part also reads the coin's drain share, from its own wallets' bags.",
       "owner": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
       "evidence": "UXK6kw's own stop was -15 % (a fresh launch's moves): it banks at +10 % net; a coin with 2 % moves waits for +20 %, where its trail at peak less R already keeps most of a gain.",
       "checks": [
@@ -12863,7 +12887,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-          "contains": "val part9915 = lockPart9915(closes9915, level9915, cost9915)"
+          "contains": "val part9915 = drainPart9938(lockPart9915(closes9915, level9915, cost9915),"
         }
       ],
       "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
@@ -12873,6 +12897,12 @@
           "approval": "Owner 31 Dec 2026 05:32 (Brisbane): \"shouldn't the idea be to minimum lock 10-20% gains on early trades while it learns? or trigger the minimum give back?\"; 05:54: \"Build the lock\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\".",
           "datamap": "## 5.0.9915. Early gains are locked on each coin's own numbers (R504, R505; amends R100, R103, R229, R289)",
           "change": "Added."
+        },
+        {
+          "version": "5.0.9938",
+          "change": "The lock's part reads the coin's own drain share too (R508); pin moved.",
+          "approval": "Owner 31 Dec 2026 05:57 (Brisbane): \"locks, exits holds flips strategy all moving with the coin as it changes\".",
+          "datamap": "## 5.0.9938. One wallet that can drain the pool sets the hold's limit (R508)"
         }
       ]
     },
@@ -13384,6 +13414,43 @@
           "change": "Added.",
           "datamap": "## 5.0.9937. Each Helius call is charged at its documented price: getTransactionsForAddress by its own mode and size (R614)",
           "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (coordinator: charge each Helius call at its documented price and lock the prices)."
+        }
+      ]
+    },
+    {
+      "id": "R508_ONE_WALLET_THAT_CAN_DRAIN_THE_POOL_SETS_THE_HOLDS_LIMIT_9938",
+      "rule": "For every live meme position the per-coin exit holds, each wallet's net token bag in the coin is kept from the coin's own signed trades (its stored trades before the buy, CoinTrades9914; every witnessed live trade after, TradeTape8100). A bag's drain share is its constant-product sale into the coin's venue as a share of the SOL that can leave (a curve's real SOL, a pool's SOL); the coin's drain share is its largest. The early lock (R504) banks at least that share, up to 90 %. The first sale from a wallet whose bag could take half the venue's SOL or more sells the whole position at once (COINEXIT_9452_HARD_STOP_LIQ_DRAIN_9938, a structural emergency: no hold or venue re-read stops it).",
+      "owner": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes\".",
+      "evidence": "mimbo (pAbky8RW, chain tape): after a climb to about 10.6x, its 103.6 SOL pool went to 13.5 SOL in one transaction (slots 487910425-487910438), -97 %. HXos9G (388 M tokens for 59 SOL at +31 s) and 8oi3cD (367.5 M, its first trade) had not sold; each bag could take 73 % and 72 % of that pool, 78 % of its curve's real SOL at +31 s. The drain was one transaction, so no exit after its first sale could save that sale; the banked share is what is kept.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/DrainGuard9938.kt",
+          "contains": "internal const val DRAIN_SHARE_9938 = 0.5"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/DrainGuard9938.kt",
+          "contains": "if (!(bag > 0.0) || !(vSol > 0.0) || !(vTok > 0.0)) 0.0 else vSol * bag / (vTok + bag)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val why = drain9938?.let { \"${PREFIX_9452}${KIND_STOP_9452}_LIQ_DRAIN_9938_$it\" to 1.0 }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "val part9915 = drainPart9938(lockPart9915(closes9915, level9915, cost9915),"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "if (!backfill9515) DrainGuard9938.onPrint9938(mint, eventMs, isBuy, tokenQty, wallet)"
+        }
+      ],
+      "datamap": "## 5.0.9938. One wallet that can drain the pool sets the hold's limit (R508)",
+      "history": [
+        {
+          "version": "5.0.9938",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes\".",
+          "datamap": "## 5.0.9938. One wallet that can drain the pool sets the hold's limit (R508)",
+          "change": "Added."
         }
       ]
     }

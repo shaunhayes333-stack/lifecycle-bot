@@ -1,15 +1,17 @@
 {
-  "version": "5.0.9937",
-  "baseline": "14eea3a89fd23c7add056785509b9a357bd457d2",
+  "version": "5.0.9938",
+  "baseline": "0da3bc4caf6d87dde3af960df787203161e85ec7",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "With each Helius call charged at its documented price, the day's budget gates stop refusing reads the plan pays for.",
+  "hypothesis": "A coin whose single wallet can take most of its pool is a loaded gun; banking that share at the lock and leaving on the gun's first sale keeps what a price trail cannot.",
   "authority": {
-    "entry": "No gate changes; the Helius meter's prices.",
-    "exit": "No change.",
-    "accounting": "Helius credit count only."
+    "entry": "No change.",
+    "exit": "CoinExit9452's lock part grows with the coin's drain share; a drain wallet's first sale sells the position.",
+    "accounting": "No change."
   },
   "regression_risks": [
-    "The meter now counts a full-mode call by its limit, not what it returned (an upper bound before the call)"
+    "A coin with one huge holder banks most of the position at its lock (a runner keeps less of its run).",
+    "A big holder taking a small profit sells the whole position.",
+    "A wallet's tokens moved to another wallet are not seen."
   ],
   "metrics": {
     "discovery": {
@@ -56,8 +58,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCreditMeterInterceptor7881.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DrainGuard9938.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,24 +71,24 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9937HeliusPriceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8269HeliusFirstTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9727UnansweredReadTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9938DrainGuardTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9915EarlyLockTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9937HeliusPriceTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCreditMeterInterceptor7881.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9937HeliusPriceTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/DrainGuard9938.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9938DrainGuardTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9938DrainGuardTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9938DrainGuardTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "bf5470843516505c84b35dd25dc1fe62614a96ec88fdae9ce77a7d7adc1dee2f",
+    "tested_change": "bee6a09decbdbe713501fd91a46d32b381927e812311a17ce0db00fd88f87603",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9511: 2,170 birth reads counted 217.0k credits.",
-    "No phone run of 5.0.9937 exists."
+    "mimbo (chain tape): one transaction took its pool from 103.6 to 13.5 SOL; its two early bags could each take over 70 % of it.",
+    "No phone run of 5.0.9938 exists."
   ]
 }

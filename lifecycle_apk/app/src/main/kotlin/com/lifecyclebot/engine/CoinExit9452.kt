@@ -355,7 +355,7 @@ object CoinExit9452 {
 
     private fun lockPartExit9915(g: Double, r: Double, level: Double, part: Double, taken: Boolean): Pair<String, Double>? =
         if (!taken && level.isFinite() && g >= level)
-            "${PREFIX_9452}${KIND_TAKE_9452}_R${riskLabel(r)}_${g.toInt()}PCT" to part.coerceIn(LOCK_PART_MIN_9915, LOCK_PART_MAX_9915)
+            "${PREFIX_9452}${KIND_TAKE_9452}_R${riskLabel(r)}_${g.toInt()}PCT" to part.coerceIn(LOCK_PART_MIN_9915, LOCK_PART_DRAIN_MAX_9938)
         else null
 
     /** Pure (R504): after the part is banked and the coin has shown its lock level, the rest sells at its floor. */
@@ -377,6 +377,12 @@ object CoinExit9452 {
     private const val LOCK_PART_MIN_9915 = 0.3
     private const val LOCK_PART_MAX_9915 = 0.7
     private const val LOCK_FLOOR_MIN_NET_9915 = 0.5
+    /** V5.0.9938 (R508) — a coin one wallet could drain banks up to this share at its lock (the rest rides). */
+    private const val LOCK_PART_DRAIN_MAX_9938 = 0.9
+
+    /** Pure (V5.0.9938, R508): the lock's part on a coin whose largest wallet could take [drainShare] of its venue's SOL. */
+    fun drainPart9938(ownPart: Double, drainShare: Double): Double =
+        if (drainShare.isFinite() && drainShare > ownPart) drainShare.coerceAtMost(LOCK_PART_DRAIN_MAX_9938) else ownPart
     private val locksBanked9915 = AtomicLong(0)
     private val locksFloored9915 = AtomicLong(0)
 
@@ -777,9 +783,15 @@ object CoinExit9452 {
         val closes9915 = synchronized(st) { st.closes.toList() }
         val level9915 = lockLevel9915(st.r, cost9915)
         val floor9915 = lockFloor9915(cost9915, medianSwing9452(closes9915))
-        val part9915 = lockPart9915(closes9915, level9915, cost9915)
+        // V5.0.9938 (R508) — the part held through the rise is what no one wallet could take: the lock banks the drain share
+        try { com.lifecyclebot.engine.truth.DrainGuard9938.watch9938(ts.mint, pos.entryTime, nowMs) } catch (_: Throwable) {}
+        val part9915 = drainPart9938(lockPart9915(closes9915, level9915, cost9915),
+            try { com.lifecyclebot.engine.truth.DrainGuard9938.share9938(ts.mint, nowMs) } catch (_: Throwable) { 0.0 })
+        // V5.0.9938 (R508) — a wallet that could drain the venue has started to sell: the whole position, at once
+        val drain9938 = try { com.lifecyclebot.engine.truth.DrainGuard9938.alarm9938(ts.mint, pos.entryTime) } catch (_: Throwable) { null }
         // The walk-forward comparison spans unrelated coins. It has no authority over this lot.
-        val why = (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)
+        val why = drain9938?.let { "${PREFIX_9452}${KIND_STOP_9452}_LIQ_DRAIN_9938_$it" to 1.0 }
+            ?: (if (doctrine9456) decideDoctrine9915(g, st.peak, st.r, taken, level9915, floor9915, part9915)
             else decide9832(g, st.peak, st.r, pivot9832, taken, level9915, floor9915, part9915)) ?: return true
         val (reason, frac) = why
         // V5.0.9807 (R270) — the trail waits while the coin's own buyers arrive and it holds its own higher low
@@ -817,5 +829,6 @@ object CoinExit9452 {
             "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} greenPassed9829=${greenPassed9829.get()} ownCadenceKept9587=${ownCadenceKept9587.get()} " +
             "stop9832{basis=THIS_COIN_SWING_DIPS_PIVOT} lock9915{banked=${locksBanked9915.get()} floored=${locksFloored9915.get()} net=10-20%:30-2R} preBuySeeded9903=${preSeeded9903.get()} ownLineHeld9887=${ownLineHeld9887.get()} exits9726{withOwnFlow=${exitsWithFlow9726.get()} blind=${exitsBlind9726.get()}}} " +
             LiveProfitLock9499.report() + " " + com.lifecyclebot.engine.truth.RunnerHold9807.line9807() + " " +
-            com.lifecyclebot.engine.truth.DistributionExit9835.line9835() + " " + com.lifecyclebot.engine.truth.FuelFade9844.line9844()
+            com.lifecyclebot.engine.truth.DistributionExit9835.line9835() + " " + com.lifecyclebot.engine.truth.FuelFade9844.line9844() + " " +
+            com.lifecyclebot.engine.truth.DrainGuard9938.line9938()
 }

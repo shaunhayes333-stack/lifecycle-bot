@@ -416,6 +416,7 @@ object TradeTape8100 {
             if (backfill9515) LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue, historyOnly = true)
             else LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue)
             CoinRecord9909.trade9909(mint, priceSol, eventMs, isBuy)   // V5.0.9909 (R603) — the coin's own record: the same trade, the chain's time
+            if (!backfill9515) DrainGuard9938.onPrint9938(mint, eventMs, isBuy, tokenQty, wallet)   // V5.0.9938 (R508) — a held coin's wallet bags
             lap9209 = FanoutClock9209.lap(FanoutClock9209.LAUNCH_HOUR, lap9209)
             // V5.0.8861 — the runner model reads the print exactly as the tape stores it (the stored price, a signed print only)
             if (sig.isNotBlank()) LaunchHour8628.observedPrice8642(sol, tokenQty, priceSol)?.let { stored ->
