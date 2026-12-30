@@ -67,6 +67,7 @@ object CoinExit9452 {
     private const val KIND_TAKE_9452 = "TAKE_PROFIT_2R"
 
     private class State(var r: Double, var peak: Double) {
+        var targetR = r
         var seedPct = Double.NaN
         var paidPct = Double.NaN
         val closes = ArrayDeque<Double>()   // gross % at each 10 s close
@@ -136,6 +137,16 @@ object CoinExit9452 {
     /** Pure (V5.0.9727, P0-05): the stop of a coin that is under its entry never moves further away (a falling coin swings more). */
     fun keepStop9727(held: Double, own: Double, grossPct: Double, first: Boolean): Double =
         if (first || grossPct >= 0.0) own else minOf(held, own)
+
+    /** A smaller swing at a bar boundary can put the new line above every
+     * price this lot has seen. On an unchanged or recovering mark that is a
+     * change in the estimate, not a price crossing. Keep the existing line
+     * armed and check the new one on every tick, including within this bar.
+     * An initial seed, an actual decline or an existing breach acts now. */
+    internal fun activeRisk(armed: Double, target: Double, previousGross: Double,
+                            gross: Double, peak: Double): Double =
+        if (target < armed && peak <= -target && previousGross > -armed &&
+            gross >= previousGross && gross <= peak) armed else target
 
     /** Pure (V5.0.9833): the deepest pullback (% of its high) the coin later climbed back over; 0 with none. */
     fun recoveredDip9832(closes: List<Double>): Double {
@@ -234,6 +245,11 @@ object CoinExit9452 {
         return "${PREFIX_9452}${KIND_STOP_9452}_R${line}_${g.toInt()}PCT"
     }
 
+    // Keep integral reason tokens unchanged. A 0.8% risk must not be reported
+    // as R0 or confused with a zero threshold in the trade journal.
+    private fun riskLabel(r: Double): String =
+        java.math.BigDecimal.valueOf(r).stripTrailingZeros().toPlainString()
+
     /**
      * Pure (V5.0.9833, R289): the exit due at gross [g] with peak gross [peak], the coin's own risk [r], its last swing low [pivot]
      * (NaN for none) and whether the half was [taken]: (reason, fraction of the current holding) or null. No fixed level.
@@ -241,10 +257,9 @@ object CoinExit9452 {
     fun decide9832(g: Double, peak: Double, r: Double, pivot: Double, taken: Boolean): Pair<String, Double>? {
         if (!g.isFinite() || !r.isFinite() || r <= 0.0) return null
         val pk = if (peak.isFinite()) maxOf(peak, g) else g
-        val ri = r.toInt()
         if (pk < r) return if (g <= -r) lossReason9751(r, g) to 1.0 else null
-        if (g <= trailLine9832(pk, r, pivot)) return "${PREFIX_9452}${KIND_TRAIL_9452}_R${ri}_${pk.toInt()}PK_${g.toInt()}PCT" to 1.0
-        if (!taken && g >= TAKE_R_9452 * r) return "${PREFIX_9452}${KIND_TAKE_9452}_R${ri}_${g.toInt()}PCT" to TAKE_FRAC_9452
+        if (g <= trailLine9832(pk, r, pivot)) return "${PREFIX_9452}${KIND_TRAIL_9452}_R${riskLabel(r)}_${pk.toInt()}PK_${g.toInt()}PCT" to 1.0
+        if (!taken && g >= TAKE_R_9452 * r) return "${PREFIX_9452}${KIND_TAKE_9452}_R${riskLabel(r)}_${g.toInt()}PCT" to TAKE_FRAC_9452
         return null
     }
 
@@ -531,6 +546,7 @@ object CoinExit9452 {
             }
             st.seenAt = at
             if (g > st.peak) st.peak = g
+            val previousGross = st.lastGross
             val bar = at / BAR_MS_9452
             if (st.barStart == 0L) st.barStart = bar
             val completedBar = bar != st.barStart && st.lastGross.isFinite()
@@ -556,11 +572,12 @@ object CoinExit9452 {
                     }
                     val floor9832 = st.seedPct
                     val own = risk9832(st.closes.toList(), floor9832)   // V5.0.9833 (R289): every lane, no fixed floor or cap
-                    st.r = keepStop9727(st.r, pricedRisk(own, st.paidPct, st.closes.size), g, st.lastStopMult.isNaN())
+                    st.targetR = keepStop9727(st.targetR, pricedRisk(own, st.paidPct, st.closes.size), g, st.lastStopMult.isNaN())
                 }
                 st.lastStopMult = stopMult9462
                 st.lastRides = rides9462
             }
+            if (!taken) st.r = activeRisk(st.r, st.targetR, previousGross, g, st.peak)
             if (!rides9462 && st.peak >= st.r) st.closes.toList().let { c -> pivot9832 = pivotLow9832(c, SWING_K_9452 * (medianSwing9452(c) ?: 0.0)) }
         }
         val doctrine9456 = rides9462

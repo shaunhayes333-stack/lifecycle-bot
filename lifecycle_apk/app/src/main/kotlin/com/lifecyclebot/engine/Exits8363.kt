@@ -90,6 +90,14 @@ object GreenFloor8363 {
      */
     private const val PEAK_KEEP_9742 = 0.65
     private const val PEAK_KEEP_OVER_9742 = 0.35
+    /** For an untouched runner with an armed floor, keep the same share
+     * of its gain after the separately booked entry fee. The caller must
+     * first confirm that the lot actually held above this level. */
+    internal fun sustainedLevel9886(peakPct: Double, fee: Double): Double =
+        if (!fee.isFinite() || fee <= 0.0 || peakPct >= RULE_3A_PEAK_PCT_8370 ||
+            !floor8370(peakPct, fee).isFinite()) Double.NaN
+        else fee + PEAK_KEEP_9742 * (peakPct - fee)
+
     private fun peakLock9742(peakPct: Double): Double =
         if (!peakPct.isFinite() || peakPct < RULE_3A_PEAK_PCT_8370) Double.NaN
         else PEAK_KEEP_9742 * minOf(peakPct, 100.0) + PEAK_KEEP_OVER_9742 * maxOf(0.0, peakPct - 100.0)

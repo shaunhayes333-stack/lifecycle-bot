@@ -33,6 +33,25 @@ class Aate9562GreenFloorReceiptTest {
         assertEquals(0.0, s.verifiedGreenFloorNetPct9562(scratchFromGrossWin)!!, 1e-9)
         assertFalse(s.inspect(scratchFromGrossWin).dirty)
     }
+    @Test fun redTriggerPreservesTheSignedReceiptRegardlessOfFillDirection() {
+        for (net in listOf(-.002131760, .000107941)) {
+            val red = receipt(net, fee = .0001).copy(reason = "${lock}_RED_9513")
+            assertEquals(net / red.soldCostBasisSol * 100.0, s.verifiedGreenFloorNetPct9562(red)!!, 1e-9)
+            assertFalse(s.isDirtyForTraining(red))
+            assertEquals(red.reason, s.canonicalize(red, emit = false).reason)
+        }
+    }
+    @Test fun onlyOneExactRedSuffixIsAllowedAfterAPositiveEpoch() {
+        val invalid = listOf(
+            "${lock}_RED_9513_RED_9513", "${lock}_RED_9513_extra", "${lock}_RED_951", "${lock}_red_9513",
+            "${lock}_x_RED_9513", "${lock.substringBeforeLast('_')}_0_RED_9513",
+        )
+        for (reason in invalid) {
+            val row = receipt(-.002131760).copy(reason = reason)
+            assertNull(reason, s.verifiedGreenFloorNetPct9562(row))
+            assertTrue(reason, s.isDirtyForTraining(row))
+        }
+    }
     @Test fun noUnverifiedOrStaleGreenFloorReceiptCanTeachAWinOrALoss() {
         val good = receipt(-.002131760)
         val rejected = listOf(
@@ -43,7 +62,7 @@ class Aate9562GreenFloorReceiptTest {
             good.copy(reason = "$lock|MARK_UNTRUSTED_6882"),
             receipt(.002).copy(proofState = "LIVE_SIG_CONFIRMED"),
         )
-        for (row in rejected) {
+        for (row in rejected + rejected.map { it.copy(reason = "${it.reason}_RED_9513") }) {
             assertNull(s.verifiedGreenFloorNetPct9562(row))
             assertTrue(s.inspect(row).dirty)
         }

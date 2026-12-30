@@ -2760,6 +2760,19 @@ class Executor(
         return adoptSellUnknown8085(mint, pending.signature, pending.route.ifBlank { "LEDGER" }, sellTradeKey, "SIGNED_NOT_RETURNED").signature
     }
 
+    // Check again after each unsigned route failure. A lookup failure must never authorize a second sell.
+    private fun pendingBeforeRescue9886(ts: TokenState, lot: Position, reason: String, generation: Long, key: String): String? {
+        val pending = com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(ts.mint, "SELL")
+        val signed = com.lifecyclebot.engine.sell.ProtectiveBuildRetry9886.signatureBeforeRescue(
+            pending?.signature, TradeVerifier.activeSellSig(ts.mint)
+        ) {
+            generation == BotRuntimeController.currentGeneration() && ts.position.isOpen &&
+                com.lifecyclebot.engine.sell.SellLot.matches(lot, ts.position) &&
+                !com.lifecyclebot.engine.sell.CloseLease.preemptForEmergency8087(ts.mint, reason)
+        } ?: return null
+        return adoptSellUnknown8085(ts.mint, signed, pending?.route ?: "VERIFIER", key, "PENDING_BEFORE_RESCUE_9886").signature
+    }
+
     private fun logRaydiumPending8087(sent: com.lifecyclebot.engine.sell.TxResult8087?, mint: String) {
         if (sent != null && !sent.confirmed) onLog("⏳ RAYDIUM sell ${sent.state}: ${sent.signature.take(16)}… (chain + wallet decide)", mint)
     }
@@ -29717,6 +29730,7 @@ class Executor(
             var sig: String? = null
             var lastBroadcastException: Exception? = null
             var broadcastAttempts = 0
+            var rotatedBuild9886 = false
             // V5.9.495 — UNIVERSAL PUMP-FIRST routing (inlined — no `run { }`
             // lambda so Kotlin smart-cast on `sig` still works downstream).
             // V5.9.492 added PUMP-FIRST for pump.fun mints only. Operator
@@ -29866,10 +29880,23 @@ class Executor(
                     // value within bounds based on real pool state.
                     val dynSlipCap = com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason).coerceAtLeast(currentSlip)
                     if (!ProfitExitTruth8163.acceptQuote(ts, reason, quote!!, dynSlipCap)) return SellResult.FAILED_RETRYABLE
-                    val txResult = buildTxWithRetry(
-                        quote!!, wallet.publicKeyB58, dynamicSlippageMaxBps = dynSlipCap,
-                        senderTipLamports = sellTip8378(c, reason, ts, fastLand7980),
-                    )
+                    val txResult = try {
+                        buildTxWithRetry(
+                            quote!!, wallet.publicKeyB58, dynamicSlippageMaxBps = dynSlipCap,
+                            senderTipLamports = sellTip8378(c, reason, ts, fastLand7980),
+                        )
+                    } catch (build: Exception) {
+                        // The /swap POST spent its own retry budget. Avoid a lease redispatch before trying
+                        // unused direct routes. Signing and broadcasting are outside this catch.
+                        if (!com.lifecyclebot.engine.sell.ProtectiveBuildRetry9886.canRotate(reason, broadcastAttempts,
+                                exitPumpFirst6099 || race8083?.sent == true || closeAuthoritySig != null, build) ||
+                            !directRouteViable8144(ts.mint)) throw build
+                        sig = pendingBeforeRescue9886(ts, pos, reason, routeGeneration9465, sellTradeKey)
+                        quote = null // A direct fill must not be attributed to the failed Jupiter quote.
+                        rotatedBuild9886 = true
+                        try { PipelineHealthCollector.labelInc("SELL_UNSIGNED_BUILD_ROTATE_9886") } catch (_: Throwable) {}
+                        break
+                    }
                     onLog("📊 SELL DEBUG: Transaction built | requestId=${txResult.requestId?.take(16) ?: "none"}", tradeId.mint)
                     LiveTradeLogStore.log(
                         sellTradeKey, ts.mint, ts.symbol, "SELL",
@@ -30046,6 +30073,7 @@ class Executor(
                 }
             }
 
+            if (sig == null && rotatedBuild9886) sig = pendingBeforeRescue9886(ts, pos, reason, routeGeneration9465, sellTradeKey)
             if (sig == null) {
                 val rescueSlip = emergencyDirectSlipBps7807(ts, reason)?.div(100)?.coerceIn(1, 50) ?: 5  // V5.9.1524 — 5% live sell cap; V5.0.7807 B4 emergency rung (<= 50%)
                 val rescueJito = c.jitoEnabled

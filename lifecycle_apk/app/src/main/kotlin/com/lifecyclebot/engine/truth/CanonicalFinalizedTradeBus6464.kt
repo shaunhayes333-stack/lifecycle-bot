@@ -765,6 +765,15 @@ object CanonicalFinalizedTradeBus6464 {
     private class ReportTerminals9330(val revision: Long, val list: List<Envelope>)
     private val reportTerminals9330 = ConcurrentHashMap<String, ReportTerminals9330>()
 
+    /** Report only. The live terminal publisher keys the entry snapshot by the closed position ID. */
+    internal fun reportEntrySetup9886(positionId: String, mint: String, rows: Map<String, Envelope> = canonicalSeen): String? {
+        if (positionId.isBlank() || mint.isBlank()) return null
+        val row = rows[positionId] ?: return null
+        if (!row.terminal || !row.mode.equals("live", true) || row.proofState != "LIVE_FINALIZED" ||
+            row.tradeId != positionId || row.positionId != positionId || row.mint != mint) return null
+        return row.entrySetup.takeIf { it.isNotBlank() }
+    }
+
 
     /**
      * V5.0.7018 — the positionIds this bus has actually seen.

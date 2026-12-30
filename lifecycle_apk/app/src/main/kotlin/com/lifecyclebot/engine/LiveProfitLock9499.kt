@@ -112,7 +112,11 @@ internal object LiveProfitLock9499 {
         val before = book.saved(key)
         if (lastFresh9513.size > KEYS_9513) { lastFresh9513.clear(); firstRed9513.clear() }
         val prevFresh9513 = lastFresh9513.put(key, p.markAtMs)
-        if (before != null && p.pnlPct < 0.0) firstRed9513.putIfAbsent(key, p.markAtMs)
+        // The sell estimate already includes exit costs. Only an untouched
+        // canonical lot can prove the separate entry charge on this basis.
+        val fee = p.runnerEntryFeePct.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        val afterEntryPct = p.pnlPct - fee
+        if (before != null && afterEntryPct < 0.0) firstRed9513.putIfAbsent(key, p.markAtMs)
         if (newPositiveMark && before == null && checkpoint != null && p.markAtMs <= checkpoint.floorMarkAtMs &&
             checkpoint.sameFloorBasis(p.unitCost9565, p.peakPct)) return
         if (restoreFloor != null && (before == null || restoreFloor > before)) book.restoreLevel9565(key, restoreFloor)
@@ -146,8 +150,13 @@ internal object LiveProfitLock9499 {
         if (ts.position !== lot) return
         // Retain the policy return separately from the candidate level.
         val candidate9593 = if (newPositiveMark) LossRecovery9593.floorFor9593(candidate, p.peakPct, lot.costSol) else candidate
+        // Leave the launch minute, forecast slides, banked lots and the
+        // established +20% ratchet alone. No polling time counts as a quote.
+        val sustained = if (newPositiveMark && usesRunnerFloor && lot.entryTime > 0L &&
+            p.markAtMs - lot.entryTime >= 60_000L && fee > 0.0)
+            GreenFloor8363.sustainedLevel9886(p.peakPct, fee) else Double.NaN
         val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate9593, CoinExit9452.SELL_RETRY_MS_9452,
-            heldQuote = p.heldQuote?.observedAtMs == p.markAtMs)
+            heldQuote = p.heldQuote?.observedAtMs == p.markAtMs, sustainedLevel = sustained)
         val floor = book.saved(key) ?: return
         // Save the unchanged sliding calculation on the normal position checkpoint.
         // No write on cached prints or on the hot path to disk; no saved sell intent.
@@ -174,7 +183,7 @@ internal object LiveProfitLock9499 {
         if (aboveEntry9880(p.pnlPct, p.runnerEntryFeePct) &&
             com.lifecyclebot.engine.truth.RunnerHold9807.holds(ts.mint, lot.positionId, p.pnlPct, now)) return book.held9879(key, trigger, now)
         offers.incrementAndGet()
-        if (p.pnlPct < 0.0) redSales9513.incrementAndGet() else greenSales9513.incrementAndGet()
+        if (afterEntryPct < 0.0) redSales9513.incrementAndGet() else greenSales9513.incrementAndGet()
         if (prevFresh9513 != null) keep9513(blindMs9513, p.markAtMs - prevFresh9513)
         firstRed9513.remove(key)?.let { keep9513(redToSaleMs9513, now - it) }
         lastFresh9513.remove(key)
@@ -182,7 +191,7 @@ internal object LiveProfitLock9499 {
         // the process-unique verified cost epoch, as well as the mark.
         if (sent9724.size > KEYS_9513) sent9724.clear()
         sent9724[ts.mint + "|" + trigger + "_" + key.substringAfterLast('|')] = key
-        sell(ts, 1.0, PREFIX + trigger + "_" + key.substringAfterLast('|') + tail9513(p.pnlPct))
+        sell(ts, 1.0, PREFIX + trigger + "_" + key.substringAfterLast('|') + tail9513(afterEntryPct))
     }
 
     // V5.0.9724 §A_LOCK_REFUSED_BEFORE_IT_WAS_SENT_ASKS_AGAIN_AT_ONCE. 23 Dec, 5f8DVe (peak +33.5 %, floor +13.4 %): the bank

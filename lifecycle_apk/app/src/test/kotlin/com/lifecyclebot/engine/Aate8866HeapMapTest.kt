@@ -210,6 +210,19 @@ class Aate8866HeapMapTest {
         assertEquals(HeapMapCore8866.mix8866(4096L), HeapMapCore8866.mix8866(4096L))
     }
 
+    @Test fun debugMapCannotSuspendTheFocusHandoffOrRepeatOnResume() {
+        val src = File("src/main/kotlin/com/lifecyclebot/ui/PipelineHealthActivity.kt").readText()
+        val create = src.substringAfter("override fun onCreate(").substringBefore("private var deviceHeapRequested")
+        assertTrue(create.contains("FLAG_DEBUGGABLE") && create.contains("deviceHeapRequested = true"))
+        assertFalse(create.contains("HeapMap8866.start8866"))
+        val capture = src.substringAfter("val captureDeviceHeap = Runnable {").substringBefore("private fun scheduleDeviceHeap")
+        assertTrue(capture.contains("deviceHeapRequested && activityVisible && !destroyed && !isFinishing && hasWindowFocus()"))
+        assertTrue(capture.indexOf("deviceHeapRequested = false") in 0 until capture.indexOf("HeapMap8866.start8866"))
+        assertTrue(src.contains("mainHandler.postDelayed(captureDeviceHeap, 1_000L)"))
+        assertTrue(src.substringAfter("override fun onWindowFocusChanged(").substringBefore("override fun onResume").contains("scheduleDeviceHeap(hasFocus)"))
+        assertTrue(src.substringAfter("override fun onPause()").substringBefore("super.onPause()").contains("removeCallbacks(captureDeviceHeap)"))
+    }
+
     @Test fun theDumpIsASecretAndTheMapIsOptIn() {
         fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
         val map = src("engine/HeapMap8866.kt")

@@ -98,12 +98,21 @@ def orbit_pixels(box):
     # An ADB transport failure is not a stationary frame. Retry at most twice;
     # all five samples must still be real complete frames, or the gate fails.
     last = None
+    # A broken exec-out stream can repeat exit 255. The shell protocol without
+    # a PTY keeps raw bytes intact and carries stderr separately on this emulator.
     for attempt in range(3):
+        transport = ("exec-out",) if attempt == 0 else ("shell", "-T")
         try:
-            return raw_orbit_pixels(adb("exec-out", "screencap", timeout=5), box)
+            return raw_orbit_pixels(adb(*transport, "screencap", timeout=5), box)
         except (ValueError, struct.error, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             last = exc
-            TRANSIENT_SCREENSHOT_FAILURES.append(f"{type(exc).__name__}: {str(exc)[:300]}")
+            stderr = getattr(exc, "stderr", None) or b""
+            if isinstance(stderr, bytes):
+                stderr = stderr.decode(errors="replace")
+            detail = " ".join(stderr.split())[:300]
+            TRANSIENT_SCREENSHOT_FAILURES.append(
+                f"attempt={attempt + 1} {' '.join(transport)} {type(exc).__name__}: {str(exc)[:300]} stderr={detail or '-'}"
+            )
             path = Path(os.environ["GITHUB_WORKSPACE"]) / "device_checks_8418" / "motion_screenshot_transients.log"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("\n".join(TRANSIENT_SCREENSHOT_FAILURES) + "\n")

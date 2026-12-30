@@ -106,7 +106,7 @@ object PositionDisplayTruth8078 {
                     "key=${scope.mint}|${scope.positionId}|${scope.entryTime}|${scope.generation}|${accepted.epoch} " +
                         "mark=$at read=$nowMs raw=${q.rawQty} source=${q.source} pool=${q.reservePool9499} " +
                         "outSol=${q.proceedsSol} basisSol=${v.costSol} netSol=${v.pnlSol} netPct=${v.pnlPct} " +
-                        "peakPct=${accepted.peak} withinFloorAge=${com.lifecyclebot.engine.ProfitFloorBook9499.fresh(at, nowMs)}")
+                        "peakPct=${accepted.peak} withinFloorAge=${com.lifecyclebot.engine.ProfitFloorBook9499.markFresh9843(at, nowMs)}")
             } catch (_: Exception) { /* No effect on the verified witness. */ }
         }
     }

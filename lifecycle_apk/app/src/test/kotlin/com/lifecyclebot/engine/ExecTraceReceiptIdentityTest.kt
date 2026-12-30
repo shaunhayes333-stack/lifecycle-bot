@@ -3,6 +3,7 @@ package com.lifecyclebot.engine
 import com.lifecyclebot.engine.truth.EconomicEventSchema6464.Buy
 import com.lifecyclebot.engine.truth.EconomicEventSchema6464.Sell
 import com.lifecyclebot.engine.truth.ExecTrace9087
+import com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464
 import java.math.BigInteger
 import org.junit.Assert.*
 import org.junit.Test
@@ -89,5 +90,29 @@ class ExecTraceReceiptIdentityTest {
         val sold = ExecTrace9087.sellMoney9607(leg("SELL"), listOf(b.copy(positionId = "prior"), p))!!
         assertTrue(sold.entryPriceUsd.isNaN())
         assertEquals(p.allocatedCostBasisSol, sold.entryCostSol, 1e-10)
+    }
+    @Test fun stageReportKeepsTheProposalSeparateFromTheClosedLotSetup() {
+        val close = leg("SELL", "AB").apply {
+            stage9806 = " stage9806{buy=CONTROLLED_MARKUP hold=CONTROLLED_MARKUP(0x) sell=CONTROLLED_MARKUP setup=NO_TRIGGER}"
+        }
+        val sold = ExecTrace9087.sellMoney9607(close, listOf(b, p, f))!!
+        val exact = CanonicalFinalizedTradeBus6464.Envelope("lot", 5001, -.001, -6.58, mint, "MOONSHOT",
+            mode = "live", proofState = "LIVE_FINALIZED", entrySetup = "DIAMOND_HANDS_RUNNER")
+        val next = exact.copy(tradeId = "next", positionId = "next", entrySetup = "OTHER_SETUP")
+        fun report(row: CanonicalFinalizedTradeBus6464.Envelope) =
+            ExecTrace9087.saleStage9886(close, sold) { id, m ->
+                CanonicalFinalizedTradeBus6464.reportEntrySetup9886(id, m, mapOf("lot" to row, "next" to next))
+            }
+        assertEquals(close.stage9806.replace(" setup=", " setup=DIAMOND_HANDS_RUNNER proposedSetup="), report(exact))
+        for (invalid in listOf(next, exact.copy(positionId = "next"), exact.copy(tradeId = "next"),
+            exact.copy(mint = "OtherMint"), exact.copy(mode = "paper"), exact.copy(proofState = "LIVE_SIG_CONFIRMED"),
+            exact.copy(terminal = false), exact.copy(entrySetup = ""))) {
+            assertTrue(report(invalid).contains(" setup=UNKNOWN proposedSetup=NO_TRIGGER"))
+        }
+        val partial = ExecTrace9087.sellMoney9607(leg("SELL", "AA"), listOf(b, p, f))!!
+        for (receipt in listOf(null, partial)) {
+            val stage = ExecTrace9087.saleStage9886(close, receipt) { _, _ -> error("unresolved and partial sales cannot claim a terminal setup") }
+            assertTrue(stage.contains(" setup=UNKNOWN proposedSetup=NO_TRIGGER"))
+        }
     }
 }
