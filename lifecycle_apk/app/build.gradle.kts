@@ -161,6 +161,10 @@ android {
                 it.systemProperty("java.net.useSystemProxies", "false")
                 // V5.0.8623 — the Cortex voter graph is retired on the device; its own unit tests keep exercising it (Cortex7885).
                 it.systemProperty("aate.cortexVoterGraph8623", "on")
+                if (project.hasProperty("laneProfile")) {
+                    it.systemProperty("aate.laneProfile", "1")
+                    it.jvmArgs("-XX:StartFlightRecording=filename=${rootProject.projectDir}/lane_profile.jfr,settings=profile,dumponexit=true")
+                }
             }
         }
     }
