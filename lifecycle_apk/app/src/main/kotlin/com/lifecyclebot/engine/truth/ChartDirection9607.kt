@@ -749,7 +749,7 @@ object ChartDirection9607 {
      * launch like you treat a coin at 2 million"); 9910's one fraction of cap would need about 3,400 SOL net in a minute of a
      * $2,000,000 coin. Always: its signed wallets of the last minute (BuyerFlow8666, under a minute old) show three or more
      * distinct buyers, its wave keeps three buys after the wallet cap and the graduation boost, and more SOL is bought than sold.
-     *  - A coin with a full window of its own tape before this one: its wave buys at [TOP_PACE_X_9911] times or more its own
+     *  - A coin with a full window of its own tape before this one (9963: see TOP_PACE_X_9911): its wave buys at [TOP_PACE_X_9911] times or more its own
      *    earlier pace, with a buyer share no lower than its own earlier share. Report 31 Dec 05:12, runner chart buckets at a
      *    new high: FpC2Ng 30-60 s x2.19, 24.89 SOL bought / 2.55 sold against 2.08 bought before (12x, supported; then x4.53);
      *    Dittmann 15-30 s x1.70, 53.65 / 36.73 against 20.17 (2.7x, supported; then x3.05); FELON 30-60 s x2.41, 20.10 / 7.74
@@ -761,7 +761,16 @@ object ChartDirection9607 {
      * stall still bind. 71yxWD and every protected record kept no wallet read and replay unchanged.
      */
     internal const val TOP_NET_SHARE_9910 = 0.10
-    internal const val TOP_PACE_X_9911 = 2.0
+    // V5.0.9963 (R936 amended) — owner 31 Dec on 5.0.9955: "its interpreting that data wrong". A coin carried up by its own
+    //    buyers keeps buying at its own pace; it does not double it. Twice its earlier pace and no lower a buy share than
+    //    before read a strong, steady run as unsupported: FELON (20.10 bought / 7.74 sold in 30 s against 25.39 / 8.73 before,
+    //    0.8x its pace and a 72 % against 74 % buy share) waited and then ran x22.3; New_year (m53ZCH) waited AT_TOP_NO_PULLBACK
+    //    50 times at +139.5 % in 60 s with 216 prints and ran +114 % past its first wait. Now its buying must not have faded
+    //    under half its own earlier pace, and its buyers must hold their earlier share or outbuy its sellers two to one by SOL.
+    //    Three or more net-buying wallets, no one wallet over half, more bought than sold, the thin-at-top read (R311), the
+    //    fresh selling turn and the stall all still bind.
+    internal const val TOP_PACE_X_9911 = 0.5
+    internal const val TOP_BUY_SELL_X_9963 = 2.0
     internal const val ONE_BUY_SHARE_9928 = 0.5
     internal fun topSupport9910(w: Wave9735, distinctBuyers60s: Int, viewAtMs: Long, mcapSol: Double, nowMs: Long,
                                 spread: com.lifecyclebot.engine.market.BuyerFlow8666.Spread9930? = null): Boolean {
@@ -785,7 +794,8 @@ object ChartDirection9607 {
             val priorBuy = (w.lifeBuySol - w.buySol).coerceAtLeast(0.0)
             val priorSell = (w.lifeSellSol - w.sellSol).coerceAtLeast(0.0)
             val pace = buy / w.flowMs >= TOP_PACE_X_9911 * priorBuy / priorMs
-            val share = priorBuy + priorSell <= 0.0 || buy / (buy + sell) >= priorBuy / (priorBuy + priorSell)
+            val share = priorBuy + priorSell <= 0.0 || buy / (buy + sell) >= priorBuy / (priorBuy + priorSell) ||
+                buy >= TOP_BUY_SELL_X_9963 * sell
             return pace && share
         }
         return mcapSol.isFinite() && mcapSol > 0.0 && buy - sell >= TOP_NET_SHARE_9910 * mcapSol

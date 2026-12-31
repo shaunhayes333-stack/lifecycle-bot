@@ -35,8 +35,13 @@ class Aate9910TopSupportTest {
         assertTrue(s(wave(44, 24.89, 2.55, 26.97, 4.12, 60_000L, 30_000L)))
         // Dittmann, 15-30 s at x1.70: 53.65 / 36.73 against 20.17 / 20.72 before: supported (then x3.05)
         assertTrue(s(wave(93, 53.65, 36.73, 73.82, 57.45, 30_000L, 15_000L)))
-        // FELON, 30-60 s at x2.41: 20.10 / 7.74 against 25.39 / 8.73 before: under twice its own pace, waits
-        assertFalse(s(wave(19, 20.10, 7.74, 45.49, 16.47, 60_000L, 30_000L)))
+        // FELON, 30-60 s at x2.41: 20.10 / 7.74 against 25.39 / 8.73 before: 0.8x its pace, two to one buying (5.0.9963:
+        //    supported; it waited on 9911's twice-its-pace test and then ran x22.3)
+        assertTrue(s(wave(19, 20.10, 7.74, 45.49, 16.47, 60_000L, 30_000L)))
+        // buying that faded under half its own pace still waits: 5.00 / 0.50 in 30 s against 25.39 / 8.73 before
+        assertFalse(s(wave(9, 5.00, 0.50, 30.39, 9.23, 60_000L, 30_000L)))
+        // buyers under their earlier share and under two to one: 12.0 / 8.0 against 25.39 / 8.73 before
+        assertFalse(s(wave(12, 12.0, 8.0, 37.39, 16.73, 60_000L, 30_000L)))
         // Hovericius, 1-2 m at x2.47: 24.61 / 26.45, sellers ahead
         assertFalse(s(wave(47, 24.61, 26.45, 38.55, 31.14, 120_000L, 60_000L)))
         // a $2,000,000 coin is judged on its own pace, not on a share of its cap

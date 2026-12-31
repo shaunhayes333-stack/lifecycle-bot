@@ -12777,6 +12777,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/BuyerFlow8666.kt",
           "contains": "if (creator != null && w == creator) { if (!buy) creatorSold += s; continue }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "internal const val TOP_PACE_X_9911 = 0.5"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "buy >= TOP_BUY_SELL_X_9963 * sell"
         }
       ],
       "history": [
@@ -12803,6 +12811,12 @@
           "change": "Support read by wallet: each wallet's net SOL, creator's buys left out, largest wallet at most half and left out (9928 read one print as one wallet).",
           "datamap": "## 5.0.9930. Support at the high is read by wallet: each wallet's net SOL, the creator's buys left out, no one wallet over half (R936 amended)",
           "approval": "Owner 31 Dec 2026: \"1 is ok if the token supports it\"; \"build anything thats common sense as you come across it\"."
+        },
+        {
+          "version": "5.0.9963",
+          "change": "Support at the high: buying at least half its own earlier pace (was twice) and buyers holding their earlier share or outbuying sellers 2:1. FELON (waited, ran x22.3), New_year m53ZCH (waited 50x, ran +114%).",
+          "datamap": "5.0.9963",
+          "approval": "Shauno 31 Dec: 'its interpreting that data wrong'"
         }
       ]
     },

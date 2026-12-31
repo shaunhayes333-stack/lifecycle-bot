@@ -1,15 +1,11 @@
 {
-  "version": "5.0.9962",
-  "baseline": "9b6d882caba629f599fbae5f118183c9f6391fe4",
+  "version": "5.0.9963",
+  "baseline": "d2a418d979af47e6526e2fd6306b076ffdb6c189",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Helius's per-coin frames stop building a JSON tree and four list copies each.",
-  "authority": {
-    "entry": "No change: the same answers, fewer queries.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "A coin carried up by its own buyers keeps buying at its own pace; reading support as half its earlier pace with buyers holding share or 2:1 lets FELON- and New_year-like runs through the at-the-top wait, while fading buying, sellers ahead and one-wallet pumps still wait.",
+  "authority": "Shauno 31 Dec 2026: 'its interpreting that data wrong'; R936 amended.",
   "regression_risks": [
-    "A frame layout the reader does not know falls back to the tree"
+    "More buys at a coin's high: a run that tops right after may be bought; R311 thin-at-top, fresh selling turn and stall still bind."
   ],
   "metrics": {
     "discovery": {
@@ -68,22 +64,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9962FastLogsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9962FastLogsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9962FastLogsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9962FastLogsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c8250e9639742c3ba6f2fd95b999bdacb6f67d1daa411bf05f38aa9eee23fe0b",
+    "tested_change": "69eddee042afe0e2b5f6391323ea1bc14b89e509211f1911be515110360db5ae",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9955: WS_HELIUS_9453 80 MB / 21 min, 4 KB/run.",
-    "No phone run of 5.0.9962 exists."
+    "Report 31 Dec 05:12 runner charts: FELON 30-60 s 20.10/7.74 vs 25.39/8.73 before waited, then x22.3; FpC2Ng, Dittmann supported before and after; Hovericius waits before and after.",
+    "5.0.9955 report 185234: m53ZCH AT_TOP_NO_PULLBACK x50, latest 60s +139.5% 5m +610.5% tape=216, price since +114.0%.",
+    "No phone run of 5.0.9963 exists."
   ]
 }
