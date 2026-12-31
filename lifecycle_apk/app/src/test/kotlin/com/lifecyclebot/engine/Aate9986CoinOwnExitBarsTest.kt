@@ -22,7 +22,7 @@ class Aate9986CoinOwnExitBarsTest {
         // usual 42, own moves 2 → bar 48; a quiet coin's bar sits well under the old 55-58 setting, a noisy one's above it
         assertEquals(48.0, ExitBar9983.bar9983(listOf(40.0, 42.0, 44.0, 42.0, 40.0, 42.0, 44.0), ExitBar9983.K_9983)!!, 1e-9)
         assertEquals(44.0, ExitBar9983.bar9983(listOf(40.0, 42.0, 44.0, 42.0, 40.0, 42.0, 44.0), 1.0)!!, 1e-9)
-        assertEquals(70.0, ExitBar9983.bar9983(listOf(40.0, 50.0, 40.0, 50.0, 40.0, 50.0), ExitBar9983.K_9983)!!, 1e-9)
+        assertEquals(75.0, ExitBar9983.bar9983(listOf(40.0, 50.0, 40.0, 50.0, 40.0, 50.0), ExitBar9983.K_9983)!!, 1e-9)   // usual 45, own moves 10
     }
 
     @Test fun noteReturnsOnlyTheEarlierScores() {

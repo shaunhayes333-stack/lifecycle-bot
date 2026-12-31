@@ -1,11 +1,15 @@
 {
-  "version": "5.0.9995",
-  "baseline": "afb5bb1565a04c456b13f036091a3b56b1926700",
+  "version": "5.0.9996",
+  "baseline": "3576ffea0b7174cae6c5b101af73b8e525018a17",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Aate8723PayingCellTest pinned the structural refusal's text from before 5.0.9978 named its check; the pin now names it. No app code changes.",
-  "authority": "Owner standing rule 28 Dec: fix every CI failure in the next build.",
+  "hypothesis": "Main builds green.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "None: a test file only."
+    "None: tests only."
   ],
   "metrics": {
     "discovery": {
@@ -51,12 +55,7 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     }
   },
-  "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHourReader9994.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt"
-  ],
+  "sources": [],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/entry_guard_9529.py",
@@ -66,20 +65,19 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8723PayingCellTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt"
   ],
   "non_regression": {
     "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d514a04083488c59e552d640b877db8b83f871e4b981096ae50a1d1cd485047f",
+    "tested_change": "2caf8c3afb0528a8d645c6ca84d391390b44576cc6f1290544eb84781eb67732",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "CI run 53026505661 (5.0.9988): Aate8723PayingCellTest line 67 failed on the old text."
+    "GitHub 5.0.9988: these two failures; fixed here."
   ]
 }

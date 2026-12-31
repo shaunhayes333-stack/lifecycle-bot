@@ -14399,6 +14399,12 @@
           "approval": "Owner 1 Jan 2027 04:45 (Brisbane): \"build are failing\"; 28 Dec: \"ensure we dont carry forward errors add the fix to the next build if not done already\".",
           "datamap": "## 5.0.9985. 9977's red advisor tests fixed (R513)",
           "change": "Before: GitHub failed 5.0.9977 on seven tests: six read 'LlmParameterTuner' in a comment of AutoPipelineAdvisor6462, one found six tuner keys read by locked files but not governed. After: the comment names 'the tuner'; the six keys are governed."
+        },
+        {
+          "version": "5.0.9996",
+          "approval": "Owner 1 Jan 2027 04:45 (Brisbane): \"build are failing\"; 28 Dec: \"ensure we dont carry forward errors add the fix to the next build if not done already\".",
+          "datamap": "## 5.0.9996. Two of my test pins fixed (R513, R515)",
+          "change": "Before: GitHub run 53026505661 (5.0.9988) failed Aate9977AdvisorPerCoinTest (it still used entryCooldownSec as an ungoverned key, governed since 5.0.9985) and Aate9986CoinOwnExitBarsTest (an expected bar of 70 where the arithmetic gives 75: usual 45 plus 3 moves of 10). After: the first uses behaviorAggressionLevel; the second expects 75."
         }
       ]
     },

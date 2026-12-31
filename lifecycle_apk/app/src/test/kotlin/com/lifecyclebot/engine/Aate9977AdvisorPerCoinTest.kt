@@ -45,8 +45,8 @@ class Aate9977AdvisorPerCoinTest {
     @Test fun noSettingMovesWithoutCoinsAndItsReplay() {
         assertNotNull(LlmParameterTuner.evidence9977("stopLossPct", listOf("JDwf31")))          // a locked rule governs it
         assertNotNull(LlmParameterTuner.evidence9977("exitScoreThreshold", listOf("JDwf31")))
-        assertEquals("no coins named (R513)", LlmParameterTuner.evidence9977("entryCooldownSec", emptyList()))
-        assertNotNull(LlmParameterTuner.evidence9977("entryCooldownSec", listOf("JDwf31")))     // no replay registered
+        assertEquals("no coins named (R513)", LlmParameterTuner.evidence9977("behaviorAggressionLevel", emptyList()))
+        assertNotNull(LlmParameterTuner.evidence9977("behaviorAggressionLevel", listOf("JDwf31")))     // no replay registered
         for (k in LlmParameterTuner.allowedKeys()) assertNotNull(k, LlmParameterTuner.evidence9977(k, listOf("JDwf31")))
     }
 

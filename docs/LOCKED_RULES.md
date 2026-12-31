@@ -1943,3 +1943,9 @@ Before: the memory read the current wallet's chain history; old buys had no shar
 
 ## R634. The per-coin reads of the trade tape share one read connection (5.0.9994)
 CoinLifeTape9603, TradeRing9958, TapeCandles9291, CoinTrades9914 and LaunchHour8628's per-coin reads (witnessed9573, tail8861, prints9248, history9257) read the tape through LaunchHourReader9994's one read-only connection, with the same queries; none opens the database itself. Coordinator, 31 Dec: flip the next biggest CPU and memory jobs, same outputs, one build each. Test: Aate9994TapeReaderTest.
+
+## R513 history (5.0.9996)
+
+Owner 1 Jan 2027 04:45 (Brisbane): "build are failing"; 28 Dec: "ensure we dont carry forward errors add the fix to the next build if not done already".
+
+Test pins only: Aate9977AdvisorPerCoinTest names an ungoverned key; Aate9986CoinOwnExitBarsTest expects 75 for scores 40/50 alternating (usual 45 plus 3 of its own moves of 10).

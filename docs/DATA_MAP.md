@@ -13966,3 +13966,7 @@ Checked: Aate9994TapeReaderTest. No phone run of 5.0.9994 exists.
 
 ## 5.0.9995. A stale test pin from 9978 follows the named structure check
 - Test only: Aate8723PayingCellTest pins the structural refusal with its named basis (5.0.9978, R951). No app code changed.
+
+## 5.0.9996. Two of my test pins fixed (R513, R515)
+
+Test pins only; no app change.
