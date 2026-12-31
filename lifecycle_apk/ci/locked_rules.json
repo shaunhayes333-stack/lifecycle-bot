@@ -14004,6 +14004,31 @@
           "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: row-by-row persistence, CoinGrades9286.persistAndProcess, HiveSqlRows8681)."
         }
       ]
+    },
+    {
+      "id": "R622_HELIUS_LOG_FRAMES_WITHOUT_A_TREE_9962",
+      "rule": "HeliusWebSocket reads a standard logsNotification frame without a JSONObject tree and decodes it over one list of lines; an unusual frame and every other reply go through the tree.",
+      "owner": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\"",
+      "evidence": "5.0.9955: WS_HELIUS_9453 80 MB in 21 min (20,245 frames).",
+      "datamap": "## 5.0.9962. Helius's per-coin log frames are read without a JSON tree (R622)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+          "contains": "            if (fastLogs9962(text)) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+          "contains": "parseLogs9962(f.sig, f.logs, false, mint8397, slot, text.length)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9962",
+          "change": "Added.",
+          "datamap": "## 5.0.9962. Helius's per-coin log frames are read without a JSON tree (R622)",
+          "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: the curve/chain tape intake)."
+        }
+      ]
     }
   ]
 }

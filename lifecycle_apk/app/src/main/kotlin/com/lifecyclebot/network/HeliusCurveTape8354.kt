@@ -1127,6 +1127,17 @@ object HeliusCurveTape8354 {
         return null
     }
 
+    /** Pure (V5.0.9962, R622): the non-negative integer right after [key] in [text], or null. */
+    internal fun longAfter9962(text: String, key: String): Long? {
+        val k = text.lastIndexOf(key)
+        if (k < 0) return null
+        var i = k + key.length
+        while (i < text.length && text[i] == ' ') i++
+        var v = 0L; var any = false
+        while (i < text.length && text[i] in '0'..'9') { v = v * 10 + (text[i] - '0'); i++; any = true }
+        return if (any) v else null
+    }
+
     /** V5.0.9725 — FreeTape9725's reader: one frame of the free node's program stream, taped the same way as Helius's. */
     internal fun onFreeFrame9725(text: String, arrivedMs: Long, link: Long) = enqueueLogs9247(text, arrivedMs, link)
 

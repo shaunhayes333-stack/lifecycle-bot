@@ -13737,3 +13737,13 @@ What was wrong. 5.0.9955's CPU frames: HiveSqlRows8681.row 2.5 %, CoinGrades9286
 Replaced code. engine/truth/NativeKeySet9961.kt: a set of 64-bit key hashes in a NativeMemory9729 block (outside the heap), open addressing; "no" is exact, "maybe" still reads the table. HiveSqlRows8681.aggregate answers a key the book does not hold with null and no query (the set is filled once in the background and by every write). HiveEdge8000 drops only the written keys from its read cache and counts the book at most once a minute (an empty count is read again). CoinGrades9286.warm and warmOnDiscovery skip a coin with no settled lot (the set is filled from the table once, then by every settled save; a table it cannot be filled from is asked every time).
 
 Checked: Aate9961KeySetTest, Aate8681HiveBookTest (the JVM book never fills its set: every ask is a query, as before). No phone run of 5.0.9961 exists.
+
+## 5.0.9962. Helius's per-coin log frames are read without a JSON tree (R622)
+
+Owner, 31 December 2026 (Brisbane): "the fucking memory issues were worked on all night. wtf"; "I fucking told you to flip the processes to newer smarter fsster better code type".
+
+What was wrong. 5.0.9955: HeliusWebSocket's frame handler made 80 MB in 21 minutes (WS_HELIUS_9453, 20,245 frames, 4 KB each). Every logsNotification became a JSONObject tree; its log lines were copied into new lists four times (the PumpSwap pass, twice for the owned-log check, the swap-text pass), the frame was written back out to text once more just to measure it, and the coin's address was base58-decoded on every frame.
+
+Replaced code. HeliusWebSocket.parseMessage first tries fastLogs9962: the signature and log lines are read in place (HeliusCurveTape8354.parseLogsFrame9654, already the curve tape's reader), the subscription id and slot by HeliusCurveTape8354.longAfter9962. parseLogsNotification became parseLogs9962 over one list (no copies), measures the frame by its own length, and keeps each coin's decoded address. A frame with escaped text or an error, and every reply that is not a logsNotification, still goes through the tree.
+
+Checked: Aate9962FastLogsTest. No phone run of 5.0.9962 exists.

@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9961",
-  "baseline": "07dc0689035883319cf5959a0f0e4539d2600b7a",
+  "version": "5.0.9962",
+  "baseline": "9b6d882caba629f599fbae5f118183c9f6391fe4",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The learners' hive reads and the grade writer stop querying SQLite for keys nobody stored.",
+  "hypothesis": "Helius's per-coin frames stop building a JSON tree and four list copies each.",
   "authority": {
     "entry": "No change: the same answers, fewer queries.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "Until the hive key set is filled at start, every ask is a query, as before",
-    "The book's key count in the report can be up to a minute old"
+    "A frame layout the reader does not know falls back to the tree"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "A key-hash set outside the heap answers 'not stored' before any query; per-key cache invalidation.",
-      "measure": "HiveSqlRows8681.row and CoinGrades9286 CPU frames and absentNotAsked9961 on the phone against 5.0.9955.",
-      "acceptance": "Both frames leave the hot list.",
-      "missing": "No phone run of 5.0.9961 exists."
+      "mechanism": "Signature and log lines read in place; one list per frame.",
+      "measure": "WS_HELIUS_9453 KB/run on the phone against 5.0.9955 (4 KB/run).",
+      "acceptance": "WS_HELIUS_9453 falls well under 4 KB a frame.",
+      "missing": "No phone run of 5.0.9962 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,10 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeKeySet9961.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveBook8681.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveEdge8000.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,25 +68,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8681HiveBookTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9962FastLogsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveBook8681.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveEdge8000.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeKeySet9961.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9962FastLogsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9962FastLogsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "e7cedbc587dd415d4b3c65fa5874c6347538e0cb1aace71307165f98f10ee71e",
+    "tested_change": "c8250e9639742c3ba6f2fd95b999bdacb6f67d1daa411bf05f38aa9eee23fe0b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9955: HiveSqlRows8681.row 2.5 %, CoinGrades9286.persistAndProcess9320 1.3 % of CPU frames.",
-    "No phone run of 5.0.9961 exists."
+    "5.0.9955: WS_HELIUS_9453 80 MB / 21 min, 4 KB/run.",
+    "No phone run of 5.0.9962 exists."
   ]
 }

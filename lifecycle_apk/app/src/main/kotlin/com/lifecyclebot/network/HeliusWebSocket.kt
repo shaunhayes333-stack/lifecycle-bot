@@ -946,6 +946,7 @@ class HeliusWebSocket(
 
     private fun parseMessage(text: String) {
         try {
+            if (fastLogs9962(text)) return
             val msg    = NetParseGuard8305.parseObject8305("HELIUS_LOGS", text, NetParseGuard8305.FRAME_CAP_TX_8305) ?: return  // V5.0.8305
             val method = msg.optString("method", "")
             // V5.0.7803 — request id -> server subscription id. Late ACKs for
@@ -1027,7 +1028,10 @@ class HeliusWebSocket(
                     // reads: unsubscribe it instead of silently paying for it.
                     if (!subscriptionToMint7765.containsKey(params.optInt("subscription", -1))) unsubscribeOrphan7807("logsUnsubscribe", params.optInt("subscription", -1))
                     val mint8397 = subscriptionToMint7765[params.optInt("subscription", -1)].orEmpty()
-                    parseLogsNotification(value, mint8397, result.optJSONObject("context")?.optLong("slot") ?: 0L)
+                    val logsJ = value.optJSONArray("logs")
+                    val failed9962 = value.opt("err") != null && value.opt("err") != JSONObject.NULL
+                    if (logsJ != null) parseLogs9962(value.optString("signature", ""), (0 until logsJ.length()).map { logsJ.optString(it, "") },
+                        failed9962, mint8397, result.optJSONObject("context")?.optLong("slot") ?: 0L, value.toString().length)
                     if (!onFree9723 && ((decisionTape8397.tracked(mint8397) &&
                         !decisionTape8397.noteBytes(mint8397, text.length, System.currentTimeMillis())) ||
                         !com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.dailyRoom8397()))
@@ -1050,18 +1054,43 @@ class HeliusWebSocket(
      * We look for swap-related log messages to extract trade data.
      * Helius enhanced API enriches these with parsed token amounts.
      */
-    private fun parseLogsNotification(value: JSONObject, mint: String, slot: Long) {
-        val logs = value.optJSONArray("logs") ?: return
-        val sig  = value.optString("signature", "")
+    /**
+     * V5.0.9962 (R622) — 5.0.9955: this handler made 80 MB in 21 min (WS_HELIUS_9453, 4 KB a frame, 20,245 frames): every
+     * logsNotification was parsed into a JSONObject tree and its logs copied into lists four times. A standard frame is now read
+     * without a tree (HeliusCurveTape8354.parseLogsFrame9654: the signature and the log lines, nothing else), with the
+     * subscription and the slot read in place; an unusual frame (escaped text, an error) still goes through the tree.
+     */
+    private fun fastLogs9962(text: String): Boolean {
+        if (!text.startsWith("{") || text.indexOf("\"logsNotification\"") !in 0..80) return false
+        val f = HeliusCurveTape8354.parseLogsFrame9654(text) ?: return false
+        val sub = HeliusCurveTape8354.longAfter9962(text, "\"subscription\":") ?: return false
+        val slot = HeliusCurveTape8354.longAfter9962(text, "\"slot\":") ?: 0L
+        val subId = sub.toInt()
+        if (!subscriptionToMint7765.containsKey(subId)) unsubscribeOrphan7807("logsUnsubscribe", subId)
+        val mint8397 = subscriptionToMint7765[subId].orEmpty()
+        fastFrames9962.incrementAndGet()
+        parseLogs9962(f.sig, f.logs, false, mint8397, slot, text.length)
+        if (!onFree9723 && ((decisionTape8397.tracked(mint8397) &&
+            !decisionTape8397.noteBytes(mint8397, text.length, System.currentTimeMillis())) ||
+            !com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.dailyRoom8397()))
+            releaseTokens7948 { it != mint8397 }
+        return true
+    }
+
+    private val fastFrames9962 = java.util.concurrent.atomic.AtomicLong()
+    private val mintBytes9962 = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+
+    private fun parseLogs9962(sig: String, logs: List<String>, failed: Boolean, mint: String, slot: Long, frameBytes: Int) {
         if (sig.isBlank() || mint.isBlank()) return
         if (undecodedStreamSpent8096(mint)) return
-        if (value.opt("err") != null && value.opt("err") != JSONObject.NULL) return
+        if (failed) return
         // V5.0.7765 — pump.fun emits its TradeEvent as an Anchor `Program data:` log:
         // 8-byte discriminator, mint(32), solAmount u64, tokenAmount u64, isBuy u8,
         // user(32). Decoded here: the real mint, side, size and trader wallet.
-        val mintBytes = try { io.github.novacrypto.base58.Base58.base58Decode(mint) } catch (_: Throwable) { null }
-        for (i in 0 until logs.length()) {
-            val line = logs.optString(i, "")
+        val mintBytes = mintBytes9962[mint] ?: (try { io.github.novacrypto.base58.Base58.base58Decode(mint) } catch (_: Throwable) { null })
+            ?.also { if (mintBytes9962.size > 4_096) mintBytes9962.clear(); mintBytes9962[mint] = it }
+        for (i in logs.indices) {
+            val line = logs[i]
             if (!line.startsWith("Program data: ") || mintBytes == null) continue
             val b = try { android.util.Base64.decode(line.removePrefix("Program data: ").trim(), android.util.Base64.DEFAULT) } catch (_: Throwable) { continue }
             if (b.size < 89 || !b.copyOfRange(8, 40).contentEquals(mintBytes)) continue
@@ -1071,7 +1100,7 @@ class HeliusWebSocket(
             val wallet = try { com.lifecyclebot.engine.truth.AddressText9729.at(b, 57) } catch (_: Throwable) { "" }
             if (solAmt > 0.0) {
                 noteDecoded8096(mint); dispatchCallback7863(mint) { onSwap(mint, isBuy, solAmt, tokenAmt, wallet, sig) }
-                if (slot > 0L && line in SolanaSwapEvidence8506.ownedLogs((0 until logs.length()).map { logs.optString(it) })[SolanaSwapEvidence8506.PUMP].orEmpty()) {
+                if (slot > 0L && line in SolanaSwapEvidence8506.ownedLogs(logs)[SolanaSwapEvidence8506.PUMP].orEmpty()) {
                     ChainLaunchFeed8179.decodeTradeEvent8179(b)?.let { e ->
                         com.lifecyclebot.engine.market.KineticFlow8506.observe(com.lifecyclebot.engine.market.KineticFlow8506.Swap(
                             e.mint, "CURVE", sig, e.user, e.isBuy, e.sol, e.tokens, e.timestampSec * 1000L, slot, sourceTime = true))
@@ -1089,16 +1118,16 @@ class HeliusWebSocket(
         var pumpSwapSeen8801 = false
         // V5.0.9861 (R402): a boost buy-and-burn is the protocol buying, never a buyer; its event sets the coin's own boost window
         if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) &&
-            BoostEvents9857.onLogs9857(mint, sig, (0 until logs.length()).map { logs.optString(it, "") }, value.toString().length)) return
-        if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) for (i in 0 until logs.length()) {
-            val line = logs.optString(i, "")
+            BoostEvents9857.onLogs9857(mint, sig, logs, frameBytes)) return
+        if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) for (i in logs.indices) {
+            val line = logs[i]
             if (!line.startsWith("Program data: ")) continue
             val b = try { android.util.Base64.decode(line.removePrefix("Program data: ").trim(), android.util.Base64.DEFAULT) } catch (_: Throwable) { continue }
             val ev = PumpSwapEvents8191.decode8191(b) ?: continue
             pumpSwapSeen8801 = true
             if (PumpSwapTape8307.mintForPool8307(ev.pool) != mint) { PumpSwapTape8307.notePoolMint8307(ev.pool, mint); continue }
             if (PumpSwapTape8307.quoteForPool9100(ev.pool) != ChainLaunchFeed8179.WSOL_8179 &&
-                line !in SolanaSwapEvidence8506.ownedLogs((0 until logs.length()).map { logs.optString(it) })[ChainLaunchFeed8179.PUMPSWAP_AMM_8179].orEmpty()) continue
+                line !in SolanaSwapEvidence8506.ownedLogs(logs)[ChainLaunchFeed8179.PUMPSWAP_AMM_8179].orEmpty()) continue
             val priced = PumpSwapTape8307.pricedSwap9100(ev, System.currentTimeMillis()) ?: continue
             noteDecoded8096(mint)
             HeliusSubscriptionTelemetry7807.pumpSwapDecoded8191.incrementAndGet()
@@ -1109,7 +1138,7 @@ class HeliusWebSocket(
         if (pumpSwapSeen8801) { noteDecoded8096(mint); return }   // a decodable stream whose pool chain is still proving
 
         // Detect swap direction from log messages
-        val logList = (0 until logs.length()).map { logs.optString(it, "") }
+        val logList = logs
         val isSwap  = logList.any {
             it.contains("Swap") || it.contains("swap") ||
             it.contains("Buy")  || it.contains("Sell")

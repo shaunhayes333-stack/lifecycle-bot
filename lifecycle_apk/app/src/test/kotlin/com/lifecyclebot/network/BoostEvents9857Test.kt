@@ -59,7 +59,7 @@ class BoostEvents9857Test {
         assertTrue("chain says running past 5 minutes", c.boostNow9857(true, graduatedAtMs = 1_000L, mayhem = false, nowMs = 400_000L))
         assertTrue("no chain record: the fixed window", c.boostNow9857(null, graduatedAtMs = 1_000L, mayhem = false, nowMs = 60_000L))
         val ws = File("src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt").readText()
-        assertTrue(ws.contains("BoostEvents9857.onLogs9857(mint, sig, (0 until logs.length()).map { logs.optString(it, \"\") }, value.toString().length)) return"))
+        assertTrue(ws.contains("BoostEvents9857.onLogs9857(mint, sig, logs, frameBytes)) return"))   // V5.0.9962 (R622): one list of lines, the frame's own length
         assertTrue(File("src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt").readText()
             .contains("internal fun fullBoostReads9857(nowMs: Long): Boolean = wholeStreamAllowed9813(meteredNow9813(nowMs), mobileOn9813)"))
     }
