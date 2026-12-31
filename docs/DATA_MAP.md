@@ -13717,3 +13717,13 @@ What was wrong. The last crash on any build was the tape-candles thread out of m
 Replaced code. TapeCandles9291.read builds the bars in Rust (coin_read.rs ring_bars, ABI 9959) from the coin's run in TradeRing9958, which now keeps each trade's venue (a per-coin index in the key word's bits 1..7): same rules as the SQL (venue, SOL and price above 0; open and close by chain time; a minute on two venues dropped and never bridged by a quiet minute). SOL/USD is one primitive table by minute (first rate of the minute, as sol_usd's key keeps it, 26 h), filled by LaunchHour8628.rate9291 and once a run from the table. The witness rows (quiet minutes) are still read from the table and matched to a bar's last trade by its signature's hash. The table path stays only for what the ring cannot answer: a past moment (the crypto lane's asOf), no Rust, or a coin that has dropped trades older than the window.
 
 Checked: Aate9959RingBarsTest, Aate9958TradeRingTest, Aate9926CoinCortexTest. No phone run of 5.0.9959 exists.
+
+## 5.0.9960. A coin the trade tape dropped or never kept is rebuilt from the trades held outside the heap (R620)
+
+Owner, 31 December 2026 (Brisbane): "I fucking told you to flip the processes to newer smarter fsster better code type". The lanes worker on 5.0.9955 (BUILD_BOARD.md): HcweHz (+2242 %) read NO_TAPE 258 times while LaunchHour8628's table held 765 of its prints; "The chart can't see a coin the store holds." The same report's CORE buy of 6wf1t9 read wave NO_TAPE.
+
+What was wrong. TradeTape8100 keeps 400 coins and 65 minutes in its own heap buffers. A coin it dropped (idle, or past 400) or never kept had no tape, so every reader of TradeTape8100.onTape9737 (ChartDirection9607's wave and run, ChartTurn9727, BuyPath9623, CoinExit9452 and the rest) read it as having no trades, and a dropped coin's next print started a tape of one.
+
+Replaced code. When a coin has no tape, TradeTape8100.hydrate9960 rebuilds it from TradeRing9958.held9960 (this run's trades outside the heap, never the table: it runs on deciding threads): its newest 800 within 65 minutes, as executed, chain-timed prints with their venue. It runs from onTape9737, chartMarks9609 and the tape's own add (which leaves out the print being added, already in the ring). A coin rebuilt and dropped again is rebuilt at most once in 30 s.
+
+Checked: Aate9960TapeFromRingTest. No phone run of 5.0.9960 exists.

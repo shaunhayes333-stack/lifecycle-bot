@@ -186,6 +186,7 @@ object TradeRing9958 {
         val keys = LongArray(MAX_PER_COIN_9958)
         val t = LongArray(MAX_PER_COIN_9958); val p = DoubleArray(MAX_PER_COIN_9958); val sol = DoubleArray(MAX_PER_COIN_9958)
         val buy = ByteArray(MAX_PER_COIN_9958); val wid = IntArray(MAX_PER_COIN_9958)
+        val ven = ByteArray(MAX_PER_COIN_9958)   // V5.0.9960: the coin's venue index of each row (0 none)
     }
 
     /**
@@ -213,6 +214,20 @@ object TradeRing9958 {
     /** [mint]'s trades at or after [fromMs] into [s], oldest first: the count (0 for none). */
     fun rows9958(mint: String, fromMs: Long, s: Scratch9958): Int {
         seedIfNeeded(mint)
+        return rowsHeld(mint, fromMs, s)
+    }
+
+    /**
+     * V5.0.9960 (R620) — [mint]'s trades this run holds at or after [fromMs] into [s] (oldest first, each trade's venue index in
+     * [Scratch9958.ven]), never reading the table: safe on a deciding thread. The count (0 for none).
+     */
+    fun held9960(mint: String, fromMs: Long, s: Scratch9958): Int = rowsHeld(mint, fromMs, s)
+
+    /** The name of venue [index] (from [Scratch9958.ven]) of [mint], "" for none. */
+    fun venueName9960(mint: String, index: Int): String =
+        if (index <= 0) "" else synchronized(lock) { coins[mint]?.venues?.getOrNull(index - 1).orEmpty() }
+
+    private fun rowsHeld(mint: String, fromMs: Long, s: Scratch9958): Int {
         synchronized(lock) {
             val c = coins[mint] ?: return 0
             if (c.cls < 0) return 0
@@ -232,6 +247,7 @@ object TradeRing9958 {
                 s.sol[j] = Float.fromBits((x and 0xFFFF_FFFFL).toInt()).toDouble()
                 s.buy[j] = if (x < 0L) 1 else 0
                 s.wid[j] = ((x ushr 32) and 0x7FFF_FFFFL).toInt()
+                s.ven[j] = ((k.buf.getLong(k.word(c.slot, i, 3)) ushr 1) and 0x7FL).toByte()
             }
             return m
         }

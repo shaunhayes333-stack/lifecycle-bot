@@ -13946,6 +13946,35 @@
           "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: TapeCandles9291 candle building, last OOM was its TreeMap)."
         }
       ]
+    },
+    {
+      "id": "R620_A_DROPPED_TAPE_IS_REBUILT_FROM_THE_RING_9960",
+      "rule": "When TradeTape8100 has no tape for a coin, onTape9737, chartMarks9609 and the tape's own add rebuild it from TradeRing9958's held trades of this run (never the table), newest 800 within 65 minutes, as executed chain-timed prints; the print being added is not counted twice.",
+      "owner": "Owner 31 Dec 2026: \"I fucking told you to flip the processes to newer smarter fsster better code type\"",
+      "evidence": "5.0.9955: HcweHz read NO_TAPE x258 with 765 prints stored; 6wf1t9 CORE buy on wave NO_TAPE.",
+      "datamap": "## 5.0.9960. A coin the trade tape dropped or never kept is rebuilt from the trades held outside the heap (R620)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "val q = tapes[mint] ?: hydrate9960(mint) ?: return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "val n = TradeRing9958.held9960(mint, nowMs - KEEP_MS, s)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "hydrate9960(mint, skipAt = atMs, skipBuy = isBuy)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9960",
+          "change": "Added.",
+          "datamap": "## 5.0.9960. A coin the trade tape dropped or never kept is rebuilt from the trades held outside the heap (R620)",
+          "approval": "Owner 31 Dec 2026: \"I fucking told you to flip the processes to newer smarter fsster better code type\"; the lanes worker's note on BUILD_BOARD.md: \"The chart can't see a coin the store holds.\""
+        }
+      ]
     }
   ]
 }

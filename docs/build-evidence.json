@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9959",
-  "baseline": "996a43e3551a64ce7a4c70a4f6081b7ec8eb96dc",
+  "version": "5.0.9960",
+  "baseline": "2c08cf26565308a9bab78efbebe4d7331de879c1",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The candle thread stops boxing 24 h of SOL/USD per coin per minute and stops SQLite's per-trade string grouping.",
+  "hypothesis": "A coin the tape dropped reads its real trades: no NO_TAPE wave on a coin the bot holds trades of.",
   "authority": {
-    "entry": "No gate changes; the same bars from another store.",
-    "exit": "No change.",
+    "entry": "Readers of the coin's own tape see its held trades where they saw none.",
+    "exit": "The same, for exits that read the tape.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "Trades in the same chain millisecond order by arrival, not by signature text",
-    "A coin past 16,384 trades with the window older than its oldest held trade reads the table"
+    "A rebuilt tape's prints carry chain time as receipt time",
+    "A coin rebuilt and dropped within 30 s reads no tape again until the next window"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Bars built in Rust from shared memory; SOL/USD looked up in a primitive table.",
-      "measure": "allocatedMB, gc9246 blockedSinceStart and the tape-candles thread's CPU on the phone against 5.0.9955.",
-      "acceptance": "No tape-candles out-of-memory; the thread leaves the hot list.",
-      "missing": "No phone run of 5.0.9959 exists."
+      "mechanism": "One rebuild from shared memory per coin and 30 s, under the ring's lock.",
+      "measure": "wave9735=NO_TAPE on decisions and rebuiltFromRing9960 on the phone against 5.0.9955.",
+      "acceptance": "No NO_TAPE on a coin the ring holds trades of.",
+      "missing": "No phone run of 5.0.9960 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,9 +57,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeCandles9291.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
-    "lifecycle_apk/native/aate_core/src/coin_read.rs"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -70,28 +69,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9960TapeFromRingTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeCandles9291.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9960TapeFromRingTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9960TapeFromRingTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ec48ab66b19020fbb0c3f87e95c398b8d35e84f35d53fb7909aab437984996e3",
+    "tested_change": "1bd770f9ac35fc07a6b3eca2a2992e3992cf3de8dfc4f3925365c67e8317dfbd",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9862: tape-candles OutOfMemoryError in TapeCandles9291.read.",
-    "No phone run of 5.0.9959 exists."
+    "5.0.9955: HcweHz NO_TAPE x258 with 765 stored prints.",
+    "No phone run of 5.0.9960 exists."
   ]
 }

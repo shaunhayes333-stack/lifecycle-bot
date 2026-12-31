@@ -690,7 +690,7 @@ object TradeTape8100 {
     ) {
         val srcId = MintInterner9650.intern(source)
         val poolId = MintInterner9650.intern(pool)
-        val q = tapes.computeIfAbsent(mint) { TapeBuf9652() }
+        val q = tapes[mint] ?: (if (priceOnly) null else hydrate9960(mint, skipAt = atMs, skipBuy = isBuy)) ?: tapes.computeIfAbsent(mint) { TapeBuf9652() }
         synchronized(q) {
             if (!priceOnly && q.runPrefix == null && q.runOriginMs() == 0L)
                 q.rememberRunBirth(RunnerHunter9230.barBirthMs(mint))
@@ -1420,14 +1420,57 @@ object TradeTape8100 {
 
     /** V5.0.9737 — [read] on [mint]'s own tape under its lock, nothing copied; null when the tape has never seen the mint. */
     internal fun <T> onTape9737(mint: String, read: (TapeBuf9652) -> T): T? {
-        val q = tapes[mint] ?: return null
+        val q = tapes[mint] ?: hydrate9960(mint) ?: return null
         return synchronized(q) { read(q) }
     }
+
+    /**
+     * V5.0.9960 (R620) — lanes worker, 31 Dec, on 5.0.9955: HcweHz (+2242 %) read NO_TAPE 258 times while LaunchHour8628's table
+     * held 765 of its prints; 6wf1t9 was bought by CORE with wave NO_TAPE. This tape keeps 400 coins and 65 min, so a coin it
+     * dropped, or never kept, read as having no trades. When [mint] has no tape here, its tape is rebuilt from the trades this
+     * run holds of it outside the heap (TradeRing9958, never the table: this runs on deciding threads), its newest
+     * [MAX_TRADES] within [KEEP_MS] of [nowMs], as executed chain-timed prints; null when the ring holds none. The print being
+     * added ([skipAt], [skipBuy]) is already in the ring (LaunchHour8628.trade runs first) and is left to its own add.
+     */
+    private fun hydrate9960(mint: String, nowMs: Long = System.currentTimeMillis(), skipAt: Long = -1L, skipBuy: Boolean = false): TapeBuf9652? {
+        // a coin rebuilt and dropped again is rebuilt at most once in 30 s: a tape is 800 prints, not something to make per read
+        val last = hydrateAt9960[mint]
+        if (last != null && nowMs - last in 0L until 30_000L) return null
+        val b = synchronized(hydrateScratch9960) {
+            val s = hydrateScratch9960
+            val n = TradeRing9958.held9960(mint, nowMs - KEEP_MS, s)
+            if (n <= 0) return null
+            val from = maxOf(0, n - MAX_TRADES)
+            val src = MintInterner9650.intern(SRC_RING_9960)
+            val pools = IntArray(128) { -1 }
+            var skip = skipAt > 0L
+            TapeBuf9652().also { q ->
+                for (i in from until n) {
+                    if (skip && s.t[i] == skipAt && (s.buy[i].toInt() == 1) == skipBuy) { skip = false; continue }
+                    val v = s.ven[i].toInt()
+                    if (pools[v] < 0) pools[v] = MintInterner9650.intern(MemoryBounds8289.intern8289(TradeRing9958.venueName9960(mint, v)))
+                    val qty = if (s.sol[i] > 0.0 && s.p[i] > 0.0) s.sol[i] / s.p[i] else 0.0
+                    q.insertOrdered(s.t[i], s.p[i], s.sol[i], s.buy[i].toInt() == 1, false, src, pools[v], s.t[i], qty, false, true)
+                }
+            }.takeIf { it.size > 0 } ?: return null
+        }
+        val q = tapes.putIfAbsent(mint, b) ?: b
+        if (q === b) {
+            hydrated9960.incrementAndGet(); bumpVersion8681(mint)
+            if (hydrateAt9960.size > 4_096) hydrateAt9960.clear()
+            hydrateAt9960[mint] = nowMs
+        }
+        return q
+    }
+    private const val SRC_RING_9960 = "TRADE_RING_9960"
+    private val hydrateScratch9960 by lazy { TradeRing9958.Scratch9958() }
+    private val hydrated9960 = AtomicLong()
+    private val hydrateAt9960 = ConcurrentHashMap<String, Long>()
 
     /** V5.0.9609 — [mint]'s chart references from its own trade history, or null when the tape has never seen the mint. */
     fun chartMarks9609(mint: String, nowMs: Long, shortMs: Long, shortMaxAgeMs: Long, longMs: Long, longMaxAgeMs: Long,
                        minSpanMs: Long): ChartMarks9609? {
-        val q = tapes[mint] ?: return null
+        val q = tapes[mint] ?: hydrate9960(mint) ?: return null
         return synchronized(q) { chartMarksOf9609(q, nowMs, shortMs, shortMaxAgeMs, longMs, longMaxAgeMs, minSpanMs) }
     }
 
@@ -1466,7 +1509,7 @@ object TradeTape8100 {
         }
     }
 
-    fun statusLine8100(): String = "mints=${tapes.size} trades=${notes.get()} reads=${reads.get()} filledReads=${filled.get()} youngShape15s8220=${youngShapes8220.get()} readCacheHits8681=${readCacheHits8681.get()}"
+    fun statusLine8100(): String = "mints=${tapes.size} rebuiltFromRing9960=${hydrated9960.get()} trades=${notes.get()} reads=${reads.get()} filledReads=${filled.get()} youngShape15s8220=${youngShapes8220.get()} readCacheHits8681=${readCacheHits8681.get()}"
 
     /** V5.0.8169 — why the tape could state nothing for [mint] now: NO_PRINTS (never received) or STALE (newest > [FRESH_MS]: 5 min since 8317). */
     fun absentWhy8169(mint: String, nowMs: Long = System.currentTimeMillis()): String {
@@ -1605,5 +1648,6 @@ object TradeTape8100 {
         lastSigKey9652.remove()
         for (i in 0 until skewHist9515.length()) skewHist9515.set(i, 0L)
         futureAccepted9515.set(0L); futureRefused9515.set(0L); backfillKeptOut9515.set(0L)
+        TradeRing9958.clearForTest9958(); hydrateAt9960.clear(); hydrated9960.set(0L)   // V5.0.9960: a reset tape is not rebuilt from a past test's trades
     }
 }
