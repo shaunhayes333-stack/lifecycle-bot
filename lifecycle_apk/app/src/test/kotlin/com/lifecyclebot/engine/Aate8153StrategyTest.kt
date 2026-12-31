@@ -348,6 +348,13 @@ class Aate8153StrategyTest {
     @Test fun structurallyUnsafeIsStillRefusedAndWatchFirstReleasesOnlyThinCells() {
         val good = cand("PRE_IGNITION_BASE", listOf(ev("PRE_IGNITION_BASE", 200, 30.0, 2.0, 0.5)))
         assertEquals("STRUCTURAL_RISK_8136", CandidateAdmission8136.decide8136(good.copy(structuralRisk = "DEV_SELLING")).reason)
+        // V5.0.9978 — the refusal names the structure that fired; the reason stays the door's word
+        val named = CandidateAdmission8136.decide8136(good.copy(structuralRisk = "ONE_WALLET_PUMP"))
+        assertEquals("STRUCTURAL_RISK_8136", named.reason)
+        assertEquals("STRUCTURAL_RISK_8136_ONE_WALLET_PUMP", named.basis)
+        assertEquals("STRUCTURAL_RISK_8136_ONE_WALLET_PUMP", CandidateAdmission8136.namedReason9978(named.reason, named.basis))
+        assertEquals("LIFE_SPENT_9603", CandidateAdmission8136.namedReason9978("LIFE_SPENT_9603", "LIFE_SPENT_9603"))
+        assertEquals("CHART_NOT_GREEN_9607_NO_BUYERS_9735", CandidateAdmission8136.namedReason9978("CHART_NOT_GREEN_9607_NO_BUYERS_9735", "BUYERS_DOMINATING"))
         assertEquals("SAFETY_REFUSED_8136", CandidateAdmission8136.decide8136(good.copy(safetyRefusal = "HARD_BLOCK:FREEZE_AUTHORITY")).reason)
         assertEquals("EXECUTION_ECONOMICS_8136", CandidateAdmission8136.decide8136(good.copy(expectedGrossPct = 8.0)).reason)
         val w = StrategyWatch8153

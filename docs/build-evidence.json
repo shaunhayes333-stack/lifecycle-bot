@@ -1,16 +1,11 @@
 {
-  "version": "5.0.9977",
-  "baseline": "6e37e0ffda165769e4b9ba960494f32c52544ba0",
+  "version": "5.0.9978",
+  "baseline": "3d526e2ce7723ab6b3b95106eac42b0750d4e479",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "No setting drifts on lane totals; the advisor points at the coin and the part to fix.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No setting moves from the advisors, the chat or the sentience replies."
-  },
+  "hypothesis": "A structural refusal that names its test lets the next live report show, per coin, which structure refused a runner (Dirtgod x8.57, 6SYZk4FF on 9973), so the refusing test can be judged on its own coins. No decision changes.",
+  "authority": "Shauno 1 Jan 2027 3:33 setups screens (relayed): STRUCTURAL_RISK_8136 refuses 6SYZk4FF, same unnamed check that refused Dirtgod; make the refusal name the exact structure check. R951 amended.",
   "regression_risks": [
-    "Settings already moved by earlier autonomous applies (exitScoreThreshold 55 against a default of 58) stay where they are.",
-    "The chat and sentience replies can no longer tune any setting."
+    "The basis of a structural refusal is longer; readers of basis are identity / display lines only (StrategyRank8153.record8153, AdmissionRunnerTrace8144.noteIdentity8153). FinalDecisionGate reads basis only on admitted decisions."
   ],
   "metrics": {
     "discovery": {
@@ -73,24 +68,22 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7814AutonomousSelfHealingFromTradeOneTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8321AdvisorTunerAuthorityTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8321AdvisorTunerAuthorityTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153StrategyTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SelfHealingAdvisor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AutoPipelineAdvisor6462.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LlmParameterTuner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/PipelineHealthActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153StrategyTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9865d09be763740f3eb8e20b5fbe6e5d61cae015797fb5aec03a07b255981f05",
+    "tested_change": "78e584c2ea16422a5985dbe99b0500039c54ddd7b1c2158e119e53574be25705",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "1 Jan: the advisor proposed two global settings from CORE's totals; now it names Forever (exit late), 3d2rAL and JDwf31Ye (buy landing), Smile.dog (entry) from their own rows.",
-    "No phone run of 5.0.9977 exists."
+    "aate_pipeline_20270101_032018.txt line 726: HLdmQ7 gate=CANDIDATE_ADMISSION_8136_STRUCTURAL_RISK_8136, identity=HOLDER_SURGE(STRUCTURAL_RISK_8136), no structure named.",
+    "No phone run of 5.0.9978 exists."
   ]
 }

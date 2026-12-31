@@ -12394,6 +12394,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
           "contains": "val ownBuyersAtHigh9896 = !isLaunchLearned && c.structureOwnBuyers9896 && \"THIN_LIQ_RUNUP\" in it && \"VALUATION_AIR\" !in it"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "return done(Terminal8136.REFUSE, \"STRUCTURAL_RISK_8136\", true, c.selectedSetup, basis = structureBasis9978(it))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "d.terminal.name, namedReason9978(d.reason, d.basis), nowMs)"
         }
       ],
       "history": [
@@ -12402,6 +12410,12 @@
           "change": "added",
           "datamap": "## 5.0.9896 — Rule and data-supply regressions fixed per coin: structural risk on the coin's own facts, the quiet wait and the live new leg restored, holder reads newest first, the free program tape on its node, a late shared read, a missed signed trade, a proof re-run after a mode switch, a mark off its own trade, the quote book and the proven buys (R950-R952; R76, R243, R252, R310, R403 restored)",
           "approval": "Owner 30 Dec 2026 15:05 UTC: \"can you please check all rules fir recent regressions, same as data supply\". Owner 24 Dec 2026: \"when you do these audits your finding issues and ignoring them / moving forward you find thrm you fux thrm - hard rule\". Owner 26 Dec 2026 (AGENTS.md): \"Never grade or score a token or trade with aggregate data.\""
+        },
+        {
+          "version": "5.0.9978",
+          "change": "A STRUCTURAL_RISK_8136 refusal names the structure test that fired in its basis; the setups page and runner trace show it. Reason and decision unchanged.",
+          "datamap": "5.0.9978",
+          "approval": "Shauno 1 Jan (3:33 setups screens, via coordinator): name the exact structure check that refused 6SYZk4FF and Dirtgod"
         }
       ]
     },

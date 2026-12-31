@@ -34,6 +34,13 @@ import java.util.concurrent.atomic.AtomicLong
  * loss pattern, a hostile mint, structural risk or bad economics: those are checked first.
  */
 object CandidateAdmission8136 {
+    /** V5.0.9978 — Pure: a structural refusal's basis, naming the test that fired (RUG_PRONE stage or the launch structure). */
+    internal fun structureBasis9978(structure: String): String = "STRUCTURAL_RISK_8136_" + structure.trim().take(48)
+
+    /** V5.0.9978 — Pure: the reason a row shows; a basis that only adds detail to the reason (the named structure) is shown. */
+    internal fun namedReason9978(reason: String, basis: String): String =
+        basis.takeIf { reason.isNotBlank() && it.length > reason.length && it.startsWith(reason + "_") } ?: reason
+
 
     enum class Terminal8136 { ADMIT, REFUSE, DEFER_DATA }
 
@@ -737,7 +744,10 @@ object CandidateAdmission8136 {
             if (!isLaunchLearned && !ownBuyersAtHigh9896) {
                 trace += "structure=$it"
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("STRUCTURAL_RISK_8136_WHY_${it.take(40)}") } catch (_: Throwable) {}  // V5.0.8500
-                return done(Terminal8136.REFUSE, "STRUCTURAL_RISK_8136", true, c.selectedSetup)
+                // V5.0.9978 — the refusal names the structure that fired (its basis; the reason stays the door's one word), so the
+                //    setups page and the runner trace say which test refused a coin: Dirtgod (HLdmQ7, x8.57 in 2 min, 9973) and
+                //    6SYZk4FF were shown only as STRUCTURAL_RISK_8136, with no way to tell a one-wallet pump from a thin pool's run.
+                return done(Terminal8136.REFUSE, "STRUCTURAL_RISK_8136", true, c.selectedSetup, basis = structureBasis9978(it))
             }
             if (isLaunchLearned) {
                 trace += "launchLearned=$it"
@@ -2121,7 +2131,7 @@ object CandidateAdmission8136 {
                 mode, candidateVersion, com.lifecyclebot.engine.cortex.LanePlaybook7907.selectionRevision8198(), d.admitted)
             AdmissionRunnerTrace8144.noteIdentity8153(mint, d.chosenSetup, d.basis)
             com.lifecyclebot.engine.MemeEntrySetups.note(mode, lane, mint, d.chosenSetup ?: candidate.selectedSetup,
-                d.terminal.name, d.reason, nowMs)
+                d.terminal.name, namedReason9978(d.reason, d.basis), nowMs)
         } catch (_: Throwable) {}
         if (memos8153.size > 4_000) memos8153.trim { nowMs - it.atMs > MEMO_MS_8153 }
         rememberMemo8870("$mode|$mint|${candidate.lane}|$candidateVersion", cacheIdentity8144(candidate), d, nowMs, evidenceRevision8870, buyerStamp)
