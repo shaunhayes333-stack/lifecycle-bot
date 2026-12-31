@@ -14698,6 +14698,35 @@
           "approval": "Owner 31 Dec 2026: 'yeah dude wtf'; 'turn it on but the tokens still go to probation or the watchlist like normal to ensure we actually buy into winners'; HARD RULE 23 Dec 2026: no grading or building on aggregate data"
         }
       ]
+    },
+    {
+      "id": "R633_THE_BOT_STAYS_A_FOREGROUND_SERVICE_9990",
+      "rule": "FgsGuard9990 reads the process importance every 10 s; a bot meant to run and looping without a foreground service gets BotService's heartbeat start (startForeground) at most every 30 s; every foreground change is kept in files/fgs_9990.log and printed in the next report; the emulator check background_after_copy is required.",
+      "owner": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\"",
+      "evidence": "9969 process unimportant 44 min at 67 % CPU then killed EXCESSIVE_RESOURCE_USAGE (CACHED) at 00:51 1 Jan; six more CACHED CPU kills 28-31 Dec.",
+      "datamap": "## 5.0.9990. The bot stays a foreground service while it runs; every loss is put back and written down (R633)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/AATEApp.kt",
+          "contains": "com.lifecyclebot.engine.FgsGuard9990.start9990(this)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FgsGuard9990.kt",
+          "contains": "action = BotService.ACTION_LOOP_HEARTBEAT"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "FgsGuard9990.note9990(\"START_FOREGROUND_FAILED\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9990",
+          "change": "Added.",
+          "datamap": "## 5.0.9990. The bot stays a foreground service while it runs; every loss is put back and written down (R633)",
+          "approval": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\" Coordinator, 1 Jan: a proper foreground service the whole time the bot runs; proved on the emulator with a Copy then another app in front."
+        }
+      ]
     }
   ]
 }

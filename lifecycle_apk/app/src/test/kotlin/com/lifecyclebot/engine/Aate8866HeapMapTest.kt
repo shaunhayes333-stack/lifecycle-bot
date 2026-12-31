@@ -237,7 +237,7 @@ class Aate8866HeapMapTest {
         assertTrue("the test trigger is a debug build's only", activity.contains("aate_heap_map_8866") && activity.contains("FLAG_DEBUGGABLE"))
         assertTrue(src("engine/PipelineHealthCollector.kt").contains("HeapMap8866.section8866()"))
         assertTrue(File("../../ci/runtime_device_checks_8418.sh").readText().contains("record heap_map"))
-        assertTrue(File("../../.github/workflows/runtime-test.yml").readText().contains("report_pre restart heap_map"))
+        assertTrue(File("../../.github/workflows/runtime-test.yml").readText().contains("report_pre background_after_copy restart heap_map"))
         assertEquals((512L shl 20) * 3 / 2 + (128L shl 20), HeapMap8866.diskNeeded8866(512L shl 20))
         val none = HeapMap8866.reportBlock8866(null, 0L, 1_000L, "")
         assertTrue(none, none.contains("none taken") && none.contains("Take memory map"))

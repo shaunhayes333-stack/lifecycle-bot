@@ -1929,6 +1929,7 @@ object PipelineHealthCollector {
             sb.append("  Last crash, any build (§9030): ").append(com.lifecyclebot.engine.truth.StartupCrashGuard7717.priorCrashLine9030()).append("\n")
             sb.append("  Process exits recorded by Android (§9030), newest first:\n")
                 .append(com.lifecyclebot.engine.truth.ProcessExits9030.block9030(com.lifecyclebot.AATEApp.appContextOrNull())).append("\n")
+            sb.append(FgsGuard9990.block9990())   // V5.0.9990 (R633): what held (or dropped) the foreground service, earlier processes included
             sb.append("  ").append(com.lifecyclebot.data.ConfigStore.credentialLine9030()).append("\n")
         } catch (_: Throwable) {}
         sb.append("  Session completed trades: ${s.canonicalTradeCounts.sessionCompletedTrades}\n")

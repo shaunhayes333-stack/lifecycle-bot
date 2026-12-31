@@ -1,12 +1,15 @@
 {
-  "version": "5.0.9989",
-  "baseline": "e2c14322bced62c1420f1ed5aa05245003c17a87",
+  "version": "5.0.9990",
+  "baseline": "1a3314b4cda69e5ec5b998650753e0ed86af4816",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin's place in the watchlist and its refusal or size follow its own look-alike coins, not a 6-hour average of its setup name: coins with winning look-alikes are looked at first, and no setup is refused or shrunk wholesale because other coins of that name lost.",
-  "authority": "Owner 31 Dec 2026: 'yeah dude wtf'; 'turn it on but the tokens still go to probation or the watchlist like normal'; HARD RULE 23 Dec against aggregate data. New R410.",
+  "hypothesis": "A running bot never sits without a foreground service: a loss is seen within 10 s, put back, and recorded across a kill.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "A setup that kept losing over 6 hours is no longer refused wholesale; its coins are refused only on two losing look-alikes (R409).",
-    "Watchlist order only: no candidate is skipped or removed."
+    "A heartbeat start sent while the owner's Stop lands: the guard reads the manual-stop latch first and BotService's heartbeat answers a stop with START_NOT_STICKY"
   ],
   "metrics": {
     "discovery": {
@@ -34,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "The copy summary runs in native code on one copied block; one Java string made.",
-      "measure": "reportCopy9988[...] on the report's top line; GC blocking during a Copy.",
-      "acceptance": "reportCopy9988[rust ...] on the phone, no Kotlin fallback on an ordinary report.",
-      "missing": "No phone run of 5.0.9988 exists."
+      "mechanism": "Process importance read every 10 s; heartbeat start on a loss.",
+      "measure": "fgsGuard9990 losses/reasserts and the earlier processes' record in the report; Android's exit records.",
+      "acceptance": "No EXCESSIVE_RESOURCE_USAGE kill at CACHED while the bot runs; emulator background_after_copy PASS.",
+      "missing": "No phone run of 5.0.9990 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -53,9 +56,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportCopy9988.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportBudget8176.kt",
-    "lifecycle_apk/native/aate_core/src/report_copy.rs"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FgsGuard9990.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "ci/runtime_device_checks_8418.sh"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -66,28 +69,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8176ReportBudgetTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198CompleteReportTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8866HeapMapTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveTruth8064.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/AATEApp.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FgsGuard9990.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "6b949693fa8e26942403d5571129c8722a50bf7941367d5c7f7b8a203e66f22a",
+    "tested_change": "c12540d70e94dcd048e8b7da3a20c81b6d3fda315d4a3d4d33caec7bb2136da4",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate9989MemoryOrdersTheWatchlistTest: two winning look-alikes +60, two losing -30.",
-    "No phone run of 5.0.9989 exists."
+    "Emulator: background_after_copy (required).",
+    "No phone run of 5.0.9990 exists."
   ]
 }

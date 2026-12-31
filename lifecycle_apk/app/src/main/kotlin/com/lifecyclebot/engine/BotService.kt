@@ -2691,7 +2691,8 @@ class BotService : Service() {
     private val botLoopDispatcher: CoroutineDispatcher = botLoopExecutor.asCoroutineDispatcher()
 
     private val dex    = DexscreenerApi()
-    @Volatile private var serviceForegroundActive6487: Boolean = false
+    @Volatile internal var serviceForegroundActive6487: Boolean = false
+        private set
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock6032: android.net.wifi.WifiManager.WifiLock? = null
 
@@ -2727,10 +2728,13 @@ class BotService : Service() {
 
     private fun ensureAlwaysOnRuntimeGuards6031(reason: String) {
         try {
+            val was9990 = serviceForegroundActive6487
             startForeground(NOTIF_ID, buildRunningNotif())
             serviceForegroundActive6487 = true
+            if (!was9990) FgsGuard9990.note9990("START_FOREGROUND_OK", "reason=$reason")   // V5.0.9990 (R633)
         } catch (t: Throwable) {
             serviceForegroundActive6487 = false
+            FgsGuard9990.note9990("START_FOREGROUND_FAILED", "reason=$reason ${t.javaClass.simpleName}: ${t.message?.take(160)}")   // V5.0.9990
             try { PipelineHealthCollector.labelInc("BACKGROUND_FGS_REASSERT_FAILED_6487") } catch (_: Throwable) {}
             try { ErrorLogger.warn("BotService", "foreground reassert failed reason=$reason err=${t.message}") } catch (_: Throwable) {}
         }
@@ -3787,6 +3791,7 @@ class BotService : Service() {
         createChannels()
         startForeground(NOTIF_ID, buildRunningNotif())
         serviceForegroundActive6487 = true
+        FgsGuard9990.note9990("START_FOREGROUND_OK", "reason=onCreate")   // V5.0.9990 (R633)
         android.util.Log.i("AATE_BOOTSTRAP", "SERVICE_ONCREATE_PHASE_7438 phase=FOREGROUND_READY")
         ensureRuntimeWakeLock6031("onCreate_after_startForeground")
         ensureRuntimeWifiLock6032("onCreate_after_startForeground")
@@ -5689,6 +5694,7 @@ class BotService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        FgsGuard9990.note9990("SERVICE_ON_DESTROY", "running=${status.running} fgFlag=$serviceForegroundActive6487")   // V5.0.9990
         // V5.0.9465 — a destroyed service cannot retain the normal retry callback or clear its replacement's callback.
         if (instance === this) com.lifecyclebot.engine.sell.NoSignatureLease8315.normalRetry9465 = null
         com.lifecyclebot.engine.truth.TradeTape8100.setOnExecutedTrade(null)
@@ -6041,6 +6047,7 @@ class BotService : Service() {
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
+        FgsGuard9990.note9990("TASK_REMOVED", "running=${status.running} fgFlag=$serviceForegroundActive6487")   // V5.0.9990
         ErrorLogger.warn("BotService", "onTaskRemoved() called - app swiped from recents, running=${status.running}")
 
         // V5.9.1473 — persist treasury + learning on task removal too (mirrors
@@ -9930,6 +9937,7 @@ class BotService : Service() {
                 try { cancelLoopHeartbeatAlarm() } catch (_: Throwable) {}
                 try { loopHeartbeatJob?.cancel() } catch (_: Throwable) {}
                 loopHeartbeatJob = null
+                FgsGuard9990.note9990("STOP_FOREGROUND", "site=startBot_runaway_crash_loop")   // V5.0.9990
                 try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
             } else {
                 // Transient crash — KEEP recovery armed and schedule fast retry.
@@ -9965,6 +9973,8 @@ class BotService : Service() {
                 // STOP_FOREGROUND_DETACH keeps the notification visible so the OS knows
                 // we're still a "user-facing" service → less aggressive kill behaviour.
                 // The notification text will be updated on next successful start.
+                FgsGuard9990.note9990("STOP_FOREGROUND", "site=startBot_transient_crash_detach")   // V5.0.9990
+                serviceForegroundActive6487 = false
                 try { stopForeground(android.app.Service.STOP_FOREGROUND_DETACH) } catch (_: Exception) {
                     try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Exception) {}
                 }
@@ -10923,6 +10933,7 @@ class BotService : Service() {
                 "source=$source liquidate=$liquidateOnStop softPreserve=$softStopPreservePositions beforeStopSelf=true",
             )
         } catch (_: Throwable) {}
+        FgsGuard9990.note9990("STOP_FOREGROUND", "site=stopBot source=$source")   // V5.0.9990
         stopForeground(STOP_FOREGROUND_REMOVE)
         serviceForegroundActive6487 = false
         stopSelf()

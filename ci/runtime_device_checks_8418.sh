@@ -12,6 +12,7 @@
 #   screens           every app activity (am start; debug overlay exports them) renders its own
 #                     layout ids / text, no crash/ANR, process survives
 #   report_pre        Pipeline report (UI copy button -> cache file) carries the §8324 store and 8355 lines
+#   background_after_copy (9990) after that Copy another app in front 240 s: same pid, still foreground, uid never cached
 #   heap_map          (8866, last) memory map on request: read to the end, holders traced, raw dump deleted
 #   restart           am force-stop -> relaunch -> UI Start: canonical bootstrap READY with
 #                     duplicateMints=0, persisted events not reset, no attemptId dispatched twice,
@@ -318,6 +319,35 @@ if pipeline_report "$OUT/report_before_restart.txt" && d=$(h report "$OUT/report
 else
     record report_pre FAIL "$(h report "$OUT/report_before_restart.txt" 2>&1 | head -c 400)"
 fi
+echo "::endgroup::"
+
+echo "::group::V5.0.9990 copy then another app: the foreground service holds (the owner's Copy-and-paste)"
+# The owner copies the report, then switches to another app to paste it. On the phone the process later lost its foreground
+# service and Android killed it for CPU use as a cached process. Here: after report_pre's Copy, another app comes to the front
+# for 240 s; the same process must stay a foreground service, Android's uid state must never read cached, and the loop advances.
+M=$(mark)
+PIDC=$(app_pid)
+adb shell am start -W -a android.settings.SETTINGS >/dev/null 2>&1 || adb shell input keyevent KEYCODE_HOME
+sleep 2
+UIDC=$(adb shell dumpsys package "$PKG" 2>/dev/null | tr -d '\r' | grep -m1 -o 'userId=[0-9]*' | cut -d= -f2)
+cp_ok=1; cp_detail=""; cp_states=""
+for i in 1 2 3 4 5 6 7 8; do
+    sleep 30
+    pid=$(app_pid)
+    if [ "$pid" != "$PIDC" ]; then cp_ok=0; cp_detail="process changed/died at ${i}x30s pid=$PIDC->${pid:-none}"; break; fi
+    if ! service_fg; then cp_ok=0; cp_detail="BotService not foreground at ${i}x30s"; break; fi
+    if [ -n "$UIDC" ]; then
+        st=$(adb shell cmd activity get-uid-state "$UIDC" 2>/dev/null | tr -d '\r' | head -c 80)
+        cp_states="$cp_states ${i}:${st// /_}"
+        case "$st" in *CACHED*|*HOME*|*NONEXISTENT*) cp_ok=0; cp_detail="uid state $st at ${i}x30s"; break;; esac
+    fi
+done
+if [ "$cp_ok" -eq 1 ]; then
+    n=$(wait_loops_since "$M" 2 120) || { cp_ok=0; cp_detail="loop stalled with another app in front: $n loop records"; }
+    [ "$cp_ok" -eq 1 ] && cp_detail="pid=$PIDC foreground service held 240s behind Settings after the Copy; $n loop records; uid states:$cp_states"
+fi
+cr=$(crashes_since "$M") || { cp_ok=0; cp_detail="crash/ANR behind another app: $cr"; }
+record background_after_copy "$([ $cp_ok -eq 1 ] && echo PASS || echo FAIL)" "$cp_detail"
 echo "::endgroup::"
 
 echo "::group::V5.0.8418 restart recovery: force-stop -> relaunch"
