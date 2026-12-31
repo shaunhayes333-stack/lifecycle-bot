@@ -14885,6 +14885,39 @@
           "change": "Added."
         }
       ]
+    },
+    {
+      "id": "R635_THE_REPLAY_READS_EACH_LAUNCH_ONCE_9999",
+      "rule": "LaunchReplay8744.spikes8748 drops the same prints as before without a list per print; forEachLaunch8756 reads into primitive buffers and takes a launch whose first-hour rows are unchanged (count, newest row id) from ReplayLaunches9999 outside the heap; the launches handed to the replay are the same.",
+      "owner": "Owner 31 Dec 2026: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\"",
+      "evidence": "5.0.9986 report: launchReplay 121 s, own 739 MB, GC blocking 24 % of the session; desktop: spikes8748 604 MB per 1.2 M prints before, 1 MB after, same drops on 388,425 prints.",
+      "datamap": "## 5.0.9999. The launch replay reads each finished launch once and drops spikes without a list per print (R635)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "val b = sideMedian9999(p, maxOf(0, i - 3), i)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
+          "contains": "val kept = run9999.kept(mint, born, count9999, max9999, ids, walletNames, cross, rates9494)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
+          "contains": "internal const val SIGNATURE_SQL_9999 = \"SELECT count(*),max(rowid) FROM trade WHERE m=? AND t BETWEEN ? AND ?\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ReplayLaunches9999.kt",
+          "contains": "if (e.count != count || e.maxRow != maxRow || old == null) return null"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9999",
+          "change": "Added.",
+          "datamap": "## 5.0.9999. The launch replay reads each finished launch once and drops spikes without a list per print (R635)",
+          "approval": "Owner 31 Dec 2026: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\"; \"what other memory and CPU heavy processes should be flipped?\" Coordinator, 1 Jan: find what pushed GC blocking from 5 % to 24 % on the 06:14 report and fix it first; the launch replay incremental, same results proven by diff."
+        }
+      ]
     }
   ]
 }

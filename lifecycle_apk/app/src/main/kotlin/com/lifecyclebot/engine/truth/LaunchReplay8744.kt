@@ -141,7 +141,37 @@ object LaunchReplay8744 {
     }
 
     /** Pure: the isolated spikes of a print series (true = drop): more than [SPIKE_X_8748] x off the prints on both sides. */
+    // V5.0.9999 (R635) — the same drops without a list per print: up to three neighbours each side, their median read in place
+    // (spikes8748Before9999 is the old form, kept for the test that holds the two equal).
     fun spikes8748(p: DoubleArray): BooleanArray {
+        val drop = BooleanArray(p.size)
+        for (i in p.indices) {
+            if (!(p[i] > 0.0) || !p[i].isFinite()) { drop[i] = true; continue }
+            val b = sideMedian9999(p, maxOf(0, i - 3), i)
+            val a = sideMedian9999(p, i + 1, minOf(p.size - 1, i + 3) + 1)
+            if (b.isNaN() || a.isNaN()) continue
+            drop[i] = (p[i] > SPIKE_X_8748 * b && p[i] > SPIKE_X_8748 * a) || (p[i] * SPIKE_X_8748 < b && p[i] * SPIKE_X_8748 < a)
+        }
+        return drop
+    }
+
+    /** Pure (V5.0.9999): the median of the positive finite values of p[from until until] (at most three), NaN when none. */
+    internal fun sideMedian9999(p: DoubleArray, from: Int, until: Int): Double {
+        var n = 0; var x = 0.0; var y = 0.0; var z = 0.0
+        for (k in from until until) {
+            val v = p[k]
+            if (v > 0.0 && v.isFinite()) { when (n) { 0 -> x = v; 1 -> y = v; else -> z = v }; n++ }
+        }
+        return when (n) {
+            0 -> Double.NaN
+            1 -> x
+            2 -> if (x <= y) (x + y) / 2.0 else (y + x) / 2.0
+            else -> maxOf(minOf(x, y), minOf(maxOf(x, y), z))
+        }
+    }
+
+    /** The form before V5.0.9999, for the test that holds [spikes8748] to it. */
+    internal fun spikes8748Before9999(p: DoubleArray): BooleanArray {
         val drop = BooleanArray(p.size)
         fun med(v: List<Double>): Double { val s = v.sorted(); return if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2.0 }
         for (i in p.indices) {
@@ -163,10 +193,13 @@ object LaunchReplay8744 {
     internal fun clean8748(t: LongArray, p: DoubleArray, buy: BooleanArray, live: BooleanArray?,
                            sol: DoubleArray? = null, wallet: IntArray? = null, bornMs: Long = 0L): Path8748 {
         val drop = spikes8748(p)
-        val keep = p.indices.filter { !drop[it] }
-        return Path8748(LongArray(keep.size) { t[keep[it]] }, DoubleArray(keep.size) { p[keep[it]] },
-            BooleanArray(keep.size) { buy[keep[it]] }, BooleanArray(keep.size) { live?.get(keep[it]) ?: true }, p.size - keep.size,
-            sol?.let { v -> DoubleArray(keep.size) { v[keep[it]] } }, wallet?.let { w -> IntArray(keep.size) { w[keep[it]] } }, bornMs)
+        // V5.0.9999 (R635) — the kept indices in an IntArray, not a list of boxed Ints
+        var kn = 0; for (d in drop) if (!d) kn++
+        val keep = IntArray(kn); var k = 0
+        for (i in drop.indices) if (!drop[i]) keep[k++] = i
+        return Path8748(LongArray(kn) { t[keep[it]] }, DoubleArray(kn) { p[keep[it]] },
+            BooleanArray(kn) { buy[keep[it]] }, BooleanArray(kn) { live?.get(keep[it]) ?: true }, p.size - kn,
+            sol?.let { v -> DoubleArray(kn) { v[keep[it]] } }, wallet?.let { w -> IntArray(kn) { w[keep[it]] } }, bornMs)
     }
 
     /**
@@ -836,7 +869,7 @@ object LaunchReplay8744 {
         val proven = proofs.provenAt(need)
         val shadow = proofs.shadowAt(need)
         val top = last.take(5).joinToString(" · ") { line(it) }.ifBlank { "-" }
-        return "launchReplay8744[$status rules=${GRID.size} $start9581 proven{${proven?.let { line(it) } ?: "none"}} ${ladderLine8756(last)} ${pairedLine8788()} ${pairedBroadLine9360()} " +
+        return "launchReplay8744[$status rules=${GRID.size} $start9581 ${ReplayLaunches9999.line9999()} proven{${proven?.let { line(it) } ?: "none"}} ${ladderLine8756(last)} ${pairedLine8788()} ${pairedBroadLine9360()} " +
             "${totalLine8824(last)} ${forwardLine8856(need)} " +
             "shadow{${shadow?.let { line(it) } ?: "none"}} best{$top} rule=live prints only, spikes dropped, fills at the curve after " +
             "the latency, ranked by the mean without each rule's 3 best launches; proven = DOCTRINE ladder, >=${ARM_MIN_DELAY_MS_8748 / 1000}s, " +

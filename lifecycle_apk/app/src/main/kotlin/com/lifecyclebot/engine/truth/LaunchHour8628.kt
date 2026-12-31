@@ -296,32 +296,50 @@ object LaunchHour8628 {
             val hasCross9494 = hasHistory && db.rawQuery(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='runner_cross_9050'", null
             ).use { it.moveToFirst() }
+            // V5.0.9999 (R635) — a launch whose first-hour rows are unchanged since the last run comes from ReplayLaunches9999 (outside
+            // the heap); only new or changed launches are read, into primitive buffers. The same prints, flags, sizes and wallet ids.
+            val run9999 = ReplayLaunches9999.begin("$cols|$liveLagMs")
+            var bt = LongArray(256); var bp = DoubleArray(256); var bf = ByteArray(256); var bv = DoubleArray(256); var bw = IntArray(256); var bl = IntArray(256)
             db.rawQuery(if (hasCross9494) RunnerClock9494.WITH_CROSS else RunnerClock9494.BIRTHS,
                 arrayOf((now - RETENTION).toString(), maxLaunches.toString())).use { births ->
                 while (births.moveToNext()) {
                     val mint = births.getString(0); val born = births.getLong(1)
-                    val ts = ArrayList<Long>(); val ps = ArrayList<Double>(); val bs = ArrayList<Boolean>(); val ls = ArrayList<Boolean>()
-                    val vs = ArrayList<Double>(); val ws = ArrayList<Int>()
-                    db.rawQuery("SELECT $cols FROM trade WHERE m=? AND t BETWEEN ? AND ? ORDER BY t,s,side",
-                        arrayOf(mint, born.toString(), (born + HOUR).toString())).use { c ->
+                    val cross = if (!hasCross9494 || births.isNull(2)) null else RunnerClock9494.Receipt(
+                        births.getInt(2), births.getLong(3), births.getLong(4), births.getLong(5), births.getDouble(6),
+                        births.getDouble(7), births.getString(8).orEmpty(), births.getInt(9))
+                    val window = arrayOf(mint, born.toString(), (born + HOUR).toString())
+                    var count9999 = 0; var max9999 = 0L
+                    db.rawQuery(SIGNATURE_SQL_9999, window).use { c -> if (c.moveToFirst()) { count9999 = c.getInt(0); max9999 = if (c.isNull(1)) 0L else c.getLong(1) } }
+                    val kept = run9999.kept(mint, born, count9999, max9999, ids, walletNames, cross, rates9494)
+                    if (kept != null) { emitReplay9495(kept.t.size, cb) { kept }; continue }
+                    var n = 0; var maxRow = 0L
+                    val localIds = HashMap<String, Int>(); val localNames = ArrayList<String>()
+                    db.rawQuery("SELECT rowid,$cols FROM trade WHERE m=? AND t BETWEEN ? AND ? ORDER BY t,s,side", window).use { c ->
                         while (c.moveToNext()) {
-                            val t = c.getLong(0)
-                            ts.add(t - born); ps.add(c.getDouble(1)); bs.add(c.getInt(2) == 1)
-                            ls.add(c.getInt(if (hasWallet) 6 else 5) == 0 && !c.isNull(3) && c.getLong(3) - t in -5_000L..liveLagMs)
-                            vs.add(if (c.isNull(4)) 0.0 else c.getDouble(4))
-                            val w = if (hasWallet && !c.isNull(5)) c.getString(5) else ""
-                            ws.add(if (w.isBlank()) -1 else ids.getOrPut(w) { walletNames.add(w); walletNames.size - 1 })
+                            if (n == bt.size) { val m = n * 2; bt = bt.copyOf(m); bp = bp.copyOf(m); bf = bf.copyOf(m); bv = bv.copyOf(m); bw = bw.copyOf(m); bl = bl.copyOf(m) }
+                            val row = c.getLong(0); if (row > maxRow) maxRow = row
+                            val t = c.getLong(1)
+                            bt[n] = t - born; bp[n] = c.getDouble(2)
+                            val buy = c.getInt(3) == 1
+                            val live = c.getInt(if (hasWallet) 7 else 6) == 0 && !c.isNull(4) && c.getLong(4) - t in -5_000L..liveLagMs
+                            bf[n] = ((if (buy) 1 else 0) or (if (live) 2 else 0)).toByte()
+                            bv[n] = if (c.isNull(5)) 0.0 else c.getDouble(5)
+                            val w = if (hasWallet && !c.isNull(6)) c.getString(6) else ""
+                            if (w.isBlank()) { bw[n] = -1; bl[n] = -1 } else {
+                                bw[n] = ids.getOrPut(w) { walletNames.add(w); walletNames.size - 1 }
+                                bl[n] = localIds.getOrPut(w) { localNames.add(w); localNames.size - 1 }
+                            }
+                            n++
                         }
                     }
-                    emitReplay9495(ts.size, cb) {
-                        val cross = if (!hasCross9494 || births.isNull(2)) null else RunnerClock9494.Receipt(
-                            births.getInt(2), births.getLong(3), births.getLong(4), births.getLong(5), births.getDouble(6),
-                            births.getDouble(7), births.getString(8).orEmpty(), births.getInt(9))
-                        Launch8756(mint, born, ts.toLongArray(), ps.toDoubleArray(), bs.toBooleanArray(),
-                            ls.toBooleanArray(), vs.toDoubleArray(), ws.toIntArray(), cross, rates9494)
+                    run9999.keep(mint, born, n, maxRow, n, bt, bp, bf, bv, bl, localNames)
+                    emitReplay9495(n, cb) {
+                        val buy = BooleanArray(n) { bf[it].toInt() and 1 != 0 }; val live = BooleanArray(n) { bf[it].toInt() and 2 != 0 }
+                        Launch8756(mint, born, bt.copyOf(n), bp.copyOf(n), buy, live, bv.copyOf(n), bw.copyOf(n), cross, rates9494)
                     }
                 }
             }
+            ReplayLaunches9999.end(run9999)
         }
     }
 
@@ -502,6 +520,8 @@ object LaunchHour8628 {
     private const val PATH_MIN_PRINTS_8741 = 1  // include failed/sparse launches; do not condition research on survival
     private const val FACT_MIN_PRINTS_9050 = 20  // expensive creator folds retain their previous export budget
     private const val REPLAY_MIN_PRINTS_8788 = 3
+    /** V5.0.9999 (R635) — a launch's first-hour rows as the replay reads them: how many, and the newest row id. */
+    internal const val SIGNATURE_SQL_9999 = "SELECT count(*),max(rowid) FROM trade WHERE m=? AND t BETWEEN ? AND ?"
 
     /** Eligibility uses only the observed print count. Read optional evidence lazily, even for a missing receipt. */
     internal inline fun emitReplay9495(printCount: Int, cb: (Launch8756) -> Unit, read: () -> Launch8756) {

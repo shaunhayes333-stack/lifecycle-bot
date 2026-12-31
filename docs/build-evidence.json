@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9998",
-  "baseline": "db071886508b03e408690e6f80989e9c795c8be7",
+  "version": "5.0.9999",
+  "baseline": "f3383b80c958585549674f744db456126604df6a",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A held coin rides its own swings and gives back no more than its own swing on its own timescale.",
+  "hypothesis": "The launch replay stops making most of a run's garbage: finished launches come from outside the heap and the spike filter boxes nothing.",
   "authority": {
     "entry": "No change.",
-    "exit": "The lifecycle hold's give-back off the curve and the live quick take read the coin's own data.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A held coin with wide 15 m swings gets a wide line and may give back more than half a small peak; one with narrow swings sells closer to its peak."
+    "A kept launch whose rows changed without changing their count or newest row id; the tape only inserts or deletes by age, so either moves"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One kept read-only connection for the per-coin tape reads.",
-      "measure": "hotFrames9031 share of the coin-life reader; tapeReader9994 opens against reads in the report.",
-      "acceptance": "tapeReader9994 opens stays 1 or a few while reads grow; the coin-life reader's share of sampled CPU falls.",
-      "missing": "No phone run of 5.0.9994 exists."
+      "mechanism": "Finished launches read once and kept outside the heap; spikes read in place.",
+      "measure": "jobCost8813 launchReplay own MB and wall ms; replayLaunches9999 kept against read; GC blocking in the heap log.",
+      "acceptance": "launchReplay own MB falls by most of its 739 MB; kept outnumbers read after the first run.",
+      "missing": "No phone run of 5.0.9999 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,8 +56,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReplayLaunches9999.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,21 +69,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9998HeldCoinOwnGivebackTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8788PairedLaddersAndHonestBooksTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8748HonestReplayTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9998HeldCoinOwnGivebackTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9998HeldCoinOwnGivebackTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReplayLaunches9999.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "016a539166846b55f48454cc87ed12c3f8c07f6650029c13fad6a38e7edd8791",
+    "tested_change": "8f6a3cd80c7debdb9d7701588ce68f23d0d8bd2fbc9ced1621e643771d70e637",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "6:14 AM report (5.0.9986 live): FGynw1, zCATS, RTM sold on their own lines; Axon by R229's break-even floor on a red first read. No phone run of 5.0.9998 exists."
+    "Desktop: spikes8748 and the old form equal on 388,425 random prints; 604 MB before, 1 MB after for 1.2 M prints.",
+    "No phone run of 5.0.9999 exists."
   ]
 }

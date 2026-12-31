@@ -60,7 +60,9 @@ class Aate8788PairedLaddersAndHonestBooksTest {
     @Test fun theReplaysGradeEveryLaunchNotOnlyTheSurvivors() {
         val hour = src("engine/truth/LaunchHour8628.kt")
         assertTrue(hour.contains("private const val REPLAY_MIN_PRINTS_8788 = 3"))
-        assertTrue(hour.contains("emitReplay9495(ts.size, cb) {"))
+        // V5.0.9999 (R635): a read launch and a kept launch are both offered by their own print count, at the same floor
+        assertTrue(hour.contains("emitReplay9495(n, cb) {"))
+        assertTrue(hour.contains("emitReplay9495(kept.t.size, cb) { kept }"))
         assertTrue(src("engine/truth/RunnerClock9494.kt").contains("z LEFT JOIN"))
         // No receipt, a single receipt and an ambiguous receipt must produce the same set of launches.
         for (records in 0..2) for (n in listOf(0, 1, 2, 3, 4, 19, 20)) {
