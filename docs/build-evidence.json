@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9973",
-  "baseline": "318754774bc272e07aa625f5b903adda5ca40be5",
+  "version": "5.0.9974",
+  "baseline": "b67bc205b3132c70cd4e7b54af84aa2f98a7454b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Stops sell on the read that showed the fall; a sale is not killed by one empty snapshot.",
+  "hypothesis": "A curve coin's spike is banked near its own line instead of half its gain.",
   "authority": {
     "entry": "No change.",
-    "exit": "A stop fires on the newest venue read past its line.",
-    "accounting": "A zero-balance close waits one more reconcile pass."
+    "exit": "A lifecycle-held curve coin sells at its own trail line.",
+    "accounting": "No change."
   },
   "regression_risks": [
-    "A venue read up to 8 s old that a newer listed mark has since recovered from: the newer mark ends the breach first (noteMark8759), so the stop no longer asks.",
-    "A holding really gone without its own sale's verifier stays open one more 15 s pass."
+    "A curve coin that dips past its own R and runs again is sold before the second run.",
+    "A coin whose curve read is older than 60 s keeps the old hold."
   ],
   "metrics": {
     "discovery": {
@@ -57,8 +57,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletReconciler.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,23 +69,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9973FallReadAnswersStopTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9974CurveCoinOwnTrailTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9973FallReadAnswersStopTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletReconciler.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9973FallReadAnswersStopTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9974CurveCoinOwnTrailTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9974CurveCoinOwnTrailTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "cd292fe4d0ebedd7e105e16f549e6438e190a8cc858b6148c62640512596c6b4",
+    "tested_change": "7ef551123676b70eaf92197dcb1eef0dd0619be066cdf2aae19792d68d0c17b0",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Forever (6ycv3s): stop decided 12.5 s late; would fire 1.1 s after its -14.9 % read.",
-    "Ho6Q8Q: sale failed at +13.8 s on one empty snapshot.",
-    "No phone run of 5.0.9973 exists."
+    "3d2rAL: hold give-back +69 %; own line about +96 %; owner by hand +119 %.",
+    "No phone run of 5.0.9974 exists."
   ]
 }

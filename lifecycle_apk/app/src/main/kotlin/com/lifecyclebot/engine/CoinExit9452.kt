@@ -294,6 +294,16 @@ object CoinExit9452 {
     private fun trailLine9832(peak: Double, r: Double, pivot: Double): Double =
         maxOf(((1.0 + peak / 100.0) * (1.0 - r / 100.0) - 1.0) * 100.0, if (pivot.isFinite()) pivot else Double.NEGATIVE_INFINITY)
 
+    /** Pure (V5.0.9974, R512): the coin's own trail line (gross %) at peak gross [peak] and its own R [r], once it has shown +R; null before. */
+    fun coinTrail9974(peak: Double, r: Double): Double? =
+        if (peak.isFinite() && r.isFinite() && r > 0.0 && peak >= r) trailLine9832(peak, r, Double.NaN) else null
+
+    /** V5.0.9974 (R512) — [ts]'s open position's own trail line from this exit's live state (its peak and its own R); LifecycleHold8065 reads it. */
+    fun ownTrail9974(ts: TokenState): Double? {
+        val st = states[key(ts)] ?: return null
+        return synchronized(st) { coinTrail9974(st.peak, st.r) }
+    }
+
     // Preserve the line separately from the observed loss, even on fractional swings.
     private fun lossReason9751(r: Double, g: Double): String {
         val line = if (r == r.toInt().toDouble()) r.toInt().toString() else r.toString()

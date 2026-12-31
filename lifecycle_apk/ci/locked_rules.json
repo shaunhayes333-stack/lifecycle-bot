@@ -14270,6 +14270,35 @@
           "change": "Added."
         }
       ]
+    },
+    {
+      "id": "R512_A_CURVE_COIN_IS_HELD_TO_ITS_OWN_LINE_9974",
+      "rule": "A live position in the lifecycle hold whose coin still trades on its bonding curve (a curve read within 60 s) sells the whole position when its gross falls to its own trail line: its peak less its own R (CoinExit9452's R from its own 10 s closes), once it has shown +R. The reason carries STOP_FLOOR, so the doctrine line does not hold it. Off the curve the hold is unchanged. The card shows the higher of the hold's give-back level and this line.",
+      "owner": "Owner 31 Dec 2026 05:57 (Brisbane): \"the trading process is meant to be fluid from end to end. locks, exits holds flips strategy all moving with the coin as it changes. you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\"; 05:55: \"build anything thats common sense as you come across it mate\".",
+      "evidence": "3d2rAL (MOONSHOT, 5.0.9973 live, 1 Jan 03:13-03:17): peak +138.6 % at 212 s on a one-second spike; the hold held RAPID_TRAILING_STOP 75 times to its unbanked give-back, half the peak gain (+69 %, the card's hold lock); the owner sold the rest by hand at +119 % and the coin fell 70 % below that within the hour. Its own R was 15-19 % of price, so its own line sat near +96 %. JDwf31Ye (CORE, curve, peak +108 %, not held) sold on its own lock at +94 % and fell 70 % after.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
+          "contains": "curveTrailCrossed9974(ts, g, nowMs) -> \"LIFECYCLE_COIN_STOP_FLOOR_TRAIL_8065_9974_"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
+          "contains": "return coinTrailDue9974(g, line) && onCurve9974(ts.mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (peak.isFinite() && r.isFinite() && r > 0.0 && peak >= r) trailLine9832(peak, r, Double.NaN) else null"
+        }
+      ],
+      "datamap": "## 5.0.9974. A curve coin in the lifecycle hold sells at its own trail line (R512)",
+      "history": [
+        {
+          "version": "5.0.9974",
+          "approval": "Owner 31 Dec 2026 05:57 (Brisbane): \"the trading process is meant to be fluid from end to end. locks, exits holds flips strategy all moving with the coin as it changes. you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\"; 05:55: \"build anything thats common sense as you come across it mate\".",
+          "datamap": "## 5.0.9974. A curve coin in the lifecycle hold sells at its own trail line (R512)",
+          "change": "Added."
+        }
+      ]
     }
   ]
 }

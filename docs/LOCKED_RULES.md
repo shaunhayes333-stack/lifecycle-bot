@@ -1867,3 +1867,9 @@ Before: a stop with no venue read since its first ask waited for a newer read, e
 ## R511. One empty wallet snapshot does not close a holding (5.0.9973)
 
 Before: one complete-looking snapshot without the coin closed the open position, even mid-sale. After: two distinct complete snapshots without it, both after the buy. Coin: Ho6Q8Q, whose trail sale failed at +13.8 s and sold 26 s later.
+
+## R512. A curve coin in the lifecycle hold sells at its own trail line (5.0.9974)
+
+Owner 31 Dec 2026 05:57 (Brisbane): "the trading process is meant to be fluid from end to end. locks, exits holds flips strategy all moving with the coin as it changes. you don't treat a 2k market cap fresh launch like you treat a coin at 2 million"; 05:55: "build anything thats common sense as you come across it mate".
+
+Before: a lifecycle-held coin on its pump.fun curve held every trail down to half its peak gain (3d2rAL: +69 % on a +138.6 % peak). After: it sells at its own trail line, peak less its own R (about +96 % on 3d2rAL). Off the curve the hold is unchanged. Downside: a curve coin that dips past its own R and then runs again is sold before the second run.

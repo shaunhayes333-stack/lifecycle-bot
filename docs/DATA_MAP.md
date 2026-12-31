@@ -13828,3 +13828,7 @@ Checked: Aate9320CoinGradePersistenceTest, Aate9922OwnTradesStageAndMoveTest, Aa
 ## 5.0.9973. The read that showed the fall answers the stop; one empty wallet snapshot does not close a holding (R510, R511)
 
 Changed code: StopMarkConfirm8418 (venueConfirms9973 pure; earlierReadConfirms9973 in stopVenueHold9580 and sellsWithoutRouteQuote8706). WalletReconciler (zeroProven9973; zombie closure needs two distinct complete snapshots after the entry). No phone run exists.
+
+## 5.0.9974. A curve coin in the lifecycle hold sells at its own trail line (R512)
+
+Changed code: CoinExit9452 (coinTrail9974 pure, ownTrail9974 from the live state). LifecycleHold8065 (curveTrailCrossed9974 in onMark8065; displayLock8080 shows the higher level). No phone run exists.

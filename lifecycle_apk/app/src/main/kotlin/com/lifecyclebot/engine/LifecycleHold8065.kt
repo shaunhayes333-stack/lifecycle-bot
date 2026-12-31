@@ -158,7 +158,31 @@ object LifecycleHold8065 {
         if (!holding8065(ts)) return null
         val st = states[key(ts)] ?: return null
         val peak = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)?.peakPct ?: return null
-        return givebackLevel8080(peak, st.taken)?.let { it to (st.taken >= 1) }
+        // V5.0.9974 (R512) — on its curve the coin's own trail line is the level that sells it, when it is the higher one
+        val coin = if (onCurve9974(ts.mint, System.currentTimeMillis())) try { CoinExit9452.ownTrail9974(ts) } catch (_: Throwable) { null } else null
+        val lvl = listOfNotNull(givebackLevel8080(peak, st.taken), coin).maxOrNull() ?: return null
+        return lvl to (st.taken >= 1)
+    }
+
+    // ── V5.0.9974 §A_CURVE_COIN_IS_HELD_TO_ITS_OWN_LINE (R512) — 1 Jan 03:13-03:17 (5.0.9973 live), 3d2rAL (MOONSHOT, pump.fun
+    //    curve, bought at $7k): it ran to +138.6 % at 212 s on a one-second spike, ranged +125..136 % for 25 s, then stepped down;
+    //    the hold held every trail (RAPID_TRAILING_STOP asked 75 times) to its unbanked give-back, half the peak gain (+69 %, the
+    //    card's "hold lock +69%"). The owner sold the rest by hand at +119 %; the coin was 70 % under that an hour later.
+    //    JDwf31Ye (CORE, same kind of curve coin, +108 % peak, not held) sold on its own lock at +94 %, and fell 70 % after too.
+    //    This hold was written for coins that run for days or weeks; on its curve a coin is a fresh launch, and its own trail line
+    //    (peak less its own R, the coin's swing: 15-19 % of price on 3d2rAL, so about +96 %) sells it. Off the curve the hold is
+    //    unchanged. ──
+    private const val CURVE_LIVE_MS_9974 = 60_000L
+
+    /** Pure: is gross [g] at or under the coin's own trail [line]? */
+    fun coinTrailDue9974(g: Double, line: Double): Boolean = g.isFinite() && line.isFinite() && g <= line
+
+    private fun onCurve9974(mint: String, nowMs: Long): Boolean =
+        try { com.lifecyclebot.engine.truth.CurveReserves7951.activeExitObservation(mint, nowMs, CURVE_LIVE_MS_9974) != null } catch (_: Throwable) { false }
+
+    private fun curveTrailCrossed9974(ts: TokenState, g: Double, nowMs: Long): Boolean {
+        val line = try { CoinExit9452.ownTrail9974(ts) } catch (_: Throwable) { null } ?: return false
+        return coinTrailDue9974(g, line) && onCurve9974(ts.mint, nowMs)
     }
 
     /**
@@ -366,6 +390,8 @@ object LifecycleHold8065 {
                 "LIFECYCLE_PROFIT_GIVEBACK_8065_${profitPeak9465.toInt()}PK_${profitNow9465.toInt()}PCT" to 1.0
             // V5.0.8363 — the hold's floor. V5.0.8370: max(owner 8337 3a rule, 8114 trail at 65 % of the peak price).
             GreenFloor8363.breachedFor8363(ts, g) -> "LIFECYCLE_GREEN_FLOOR_8363_${profitPeak9465.toInt()}PK_${profitNow9465.toInt()}PCT" to 1.0
+            // V5.0.9974 (R512) — a coin still on its bonding curve is held to its own trail line, not to half its peak gain
+            curveTrailCrossed9974(ts, g, nowMs) -> "LIFECYCLE_COIN_STOP_FLOOR_TRAIL_8065_9974_${profitPeak9465.toInt()}PK_${g.toInt()}PCT" to 1.0
             fresh8136 && !doctrineLadder8769(ts) && cumulativeTakeDue8079(g, st.taken) != null -> cumulativeTakeDue8079(g, st.taken)!!.let { (i, f) -> "LIFECYCLE_PROFIT_TAKE${i + 1}_8065_${g.toInt()}PCT" to f }
             st.taken == 0 && age >= SETTLE_MS && g < BASE_BROKE_RED_PCT && closedBarBroke(b, 16) ->
                 "LIFECYCLE_STOP_BASE_BROKE_8065_${g.toInt()}PCT" to 1.0
