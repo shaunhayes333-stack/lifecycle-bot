@@ -6607,14 +6607,13 @@ object FinalDecisionGate {
                 risk.sizeSol
             } else minOf(riskSized, risk.sizeSol)
         }
-        // R257 — capture this live proposal for diagnostics. CaseBook9794.decide returns the advisory
-        // projection only (no wait, unit size and no wider stop), regardless of the nearest coins' votes.
+        // V5.0.9987 (R409) — the winner memory, after the coin's probation and watchlist: two losing look-alikes (each twice as
+        // near as any winner) refuse it by name; two winning look-alikes size it up inside the pool and curve depth.
         if (!config.paperMode) {
-            val case9794 = com.lifecyclebot.engine.truth.CaseBook9794.decide(ts, lane,
+            val memory9987 = com.lifecyclebot.engine.truth.WinnerMemory9987.decide(ts, lane,
                 try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, lane, System.currentTimeMillis()) } catch (_: Throwable) { null })
-            if (case9794.wait) return TicketExec8304.fdgSizeZero8304(lane, case9794.reason)
-            riskSized = com.lifecyclebot.engine.truth.CaseBook9794.sized9794(riskSized, case9794,
-                com.lifecyclebot.engine.truth.LiveSizeTarget8094.sealedCostViableMinimum8269(minimum, risk8094?.reason, risk8094?.sizeSol ?: 0.0))
+            if (memory9987.refuse) return TicketExec8304.fdgSizeZero8304(lane, memory9987.reason)
+            riskSized = com.lifecyclebot.engine.truth.WinnerMemory9987.sized9987(riskSized, memory9987, minOf(depthCap, curveCap))
         }
         // V5.0.9725 (R200) — R142's lane stake and R190's setup multiplier are recorded beside the order and no longer size it.
         val laneStake9725 = if (config.paperMode) riskSized else com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,

@@ -5,7 +5,6 @@
 
 use core::ffi::c_void;
 
-mod cases;
 mod chain;
 mod copies;
 mod corpus;
@@ -16,6 +15,7 @@ mod flow;
 mod fuel;
 mod life;
 mod mem;
+mod memory;
 mod rows;
 mod slim;
 mod trees;
@@ -221,7 +221,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9968 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9987 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -236,17 +236,17 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_hunterS
     predict(m, x)
 }
 
-/// V5.0.9811 (R272) — the case book's `k` nearest closed rows to `q` (cases.rs): the count written into `out`, or a negative code.
+/// V5.0.9987 (R409) — the winner memory's verdict for `q` against `n` closed rows (memory.rs): 0 with `out` written, or negative.
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_caseNearest(
-    env: Env, _c: *mut c_void, q: *mut c_void, rows: *mut c_void, n: i32, now: f64, k: i32, out: *mut c_void) -> i32 {
-    if n < 0 || k < 1 { return -1; }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_winnerMatch(
+    env: Env, _c: *mut c_void, q: *mut c_void, key: f64, rows: *mut c_void, n: i32, now: f64, out: *mut c_void) -> i32 {
+    if n < 0 { return -1; }
     unsafe {
         let lengths = match array_lengths(env, [q, rows, out]) { Some(v) => v, None => return -2 };
         let q = match Pinned::<f64>::open(env, q, lengths[0]) { Some(v) => v, None => return -2 };
         let r = match Pinned::<f64>::open(env, rows, lengths[1]) { Some(v) => v, None => return -2 };
         let o = match Pinned::<i32>::open(env, out, lengths[2]) { Some(v) => v, None => return -2 };
-        cases::nearest(q.all(), r.all(), n as usize, now, k as usize, o.all())
+        memory::decide(q.all(), key, r.all(), n as usize, now, o.all())
     }
 }
 

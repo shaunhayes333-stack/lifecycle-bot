@@ -1,16 +1,13 @@
 {
-  "version": "5.0.9986",
-  "baseline": "e48dc97d62129295c2abea8fd49b2a8b2497b0bb",
+  "version": "5.0.9987",
+  "baseline": "4c50db251db5692627ce05fa42cad750dc613058",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "No live coin is sold or stopped at a level that is not its own.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "Live verdict bar, ordinary stop and takes read the coin's own data.",
-    "accounting": "No change."
-  },
+  "hypothesis": "The bot learns from each winner and loser coin by coin: a LIVE buy whose fingerprint has two losing look-alikes, each twice as near as any winner, is refused by name; two winning look-alikes size it up inside the depth caps. On the seed of every live close in the saved reports this refuses no winner and refuses 3yEaii and E9TE8T.",
+  "authority": "Owner 31 Dec 2026: 'yeah dude wtf'; 'bro every winner the bot ever made needs to go in the l8st'; 'build it in rust obviously'; 'turn it on but the tokens still go to probation or the watchlist like normal'. New R409; R257 and R272 amended.",
   "regression_risks": [
-    "A live coin with fewer than five of its own exit scores gets no score-based verdict; its own lines and the structural exits still sell it.",
-    "The settings screen's exit score now governs paper only."
+    "A LIVE buy with two losing look-alikes now refuses; on the seed replay no winner does.",
+    "A size-up is bounded by the pool and curve depth and every wallet cap after the final gate; none fires on the seed.",
+    "The native library changes (ABI 9987); a mismatch keeps the Kotlin reference, and a library that does not load answers from Kotlin."
   ],
   "metrics": {
     "discovery": {
@@ -74,27 +71,32 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExitBar9983.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExitThresholds8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleStrategy.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt"
+      "lifecycle_apk/app/src/main/assets/winner_memory_seed_9987.jsonl": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTape9805.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "90d527b053ab8e4a7ca16c22b764ef7306b9e39a8f67f2c37a441dfc42024dec",
+    "tested_change": "7ee0e012708ad327e29407e221c7c4545db5cef26824b9ac30cad3cec0f41d85",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Protected winners in ci/protected_winners_9805.json: none was sold by the score verdict, the sweep, the rapid take or the scheduler stop; their recorded paths are unchanged.",
-    "No phone run of 5.0.9986 exists."
+    "Seed replay, leave-one-coin-out: winners refused 0 of 16 with chart reads; losers refused 3yEaii, E9TE8T; Ho6Q8Q ranked up on 7gbEP2.",
+    "Rust vs Kotlin: 2,000 random queries plus every seed coin, identical.",
+    "No phone run of 5.0.9987 exists."
   ]
 }

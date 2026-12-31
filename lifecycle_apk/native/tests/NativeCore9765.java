@@ -6,7 +6,7 @@ public final class NativeCore9765 {
   static native int pumpTradeFields(byte[] input,long[] out);
   static native int readRows(byte[] json,long[] out);
   static native long slimRows(byte[] input,int len,byte[] out);
-  static native int caseNearest(double[] q,double[] rows,int n,double now,int k,int[] out);
+  static native int winnerMatch(double[] q,double key,double[] rows,int n,double now,int[] out);
   static native int flowRead(long[] at,double[] sol,int[] wid,byte[] flags,int n,long now,long minAge,byte timed,int[] table,double[] scratch,double[] out);
   static native int fuelRead(long[] at,byte[] flags,int n,long now,long windowMs,int[] counts,double[] out);
   static native int walletBumps(int[] wallet,double[] sol,boolean[] buy,int n,int[] keys,int[] counts,double[] totals,int[] out);
@@ -22,7 +22,7 @@ public final class NativeCore9765 {
     long now=1800000000000L;long[] at={now-5000,now-4000,now-3000}; double[] sol={1,0.5,0.1};int[] wid={1,2,2};byte[] flags={15,15,12};
     double[] out=new double[27]; int f=flowRead(at,sol,wid,flags,at.length,now,0,(byte)1,new int[32],new double[48],out);require(f==1,"flow result");
     double[] fuel=new double[4];int b=fuelRead(at,flags,3,now,60000,new int[60],fuel);require(b==1,"fuel result");
-    byte[] json="{\"results\":[]}".getBytes(java.nio.charset.StandardCharsets.UTF_8);long[] rows=new long[32];int r=readRows(json,rows);byte[] slim=new byte[128];long s=slimRows(new byte[]{10},1,slim);int[] near=new int[1];int c=caseNearest(new double[1],new double[1],0,1,1,near);
+    byte[] json="{\"results\":[]}".getBytes(java.nio.charset.StandardCharsets.UTF_8);long[] rows=new long[32];int r=readRows(json,rows);byte[] slim=new byte[128];long s=slimRows(new byte[]{10},1,slim);int[] near=new int[3];int c=winnerMatch(new double[14],1,new double[17],0,1,near);
     System.out.println("EXISTING="+f+":"+Arrays.toString(out)+":"+b+":"+Arrays.toString(fuel)+":"+r+":"+s+":"+c);
     if(abi<9863)return;
     Random rand=new Random(9863);int n=20000;

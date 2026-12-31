@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicLong
  * trades around it are kept. Before this build the report kept a one-line summary of each buy (price against its high, the
  * minute and five-minute moves, buyers in the last wave), so 8LfGm2V7 (+42.4 %) and CBXQ4kVP (+20.8 %) cannot be replayed.
  *
- * Each LIVE buy the case book writes down (CaseBook9794) is closed here with the coin's own prints from [BEFORE_MS_9805] before
+ * Each LIVE buy the winner memory writes down (WinnerMemory9987) is closed here with the coin's own prints from [BEFORE_MS_9805] before
  * the buy to the close, read from the tape the lanes decide on (TradeTape8100), and the chart read the admission took at the
  * buy (ChartDirection9607). The file is kept in the app's files, rotated at [MAX_FILE_BYTES_9805], and saved beside the
  * report (aate_buy_tapes_9805_*.jsonl.gz) so a winner the owner confirms can be added to ci/protected_winners_9805.json with
@@ -65,7 +65,7 @@ object BuyTape9805 {
         } ?: emptyList()
     } catch (_: Throwable) { emptyList() }
 
-    /** CaseBook9794 joined a LIVE buy of [mint] to its close: write the buy's tape. */
+    /** WinnerMemory9987 joined a LIVE buy of [mint] to its close: write the buy's tape. */
     fun saveClose(mint: String, lane: String, setup: String, positionId: String, buyAtMs: Long, closeAtMs: Long,
                   netPct: Double, peakPct: Double) {
         try {

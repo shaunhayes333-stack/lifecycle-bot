@@ -9385,30 +9385,14 @@
     },
     {
       "id": "R257_NAMED_COINS_TEACH_9794",
-      "rule": "The three nearest earlier closed coins of the same setup remain available for comparison only. Preserve the individual facts, historical vote formulas, Kotlin and native nearest searches and named run check. The final gate receives a neutral vote, an unchanged stake and no added room even if all three prior coins lost. Never transport room from a new proposal into a held position.",
+      "rule": "Replaced by R409 (5.0.9987): the case book is rewritten as the winner memory, which acts on LIVE buys after their probation.",
       "owner": "Owner 28 Dec 2026 (phone time): \"it is meant to be a self improving engine which means wins should increase in volume and size over time and losses should shrink in size and volume. but still maintaining trade volume, wallet growth and self sustaining trading\"; \"Build 9794\".",
       "evidence": "His three 28 Dec reports, 34 closed live trades walked in order: ywrgG12D waits (3iJ4r3mU -21.4, 7wz5sqAY -20.2), CBXQ4kVP x0.75 (7bRtEPhE -18.5, AbBkpmV3 +5.3), CLuLCwPt x0.75 (CFXVoFq9 -10.9, HBo4vhBf +3.9), D2RVGRk1 x1.00 (6uhpRe8U -6.4, 4AHTwzXa +14.5 peak +33.8); 30 untouched. Downside: a setup's third coin after two stopped coins is not bought.",
       "datamap": "## 5.0.9794. The engine learns from named coins: wait, size and room come from the nearest earlier coins of the same setup (R257)",
       "checks": [
         {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-          "contains": "if (case9794.wait) return TicketExec8304.fdgSizeZero8304(lane, case9794.reason)"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
-          "contains": "return advisory9880(d)"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
-          "contains": "internal fun runCheck9794(cases: List<Case>): String"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
-          "contains": "NONE_9794.copy(nearest = vote.nearest, reason = \"RESEARCH_ONLY \" + vote.reason)"
-        },
-        {
-          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9794CaseBookTest.kt",
-          "contains": "fun liveDecisionRecordsTheLosingComparisonAndReturnsNeutral()"
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "internal const val LOSER_MATCH_9987 = \"WINNER_MEMORY_9987_LOSER_MATCH\""
         }
       ],
       "history": [
@@ -9429,6 +9413,12 @@
           "change": "The earlier vote combines unrelated mints. Keep its comparison and returns for review only, including when all earlier cases were losses. Remove the shared room cache.",
           "datamap": "## 5.0.9880. Historical matches cannot veto a different mint or widen its stop (R257, R269, R272, R273, R289)",
           "approval": "Owner 30 Dec 2026 (Brisbane) \"the pools - thats aggregate data dude and its banned\" and \"use the individual coin data we already have, preserve what worked on helphelp and regression test against the trade history before pushing one build to main.\""
+        },
+        {
+          "version": "5.0.9987",
+          "change": "Case book replaced by the winner memory (R409); research-only comparison retired.",
+          "datamap": "5.0.9987",
+          "approval": "Owner 31 Dec 2026 19:05-19:13 UTC: 'yeah dude wtf'; 'bro every winner the bot ever made needs to go in the l8st'; 'build it in rust obviously'; 'turn it on but the tokens still go to probation or the watchlist like normal'"
         }
       ]
     },
@@ -9701,7 +9691,7 @@
           "contains": "assertEquals(o.getString(\"mint\"), expected(o), replay(o)); replayed++"
         },
         {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
           "contains": "BuyTape9805.saveClose(c.mint, c.lane, c.setup, env.positionId, c.atMs, env.atMs, env.realizedReturnPct, env.mfePct)"
         },
         {
@@ -9725,6 +9715,12 @@
           "change": "3d2rAL (+105.7 %, 5.0.9973 LIVE) and JDwf31 (+85.5 %, 5.0.9969 LIVE) added as protected replay winners.",
           "datamap": "5.0.9976",
           "approval": "Shauno 1 Jan: 'happy!!!' on 5.0.9973; coordinator: lock what bought 3d2rAL alongside JDwf31, Ho6Q8Q, GSdYrk"
+        },
+        {
+          "version": "5.0.9987",
+          "change": "The buy tape is closed by WinnerMemory9987 (R409), same call.",
+          "datamap": "5.0.9987",
+          "approval": "Owner 31 Dec 2026 19:05-19:13 UTC: 'yeah dude wtf'; 'bro every winner the bot ever made needs to go in the l8st'; 'build it in rust obviously'; 'turn it on but the tokens still go to probation or the watchlist like normal'"
         }
       ]
     },
@@ -9915,19 +9911,11 @@
     },
     {
       "id": "R272_NAMED_COINS_IN_RUST_OFF_THE_LOOP_9811",
-      "rule": "No stake is sized up by the Cortex (convictionMult is removed, R609) from a lane's or evidence group's pooled mean and variance. The nearest named coins in CaseBook9794 are diagnostic only. Their search runs in native/aate_core (cases.rs, caseNearest) on rows packed off the trading loop; the case book's upkeep (joining closes, packing) runs on its own thread, never inside a buy decision. The Kotlin nearest9794 is the reference: every 16th answer is compared and one difference puts the Kotlin back for good.",
+      "rule": "No stake is sized up by the Cortex (convictionMult is removed, R609) from a lane's or evidence group's pooled mean and variance. The winner memory's coin-by-coin match runs in native/aate_core (memory.rs, winnerMatch) on rows packed off the trading loop, checked against the Kotlin reference every 16th answer (R409).",
       "owner": "Owner 28 Dec 2026 23:53: \"rebuild both in rust\"; 23:56: \"they should just train on the out of trading loop cycle and be full redesigned so they are of actual benefit to learning, behaviour, drive profitable trading and logic and give an actual edge. same as the trading Oracle. pretty much useless currently. trust it the same and flip to rust\".",
       "evidence": "11:04 PM report: Cortex 'thin' on every lane while its conviction stake could size to 2.5x on pooled records. Rust selection checked against a stable-sort reference on 3,000 random queries, 0 mismatches; Aate9811CaseBookNativeTest compares Rust to the Kotlin reference coin for coin.",
       "datamap": "## 5.0.9811. Cortex sizes nothing from pooled records; the case book's nearest named coins run in Rust, off the trading loop (R272)",
       "checks": [
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
-          "contains": "ensureLoaded(); upkeepBehind9811(nowMs)   // V5.0.9811 (R272) — off the loop; was refresh(nowMs) here"
-        },
-        {
-          "file": "native/aate_core/src/cases.rs",
-          "contains": "pub fn nearest(q: &[f64], rows: &[f64], n: usize, now: f64, k: usize, out: &mut [i32]) -> i32"
-        },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TraderSizingBridge6444.kt",
           "contains": "1.0,  // V5.0.9923 (R609): the Cortex has no stake say (convictionMult answered 1.0 since 9811 and is removed)"
@@ -9935,6 +9923,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
           "absent": "fun convictionMult("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "ensureLoaded(); upkeepBehind(nowMs)"
+        },
+        {
+          "file": "native/aate_core/src/memory.rs",
+          "contains": "pub fn decide(q: &[f64], key: f64, rows: &[f64], n: usize, now: f64, out: &mut [i32]) -> i32"
         }
       ],
       "history": [
@@ -9955,6 +9951,12 @@
           "change": "Before: Cortex7885.convictionMult kept and pinned at return 1.0. After: convictionMult and the STRONG-record stake behind it are removed; the sizing chain passes 1.0. Coins: none sized up on 5.0.9902 (sizedUp=0).",
           "datamap": "## 5.0.9923. The Cortex has no say left that comes from other coins' pooled records (R609)",
           "approval": "Owner 31 Dec 2026: \"the Cortex is garbage\"; owner 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\" (relayed by the coordinator: rebuild the Cortex on the per-coin record, no pooled inputs)."
+        },
+        {
+          "version": "5.0.9987",
+          "change": "cases.rs and the case book replaced by memory.rs and WinnerMemory9987 (R409).",
+          "datamap": "5.0.9987",
+          "approval": "Owner 31 Dec 2026 19:05-19:13 UTC: 'yeah dude wtf'; 'bro every winner the bot ever made needs to go in the l8st'; 'build it in rust obviously'; 'turn it on but the tokens still go to probation or the watchlist like normal'"
         }
       ]
     },
@@ -14579,6 +14581,59 @@
           "approval": "Owner 1 Jan 2027 04:39 (Brisbane), asked whether the exit score setting should stay 55 or go back to 58: \"its all meant to be per coin and fluid as the hold developes\".",
           "datamap": "## 5.0.9986. A live coin's exit bar, stop and take are its own (R515)",
           "change": "Added."
+        }
+      ]
+    },
+    {
+      "id": "R409_THE_BOT_REMEMBERS_EVERY_WINNER_9987",
+      "rule": "Every closed position is kept coin by coin with its fingerprint at the buy, its hold and its exit, with no time window, seeded from the saved reports, the case book and the phone's journal. At the final gate, after the coin's probation and watchlist, a LIVE buy is matched to every earlier closed live coin in native/aate_core (memory.rs): two different losing coins within 0.75 and each twice as near as the nearest winner refuse it by name; two winning coins that near size it up 1.5x inside the pool and curve depth; one ranks it up. No protected winner and no seed winner may be refused on the seed replay.",
+      "owner": "Owner 31 Dec 2026 19:05-19:13 UTC: 'yeah dude wtf'; 'bro every winner the bot ever made needs to go in the l8st'; 'build it in rust obviously'; 'turn it on but the tokens still go to probation or the watchlist like normal'",
+      "evidence": "Seed replay (216 live closes of the saved reports, 61 with chart reads), each coin against every other: refuses 3yEaii -4.8 % and E9TE8T -24.5 %, refuses no winner; one-look-alike or 1.5x rules refused 3d2rAL (nearest oldpoor -18.7 %) or 8LfGm2 (+42.8 %, 0.22 and 0.25 from EyM46s and E9TE8T). Rust equals Kotlin on 2,000 random queries and every seed coin.",
+      "datamap": "## 5.0.9987. The bot remembers every winner, coin by coin, in Rust",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "if (memory9987.refuse) return TicketExec8304.fdgSizeZero8304(lane, memory9987.reason)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "riskSized = com.lifecyclebot.engine.truth.WinnerMemory9987.sized9987(riskSized, memory9987, minOf(depthCap, curveCap))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "internal const val MARGIN_9987 = 2.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "internal const val NEAR_9987 = 0.75"
+        },
+        {
+          "file": "native/aate_core/src/memory.rs",
+          "contains": "if lost.close(won.nearest()) >= 2 { out[0] = REFUSE; out[1] = lost.i[0]; out[2] = lost.i[1]; return 0; }"
+        },
+        {
+          "file": "native/aate_core/src/memory.rs",
+          "contains": "pub const MARGIN: f64 = 2.0;"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+          "contains": "@Test fun noProtectedWinnerIsRefused()"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
+          "contains": "@Test fun noSeedWinnerIsRefused()"
+        },
+        {
+          "file": "app/src/main/assets/winner_memory_seed_9987.jsonl",
+          "contains": "3d2rALoreQPAMXNjtq8u9KJCM1jS7wT1aaEuPYqKpump"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9987",
+          "change": "New rule: the winner memory, live after probation, in Rust; replaces the case book (R257, R272).",
+          "datamap": "5.0.9987",
+          "approval": "Owner 31 Dec 2026 19:05-19:13 UTC: 'yeah dude wtf'; 'bro every winner the bot ever made needs to go in the l8st'; 'build it in rust obviously'; 'turn it on but the tokens still go to probation or the watchlist like normal'"
         }
       ]
     }

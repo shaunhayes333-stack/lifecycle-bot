@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 /** V5.0.9765 — native/aate_core (Rust, about 6 KB, no libc): the entry points. It makes no Java object: every buffer is the caller's and is reused where it can be. */
 object NativeCore9765 {
-    const val ABI = 9968   // V5.0.9968: corpusEncode (CoinCorpus9968); 9959: ringBars (TapeCandles9291); 9958: ringRead (TradeRing9958); 9943: coinRead writes 19 values (the 300 s move); 9926: coinRead (CoinCortex9926); 9909: lifeMark, lifeFold, lifeRead (CoinRecord9909); 9866: addressBatch; 9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
+    const val ABI = 9987   // V5.0.9987: winnerMatch (WinnerMemory9987), caseNearest and cases.rs removed with the case book; 9968: corpusEncode (CoinCorpus9968); 9959: ringBars (TapeCandles9291); 9958: ringRead (TradeRing9958); 9943: coinRead writes 19 values (the 300 s move); 9926: coinRead (CoinCortex9926); 9909: lifeMark, lifeFold, lifeRead (CoinRecord9909); 9866: addressBatch; 9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
     external fun abi(): Int
     /** ABI 9866: encode at most 512 public addresses, 4 BE words per address. The output
      * stride is 45 bytes: length 32..44 and ASCII base58. No private keys, price or trading decisions. */
@@ -16,8 +16,9 @@ object NativeCore9765 {
     external fun readRows(json: ByteArray, out: LongArray): Int
     /** V5.0.9792 — the whole lines of [input] up to [len] as slim research rows (HoursSlim9597) into [out]: read << 32 | written, or negative. */
     external fun slimRows(input: ByteArray, len: Int, out: ByteArray): Long
-    /** V5.0.9811 (R272) — the case book's [k] nearest packed rows to [q] closed by [now] (CaseBook9794): the count in [out], or negative. */
-    external fun caseNearest(q: DoubleArray, rows: DoubleArray, n: Int, now: Double, k: Int, out: IntArray): Int
+    /** V5.0.9987 (R409) — the winner memory's verdict for [q] (coin [key]) against [n] closed rows of 17 words closed by [now]
+     *  (memory.rs): 0 with [out] = verdict (0 buy, 1 rank up, 2 size up, 3 refuse) and the two deciding rows, or negative. */
+    external fun winnerMatch(q: DoubleArray, key: Double, rows: DoubleArray, n: Int, now: Double, out: IntArray): Int
     /** V5.0.9822 — BuyerFlow8666's last-minute read over its own store's rows (flow.rs): 1 with [out] filled (view, then the research
      *  evidence when [timed] is 1), 0 for no fresh view, negative on bad input. [table] and [scratch] are the caller's, reused. */
     external fun flowRead(at: LongArray, sol: DoubleArray, wid: IntArray, flags: ByteArray, n: Int, now: Long, minAge: Long, timed: Byte,

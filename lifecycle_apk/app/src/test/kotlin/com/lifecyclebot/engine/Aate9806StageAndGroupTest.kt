@@ -28,7 +28,7 @@ class Aate9806StageAndGroupTest {
             StageTrail9806.line9806("BASE_START", "HIGHER_LOW_PULLBACK", "EXPANDING", 2, "DUMPING"))
         assertEquals("a sell with no buy seen adds nothing", "", StageTrail9806.atSell("never-bought-9806"))
         assertTrue(src("CoinExit9452.kt").contains("StageTrail9806.hold(ts.mint, nowMs)"))
-        assertTrue(src("truth/CaseBook9794.kt").contains("StageTrail9806.noteBuy(ts.mint, lane, setup, nowMs)"))
+        assertTrue(src("truth/WinnerMemory9987.kt").contains("StageTrail9806.noteBuy(ts.mint, lane, setup, nowMs)"))
     }
 
     @Test fun aGroupsVerdictNeverRefusesALiveCoin() {

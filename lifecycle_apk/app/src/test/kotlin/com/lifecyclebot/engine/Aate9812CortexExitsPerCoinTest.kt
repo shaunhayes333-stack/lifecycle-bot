@@ -26,7 +26,7 @@ class Aate9812CortexExitsPerCoinTest {
         assertFalse(sa.contains("StopLearner8040.learnedStop8040("))
         assertFalse(sa.contains("LaneExitTuner.getSlMult("))
         assertFalse(sa.contains("ExitProfile7955.learnedStopMag7962("))
-        assertFalse(sa.contains("CaseBook9794."))
+        assertFalse(sa.contains("WinnerMemory9987."))
         assertTrue(sa.contains("val composed0 = compose(plan?.stopPnlPct, base, mult, runner)"))
         assertTrue(sa.contains("val chosen = if (plan == null) com.lifecyclebot.engine.ExitDoctrine8169.doctrineFloored8169(lane, composed0) else composed0"))
         assertTrue(sa.contains("noiseCostFloored8169(ts, lane, chosen)"))
