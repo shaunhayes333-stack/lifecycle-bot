@@ -1,16 +1,11 @@
 {
-  "version": "5.0.9975",
-  "baseline": "2b7d71b585b36a6286a3595ecaac18ea3058d139",
+  "version": "5.0.9976",
+  "baseline": "2bba5e983490562c15b18f5fddf0005a459273ea",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Fewer DNS refreshes, a quarter of the log table's inserts and no formatter per log line cut CPU and allocation on the phone.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "Main is red on Aate9647LatchedStopDepthTest since 5.0.9973 (a pin counted 4 reads of the latched stop depth; R510 added a fifth on purpose). Updating the pin, with the new read named, makes the build green with no production change; two live winners join the protected replay.",
+  "authority": "Owner standing rule: a CI failure is fixed in the next build before new work. Shauno 1 Jan: 'happy!!!' on 5.0.9973 (3d2rAL).",
   "regression_risks": [
-    "A host whose address changes is reached on its old address for up to 10 minutes before the refresh",
-    "INFO rows reach the stored log up to 10 s later"
+    "None in production: test pin and protected replay data only."
   ],
   "metrics": {
     "discovery": {
@@ -74,24 +69,21 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644ErrorLoggerReservationTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8863StartupLoadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9182ExecutionWindowTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9182ExecutionWindowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9647LatchedStopDepthTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/util/ClockText9975.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "88a0d9cba8c3c35bd29b24864ce5cf7b15262353b1e0e2d105ef3b8b0ba0f46e",
+    "tested_change": "868d551e2b0fef0a37e160772683a66ca07ea48315ba8b4b1a3331a804d5e056",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9973 (868 s): getaddrinfo 5.8 %, errorLog rows 164,717.",
-    "No phone run of 5.0.9975 exists."
+    "Job 164038633947 (5.0.9973): NEW FAILURE Aate9647LatchedStopDepthTest.theVenueHoldReadsTheLatch expected:<4> but was:<5>.",
+    "3d2rAL BUY row in aate_pipeline_20270101_032018.txt; JDwf31 BUY row in aate_pipeline_20270101_000123.txt."
   ]
 }

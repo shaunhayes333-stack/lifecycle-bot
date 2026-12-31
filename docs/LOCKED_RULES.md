@@ -1876,3 +1876,6 @@ Before: a lifecycle-held coin on its pump.fun curve held every trail down to hal
 
 ## R628. A log row the table would drop is not written; a host is asked every 10 minutes (5.0.9975)
 ErrorLogger writes WARN, ERROR, CRASH and LlmTuner rows at once and the other INFO rows at most every 10 s, only the newest 500 of them (the table keeps 500); every row reaches logcat at once. CachedDns9157 asks a host again after 10 minutes, serving the held answer meanwhile. Coordinator, 31 Dec on 5.0.9973 (868 s): take the next biggest allocation sources into Rust or fix them outright (DNS cache that really caches, grade writes batched off the heap, logger volume); don't touch entry/sizing/hold/stops/exits. Evidence: 5.0.9973, 164,717 rows into a 500-row table; getaddrinfo 5.8 % of running stacks. Test: Aate9975HeapChurnTest.
+
+## R266 amended in 5.0.9976. 3d2rAL and JDwf31 are protected winners
+Owner 1 Jan on 5.0.9973 LIVE: "happy!!!" (3d2rAL +105.7 %); on 5.0.9969: "much improvement" (JDwf31 +85.5 %). Before: 7 winners in the protected replay. After: 9; a build whose verdict on either buy read changes fails.

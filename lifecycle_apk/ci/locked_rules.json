@@ -9703,6 +9703,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt",
           "contains": "BuyTape9805.saveClose(c.mint, c.lane, c.setup, env.positionId, c.atMs, env.atMs, env.realizedReturnPct, env.mfePct)"
+        },
+        {
+          "file": "ci/protected_winners_9805.json",
+          "contains": "3d2rALoreQPAMXNjtq8u9KJCM1jS7wT1aaEuPYqKpump"
+        },
+        {
+          "file": "ci/protected_winners_9805.json",
+          "contains": "JDwf31Yey1aDZMCPz9XzyXbU3LSKvKgEFH5ZytJjpump"
         }
       ],
       "history": [
@@ -9711,6 +9719,12 @@
           "change": "New rule on the owner's word.",
           "datamap": "## 5.0.9805. At its own high a live buy needs buyers arriving (R265); the protected replay and every buy's tape (R266); a quiet refusal holds (R243)",
           "approval": "Owner 28 Dec 2026 (phone time) 22:48: \"immediately gone back to buying tokens that are immediately in negative the moment it hits my wallet\"; 22:50 \"we cant keep building blindly over what is working without preserving it\"; 22:54 \"all now\" to the fix and the protected replay put to him."
+        },
+        {
+          "version": "5.0.9976",
+          "change": "3d2rAL (+105.7 %, 5.0.9973 LIVE) and JDwf31 (+85.5 %, 5.0.9969 LIVE) added as protected replay winners.",
+          "datamap": "5.0.9976",
+          "approval": "Shauno 1 Jan: 'happy!!!' on 5.0.9973; coordinator: lock what bought 3d2rAL alongside JDwf31, Ho6Q8Q, GSdYrk"
         }
       ]
     },

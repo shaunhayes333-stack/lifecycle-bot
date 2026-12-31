@@ -140,6 +140,60 @@
       "launchPhase": null,
       "stageWaits": false,
       "locked9971": "Known-good on 9969: BASE_START, its own tape, 3 buys 20.10 SOL against 10.83 sold; +4.5 %."
+    },
+    {
+      "mint": "JDwf31Yey1aDZMCPz9XzyXbU3LSKvKgEFH5ZytJjpump",
+      "lane": "CORE",
+      "setup": "MOMENTUM_PULLBACK_5M",
+      "netPct": 85.5,
+      "exit": "COINEXIT_9452",
+      "source": "aate_pipeline_20270101_000123.txt (5.0.9969 LIVE, owner 1 Jan: \"much improvement\"), BUY row",
+      "replayable": true,
+      "read": {
+        "state": "GREEN",
+        "shortPct": 23.6,
+        "longPct": 6.8,
+        "tape": 55,
+        "share": 1.0,
+        "direction": null,
+        "wave": {
+          "buys": 15,
+          "buySol": 14.14,
+          "sellSol": 9.01
+        }
+      },
+      "expected": null,
+      "stage": "BASE_START",
+      "launchPhase": null,
+      "stageWaits": false,
+      "locked9976": "Known-good on 9969: BASE_START at its own high, read AT_TOP_NO_PULLBACK but its own wave bought 15 times, 14.14 SOL against 9.01 sold; +85.5 %."
+    },
+    {
+      "mint": "3d2rALoreQPAMXNjtq8u9KJCM1jS7wT1aaEuPYqKpump",
+      "lane": "MOONSHOT",
+      "setup": "LAUNCH_CONTINUATION",
+      "netPct": 105.7,
+      "exit": "COINEXIT_9452_RUNNER_BANK_TAKE_PROFIT then MANUAL",
+      "source": "aate_pipeline_20270101_032018.txt (5.0.9973 LIVE, owner 1 Jan: \"happy!!!\"), BUY row",
+      "replayable": true,
+      "read": {
+        "state": "GREEN",
+        "shortPct": 21.1,
+        "longPct": 32.3,
+        "tape": 138,
+        "share": 1.0,
+        "direction": null,
+        "wave": {
+          "buys": 35,
+          "buySol": 17.25,
+          "sellSol": 9.32
+        }
+      },
+      "expected": null,
+      "stage": "BASE_START",
+      "launchPhase": null,
+      "stageWaits": false,
+      "locked9976": "Known-good on 9973: bought at $7.1k cap at +111 s of its life, BASE_START, its own wave 35 buys 17.25 SOL against 9.32 sold; 25 % banked at +69 %, the rest sold by the owner at +119 % (peak +138.6 %), +0.0567 SOL on 0.054."
     }
   ],
   "losers": [

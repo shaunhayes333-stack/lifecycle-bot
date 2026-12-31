@@ -40,7 +40,9 @@ class Aate9647LatchedStopDepthTest {
         val fallback = src.substringAfter("fun sellsWithoutRouteQuote8706(").substringBefore("\n    }\n")
         assertTrue(fallback.contains("val depth9647 = stopDepth9647(ts, reason)"))
         assertTrue(fallback.contains("venueRefutes8489(read8728, depth9647)"))
-        assertEquals(4, fn.split("depth9647").size - 1)
+        // V5.0.9976 — 5.0.9973 (R510) reads the same latched depth once more: the newest venue read past it confirms the stop
+        assertTrue(fn.contains("earlierReadConfirms9973(ts, key8631, nowMs, depth9647)"))
+        assertEquals(5, fn.split("depth9647").size - 1)
         assertTrue(src.contains("""if (!reason.contains("_6450")) return null"""))
     }
 }
