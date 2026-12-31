@@ -1903,3 +1903,6 @@ Before: SellOptimizationAI sold a live coin at one learned stop width (-6 % to -
 
 ## R631. A report section never writes text inside a lock the lanes wait on (5.0.9982)
 SurvivorFollow9582.section and RunnerPreReady9555.section copy their rows under the lock and write after releasing it. Coordinator, 1 Jan: report generation off the bot; text and every field unchanged, proved with a byte diff on a fixed fixture. Test: Aate9982ReportOutsideLocksTest.
+
+## R956 (5.0.9983). A curve buy does not chase the buyer ahead of it
+Owner rule: "id rather it miss a little than keep buying losers"; coordinator relaying the exits worker 1 Jan: Gowohm's -4.4 % was the buy, filled 3.37 % over its decision. Before: a pump.fun curve buy could fill up to 2 % worse than its own quote. After: 1 %. Coins: Gowohm +2.03 % / -4.4 %, Ricky +1.06 % / -21.6 %, DCuxZQ +1.39 % / -5.0 % would not have filled; JDwf31, Ho6Q8Q, GSdYrk (within +0.09 %) and 3d2rAL (-1.35 %) still fill.

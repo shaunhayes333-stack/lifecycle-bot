@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,6 +40,17 @@ class Aate9145DecisionWindowTest {
         assertEquals(150, DecisionWindow9145.buySlippageBps9145(150))
         assertEquals(listOf(200), DecisionWindow9145.buyLadder9145(300))
         assertEquals(2, DecisionWindow9145.MAX_BUY_SLIP_PCT_9145)
+        // V5.0.9983 (R956) — the curve buy fails rather than fill over 1 % above its quote (Gowohm +2.03 %, Ricky +1.06 %, DCuxZQ
+        //    +1.39 % all lost; JDwf31, Ho6Q8Q, GSdYrk within +0.09 %, 3d2rAL -1.35 %, all won)
+        assertEquals(1, DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983)
+        for ((coin, overQuotePct) in listOf("JDwf31" to 0.09, "Ho6Q8Q" to 0.06, "GSdYrk" to -0.09, "3d2rAL" to -1.35))
+            assertTrue("$coin fills inside the curve slippage", overQuotePct < DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983)
+        for ((coin, overQuotePct) in listOf("Gowohm" to 2.03, "6QQwDT" to 1.06, "DCuxZQ" to 1.39))
+            assertTrue("$coin would not fill", overQuotePct > DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983)
+        val exec9983 = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
+            .substringAfter("private fun costPumpBuySlip8151(").substringBefore("\n    }\n")
+        assertEquals(2, Regex("DecisionWindow9145\\.MAX_CURVE_BUY_SLIP_PCT_9983").findAll(exec9983).count())
+        assertFalse(exec9983.contains("MAX_BUY_SLIP_PCT_9145"))
         assertEquals(5_000L, DecisionWindow9145.WINDOW_MS_9145)
         assertEquals(0.02, DecisionWindow9145.BAND_FRAC_9145, 0.0)
     }

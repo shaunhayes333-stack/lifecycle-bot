@@ -29,6 +29,15 @@ object DecisionWindow9145 {
     const val MAX_IMPACT_NETTED_PCT_9158 = 3.0
     const val MAX_BUY_SLIPPAGE_BPS_9145 = 200
     const val MAX_BUY_SLIP_PCT_9145 = 2
+    /**
+     * V5.0.9983 §A_CURVE_BUY_DOES_NOT_CHASE_THE_BUYER_AHEAD_OF_IT (R956) — the pump.fun curve buy's own slippage (whole %).
+     * Fill against the pre-send quote, coin by coin, on the live reports of 31 Dec / 1 Jan: every buy that filled more than
+     * 1 % above its own quote lost — Gowohm +2.03 % (CORE, -4.4 %, 5.0.9973), Ricky 6QQwDT +1.06 % (CORE, -21.6 %), DCuxZQ
+     * +1.39 % (SHITCOIN, -5.0 %); every winner filled within +0.09 % of it — JDwf31 +0.09 % (+85.5 %), Ho6Q8Q +0.06 %
+     * (+14.3 %), GSdYrk -0.09 % (+4.5 %), 3d2rAL -1.35 % (+105.7 %). A fill that far over the quote is another buyer landing
+     * in front of ours; at 1 % that buy fails on chain (fee only) instead of paying up. Jupiter's own bps cap is unchanged.
+     */
+    const val MAX_CURVE_BUY_SLIP_PCT_9983 = 1
     const val LATE_9145 = "DECISION_OLDER_THAN_30S_9158"
     const val MOVED_9145 = "PRICE_OUTSIDE_2PCT_9145"
 

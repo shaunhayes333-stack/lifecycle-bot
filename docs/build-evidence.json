@@ -1,15 +1,12 @@
 {
-  "version": "5.0.9982",
-  "baseline": "d029739f9fdf8da70ac183119c01dfab2ffda0be",
+  "version": "5.0.9983",
+  "baseline": "c54a5644ee7107f014ccee05aa3339e00f9d6080",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A lane never waits on the report: the two sections that wrote inside the lanes' locks copy under them and write outside.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "A curve buy that fills more than 1 % over its own pre-send quote has another buyer landing in front of it; on the live reports all three such buys lost (Gowohm, Ricky, DCuxZQ) and every winner filled within +0.09 %. Capping the curve buy's slippage at 1 % makes those buys fail on chain instead of paying up.",
+  "authority": "Owner 31 Dec: 'id rather it miss a little than keep buying losers'. Coordinator 1 Jan (exits worker): Gowohm -4.4 % is on the buy, filled 3.37 % over decision; fill vs decision is the lanes worker's. New R956.",
   "regression_risks": [
-    "A row that changes between the copy and the write prints as copied (as a report is a moment's read)"
+    "A curve buy whose quote moves more than 1 % before it lands now fails and pays its fee; none of the four protected winners filled worse than +0.09 % over its quote.",
+    "Jupiter buys keep DecisionWindow9145.buySlippageBps9145 (50-200 bps)."
   ],
   "metrics": {
     "discovery": {
@@ -69,22 +66,24 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9982ReportOutsideLocksTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9145DecisionWindowTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8337LandingTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerPreReady9555.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9982ReportOutsideLocksTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9982ReportOutsideLocksTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionWindow9145.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9145DecisionWindowTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9145DecisionWindowTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "f521a5cba7b7a4cf0f6aa29338972f01599ff99406088728ee3a5f36059281f8",
+    "tested_change": "4ab489504ddd40e1cce0090fafdd3fc44df4b4207605d8af8d2923a113446a0f",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Byte diff on fixed fixtures: identical.",
-    "No phone run of 5.0.9982 exists."
+    "price9603 rows: Gowohm fillVsQuote +2.03 % (-4.4 %), 6QQwDT +1.06 % (-21.6 %), DCuxZQ +1.39 % (-5.0 %); JDwf31 +0.09 %, Ho6Q8Q +0.06 %, GSdYrk -0.09 %, 3d2rAL -1.35 %.",
+    "No phone run of 5.0.9983 exists."
   ]
 }

@@ -3061,11 +3061,11 @@ class Executor(
 
     /** V5.0.8151 — an ordinary PumpPortal buy's slippage from the pool impact model (PaperVenueCost7287); urgent keeps 10%. */
     private fun costPumpBuySlip8151(ts: TokenState, sol: Double): Int {
-        if (!entryOrdinary8151(ts.mint)) return DecisionWindow9145.MAX_BUY_SLIP_PCT_9145   // V5.0.9145 — was 10
+        if (!entryOrdinary8151(ts.mint)) return DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983   // V5.0.9983 (R956) — was 2 (9145), 10 before
         val impact = try {
             com.lifecyclebot.engine.truth.PaperVenueCost7287.impactPct(ts.mint, sol, ts.lastLiquidityUsd, WalletManager.lastKnownSolPrice)
         } catch (_: Throwable) { Double.NaN }
-        return minOf(CostTrim8151.ordinaryPumpBuySlipPct8151(impact, 10), DecisionWindow9145.MAX_BUY_SLIP_PCT_9145)   // V5.0.9145
+        return minOf(CostTrim8151.ordinaryPumpBuySlipPct8151(impact, 10), DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983)   // V5.0.9983 (R956)
     }
 
     /**

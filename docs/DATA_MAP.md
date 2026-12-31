@@ -13888,3 +13888,7 @@ What was wrong. SurvivorFollow9582.section (70 KB on 5.0.9973) and RunnerPreRead
 Replaced code. Both sections copy what they print under the lock (array copies; for the pre-ready rows, one small value per row) and build the text after releasing it. Same rows, same order, same text.
 
 Checked: byte diff of each section's text, before and after, on the same fixed sequence of events (40 followed coins with marks on two venues and admissions; 36 pre-ready coins across three lanes with marks, READY and expiry): identical (4,600 and 6,837 bytes). Aate9982ReportOutsideLocksTest, Aate9582SurvivorFollowTest. No phone run of 5.0.9982 exists.
+
+## 5.0.9983. A curve buy fails rather than fill more than 1 % over its quote
+- R956 (new). Executor.costPumpBuySlip8151 gives the pump.fun curve buy (PUMP_LOCAL / PumpPortal) DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983 = 1 % slippage (was MAX_BUY_SLIP_PCT_9145 = 2 %). The decision band (2 % of the decision price, net of the quote's own impact) and Jupiter's bps cap are unchanged.
+- Per coin, fill against the pre-send quote (price9603 rows, reports 20261231_185234, 20270101_000123, 20270101_032018): Gowohm +2.03 % (CORE, -4.4 %), Ricky 6QQwDT +1.06 % (CORE, -21.6 %), DCuxZQ +1.39 % (SHITCOIN, -5.0 %) all lost; JDwf31 +0.09 % (+85.5 %), Ho6Q8Q +0.06 % (+14.3 %), GSdYrk -0.09 % (+4.5 %), 3d2rAL -1.35 % (+105.7 %) all won. Every other buy filled at or under +0.09 % over its quote (BTBfN1, Cq9yT3, B8bf4Y, 6wf1t9, FOLD, LIVE2027, YUTO, RAT). At 1 % the three losers' buys fail on chain (fee only); every winner's fills.

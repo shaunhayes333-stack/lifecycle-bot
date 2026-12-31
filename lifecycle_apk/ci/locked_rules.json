@@ -14501,6 +14501,35 @@
           "approval": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\" Coordinator, 1 Jan: report generation off the bot; text and every field unchanged, proved with a byte diff on a fixed fixture."
         }
       ]
+    },
+    {
+      "id": "R956_A_CURVE_BUY_DOES_NOT_CHASE_9983",
+      "rule": "A pump.fun curve buy carries 1 % slippage: it fails on chain rather than fill more than 1 % over its own quote. Per coin: Gowohm +2.03 %, Ricky 6QQwDT +1.06 %, DCuxZQ +1.39 % over quote all lost; JDwf31, Ho6Q8Q, GSdYrk within +0.09 % and 3d2rAL -1.35 % all won.",
+      "owner": "Owner 31 Dec 2026 05:53: \"id rather it miss a little than keep buying losers\"; 1 Jan 2027 (relayed from the exits worker): Gowohm's -4.4 % is on the buy, filled 3.37 % over its decision.",
+      "evidence": "price9603 rows, fill against the pre-send quote: Gowohm +2.03 % (-4.4 %), Ricky 6QQwDT +1.06 % (-21.6 %), DCuxZQ +1.39 % (-5.0 %); JDwf31 +0.09 % (+85.5 %), Ho6Q8Q +0.06 % (+14.3 %), GSdYrk -0.09 % (+4.5 %), 3d2rAL -1.35 % (+105.7 %).",
+      "datamap": "## 5.0.9983. A curve buy fails rather than fill more than 1 % over its quote",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/DecisionWindow9145.kt",
+          "contains": "const val MAX_CURVE_BUY_SLIP_PCT_9983 = 1"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "if (!entryOrdinary8151(ts.mint)) return DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "return minOf(CostTrim8151.ordinaryPumpBuySlipPct8151(impact, 10), DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9983",
+          "change": "New rule: curve buy slippage 2 % -> 1 %.",
+          "datamap": "5.0.9983",
+          "approval": "Owner standing rule 31 Dec 05:53: 'id rather it miss a little than keep buying losers'; coordinator 1 Jan relaying the exits worker: Gowohm's loss is on the buy, fix fill vs decision coin by coin"
+        }
+      ]
     }
   ]
 }
