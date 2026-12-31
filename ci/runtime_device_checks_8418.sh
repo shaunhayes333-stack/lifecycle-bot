@@ -276,12 +276,23 @@ for A in "${SCREENS[@]}"; do
         sc_ok=0; sc_detail+="$A: am start failed ($(tr -d '\r\n' < "$OUT/start_$A.txt" | head -c 160)); "; continue
     fi
     verdict="not rendered"; passed=0
-    for _ in 1 2 3 4 5 6 7 8; do
-        sleep 2
-        dump_ui "screen_$A.xml"
-        dismiss_system_dialogs "$OUT/screen_$A.xml" && continue
-        adb shell dumpsys window | grep -E 'mCurrentFocus' > "$OUT/focus_$A.txt" || true
-        if verdict=$(h screen "$OUT/screen_$A.xml" "$OUT/focus_$A.txt" "$A" "$SRC_MAIN"); then passed=1; break; fi
+    # V5.0.9984 — a screen that never took the focus while the app neither crashed, hung nor changed process is launched once
+    # more before it is judged: 9977 failed WatchlistActivity with the launcher focused (no crash, no ANR, same pid), and 9972 /
+    # 9973 / 9977 each went red on a different screen while 9974 to 9976 passed. A crash, an ANR or a new pid still fails at once.
+    for launch9984 in 1 2; do
+        for _ in 1 2 3 4 5 6 7 8; do
+            sleep 2
+            dump_ui "screen_$A.xml"
+            dismiss_system_dialogs "$OUT/screen_$A.xml" && continue
+            adb shell dumpsys window | grep -E 'mCurrentFocus' > "$OUT/focus_$A.txt" || true
+            if verdict=$(h screen "$OUT/screen_$A.xml" "$OUT/focus_$A.txt" "$A" "$SRC_MAIN"); then passed=1; break; fi
+        done
+        [ "$passed" -eq 1 ] && break
+        crashes_since "$M" >/dev/null || break
+        [ "$(app_pid)" = "$PID0" ] || break
+        [ "$launch9984" -eq 1 ] || break
+        echo "screen $A: no focus on the first launch ($verdict); launching it once more"
+        adb shell am start -W -n "$PKG/com.lifecyclebot.ui.$A" > "$OUT/start2_$A.txt" 2>&1 || true
     done
     cr=$(crashes_since "$M") || { passed=0; verdict="crash/ANR: $cr"; anr_evidence "$OUT/crash_probe.txt"; }
     pid=$(app_pid)

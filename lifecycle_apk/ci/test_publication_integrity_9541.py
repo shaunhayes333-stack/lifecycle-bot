@@ -44,9 +44,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # 9886. Guarded unsigned protective build rescue. Four hunks reconstructed forward and reversed against 9885.
 # 9897. The paper quarter bank (PaperRunnerBank9864) removed from the partial door (R279; -440 bytes, -5 lines). Four hunks, reversed byte for byte against 9896.
 # Refreshed V5.0.9947 for 9946's chase ticket floor on LaunchFacts8840.launchBaseSol9946 (R940; +57 bytes, +0 lines), its one Executor hunk read against ccd270296.
-EXPECTED_BYTES = 2_261_643
+# Refreshed V5.0.9984 for 9983's curve buy slippage (R956): costPumpBuySlip8151's two returns read DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983 (+43 bytes, +0 lines); the parent 6e37e0ffd..c54a5644e matched the old pin byte for byte.
+EXPECTED_BYTES = 2_261_686
 EXPECTED_LINES = 34_061
-EXPECTED_SHA256 = '2b9541739b43c95c139b8e071a38b67ccbb23f74fa6d4ba701fd1ea0d09c4ce5'
+EXPECTED_SHA256 = '316d9126648133c5edce716e15defbabb01018ba52f4a9e9f42efd3eeb8a3acb'
 
 
 def main() -> None:
