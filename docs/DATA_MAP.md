@@ -13950,3 +13950,6 @@ Checked: Aate9990FgsGuardTest (the pure rules and the hooks). Emulator: ci/runti
   - each buy's market cap: the journal's recorded entry cap when that buy is in the journal, else the buy's price x the mint's own supply (getTokenSupply) x SOL's dollar price from the journal BUY nearest it (within a day).
 - The owner's named winners are tagged +OWNER_LIST: mints starting 37un1jTQ, nFjwR5Pz, 84CcPq, sCbp5H, BbGtqv, 2ivZ5tAG, and a 0.027147 SOL buy on 20 Dec (the EXPRESS trade). Symbols alone (BCAT, BENDSWAP, ANY, CASTRO, AODF) are not on the journal rows; those coins are kept like every other journal close.
 - WinnerMemory9987.merged9992: a close read twice keeps what it has and takes the facts it lacked (chart, market cap, age), and the owner-list tag.
+
+## 5.0.9993. R411's pinned line follows 9992's per-wallet positions
+- CI only: ci/locked_rules.json R411's check now names the close line with its wallet (key.first). No app code changed.

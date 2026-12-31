@@ -1,12 +1,11 @@
 {
-  "version": "5.0.9992",
-  "baseline": "19b0694b102424146490d9a451bc9029500c7dfd",
+  "version": "5.0.9993",
+  "baseline": "5c59712d96ea90a859bbc076e9dd7a887dfefb1a",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The winner memory reaches every trade the bot ever made, the old bots' included, and each old buy's fingerprint carries its share of its own high and its market cap, so old winners match new coins on the same facts a live buy records.",
-  "authority": "Owner 31 Dec 2026: 'some of those trades are from old bots but we should be able to f8nd the trades from the value tokens etc'; 'bro every winner the bot ever made needs to go in the l8st'. New R412.",
+  "hypothesis": "5.0.9992 changed the line R411 pins (positions became per wallet); the check now names the new line. No app code changes.",
+  "authority": "Owner standing rule 28 Dec: fix every CI failure in the next build.",
   "regression_risks": [
-    "Background only, free nodes, 450 ms a call, MIN_PRIORITY; the trading path never waits on it.",
-    "A 9991 run on the phone is carried on: its legs are kept and its fingerprints read again with the new facts."
+    "None: a CI file only."
   ],
   "metrics": {
     "discovery": {
@@ -72,19 +71,15 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9992OldBotsTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainBackfill9991.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9992OldBotsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9992OldBotsTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "cd5849118ea904d59286d9c7a3631840adfd81f8bf97443b00326dfc1dc6868d",
+    "tested_change": "fb1067939e0c535fa25464f04435c02ac711d8f436cfeb20a4ccdfd86f63c3ab",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate9992OldBotsTest: journal positions and their money, the EXPRESS amount, per-wallet positions, high and market cap, merge of a second read.",
-    "No phone run of 5.0.9992 exists."
+    "locked_rules_check passes on 5.0.9993."
   ]
 }

@@ -14741,7 +14741,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainBackfill9991.kt",
-          "contains": "if (held <= most * CLOSED_SHARE_9991) { out += Position9991(mint, f.sig, f.atSec, l.atSec, spent, got, sales); first = null }"
+          "contains": "if (held <= most * CLOSED_SHARE_9991) { out += Position9991(mint, f.sig, f.atSec, l.atSec, spent, got, sales, key.first); first = null }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
@@ -14758,6 +14758,12 @@
           "change": "New rule: wallet chain backfill into the winner memory.",
           "datamap": "5.0.9991",
           "approval": "Owner 31 Dec 2026: 'bro every winner the bot ever made needs to go in the l8st'; 'we have the sol rpc connection we can check the historical trades surely'"
+        },
+        {
+          "version": "5.0.9993",
+          "change": "Check follows 9992's per-wallet positions (R412); the close rule is unchanged.",
+          "datamap": "5.0.9992",
+          "approval": "Owner 31 Dec 2026: 'some of those trades are from old bots but we should be able to f8nd the trades from the value tokens etc'"
         }
       ]
     },
