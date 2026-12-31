@@ -828,7 +828,7 @@ object EdgeModel8537 {
             stopPct9043 = target9043.stopPct,
             decisionKey9043 = s.mint + "|" + s.atMs + "|" + s.raw.lane.trim().uppercase() + "|" + s.horizonMs) } catch (_: Throwable) {}
         try { PayingCell8723.learn8723(s.mint, s.raw.lane, s.raw.ageMin, s.raw.liq, netPct, s.atMs) } catch (_: Throwable) {}   // V5.0.8723
-        try { AgreementPocket8874.learn8874(s.mint, s.raw.lane, s.raw.mcap, s.raw.v3, s.pred, netPct, s.atMs) } catch (_: Throwable) {}   // V5.0.8874
+        // V5.0.9955 (R955): the agreement pocket no longer files labels; no pooled pocket record is read by a decision
         try { ReadyPocket9161.learn9161(s.mint, s.raw.lane, s.raw.liq, s.raw.ageMin, s.pred, s.admitted, netPct, s.atMs) } catch (_: Throwable) {}   // V5.0.9161 (9177: launch age, not V3)
         try { RepeatReady9176.learn9176(s.mint, s.raw.lane, s.pred, s.admitted, netPct, s.atMs) } catch (_: Throwable) {}   // V5.0.9176
         try { LlmBands8875.learn8875(s.mint, s.raw.lane, llmP8875, netPct, s.atMs) } catch (_: Throwable) {}   // V5.0.8875

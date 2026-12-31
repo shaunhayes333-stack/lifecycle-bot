@@ -158,9 +158,7 @@ object ResearchRows8877 {
             for (stored in result) {
                 val line = stored.line
                 try { AuthorityTable8887.ensureStarted8887() } catch (_: Throwable) {}
-                try { BasePocket8904.learnLine8904(line) } catch (_: Throwable) {}
-                try { AgreementPocket8874.learnLine8929(line) } catch (_: Throwable) {}
-                try { LanePocket8934.learnLine8934(line) } catch (_: Throwable) {}
+                // V5.0.9955 (R955): the agreement, base and lane pockets are no longer fed or loaded (pooled records)
                 try { FilterLedger9078.learn9078(line) } catch (_: Throwable) {}
                 val row = JSONObject(line)
                 try { CoinGrades9286.outcome(row, stored.observedAtMs)?.let(CoinGrades9286::note) } catch (_: Throwable) {}
@@ -529,9 +527,7 @@ object ResearchRows8877 {
         val stamped9075 = try { LaneGrade9077.stamp9077(stamp9075(safeLine)) } catch (_: Exception) { try { stamp9075(safeLine) } catch (_: Exception) { safeLine } }
         if (safeLine.contains("\"quality9043\":\"QUARANTINED\"")) quarantined9043.incrementAndGet()
         try { AuthorityTable8887.ensureStarted8887() } catch (_: Throwable) {}   // V5.0.8887 — the hourly authority table grades these rows
-        try { BasePocket8904.learnLine8904(safeLine) } catch (_: Throwable) {}   // V5.0.8904 — and the base pocket files its hour reads
-        try { AgreementPocket8874.learnLine8929(safeLine) } catch (_: Throwable) {}   // V5.0.8929 — and the agreement pocket's research coin record
-        try { LanePocket8934.learnLine8934(stamped9075) } catch (_: Throwable) {}   // V5.0.8934 — and every lane's own in-band cells (9077: with the lane grade)
+        // V5.0.9955 (R955): the agreement, base and lane pockets are no longer fed or loaded (pooled records over other coins)
         try { FilterLedger9078.learn9078(stamped9075) } catch (_: Throwable) {}   // V5.0.9078 — and each native rule against its lane's passes
         io.execute {
             try {

@@ -90,7 +90,7 @@ class Aate9077LaneGradeTest {
     @Test fun wired() {
         val rows = src("engine/truth/ResearchRows8877.kt")
         assertTrue(rows.contains("val stamped9075 = try { LaneGrade9077.stamp9077(stamp9075(safeLine)) }"))
-        assertTrue(rows.contains("LanePocket8934.learnLine8934(stamped9075)"))
+        assertTrue(rows.contains("FilterLedger9078.learn9078(stamped9075)"))   // V5.0.9955 (R955): the lane pocket is no longer fed
         // superseded by V5.0.9308: missing managed proof cannot fall through to endpoint/peak-based labels.
         val pocket = src("engine/truth/LanePocket8934.kt")
         assertTrue(pocket.contains("val lane9077 = if (managed9308) CoinGrades9286.modeledNet9290(o) else null"))

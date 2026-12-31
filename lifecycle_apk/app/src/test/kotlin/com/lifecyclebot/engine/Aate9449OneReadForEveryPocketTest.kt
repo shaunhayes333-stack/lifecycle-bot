@@ -45,11 +45,11 @@ class Aate9449OneReadForEveryPocketTest {
         val run = scan.substringAfter("private fun runPasses() {").substringBefore("internal fun rerun9449")
         assertTrue("joined before the first pass", run.indexOf("joinAll9449()") in 0 until run.indexOf("do { again = false; pass() }"))
         assertTrue(run.contains("if (rerun9449(again, consumers.any { it.wants() })) { recovered9449.incrementAndGet(); request9385() }"))
-        for ((file, trigger) in listOf("LanePocket8934" to "ensureLoaded()", "BasePocket8904" to "ensureLoaded()",
-                "AgreementPocket8874" to "ensureResearch8929()", "FilterLedger9078" to "ensureLoaded9078()")) {
-            assertTrue(file, File("src/main/kotlin/com/lifecyclebot/engine/truth/$file.kt").readText().contains("internal fun join9449() = $trigger"))
-            assertTrue(file, scan.contains("$file.join9449()"))
-        }
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/FilterLedger9078.kt").readText().contains("internal fun join9449() = ensureLoaded9078()"))
+        assertTrue(scan.contains("FilterLedger9078.join9449()"))
+        // V5.0.9955 (R955): the three pooled pockets no longer join the read; the retained-grades import is the scan's own
+        for (file in listOf("LanePocket8934", "BasePocket8904", "AgreementPocket8874")) assertFalse(file, scan.contains("$file.join9449()"))
+        assertTrue(scan.contains("try { CoinGrades9286.importRetained(f) } catch (_: Throwable) {}"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9449."))
     }
 

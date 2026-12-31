@@ -78,17 +78,16 @@ class Aate8874AgreementPocketTest {
     }
 
     @Test fun itIsWiredWhereThePayingCellIs() {
+        // V5.0.9955 (R955): the agreement pocket is a pooled record; it files no label and carries no buy
         val edge = src("engine/truth/EdgeModel8537.kt").substringAfter("fun learn(s: Snap, netPct: Double").substringBefore("fun verdict(")
-        assertTrue(edge.contains("AgreementPocket8874.learn8874(s.mint, s.raw.lane, s.raw.mcap, s.raw.v3, s.pred, netPct, s.atMs)"))
-        assertTrue("filed after the label passed every learning rule",
-            edge.indexOf("AgreementPocket8874.learn8874(") > edge.indexOf("if (!plausible8617(s.raw.mcap, netPct, chainWitness))"))
+        assertFalse(edge.contains("AgreementPocket8874.learn8874("))
         val adm = src("engine/truth/CandidateAdmission8136.kt")
         val chain = adm.substringAfter("marketCell8723 = selectMarketEvidence8961(", "").substringBefore("regimeCold8546 =")
-        // V5.0.8961 keeps precedence among supported proofs, without stopping at an unsupported earlier record.
-        val agreement = chain.indexOf("AgreementPocket8874.evidence8874(ts, lane, edge8874?.predPct, nowMs)")
+        for (pocket in listOf("AgreementPocket8874.evidence8874(", "BasePocket8904.evidence8904(", "LanePocket8934.evidence8934("))
+            assertFalse(pocket, chain.contains(pocket))
         for (provider in listOf("PayingCell8723", "LaunchSniper8748", "ManualRead8806", "ColourShape8807",
             "SmartMoney8756", "RunnerModel8861", "StrategyLab8755"))
-            assertTrue("$provider precedes the agreement pocket", chain.indexOf("$provider.evidence") in 0 until agreement)
+            assertTrue("$provider still carries its evidence", chain.contains("$provider.evidence"))
         assertTrue("the forecast it reads is the candidate's own verdict", adm.contains("val edge8874 = EdgeModel8537.verdict(ts, lane, cost8153, nowMs)"))
         val lane = src("engine/truth/LaneAuthority8577.kt").substringAfter("fun memeEntryRefusal8626(").substringBefore("\n    }\n")
         assertTrue(lane.contains("first8724 in CELL_ANSWERS_8724 && (pocket8874 || (try { PayingCell8723.pays8723(ts, lane, nowMs) }"))

@@ -190,43 +190,13 @@ object ExploreLive8733 {
     /** PreTradeHardGate: may [ts]'s unread LP ownership be bought at explore size now? */
     fun eligible8733(ts: TokenState, nowMs: Long): Boolean {
         if (!ENABLED_8736) return false
-        if (!withinBudget8733(openCount8733(), spentToday8733(nowMs))) { why8928("BUDGET"); return false }
-        // superseded by V5.0.8939 — the pocket's proven cohort without the coin's V3 (AgreementPocket8874.pocketVerdict8939); a
-        // refusal names what it missed (NOT_IN_POCKET_ORIGIN / _CAP / _NO_LANE_EVIDENCE / _FORECAST)
-        val (pocketLane8939, pocketWhy8939) = AgreementPocket8874.pocketVerdict8939(ts, CAP_LO_USD_8928, nowMs, requireV3 = false)
-        // V5.0.8946 — under the $10k floor, the same pocket test at the band's own $5k floor, under the band's own limits
-        var inBand8946 = false
-        val lane = pocketLane8939 ?: run {
-            if (pocketWhy8939 == "CAP") {
-                val (bandLane, bandWhy) = AgreementPocket8874.pocketVerdict8939(ts, BAND_LO_USD_8946, nowMs, requireV3 = false)
-                if (bandLane != null) {
-                    if (!withinBand8946(bandOpen8946(), bandToday8946(nowMs))) { why8928("BAND_8946_BUDGET"); return false }
-                    inBand8946 = true
-                    bandLane
-                } else { why8928("NOT_IN_POCKET_${if (bandWhy == "CAP") "CAP" else "BAND_$bandWhy"}"); return false }
-            } else { why8928("NOT_IN_POCKET_$pocketWhy8939"); return false }
-        }
-        val proof = try { OnChainMintAuthorityProof7248.resolve(ts.mint, liveGate8094 = true) } catch (_: Throwable) { null }
-        tokenRefusal8936(proof)?.let { why8928(it); return false }
-        val flow = try { com.lifecyclebot.engine.market.BuyerFlow8666.read(ts.mint, nowMs) } catch (_: Throwable) { null }
-        val holders = ts.holderGrowthRate.takeIf { ts.holderDataResolved && it.isFinite() }
-        if (flow != null) {
-            if (!flowPasses8928(flow, holders)) { why8928("FLOW_OR_HOLDERS"); return false }
-        } else {
-            // V5.0.8929 — no live tape for the coin: the pool's own counts decide
-            val pair = try { PairFlow8169.peek8169(ts.mint) } catch (_: Throwable) { null }
-            val created = pair?.pairCreatedAtMs8417?.takeIf { it > 0L } ?: 0L   // the pool's own creation time, as served
-            val ageMin = if (created > 0L) (nowMs - created) / 60_000.0 else Double.NaN
-            if (!pairFlowPasses8929(pair, ageMin, holders, nowMs)) {
-                why8928(if (pair == null || nowMs - pair.atMs !in 0L..PAIR_FRESH_MS_8929) "NO_TAPE_NO_FRESH_POOL_COUNTS"
-                    else if (!(ageMin >= PAIR_MIN_AGE_MIN_8929)) "NO_TAPE_POOL_TOO_YOUNG_FOR_COUNTS" else "POOL_COUNTS_OR_HOLDERS")
-                return false
-            }
-            why8928("PASSED_ON_POOL_COUNTS_8929")
-        }
-        lastCell = (if (inBand8946) "BAND8946:" else "AGREE:") + lane
-        if (inBand8946) { band8946[ts.mint] = nowMs; why8928("ELIGIBLE_BAND_8946") } else { band8946.remove(ts.mint); why8928("ELIGIBLE") }
-        return true
+        // V5.0.9955 (R955) — owner, 23 Dec: "stop fucking grading and building any code on aggregate fucking data!!!!!! this is a
+        //    hard fucking rule"; 31 Dec: "you need to fix the code". The explore buy of an unread-LP coin was admitted only on the
+        //    agreement pocket's pooled cohort verdict (AgreementPocket8874.pocketVerdict8939, its lane and band), the one record
+        //    that named a lane for it. No pooled record buys a coin, so an unread-LP coin is no longer bought at explore size: the
+        //    LP read decides it like any other coin (R08 and the hard gate). The size and budget caps below stay for the Executor.
+        why8928("NO_PER_COIN_ADMISSION_9955")
+        return false
     }
 
     private val why8928 = ConcurrentHashMap<String, AtomicLong>()

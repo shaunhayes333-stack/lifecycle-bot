@@ -13807,6 +13807,63 @@
           "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
         }
       ]
+    },
+    {
+      "id": "R955_NO_POOLED_POCKET_BUYS_9955",
+      "rule": "No decision reads the agreement, base or lane pocket (AgreementPocket8874, BasePocket8904, LanePocket8934): they are not market evidence at admission, they admit no explore buy and they pick no coin at discovery; research rows do not feed or load them.",
+      "owner": "Owner 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\"; 31 Dec 2026 (relayed): \"you need to fix the code\".",
+      "evidence": "5.0.9793 reports: no buy carried a pocket (marketCell8723 named one once, MARKET_CELL_PAYS_8723 never counted). 5.0.9951: ResearchScan9385 parsed 213,240 of 215,791 rows at start, 1,442 MB own allocation in 32.6 s; GC 190.7 s of 474.",
+      "datamap": "## 5.0.9955. The agreement, base and lane pockets carry no buy and are no longer loaded (R955)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreLive8733.kt",
+          "contains": "why8928(\"NO_PER_COIN_ADMISSION_9955\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreLive8733.kt",
+          "absent": "AgreementPocket8874.pocketVerdict8939("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchScan9385.kt",
+          "contains": "try { CoinGrades9286.importRetained(f) } catch (_: Throwable) {}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchScan9385.kt",
+          "absent": "LanePocket8934.join9449()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt",
+          "absent": "LanePocket8934.learnLine8934("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt",
+          "absent": "BasePocket8904.learnLine8904("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt",
+          "absent": "AgreementPocket8874.learnLine8929("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "absent": "LanePocket8934.evidence8934("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "absent": "BasePocket8904.evidence8904("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "absent": "AgreementPocket8874.evidence8874("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9955",
+          "change": "Added.",
+          "datamap": "## 5.0.9955. The agreement, base and lane pockets carry no buy and are no longer loaded (R955)",
+          "approval": "Owner 23 Dec 2026 hard rule; 31 Dec 2026 \"you need to fix the code\" (relayed)."
+        }
+      ]
     }
   ]
 }

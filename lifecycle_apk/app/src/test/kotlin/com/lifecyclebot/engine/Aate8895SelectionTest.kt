@@ -137,7 +137,9 @@ class Aate8895SelectionTest {
         assertTrue(src("engine/BuyRouteSafety8522.kt").contains("chainLock8895 = try { com.lifecyclebot.engine.truth.PoolLock8895.proof8895(mint, pool, nowMs) } catch (_: Throwable) { null })"))
         // superseded by V5.0.8928 — owner 22 Nov 02:52: on again, only for the agreement pocket with flow, holders and RugCheck
         // superseded by V5.0.8939 — the pocket's verdict without the coin's V3, its miss named (Aate8939)
-        assertTrue(src("engine/truth/ExploreLive8733.kt").contains("AgreementPocket8874.pocketVerdict8939(ts, CAP_LO_USD_8928, nowMs, requireV3 = false)"))
+        // V5.0.9955 (R955): the explore buy was admitted only on the agreement pocket's pooled verdict; it reads it no longer
+        assertFalse(src("engine/truth/ExploreLive8733.kt").contains("AgreementPocket8874.pocketVerdict8939("))
+        assertTrue(src("engine/truth/ExploreLive8733.kt").contains("why8928(\"NO_PER_COIN_ADMISSION_9955\")"))
         assertFalse("PoolLock8895 never blocks", src("engine/truth/PoolLock8895.kt").contains("Status.BLOCKED"))
     }
 

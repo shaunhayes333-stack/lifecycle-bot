@@ -1806,3 +1806,9 @@ Before and after, by coin: 3fX1NG (+177.9 %), FZaB3k (+202.3 %), 6Hk8DB (+35.2 %
 Amends R227, R237, R265, R276, R311, R930, R933 (each rule's history names its 5.0.9952 change).
 
 Amended 5.0.9953 (R408): a live look waits for the gap read at most 5 s (5.0.9793's tape wait, SEED_WAIT_MS_9603), not 9 minutes. Before: 60 live looks refused and 5 of 7 admitted coins held at the final gate on 5.0.9951; CZ64Zh (+5180 %) held on 5.0.9902. After: the look goes on what is known after 5 s and the filled gap is judged on the next look.
+
+## R955. No pooled research pocket carries a buy; the agreement, base and lane pockets are not loaded (5.0.9955)
+
+Owner 23 Dec 2026: "stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule"; 31 Dec: "you need to fix the code".
+
+Before: AgreementPocket8874, BasePocket8904 and LanePocket8934 (cohort records over other coins) admitted coins as market evidence, admitted unread-LP explore buys, picked coins at discovery and loaded 215,791 rows at every start (1,442 MB on 5.0.9951). After: no decision reads them and they are not loaded. Coins: 5.0.9793's buys carried none of them (613w3A, CLuLCw, 8LfGm2, CM8HcX, 2H3oWM, mittens).

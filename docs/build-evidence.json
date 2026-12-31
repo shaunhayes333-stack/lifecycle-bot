@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9954",
-  "baseline": "6b7a6ff0995c6e1d72ade922fda5c5e384e6e216",
+  "version": "5.0.9955",
+  "baseline": "73042ed3f801f870d08522868b69b56989e611bf",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Startup memory: the report's ask no longer starts the tree-training replay inside a live run's first eight minutes (5.0.9951: byReport=1 while GC took 190 s of 474).",
+  "hypothesis": "Per the owner's hard rule, the agreement, base and lane pockets (pooled cohort records) carry no buy and are not loaded; 5.0.9793's buys used none of them, and their startup load was 1,442 MB of one thread's allocation on 5.0.9951.",
   "authority": {
-    "entry": "No change.",
+    "entry": "CandidateAdmission8136 market evidence no longer includes the three pockets; ExploreLive8733 admits no explore buy; LaneHunter7297's pocket match reads only the coin's own forming read.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "The replay's results show in the report about eight minutes into a live run, not at once."
+    "An unread-LP coin is no longer bought at explore size; a coin whose only admitting record was a pocket is not admitted (none of 5.0.9793's buys was)."
   ],
   "metrics": {
     "discovery": {
@@ -19,10 +19,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buys": {
-      "mechanism": "Less allocation in the first minutes, so the fast lane keeps its slots.",
-      "measure": "HEAP LOG GC count and time, start9581 byReport, heapHeld9350 on the next report.",
-      "acceptance": "No report-started replay before eight minutes live.",
-      "missing": "No phone run of 5.0.9954 yet."
+      "mechanism": "No pooled pocket admits a coin; startup no longer parses 213k research rows for them.",
+      "measure": "researchScan9385 linesRead/parsedOnce and jobCost8813 own MB, HEAP LOG GC, BOUGHT BY THE BOT rows per mint on the next report.",
+      "acceptance": "Startup research scan parses only the filter ledger's rows; buys still come through the coin's own qualification.",
+      "missing": "No phone run of 5.0.9955 yet."
     },
     "decision_delay": {
       "mechanism": "Retain first heard, watched, qualified, ticketed and deferred clocks. No new buy delay.",
@@ -56,7 +56,12 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreLive8733.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchScan9385.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -80,21 +85,37 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeRecheckTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9852ThinAtTopTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9933LifeWaitsForTheGapTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8934LanePocketTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8946FloorBandTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8874AgreementPocketTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8895SelectionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8961PocketDiscoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9449OneReadForEveryPocketTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8904BasePocketTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9077LaneGradeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8939CarefulCohortTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8929TapeDownTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8874AgreementPocketTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreLive8733.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8939CarefulCohortTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8961PocketDiscoveryTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8934LanePocketTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchScan9385.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9449OneReadForEveryPocketTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8874AgreementPocketTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9ff19ac777fbcad82bfd08bb3ec312eb2ac435d1e4eed4295f5a8a0419122c74",
+    "tested_change": "793578203220e70bfe545320d341cdc4c1ec910bfb448a49663ff4058fa4505e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9951: start9581 byReport=1, GC 190.7 s of 474 s.",
-    "No phone run of 5.0.9954 exists."
+    "5.0.9793 reports: no buy carried a pocket.",
+    "5.0.9951: ResearchScan9385 parsed 213,240 rows, 1,442 MB own.",
+    "No phone run of 5.0.9955 exists."
   ]
 }

@@ -3106,9 +3106,9 @@ object CandidateAdmission8136 {
                 yield(try { LaunchAge9073.evidence9073(ts.mint, nowMs) } catch (_: Throwable) { null })   // V5.0.9073 — the launch-age head's fire
                 yield(BaseBreakout8995.evidence8995(ts.mint, nowMs))   // V5.0.8995 — an armed base breakout past the first hour
                 yield(try { com.lifecyclebot.engine.lab.StrategyLab8755.evidence8755(ts, lane, nowMs) } catch (_: Throwable) { null })
-                yield(marketPocket9336(lane, ts.lastMcap, AgreementPocket8874.evidence8874(ts, lane, edge8874?.predPct, nowMs)))
-                yield(marketPocket9336(lane, ts.lastMcap, BasePocket8904.evidence8904(ts, lane, nowMs)))
-                yield(LanePocket8934.evidence8934(ts, lane, edge8874?.predPct, nowMs, nativeSetup9061=selected.orEmpty()))
+                // V5.0.9955 (R955) — owner, 23 Dec: "stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule"; 31 Dec: "9793 and 9771 ... I want whats here now but the good behaviour and trading found", "you need to fix the code". The agreement, base and lane pockets (8874, 8904, 8934) were pooled cohort records over other coins'
+                //    hours; they carry no buy (5.0.9793's buys carried none of them: marketCell8723 named a pocket once in its 28 Dec
+                //    report and admitted nothing on it) and are no longer read at all (R955).
                 yield(LlmBands8875.evidence8875(ts, lane, nowMs))
             }, extra8290, cost8153),
             repeatReady9176 = if (live8290 && (nativeOpinionId8650 != null || nativeSetupBook8217 != null))

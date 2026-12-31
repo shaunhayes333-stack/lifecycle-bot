@@ -727,7 +727,7 @@ object LanePocket8934 {
     /** Read the lane's existing pocket book at discovery, including unresolved features for bounded hydration. */
     fun huntMatch8961(lane: String, mint: String, liq: Double, mcap: Double, observedAtMs: Long,
                       nowMs: Long): PocketHunt8961.Match {
-        ensureLoaded()
+        // V5.0.9955 (R955): the coin's own forming read only; the pooled cells are no longer loaded or matched
         val laneKey = lane.trim().uppercase()
         val decision = huntDecisions8961["$laneKey|$mint"]
         val research = PocketHunt8961.formingResearch(decision, observedAtMs, nowMs)

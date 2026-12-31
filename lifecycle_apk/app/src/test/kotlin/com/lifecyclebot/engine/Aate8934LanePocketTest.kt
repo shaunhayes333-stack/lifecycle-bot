@@ -70,16 +70,11 @@ class Aate8934LanePocketTest {
     @Test fun theLanePocketIsWiredAndTheReReadsAreFixed() {
         val adm = src("engine/truth/CandidateAdmission8136.kt")
         val providers = adm.substringAfter("marketCell8723 = selectMarketEvidence8961(", "").substringBefore("regimeCold8546 =")
-        val base = providers.indexOf("BasePocket8904.evidence8904(ts, lane, nowMs)")
-        val lane = providers.indexOf("LanePocket8934.evidence8934(ts, lane, edge8874?.predPct, nowMs, nativeSetup9061=selected.orEmpty())")
-        assertTrue("the own-lane pocket follows the base pocket and precedes the LLM bands",
-            base >= 0 && lane > base && lane < providers.indexOf("LlmBands8875.evidence8875("))
-        assertTrue(src("engine/truth/LaneAuthority8577.kt").contains("LanePocket8934.KIND_8934,"))
+        // V5.0.9955 (R955): the lane pocket is a pooled record; it carries no buy and is no longer fed research rows
+        assertFalse(providers.contains("LanePocket8934.evidence8934("))
+        assertTrue(providers.contains("LlmBands8875.evidence8875("))
         val rows = src("engine/truth/ResearchRows8877.kt")
-        val sanitize = rows.indexOf("val safeLine = try { ResearchEvidence9043.annotate9043(line) }")
-        // superseded by V5.0.9077 — the lane pocket receives the sanitized row with its witness and lane grade added
-        val file = rows.indexOf("LanePocket8934.learnLine8934(stamped9075)")
-        assertTrue("the lane pocket receives the shared sanitized row after its provenance is recorded", sanitize >= 0 && file > sanitize)
+        assertFalse(rows.contains("LanePocket8934.learnLine8934("))
         val ordinary = rows.substringAfter("fun note8877(").substringBefore("private fun trim8877(")
         assertFalse("the ordinary raw row must not bypass quality handling", ordinary.contains("LanePocket8934.learnLine8934(line)"))
         assertTrue("follow preparation annotates and stamps before its returned rows can teach",
@@ -88,10 +83,10 @@ class Aate8934LanePocketTest {
                 rows.contains("prepare: (String) -> String = ::prepareFollow9320") &&
                 rows.contains("FiledFollow9320(JSONObject(prepare(row.line))"))
         val follow = rows.substringAfter("internal fun noteFollowBatch9320(").substringBefore("// ── V5.0.8983")
-        assertTrue("the lane pocket sees the exact accepted row and its grade",
+        assertTrue("the filter ledger sees the exact accepted row",
             follow.indexOf("if (result == null) { complete(false); return@execute }") >= 0 &&
                 follow.indexOf("val line = stored.line") > follow.indexOf("appendFollowBatch9320(it, rows, filedAt)") &&
-                follow.indexOf("LanePocket8934.learnLine8934(line)") > follow.indexOf("val line = stored.line"))
+                follow.indexOf("FilterLedger9078.learn9078(line)") > follow.indexOf("val line = stored.line"))
         val f = src("engine/truth/ResearchFollow8884.kt")
         assertTrue(f.contains("JupiterPriceIds8418.ids8418(mints, Int.MAX_VALUE)"))
         assertTrue(f.contains("read8934(\"https://api.jup.ag/price/v3?ids=\" + ids.joinToString(\",\"), \"jupiter_price_keyed\", key)"))

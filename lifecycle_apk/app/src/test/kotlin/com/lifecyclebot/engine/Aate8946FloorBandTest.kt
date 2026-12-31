@@ -18,10 +18,9 @@ class Aate8946FloorBandTest {
         assertFalse(ExploreLive8733.withinBand8946(0, 8))
         assertNull("an ordinary careful buy is not held to the band's limits", ExploreLive8733.spendRefusal8733(0.04, System.currentTimeMillis(), "notABandCoin"))
         val explore = File("src/main/kotlin/com/lifecyclebot/engine/truth/ExploreLive8733.kt").readText()
-        assertTrue("only a cap miss looks below the floor", explore.contains("if (pocketWhy8939 == \"CAP\") {"))
-        assertTrue(explore.contains("AgreementPocket8874.pocketVerdict8939(ts, BAND_LO_USD_8946, nowMs, requireV3 = false)"))
-        assertTrue("the rest of the path is unchanged", explore.contains("tokenRefusal8936(proof)?.let { why8928(it); return false }") &&
-            explore.contains("private const val MAX_SOL_8733 = 0.05"))
+        // V5.0.9955 (R955): the band's pooled pocket verdict no longer admits an explore buy; its caps stay
+        assertFalse(explore.contains("AgreementPocket8874.pocketVerdict8939("))
+        assertTrue(explore.contains("private const val MAX_SOL_8733 = 0.05"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 134. The floor band opens cautiously (8946)"))
     }
 }

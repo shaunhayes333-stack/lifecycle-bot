@@ -69,9 +69,8 @@ object ResearchScan9385 {
     /** Each research pocket's own load trigger (each registers its consumer and asks; asked from inside a run it only registers). */
     private fun joinAll9449() {
         joinersForTest9449?.let { js -> js.forEach { j -> try { j() } catch (_: Throwable) {} }; return }
-        try { LanePocket8934.join9449() } catch (_: Throwable) {}
-        try { BasePocket8904.join9449() } catch (_: Throwable) {}
-        try { AgreementPocket8874.join9449() } catch (_: Throwable) {}
+        // V5.0.9955 (R955): the lane, base and agreement pockets no longer load (pooled records; 215,791 rows and 1.44 GB of
+        //    this thread's allocation at every start on 5.0.9951); the filter ledger is the one reader left
         try { FilterLedger9078.join9449() } catch (_: Throwable) {}
     }
 
@@ -103,7 +102,11 @@ object ResearchScan9385 {
             com.lifecyclebot.engine.JobCost8813.measureBackground8817("researchScan9385") {
                 for (c in cs) try { c.start?.invoke() } catch (_: Throwable) {}
                 if (cs.any { it.seed }) ResearchRows8877.forEachSeedLine8990 { l -> linesRead.incrementAndGet(); offer9385(l, cs, true) }
-                ResearchRows8877.file8877()?.takeIf { it.isFile }?.also { f -> for (c in cs) try { c.beforeFile?.invoke(f) } catch (_: Throwable) {} }?.useLines { lines ->
+                ResearchRows8877.file8877()?.takeIf { it.isFile }?.also { f ->
+                    // V5.0.9955 — the one-time import of retained coin grades rode the lane pocket's hook; the scan runs it itself
+                    try { CoinGrades9286.importRetained(f) } catch (_: Throwable) {}
+                    for (c in cs) try { c.beforeFile?.invoke(f) } catch (_: Throwable) {}
+                }?.useLines { lines ->
                     lines.forEach { l -> if (l.isNotBlank()) { linesRead.incrementAndGet(); offer9385(l, cs, false) } }
                 }
             }
