@@ -1,12 +1,16 @@
 {
-  "version": "5.0.9972",
-  "baseline": "36f85fee6c5e9cbbb20b3e84ff1decaee4274b4b",
+  "version": "5.0.9973",
+  "baseline": "318754774bc272e07aa625f5b903adda5ca40be5",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A plain fast-lane wake whose inputs have not moved since its coin's last pass stopped at a named gate reaches the same gate again (949 of 950 on 9969); not starting it saves that pass's allocation with the decision unchanged. Release names make the phone's code samples readable.",
-  "authority": "Shauno 1 Jan 2027: 'much improvement' on 5.0.9969 LIVE; coordinator: cut the passes that decide nothing, turn off name obfuscation; R222 amended.",
+  "hypothesis": "Stops sell on the read that showed the fall; a sale is not killed by one empty snapshot.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "A stop fires on the newest venue read past its line.",
+    "accounting": "A zero-balance close waits one more reconcile pass."
+  },
   "regression_risks": [
-    "A plain wake whose news does not move the fingerprint (revision, history, price, liquidity, cap, V3 score, open, 30 s clock) waits for the next change; event and landed-read origins are exempt.",
-    "Release APK classes keep their names: a larger dex; R8 shrinking and optimising unchanged."
+    "A venue read up to 8 s old that a newer listed mark has since recovered from: the newer mark ends the breach first (noteMark8759), so the stop no longer asks.",
+    "A holding really gone without its own sale's verifier stays open one more 15 s pass."
   ],
   "metrics": {
     "discovery": {
@@ -53,7 +57,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCorpus9968.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletReconciler.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,27 +69,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9973FallReadAnswersStopTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9973FallReadAnswersStopTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WalletReconciler.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9973FallReadAnswersStopTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "25477ff30c3accaae6595a3fc7874010315294b04339d58ef8b16b49359951a7",
+    "tested_change": "cd292fe4d0ebedd7e105e16f549e6438e190a8cc858b6148c62640512596c6b4",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9969 report 000123: passInputs9414 sameInputsAsPrevious FAST_LANE_OTHER=950, ofThoseSameGate 949; allocOwner fast-lane-7277 3036MB n10834; hotFrames library a.A 10.7%.",
-    "No phone run of 5.0.9972 exists."
+    "Forever (6ycv3s): stop decided 12.5 s late; would fire 1.1 s after its -14.9 % read.",
+    "Ho6Q8Q: sale failed at +13.8 s on one empty snapshot.",
+    "No phone run of 5.0.9973 exists."
   ]
 }

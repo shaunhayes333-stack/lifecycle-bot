@@ -1857,3 +1857,13 @@ Owner, 1 Jan on 5.0.9969 LIVE: "much improvement"; coordinator: lock what works,
 
 ## R222 amended in 5.0.9972. A plain fast-lane wake is not started on an answered gate's facts
 Owner, 1 Jan on 5.0.9969 LIVE ("much improvement"); the memory work continues. Before: the sweep (9730) and the second look (9728) skipped a coin whose inputs had not moved since its last pass stopped at a named gate, but a plain fast-lane wake still ran the whole pass: 950 such passes on 9969, 949 at the same gate. After: that wake is not started. Every event's own pass, a held coin, a coin that reached the lanes, any new fact and the 30 s clock still run it.
+
+## R510. The read that showed the fall answers the stop (5.0.9973, amends R163)
+
+Owner 31 Dec 2026 05:55 (Brisbane): "build anything thats common sense as you come across it mate"; Nov 29: buy and sell decisions must process rapidly so execution matches the decision.
+
+Before: a stop with no venue read since its first ask waited for a newer read, even when the newest read already priced the bag past its line. After: that read confirms it at once; a read from before the breach still cannot refute it. Coin: Forever (6ycv3s) held 11.4 s on a -14.9 % read, closed -19.84 %.
+
+## R511. One empty wallet snapshot does not close a holding (5.0.9973)
+
+Before: one complete-looking snapshot without the coin closed the open position, even mid-sale. After: two distinct complete snapshots without it, both after the buy. Coin: Ho6Q8Q, whose trail sale failed at +13.8 s and sold 26 s later.

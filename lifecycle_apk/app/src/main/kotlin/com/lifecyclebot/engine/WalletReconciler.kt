@@ -47,6 +47,15 @@ object WalletReconciler {
     private val lastRunMs = AtomicLong(0L)
     private val lastDigestMs = AtomicLong(0L)
     private val knownMints = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val zeroSeen9973 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** V5.0.9973 (R511) — pure but for [seen] (mint -> the first complete snapshot without it): the second distinct complete
+     *  snapshot without [mint], read after its entry [entryMs], proves the holding gone; null [observedAtMs] proves nothing. */
+    internal fun zeroProven9973(seen: MutableMap<String, Long>, mint: String, observedAtMs: Long?, entryMs: Long): Boolean {
+        if (observedAtMs == null || observedAtMs <= entryMs) return false
+        val first = seen.putIfAbsent(mint, observedAtMs) ?: return false
+        return observedAtMs > first
+    }
 
     /**
      * Single full reconcile pass. Safe to call from the main loop.
@@ -166,11 +175,22 @@ object WalletReconciler {
         // V5.0.7374 — a partial snapshot (Token-2022 unread, or the known-mints
         // fallback) proves what is held, never what is gone.
         val partial7374 = try { com.lifecyclebot.engine.truth.WalletSnapshotCompleteness7140.isLastPartial() } catch (_: Throwable) { true }
+        // V5.0.9973 §ONE_EMPTY_SNAPSHOT_IS_NOT_A_SOLD_BAG (R511) — 31 Dec 23:55 (5.0.9969 live), Ho6Q8Q (CORE): its trail sale had
+        // its quote at +4.0 s; at +13.4 s one wallet snapshot without the coin closed the open position (qty 0), the sale failed
+        // at +13.8 s, was asked again at +24.4 s and sold all 336,948 tokens it still held at +39.9 s (+14.1 %, trigger +18.6 %).
+        // A holding now leaves management only on two distinct complete snapshots without it, both read after its last fill,
+        // like the protective rows (7807). A real sale is closed by its own verifier first; this only waits one more pass.
+        val evidence9973 = try {
+            WalletAccountCache.evidence()?.takeIf { it.complete && it.owner == WalletManager.currentPubkey() &&
+                TicketExec8304.sameWalletTokens8304(it.tokens, walletMints) && now - it.observedAtMs in 0L..60_000L }
+        } catch (_: Throwable) { null }
+        zeroSeen9973.keys.retainAll(status.openPositions.mapTo(HashSet()) { it.mint })
         for (ts in status.openPositions.toList()) {
             val pair = walletMints[ts.mint]
             val walletUi = pair?.first ?: 0.0
-            if (walletUi > 0.0) continue
+            if (walletUi > 0.0) { zeroSeen9973.remove(ts.mint); continue }
             if (partial7374) continue
+            if (!zeroProven9973(zeroSeen9973, ts.mint, evidence9973?.observedAtMs, ts.position.entryTime)) continue
             // Wallet has zero — but defer if a sell verification is in flight
             // and TradeVerifier hasn't yet reached a terminal state.
             if (LiveTradeLogStore.isTerminallyResolved(

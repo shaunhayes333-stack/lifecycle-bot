@@ -5886,7 +5886,7 @@
     },
     {
       "id": "R163_STOP_VENUE_READ_ANSWERS_THE_BREACH_9580",
-      "rule": "A live price-loss stop held for its venue is answered only by a venue read or executable quote observed at or after the breach began (the first ask, kept while the stop keeps asking and ended by a mark back above the line). A second, later mark of the position's own pool past the line, with no recovery between, fires the stop without waiting for the 6 s read; from 5.0.9897 a later mark of the same named pool as the first asked mark, still at or under the stop's own line (the coin's own R, which still moves with the coin), fires it too: the breach was not a wick taken back. One print, or marks with no named pool, still wait as before (30 s bound, -60 % at once). The decision row names the hold: STOP_REFUTED_BY_VENUE_8489 only when a read refuted it, else STOP_HELD_AWAITING_VENUE_READ_8631 or STOP_HELD_OFF_VENUE_MARK_UNREAD_8706. 9606: a later mark of the same position 5 points or more below the mark the breach was first asked on fires the stop without waiting out the unread hold.",
+      "rule": "A live price-loss stop held for its venue is answered only by a venue read or executable quote observed at or after the breach began (the first ask, kept while the stop keeps asking and ended by a mark back above the line). A second, later mark of the position's own pool past the line, with no recovery between, fires the stop without waiting for the 6 s read; from 5.0.9897 a later mark of the same named pool as the first asked mark, still at or under the stop's own line (the coin's own R, which still moves with the coin), fires it too: the breach was not a wick taken back. One print, or marks with no named pool, still wait as before (30 s bound, -60 % at once). The decision row names the hold: STOP_REFUTED_BY_VENUE_8489 only when a read refuted it, else STOP_HELD_AWAITING_VENUE_READ_8631 or STOP_HELD_OFF_VENUE_MARK_UNREAD_8706. 9606: a later mark of the same position 5 points or more below the mark the breach was first asked on fires the stop without waiting out the unread hold. Amended 5.0.9973 (R510): a newest venue read past the stop's own line confirms it even when it came before the first ask; only refutation needs a read from inside the breach.",
       "owner": "Owner, 14 December Brisbane: \"it needs to speed up the point from where a decision is made to landing\"; 23:54 \"its still full of badly built code built on misinterpreted and old logic. nithing gets updated in full just passed over\"; 16 December: \"brother this is fucking bullshit!!!\" on the 15 Dec report (6Hwpem stop sold at -17 %).",
       "evidence": "6Hwpem (15 Dec 16:26, 9546 live, QUALITY, line -8 %): asked at -11 %, own-pool mark still past the line 3.5 s later, held 10.9 s for a read that never came, filled -17.2 % (-18.12 % with costs); the decision rows logged STOP_REFUTED_BY_VENUE_8489 for those unread waits. CHROME (EoyU9N, 14 Dec 20:45, 9512 live): a -16 % stop on its own pool's mark was refuted by a -6.48 % venue read matching the mark 2.7 s earlier; it sold the same second at -22.87 %. BEAT (3yEaii, 14 Dec 22:01): -11/-13 % marks off its own pool were refuted by its venue read at -5.4/-5.3 % and still wait under this rule. Aate9580StopVenueReadTest.",
       "datamap": "## 5.0.9580. A live stop's venue check: a read from before the fall cannot refute it, two own-pool marks sell, a hold says why",
@@ -5938,6 +5938,12 @@
           "change": "Before: a held stop whose marks came from another pool than the position's own waited for a venue read up to 30 s even while every later mark stayed under its line, so the catastrophe stop sold first. After: a later mark of the same named pool as the first asked mark, still at or under the stop's own line, fires the stop; a refuting venue read still holds it, and the line itself (R289) still moves with the coin. Coins, live 29 Dec 04:46 report (5.0.9842): HyzRYs stop asked near -18 %, held STOP_HELD_AWAITING_VENUE_READ_8631, sold by RAPID_CATASTROPHE_STOP at -22.4 %; C44Mhq -24.3 % after a 16 s hold; E9TE8T -24.5 %; 9vtJCg -17.2 %. On 9793 owned stops sold at their own line (HARD_STOP_R15_-15..-18PCT).",
           "datamap": "## 5.0.9897. Locked rules read on each coin's own facts: the life read's new base, the creator's own record, the coin's own stop, copies on their own run, the profit floor and paper's own exits restored (R20, R163, R174, R196, R229, R279, R306, R307, R403, R953)",
           "approval": "Owner 31 December 2026 01:44 Brisbane (30 Dec 15:44 UTC), answering the seven locked-rule items from the regression check: \"fix it all\"."
+        },
+        {
+          "version": "5.0.9973",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; Nov 29: buy and sell decisions must process rapidly so execution matches the decision.",
+          "datamap": "## 5.0.9973. The read that showed the fall answers the stop; one empty wallet snapshot does not close a holding (R510, R511)",
+          "change": "Before: a venue read from before the first ask could neither refute nor confirm the stop, so the stop waited for a newer read. After: such a read past the line confirms it at once. Coin: Forever (held 11.4 s on its -14.9 % read, closed -19.84 %)."
         }
       ]
     },
@@ -14208,6 +14214,60 @@
           "change": "The first backlog is written 300 coins a sweep; a coin's AATE line reads two narrow rows.",
           "datamap": "## 5.0.9970. CI fixes for 5.0.9969; the corpus writer spreads its first backlog and reads two narrow rows per coin (R627 amended)",
           "approval": "Owner 28 Dec 2026: \"ensure we dont carry forward errors add the fix to the next build if not done already\""
+        }
+      ]
+    },
+    {
+      "id": "R510_THE_READ_THAT_SHOWED_THE_FALL_ANSWERS_THE_STOP_9973",
+      "rule": "A live price-loss stop with no venue read or quote since its breach began fires at once when the newest venue reserve read of its lot, no older than 8 s, prices the bag at or past the stop's own line. A read from before the breach still cannot refute the stop (R163).",
+      "owner": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; Nov 29: buy and sell decisions must process rapidly so execution matches the decision.",
+      "evidence": "Forever (6ycv3s, 5.0.9969 live, 31 Dec 23:55): its curve read at 23:55:34.3 put the bag 14.9 % under cost, past its 8.95 % line; the stop asked 1.1 s later, was held STOP_HELD_AWAITING_VENUE_READ_8631 for 11.4 s because the read came before the first ask, was decided on that 12.5 s old read and closed at -19.84 % after the next read showed -19.7 %.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+          "contains": "venuePnlPct != null && venuePnlPct.isFinite() && depthPct != null && depthPct < 0.0 && venuePnlPct <= depthPct"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+          "contains": "if (earlierReadConfirms9973(ts, key8631, nowMs, depth9647)) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
+          "contains": "if (earlierReadConfirms9973(ts, key9580, nowMs, depth9647)) return true"
+        }
+      ],
+      "datamap": "## 5.0.9973. The read that showed the fall answers the stop; one empty wallet snapshot does not close a holding (R510, R511)",
+      "history": [
+        {
+          "version": "5.0.9973",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; Nov 29: buy and sell decisions must process rapidly so execution matches the decision.",
+          "datamap": "## 5.0.9973. The read that showed the fall answers the stop; one empty wallet snapshot does not close a holding (R510, R511)",
+          "change": "Added."
+        }
+      ]
+    },
+    {
+      "id": "R511_ONE_EMPTY_WALLET_SNAPSHOT_DOES_NOT_CLOSE_A_HOLDING_9973",
+      "rule": "The wallet reconciler closes an open position for a zero balance only on the second distinct complete wallet snapshot without the coin, both owned by the bot wallet, read after the position's entry and no more than 60 s old. One snapshot without it, or one read before the buy, changes nothing.",
+      "owner": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; Nov 29: buy and sell decisions must process rapidly so execution matches the decision.",
+      "evidence": "Ho6Q8Q (CORE, 5.0.9969 live, 31 Dec 23:55): its trail sale had its quote at +4.0 s; at +13.4 s one snapshot without the coin closed the position, the sale failed at +13.8 s, was asked again at +24.4 s and sold the 336,948 tokens still held at +39.9 s (+14.1 %, trigger +18.6 %).",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/WalletReconciler.kt",
+          "contains": "if (!zeroProven9973(zeroSeen9973, ts.mint, evidence9973?.observedAtMs, ts.position.entryTime)) continue"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/WalletReconciler.kt",
+          "contains": "val first = seen.putIfAbsent(mint, observedAtMs) ?: return false"
+        }
+      ],
+      "datamap": "## 5.0.9973. The read that showed the fall answers the stop; one empty wallet snapshot does not close a holding (R510, R511)",
+      "history": [
+        {
+          "version": "5.0.9973",
+          "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\"; Nov 29: buy and sell decisions must process rapidly so execution matches the decision.",
+          "datamap": "## 5.0.9973. The read that showed the fall answers the stop; one empty wallet snapshot does not close a holding (R510, R511)",
+          "change": "Added."
         }
       ]
     }

@@ -423,6 +423,24 @@ object StopMarkConfirm8418 {
         } catch (_: Exception) {}
     }
 
+    // ── V5.0.9973 §THE_READ_THAT_SHOWED_THE_FALL_ANSWERS_THE_STOP (R510, amends R163) — 31 Dec 23:55 (5.0.9969 live), Forever
+    //    (6ycv3s, MOONSHOT): its curve read at 23:55:34.3 priced the bag 14.9 % under cost, past its own stop line (R 8.95 %);
+    //    CoinExit9452 asked the stop 1.1 s later on that read and the stop was held STOP_HELD_AWAITING_VENUE_READ_8631 for
+    //    11.4 s, because that read came before the stop's first ask ([readAnswersBreach9580]). The next curve read came at
+    //    23:56:01 (-19.7 %); the sale was decided at 23:55:46.8 on the 12.5 s old read and closed at -19.84 %. 9580 bars a read
+    //    from before the breach from REFUTING it (it is the price before the fall). A read past the line is the fall itself:
+    //    the newest venue read, inside the same 8 s freshness, at or past the stop's own line now confirms the stop at once. ──
+    /** Pure: does a venue read at [venuePnlPct] confirm a stop of depth [depthPct] by itself (at or past the line)? */
+    fun venueConfirms9973(venuePnlPct: Double?, depthPct: Double?): Boolean =
+        venuePnlPct != null && venuePnlPct.isFinite() && depthPct != null && depthPct < 0.0 && venuePnlPct <= depthPct
+
+    private fun earlierReadConfirms9973(ts: TokenState, key: String, nowMs: Long, depthPct: Double?): Boolean {
+        if (!venueConfirms9973(venuePnlPct8489(ts, nowMs, notBeforeMs = 0L), depthPct)) return false
+        noReadSince8631.remove(key)
+        try { PipelineHealthCollector.labelInc("STOP_CONFIRMED_BY_FALL_READ_9973") } catch (_: Throwable) {}
+        return true
+    }
+
     fun stopVenueHold9580(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): String? {
         if (ts.position.isPaperPosition || !ts.position.isOpen || !priceLossStop8489(reason)) return null
         val key8631 = ts.position.positionId.ifBlank { ts.mint }
@@ -434,6 +452,7 @@ object StopMarkConfirm8418 {
         val venue = venuePnlPct8489(ts, nowMs, notBeforeMs = since)
         val pnl = venue ?: executablePnlSinceAsk8681(ts, key8631, nowMs)
         if (pnl == null) {
+            if (earlierReadConfirms9973(ts, key8631, nowMs, depth9647)) return null   // V5.0.9973 (R510)
             try { com.lifecyclebot.engine.truth.OnChainDepth8038.request8038(ts, RESERVE_ASK_MS_8486) } catch (_: Throwable) {}
             refreshStopProbe(ts)
             return if (!holdForVenueRead8631(ts, key8631, nowMs, depth9647)) null
@@ -667,6 +686,7 @@ object StopMarkConfirm8418 {
             if (refutes) try { PipelineHealthCollector.labelInc("STOP_HELD_NO_QUOTE_READ_REFUTES_8728") } catch (_: Throwable) {}
             return !refutes
         }
+        if (earlierReadConfirms9973(ts, key9580, nowMs, depth9647)) return true   // V5.0.9973 (R510)
         // V5.0.8759 — the request path's breach clock, shared; a stop that sells from doSell directly starts it here.
         val fires = !holdForVenueRead8631(ts, key9580, nowMs, depth9647)
         if (!fires) try { PipelineHealthCollector.labelInc("STOP_HELD_NO_ROUTE_QUOTE_OFF_VENUE_MARK_8706") } catch (_: Throwable) {}
