@@ -1964,3 +1964,7 @@ Before: off its curve a held coin was sold at half its peak gain (unbanked, from
 
 ## R635. The launch replay reads each finished launch once and drops spikes without a list per print (5.0.9999)
 LaunchReplay8744.spikes8748 drops exactly the prints it dropped before, read in place; LaunchHour8628.forEachLaunch8756 reads into primitive buffers and takes a launch whose first-hour rows are unchanged (row count, newest row id) from ReplayLaunches9999 outside the heap; the launches the replay grades are the same, and grading still runs at the run's own SOL price, cost and delay. Coordinator, 1 Jan: find what pushed GC blocking from 5 % to 24 % on the 06:14 report and fix it first; the launch replay incremental, same results proven by diff. Test: Aate9999ReplayLaunchesTest.
+
+## R413 (5.0.10000). A five-digit build number installs over a four-digit one, and a five-digit tag is one tag
+Coordinator, 31 Dec 2026: main is at 5.0.9999; check everything that assumes a four-digit build before 5.0.10000.
+Before: 35 test checks required a four-digit AATE_VERSION; refusal names read only four-digit tags. After: versionCode keeps rising (10499 to 10500); every version check takes any number of digits; a tag _1dddd is one tag.

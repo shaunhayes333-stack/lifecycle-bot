@@ -21,10 +21,17 @@ internal object Rx9764 {
         return withOptions[key] ?: Regex(pattern, options).let { withOptions.putIfAbsent(key, it) ?: it }
     }
 
-    /** Index after the first `_dddd` in [text] whose last digit stands at [lastAt] or later; -1 when there is none. */
+    /** Index after the first `_dddd` (or `_1dddd`) in [text] whose last digit stands at [lastAt] or later; -1 when there is none. */
     fun tagEndingFrom(text: String, lastAt: Int): Int {
-        var i = maxOf(0, lastAt - 4)
-        while (i <= text.length - 5) { if (text[i] == '_' && fourDigits(text, i + 1)) return i + 5; i++ }
+        var i = maxOf(0, lastAt - 5)
+        while (i <= text.length - 5) {
+            if (text[i] == '_' && fourDigits(text, i + 1)) {
+                // V5.0.10000 — a five-digit build tag (_10000.._19999) is one tag, not a four-digit tag and a stray digit
+                val end = if (text[i + 1] == '1' && i + 5 < text.length && text[i + 5] in '0'..'9') i + 6 else i + 5
+                if (end - 1 >= lastAt) return end
+            }
+            i++
+        }
         return -1
     }
 

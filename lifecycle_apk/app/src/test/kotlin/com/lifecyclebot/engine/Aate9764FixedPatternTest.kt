@@ -11,14 +11,14 @@ class Aate9764FixedPatternTest {
     private fun oldGate(reason: String): String {
         val r = reason.uppercase().trim()
         val body = if (r.startsWith("CANDIDATE_ADMISSION_8136_")) "ADMISSION8136_" + r.removePrefix("CANDIDATE_ADMISSION_8136_") else r
-        val head = Regex("^(.*?_\\d{4})(?:_|$)").find(body)?.groupValues?.getOrNull(1) ?: body
+        val head = Regex("^(.*?_(?:1\\d{4}|\\d{4}))(?:_|$)").find(body)?.groupValues?.getOrNull(1) ?: body
         val key = if (body.startsWith("ADMISSION8136_"))
-            Regex("^ADMISSION8136_(.*?_\\d{4})(?:_|$)").find(body)?.groupValues?.getOrNull(1)?.let { "ADMISSION8136_$it" } ?: head else head
+            Regex("^ADMISSION8136_(.*?_(?:1\\d{4}|\\d{4}))(?:_|$)").find(body)?.groupValues?.getOrNull(1)?.let { "ADMISSION8136_$it" } ?: head else head
         return key.replace(Regex("[^A-Z0-9_]"), "_").take(56)
     }
     private fun oldLedger(reason: String): String {
         val r = reason.substringBefore(':').substringBefore(' ').replace(Regex("_-?\\d+(\\.\\d+)?PCT.*\$"), "")
-        val m = Regex("_\\d{4}").findAll(r).firstOrNull { it.range.last >= 11 }
+        val m = Regex("_(?:1\\d{4}|\\d{4})").findAll(r).firstOrNull { it.range.last >= 11 }
         return "S|REFUSE:${(if (m != null) r.substring(0, m.range.last + 1) else r).take(44)}"
     }
     private val real = listOf("", "X", "MANDATE_MOVE_SPENT_9526", "CANDIDATE_ADMISSION_8136_EXECUTION_ECONOMICS_8136:net=-4.1", "candidate_admission_8136_",

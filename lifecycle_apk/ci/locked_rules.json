@@ -14918,6 +14918,39 @@
           "approval": "Owner 31 Dec 2026: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\"; \"what other memory and CPU heavy processes should be flipped?\" Coordinator, 1 Jan: find what pushed GC blocking from 5 % to 24 % on the 06:14 report and fix it first; the launch replay incremental, same results proven by diff."
         }
       ]
+    },
+    {
+      "id": "R413_FIVE_DIGIT_BUILD_10000",
+      "rule": "versionCode stays 500 + the build number read with any number of digits, so 5.0.10000 (10500) installs over 5.0.9999 (10499); a refusal's build tag of five digits (_10000 to _19999) is one tag in every refusal name.",
+      "owner": "Coordinator 31 Dec 2026: main is at 5.0.9999, so the next build crosses to 5.0.10000; check everything that assumes a 4-digit build (versionCode ordering, CI parsers and pins, report fields)",
+      "evidence": "35 GoldenTapeRegressionTest checks matched AATE_VERSION against 5.0.dddd and would fail at 5.0.10000; Rx9764.tagEndingFrom read _10003 as _1000.",
+      "datamap": "## 5.0.10000. The build number crosses to five digits",
+      "checks": [
+        {
+          "file": "app/build.gradle.kts",
+          "contains": "val finalVersionCode = baseVersionCode + ciBuildNumber"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Rx9764.kt",
+          "contains": "val end = if (text[i + 1] == '1' && i + 5 < text.length && text[i + 5] in '0'..'9') i + 6 else i + 5"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FdgGate8365.kt",
+          "contains": "private val VERSION_TAG_9764 = Regex(\"^(.*?_(?:1\\\\d{4}|\\\\d{4}))(?:_|$)\")"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10000FiveDigitBuildTest.kt",
+          "contains": "@Test fun thePhoneStillTakesTheUpdate()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10000",
+          "change": "New rule: the four-to-five-digit build crossing.",
+          "datamap": "5.0.10000",
+          "approval": "Coordinator 31 Dec 2026: main is at 5.0.9999, so the next build crosses to 5.0.10000; check everything that assumes a 4-digit build (versionCode ordering, CI parsers and pins, report fields)"
+        }
+      ]
     }
   ]
 }

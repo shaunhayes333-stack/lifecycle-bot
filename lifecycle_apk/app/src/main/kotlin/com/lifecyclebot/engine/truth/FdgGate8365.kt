@@ -328,8 +328,8 @@ object FdgGate8365 {
     private val OBJECTION_NAME_8690 = Regex("^[A-Z][A-Z0-9_]*$")
     // V5.0.9764 — compiled once: naming one refused gate compiled three of these on every call
     private val NOT_NAME_9764 = Regex("[^A-Z0-9_]")
-    private val VERSION_TAG_9764 = Regex("^(.*?_\\d{4})(?:_|$)")
-    private val ADMISSION_TAG_9764 = Regex("^ADMISSION8136_(.*?_\\d{4})(?:_|$)")
+    private val VERSION_TAG_9764 = Regex("^(.*?_(?:1\\d{4}|\\d{4}))(?:_|$)")
+    private val ADMISSION_TAG_9764 = Regex("^ADMISSION8136_(.*?_(?:1\\d{4}|\\d{4}))(?:_|$)")
 
     /** Pure: the gate a refusal belongs to, for ENTRY8114_BYPASSED_<gate>. */
     fun gateKey8392(reason: String): String {

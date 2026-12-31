@@ -1,15 +1,12 @@
 {
-  "version": "5.0.9999",
-  "baseline": "f3383b80c958585549674f744db456126604df6a",
+  "version": "5.0.10000",
+  "baseline": "35e8b63a50fc37975dd450749ef0fe2ee716ebfc",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The launch replay stops making most of a run's garbage: finished launches come from outside the heap and the spike filter boxes nothing.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "The build number crosses to five digits with nothing else changed: the phone takes 5.0.10000 over 5.0.9999, every CI and test version check passes, and refusals keep grouping by their gate.",
+  "authority": "Coordinator 31 Dec 2026: main is at 5.0.9999, so the next build crosses to 5.0.10000; check everything that assumes a 4-digit build (versionCode ordering, CI parsers and pins, report fields). New R413.",
   "regression_risks": [
-    "A kept launch whose rows changed without changing their count or newest row id; the tape only inserts or deletes by age, so either moves"
+    "Refusal names: a five-digit number starting with 1 after an underscore is now read as one tag; numbers 20000 and up are untouched.",
+    "No trading logic changes."
   ],
   "metrics": {
     "discovery": {
@@ -71,23 +68,24 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8788PairedLaddersAndHonestBooksTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8748HonestReplayTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8748HonestReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10000FiveDigitBuildTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReplayLaunches9999.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HandoffReceiverTasks8153.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10000FiveDigitBuildTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Rx9764.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10000FiveDigitBuildTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FdgGate8365.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10000FiveDigitBuildTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "8f6a3cd80c7debdb9d7701588ce68f23d0d8bd2fbc9ced1621e643771d70e637",
+    "tested_change": "ac8c06621154f4e2be72ae6b8528957ce09d6b57c71a48f5e9fe73009a920557",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Desktop: spikes8748 and the old form equal on 388,425 random prints; 604 MB before, 1 MB after for 1.2 M prints.",
-    "No phone run of 5.0.9999 exists."
+    "Aate10000FiveDigitBuildTest: versionCode rises past 10499; five-digit tags group; four-digit tags as before.",
+    "Aate9764FixedPatternTest: the same 8,000 random names match the written-out patterns."
   ]
 }
