@@ -1792,3 +1792,5 @@ R940 (5.0.9946): a launch's move (chase test, lifecycle multiples, chase ticket 
 
 ## R617. The trade tape measures a young coin's change from its launch base (5.0.9947)
 While a coin is younger than the 5 m or 1 h window, the trade tape's change for that window is measured from its launch base (LaunchFacts8840.launchBaseSol9946, R940: the creation second's close, never below the create frame), not from the create frame alone. Owner, 31 December 2026: "build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer". Evidence: DRIPNODE, three wallets 37.3 SOL in the create slot, closed at 5.28x the frame; its tape change read about +400 %. Test: Aate9947YoungChangeBaseTest.
+
+R941 (5.0.9948): no buy, on any coin at any age, while one wallet's whole bag sold at once into the coin's present venue would drop its price 75 % or more (OneWalletDrop9948; admission and signing). Owner, 31 Dec: "2". Coins: mimbo waits (81 % on its curve at 45 s, 92 % in its pool); DRIPNODE waits from 5 s (75 %); FpC2Ng is bought (67 % at 15 s).

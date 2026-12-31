@@ -13627,3 +13627,12 @@ Replaced code. The young base is LaunchFacts8840.launchBaseSol9946 (R940): the f
 CI repair. ci/test_publication_integrity_9541.py's Executor pin refreshed for 5.0.9946's one Executor hunk (the chase ticket floor reads launchBaseSol9946; +57 bytes): main was red on it from 9946.
 
 Checked: Aate9947YoungChangeBaseTest. No phone run of 5.0.9947 exists.
+
+## 5.0.9948. No buy while one wallet's sale could drop the coin 75 % or more, on any coin at any age (R941)
+
+Owner, 31 Dec 2026 (main channel), answering "what the bot does when one wallet holds enough to crash a coin" with option 2, "Wait on any coin: no buy while one wallet's sale could drop the price 75 % or more": "2".
+Before: no entry read asked what one wallet could do to the coin. DrainGuard9938 (R508) watched it only for a coin already held, and the fresh-launch selector's ONE_WALLET_PUMP shape reads buy flow over 60 s, not holdings.
+After: the admission (CandidateAdmission8136, right after the safety refusal, paper and live) and the signing check of every live buy route (BuyRouteSafety8522) refuse ONE_WALLET_CAN_DROP_75PCT_9948 while the largest bag one wallet holds, sold at once into the coin's present venue, would drop its price 75 % or more (OneWalletDrop9948). The bag is the larger of the coin's own wallets from its decoded trades since birth (LaunchFacts8840, creator included) and its chain holder read's largest wallet (OnChainHolderConcentration7379, curve and pool vaults excluded). The venue is its curve (CurveReserves7951: a sale takes only the curve's real SOL, so the price can fall at most to the launch price) or its pool (OnChainDepth8038, the quote vault's SOL). The fall is the constant-product price after the sale. Unread bag or venue: no wait here.
+Coins, from their own chain trades: mimbo (rug) waits from 31 s on its curve (HXos9G's 388 M tokens: 81 % at 45 s) and in its pool before the sale (92 %). DRIPNODE (+1660 %) sits at the bar: 9NLkzN's 434 M tokens from the create slot were 73 % at the first second's close and 75 % from 5 s, so it waits. FpC2Ng (+1158 %) is still bought: 8PBgYb's 438 M at 15 s were 67 %, 58 % from 30 s.
+Not measured: the other named runners and losers have no chain tape yet and the report prints no per-wallet holdings; their skip list waits on their tapes.
+Changed code: engine/truth/OneWalletDrop9948.kt (new), engine/truth/CandidateAdmission8136.kt, engine/BuyRouteSafety8522.kt. Test: Aate9948OneWalletDropTest. No phone run of 5.0.9948 exists.

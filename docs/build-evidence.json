@@ -1,15 +1,16 @@
 {
-  "version": "5.0.9947",
-  "baseline": "ccd270296e626e1d79a38bbb3f928fd86e797cb6",
+  "version": "5.0.9948",
+  "baseline": "6ea623056f3231b7a1999d1bf1e2e99603ea56f8",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A bundled launch's early momentum reads its real move since its creation second.",
+  "hypothesis": "Owner's answer 2: no buy while one wallet's whole bag could drop the coin 75 % or more. mimbo, the rug, waits on its own wallets (81 % on its curve at 45 s, 92 % in its pool); FpC2Ng (+1158 %) is still bought (67 % at 15 s).",
   "authority": {
-    "entry": "No gate changes; the tape's young change base.",
-    "exit": "No change.",
+    "entry": "A new refusal at admission (after the safety refusal, paper and live) and at the signing check of every live buy route.",
+    "exit": "No change (DrainGuard9938 keeps the held side).",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A launch whose first block the tape did not see whole still reads from the frame"
+    "Refuses runners whose early wallet holds more than the venue's token reserve (DRIPNODE from 5 s, at 75 %)",
+    "An unread bag or venue does not wait, so a coin with no holder read is judged by its other reads only"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One launch-base read only while a window is young.",
+      "mechanism": "Two cached reads (fold snapshot, holder cache) and one reserve read per admission and per signing.",
       "measure": "The tape's 5 m change on bundled launches against their own trades.",
       "acceptance": "No bundled launch reads its create slot as momentum.",
-      "missing": "No phone run of 5.0.9947 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9948 exists. No measured operational or financial gain."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +57,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OneWalletDrop9948.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,14 +70,17 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9947YoungChangeBaseTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9947YoungChangeBaseTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9947YoungChangeBaseTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OneWalletDrop9948.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "639da4d16ea54747966d21c8a8b35619386c2de8d35d1b2058158e1dd9c18210",
+    "tested_change": "04536b519713e90de3123c287f3a7bae873f4aea85554f960e5f209ad6654f19",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

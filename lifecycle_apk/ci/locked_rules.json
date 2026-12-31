@@ -13697,6 +13697,35 @@
           "approval": "Owner 31 Dec 2026: \"build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer\" (lanes worker, R940: one launch base for every multiple of the launch)."
         }
       ]
+    },
+    {
+      "id": "R941_NO_BUY_WHILE_ONE_WALLET_CAN_CRASH_THE_COIN_9948",
+      "owner": "Owner 31 Dec 2026, main channel, answering option 2 \"Wait on any coin: no buy while one wallet's sale could drop the price 75 % or more\": \"2\".",
+      "rule": "No lane buys a coin, at any age, while the largest bag one wallet holds (its own decoded trades or its chain holder read), sold at once into the coin's present curve or pool, would drop the price 75 % or more. Checked at admission and again at signing; unread is no wait.",
+      "evidence": "mimbo: HXos9G's 388 M tokens could drop it 81 % on its curve at 45 s and 92 % in its pool; one sale fell it 97 % at 19 min. FpC2Ng (+1158 %) is 67 % at 15 s and still bought.",
+      "datamap": "## 5.0.9948. No buy while one wallet's sale could drop the coin 75 % or more, on any coin at any age (R941)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OneWalletDrop9948.kt",
+          "contains": "const val DROP_9948 = 0.75"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "c.oneWallet9948?.let { trace += \"oneWallet9948\"; return done(Terminal8136.REFUSE, it, true, c.selectedSetup) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt",
+          "contains": "com.lifecyclebot.engine.truth.OneWalletDrop9948.waitFor9948(ts, System.currentTimeMillis())"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9948",
+          "change": "Added.",
+          "datamap": "## 5.0.9948. No buy while one wallet's sale could drop the coin 75 % or more, on any coin at any age (R941)",
+          "approval": "Owner 31 Dec 2026, main channel, answering option 2 \"Wait on any coin: no buy while one wallet's sale could drop the price 75 % or more\": \"2\"."
+        }
+      ]
     }
   ]
 }

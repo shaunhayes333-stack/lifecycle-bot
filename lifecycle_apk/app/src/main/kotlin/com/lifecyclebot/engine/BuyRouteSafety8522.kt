@@ -276,6 +276,12 @@ object BuyRouteSafety8522 {
             try { PipelineHealthCollector.labelInc(METEORA_BARRED_9905) } catch (_: Throwable) {}
             throw Refused(METEORA_BARRED_9905, "mint=${ts.mint} site=$callSite $why", LiquidityOwnership8522.Status.BLOCKED)
         }
+        // V5.0.9948 (R941) — owner, 31 Dec: no buy while one wallet's sale could drop the coin 75 % or more; read again at signing,
+        // so a door that never passed the admission (an armed launch fire, R20) is held by it too
+        (try { com.lifecyclebot.engine.truth.OneWalletDrop9948.waitFor9948(ts, System.currentTimeMillis()) } catch (_: Throwable) { null })?.let { why ->
+            try { PipelineHealthCollector.labelInc(why) } catch (_: Throwable) {}
+            throw Refused(why, "mint=${ts.mint} site=$callSite", LiquidityOwnership8522.Status.BLOCKED)
+        }
         // Deliberately read current safety after all asynchronous quote/build/freshen work.
         // Top-ups and route fallbacks have the same live prerequisite as the first buy.
         val (report, explore8735) = checkedReport(ts, route, callSite)

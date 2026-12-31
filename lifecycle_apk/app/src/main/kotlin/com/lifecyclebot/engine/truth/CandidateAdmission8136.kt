@@ -93,6 +93,8 @@ object CandidateAdmission8136 {
         val structuralRisk: String? = null,
         /** V5.0.9896 (R950) — the coin's own buyers are arriving in its wave and it is not stalled at its top (R276's read). */
         val structureOwnBuyers9896: Boolean = false,
+        /** V5.0.9948 (R941) — the coin waits while one wallet's whole sale could drop its price 75 % or more (OneWalletDrop9948). */
+        val oneWallet9948: String? = null,
         val genericScore: Double = Double.NaN,
         val genericFloor: Double = Double.NaN,
         /** V5.0.8153 — each fired setup's record at the coin's CURRENT timing band (StrategyRank8153 ranks with it). */
@@ -639,6 +641,8 @@ object CandidateAdmission8136 {
 
         // 1. hard safety and structural selling risk: nothing overrides them.
         c.safetyRefusal?.let { trace += "safety=$it"; return done(Terminal8136.REFUSE, "SAFETY_REFUSED_8136", true, c.selectedSetup) }
+        // V5.0.9948 (R941) — owner, 31 Dec: no buy, on any coin at any age, while one wallet's sale could drop it 75 % or more
+        c.oneWallet9948?.let { trace += "oneWallet9948"; return done(Terminal8136.REFUSE, it, true, c.selectedSetup) }
         // V5.0.9603 §THE_COINS_WHOLE_LIFE_TIMES_THE_BUY — owner, 17 Dec: "it has the ability to read the tokens way fucking
         // better than that and has bought at the right time in the token life cycles successfully before". The stage read
         // times the buy again: a coin the life read stages PAST_PEAK (CoinLife9603: at 0.60 or less of its own peak with the
@@ -3170,6 +3174,7 @@ object CandidateAdmission8136 {
             structuralRisk = if (fit?.stage == com.lifecyclebot.engine.TokenMetricStageRouter.Stage.RUG_PRONE)
                 "STAGE_RUG_PRONE" + ((try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts).reason } catch (_: Throwable) { "" }).substringAfter("why8500=", "").substringBefore(' ').takeIf { it.isNotBlank() }?.let { "_$it" } ?: "")   // V5.0.8500 — names its trigger
                 else launch?.takeIf { it.verdict == FreshLaunchSelector7737.LaunchVerdict.REFUSED }?.why,
+            oneWallet9948 = try { OneWalletDrop9948.waitFor9948(ts, nowMs) } catch (_: Throwable) { null },
             structureOwnBuyers9896 = fit?.stage == com.lifecyclebot.engine.TokenMetricStageRouter.Stage.RUG_PRONE &&
                 (try { ChartDirection9607.runNow9840(ts, nowMs) } catch (_: Throwable) { false }),
             setupTimings = setupTimings,
