@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9958",
-  "baseline": "2df9488598cc6f7252ede6ba68ec54dffb83224d",
+  "version": "5.0.9959",
+  "baseline": "996a43e3551a64ce7a4c70a4f6081b7ec8eb96dc",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The Cortex's reads stop making objects: the collector walks less and holds the threads less.",
+  "hypothesis": "The candle thread stops boxing 24 h of SOL/USD per coin per minute and stops SQLite's per-trade string grouping.",
   "authority": {
-    "entry": "No gate changes; the Cortex reads the same trades from another store.",
+    "entry": "No gate changes; the same bars from another store.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin with more than 16,384 trades in 6 h reads its newest 16,384, not its newest 20,000",
-    "After a restart a coin's older trades come from one table read per run"
+    "Trades in the same chain millisecond order by arrival, not by signature text",
+    "A coin past 16,384 trades with the window older than its oldest held trade reads the table"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Trades held in shared memory, read in place by Rust; no SQLite query and no row objects per Cortex read.",
-      "measure": "allocatedMB and gc9246 blockedSinceStart on the phone against 5.0.9955.",
-      "acceptance": "The Cortex's frames leave the hot list and the per-minute allocation falls.",
-      "missing": "No phone run of 5.0.9958 exists. JVM: a 5,000-trade read 240 microseconds, nothing made per read."
+      "mechanism": "Bars built in Rust from shared memory; SOL/USD looked up in a primitive table.",
+      "measure": "allocatedMB, gc9246 blockedSinceStart and the tape-candles thread's CPU on the phone against 5.0.9955.",
+      "acceptance": "No tape-candles out-of-memory; the thread leaves the hot list.",
+      "missing": "No phone run of 5.0.9959 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,8 +57,8 @@
     }
   },
   "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeCandles9291.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
     "lifecycle_apk/native/aate_core/src/coin_read.rs"
   ],
   "tests": [
@@ -70,28 +70,28 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeCandles9291.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9959RingBarsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "7c1fc29a538704da7e1db11332ac3b35a16393264b425269e86efb72f20b7fed",
+    "tested_change": "ec48ab66b19020fbb0c3f87e95c398b8d35e84f35d53fb7909aab437984996e3",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9955: 24.9 GB in 21 min, 57 % blocked in collection.",
-    "No phone run of 5.0.9958 exists."
+    "5.0.9862: tape-candles OutOfMemoryError in TapeCandles9291.read.",
+    "No phone run of 5.0.9959 exists."
   ]
 }

@@ -13888,7 +13888,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
-          "contains": "TradeRing9958.add9958(mint, at, px, sol, buy, wallet.trim(), sig)"
+          "contains": "TradeRing9958.add9958(mint, at, px, sol, buy, wallet.trim(), sig, venue)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
@@ -13909,6 +13909,41 @@
           "change": "Added.",
           "datamap": "## 5.0.9958. Every coin's trades live outside the Java heap and the Cortex reads them there, in Rust (R618)",
           "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: move the heavy data paths off the Java heap into the Rust token manager)."
+        },
+        {
+          "version": "5.0.9959",
+          "change": "The ring also keeps each trade's venue (for R619's candles); its feed passes the venue.",
+          "datamap": "## 5.0.9959. A coin's minute candles are built in Rust from its trades outside the heap; SOL/USD by minute, no boxing (R619)",
+          "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: TapeCandles9291 candle building, last OOM was its TreeMap)."
+        }
+      ]
+    },
+    {
+      "id": "R619_MINUTE_CANDLES_IN_RUST_FROM_THE_RING_9959",
+      "rule": "TapeCandles9291 builds a coin's closed minute bars in Rust from its run in TradeRing9958 by the same rules its SQL used, and reads SOL/USD from a primitive table by minute; the table read stays only for a past moment, no Rust, or a coin that has dropped trades older than the window.",
+      "owner": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\"",
+      "evidence": "Last crash, 5.0.9862: tape-candles thread OutOfMemoryError in TapeCandles9291.read.",
+      "datamap": "## 5.0.9959. A coin's minute candles are built in Rust from its trades outside the heap; SOL/USD by minute, no boxing (R619)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeCandles9291.kt",
+          "contains": "TradeRing9958.bars9959(mint, start, end, ringScratch9959, ringOut9959)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
+          "contains": "TapeCandles9291.rate9959(at, price)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
+          "contains": "NativeCore9765.ringBars(k.buf, k.base(c.slot), c.count, start, end, s.keys, out)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9959",
+          "change": "Added.",
+          "datamap": "## 5.0.9959. A coin's minute candles are built in Rust from its trades outside the heap; SOL/USD by minute, no boxing (R619)",
+          "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: TapeCandles9291 candle building, last OOM was its TreeMap)."
         }
       ]
     }

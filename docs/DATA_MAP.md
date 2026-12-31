@@ -13707,3 +13707,13 @@ Replaced code. engine/truth/TradeRing9958.kt holds every coin's executed trades 
 Measured (JVM, x86_64 library): a 5,000-trade coin read in place in 240 microseconds, nothing made per read.
 
 Checked: Aate9958TradeRingTest, Aate9926CoinCortexTest. No phone run of 5.0.9958 exists.
+
+## 5.0.9959. A coin's minute candles are built in Rust from its trades outside the heap; SOL/USD by minute, no boxing (R619)
+
+Owner, 31 December 2026 (Brisbane): "the fucking memory issues were worked on all night. wtf"; "I fucking told you to flip the processes to newer smarter fsster better code type".
+
+What was wrong. The last crash on any build was the tape-candles thread out of memory (5.0.9862, TapeCandles9291.read). Every coin a lane charts asked, once a minute, for 24 h of SOL/USD as a TreeMap of boxed entries (one per minute, about 1,440 a read) and for its minute bars as a SQLite GROUP BY that formats a string per trade, then built a Bar per minute.
+
+Replaced code. TapeCandles9291.read builds the bars in Rust (coin_read.rs ring_bars, ABI 9959) from the coin's run in TradeRing9958, which now keeps each trade's venue (a per-coin index in the key word's bits 1..7): same rules as the SQL (venue, SOL and price above 0; open and close by chain time; a minute on two venues dropped and never bridged by a quiet minute). SOL/USD is one primitive table by minute (first rate of the minute, as sol_usd's key keeps it, 26 h), filled by LaunchHour8628.rate9291 and once a run from the table. The witness rows (quiet minutes) are still read from the table and matched to a bar's last trade by its signature's hash. The table path stays only for what the ring cannot answer: a past moment (the crypto lane's asOf), no Rust, or a coin that has dropped trades older than the window.
+
+Checked: Aate9959RingBarsTest, Aate9958TradeRingTest, Aate9926CoinCortexTest. No phone run of 5.0.9959 exists.

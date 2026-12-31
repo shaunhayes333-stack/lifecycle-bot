@@ -214,7 +214,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9958 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9959 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -439,5 +439,20 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_ringRea
         let fb = match Pinned::<u8>::open(env, first_buy, lengths[2]) { Some(v) => v, None => return -2 };
         let o = match Pinned::<f64>::open(env, out, lengths[3]) { Some(v) => v, None => return -2 };
         coin_read::ring_read(words, base as usize, count as usize, from, now, k.all(), t.all(), fb.all(), o.all())
+    }
+}
+
+/// V5.0.9959 (R619) — a coin's closed minute bars from its run in TradeRing9958's [ring] (coin_read.rs ring_bars): the bars written
+/// into `out` (8 longs a bar), -1 on bad input, -2 when the ring is not a direct buffer or an array cannot be read.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_ringBars(
+    env: Env, _c: *mut c_void, ring: *mut c_void, base: i32, count: i32, start: i64, end: i64, keys: *mut c_void, out: *mut c_void) -> i32 {
+    if base < 0 || count < 0 { return -1; }
+    unsafe {
+        let words = match words::<u64>(env, ring) { Some(w) => w, None => return -2 };
+        let lengths = match array_lengths(env, [keys, out]) { Some(v) => v, None => return -2 };
+        let k = match Pinned::<i64>::open(env, keys, lengths[0]) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<u64>::open(env, out, lengths[1]) { Some(v) => v, None => return -2 };
+        coin_read::ring_bars(words, base as usize, count as usize, start, end, k.all(), o.all())
     }
 }

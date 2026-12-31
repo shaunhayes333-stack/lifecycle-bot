@@ -76,7 +76,7 @@ class Aate9958TradeRingTest {
 
     @Test fun theTapeFeedsTheRingAndTheCortexNoLongerAsksSqliteEachRead() {
         val lh = File("src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt").readText()
-        assertTrue(lh.contains("TradeRing9958.add9958(mint, at, px, sol, buy, wallet.trim(), sig)"))
+        assertTrue(lh.contains("TradeRing9958.add9958(mint, at, px, sol, buy, wallet.trim(), sig, venue)"))
         val cx = File("src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt").readText()
         assertFalse(cx.contains("CoinTrades9914.read9914("))
         assertTrue(cx.contains("TradeRing9958.coinRead9958(mint, nowMs - LOOKBACK_MS_9926"))

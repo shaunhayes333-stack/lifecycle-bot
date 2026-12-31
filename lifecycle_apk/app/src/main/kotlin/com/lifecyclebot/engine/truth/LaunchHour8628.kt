@@ -45,6 +45,7 @@ object LaunchHour8628 {
     }
 
     internal fun rate9291(price: Double, at: Long) {
+        TapeCandles9291.rate9959(at, price)   // V5.0.9959 (R619): the same minute's rate in the candles' own table
         record("INSERT OR IGNORE INTO sol_usd(minute,t,price) VALUES(?,?,?)", at / 60_000L, at, price)
     }
 
@@ -86,7 +87,7 @@ object LaunchHour8628 {
         // V5.0.8741 — the SOL size of every print too: a replay of exits needs the flow, not just the price
         // V5.0.8756 — the trader's wallet too (SmartMoney8756 grades every wallet's early buys on these same paths)
         // V5.0.9958 (R618) — the same trade into the coin's run outside the heap, which every per-second reader reads instead of this table
-        try { TradeRing9958.add9958(mint, at, px, sol, buy, wallet.trim(), sig) } catch (_: Throwable) {}
+        try { TradeRing9958.add9958(mint, at, px, sol, buy, wallet.trim(), sig, venue) } catch (_: Throwable) {}
         record(TRADE_SQL_9824, mint, at, sig, if (buy) 1 else 0, px, sol,
             recvMs, src.take(24), wallet.trim().take(44), venue.take(64), if (historyOnly) 1 else 0)
     }

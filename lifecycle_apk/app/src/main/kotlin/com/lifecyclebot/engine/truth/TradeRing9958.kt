@@ -26,11 +26,23 @@ import java.util.concurrent.atomic.AtomicLong
 object TradeRing9958 {
     internal const val STRIDE_9958 = 4                 // words a trade: coin_read.rs RING_STRIDE
     internal const val MAX_PER_COIN_9958 = 16_384      // coin_read.rs RING_MAX
+    private const val VENUES_9959 = 127
+    private const val KEY_MASK_9959 = 0xFEL.inv()     // the key word without its venue bits
     private val SIZES = intArrayOf(64, 512, 4_096, MAX_PER_COIN_9958)
     private val SLOTS = intArrayOf(4_096, 768, 64, 12)
     private val processStartMs = System.currentTimeMillis()
 
-    private class Coin(val mint: String) { var cls = -1; var slot = -1; var count = 0; var lastAt = 0L; var seeded = false }
+    private class Coin(val mint: String) {
+        var cls = -1; var slot = -1; var count = 0; var lastAt = 0L; var seeded = false
+        /** V5.0.9959 — the coin's own venues (pool or curve addresses), index + 1 in the key word's bits 1..7; 0 for none. */
+        var venues: Array<String?>? = null
+        fun venueIndex(v: String): Long {
+            if (v.isBlank()) return 0L
+            val a = venues ?: arrayOfNulls<String>(VENUES_9959).also { venues = it }
+            for (i in a.indices) { val x = a[i]; if (x == null) { a[i] = v; return (i + 1).toLong() }; if (x == v) return (i + 1).toLong() }
+            return 0L   // a coin on more than 127 venues: the rest are read as venue-less (no bar)
+        }
+    }
 
     private class Cls(val size: Int, val slots: Int) {
         val buf: ByteBuffer by lazy { NativeMemory9729.block(size * slots * STRIDE_9958 * 8) }
@@ -57,20 +69,23 @@ object TradeRing9958 {
         return (h and 0x7FFF_FFFF).let { if (it == 0) 1 else it }
     }
 
-    /** Pure: the trade's own key, its signature and side, as the table's primary key has them. */
-    internal fun key9958(sig: String, buy: Boolean): Long {
+    /** Pure: the trade's own key, its signature and side, as the table's primary key has them (bits 1..7 left for the venue). */
+    internal fun key9958(sig: String, buy: Boolean): Long = (sigHash9959(sig) and 0xFFL.inv()) or (if (buy) 1L else 0L)
+
+    /** Pure: FNV-1a over a signature's characters. */
+    internal fun sigHash9959(sig: String): Long {
         var h = -0x340D631B7BDDDCDBL
         for (c in sig) { h = (h xor c.code.toLong()) * 0x100000001B3L }
-        return if (buy) h or 1L else h and 1L.inv()
+        return h
     }
 
     /** LaunchHour8628.trade: one executed trade of [mint] at chain [at] at price [px] (SOL per token). */
-    fun add9958(mint: String, at: Long, px: Double, sol: Double, buy: Boolean, wallet: String, sig: String) {
+    fun add9958(mint: String, at: Long, px: Double, sol: Double, buy: Boolean, wallet: String, sig: String, venue: String = "") {
         if (mint.isBlank() || at <= 0L || !(px > 0.0) || !px.isFinite()) return
         val key = key9958(sig, buy); val wid = walletId9958(wallet)
         synchronized(lock) {
             val c = coins[mint] ?: Coin(mint).also { coins[mint] = it; if (bornThisRun(mint, at)) it.seeded = true }
-            put(c, at, px, sol, buy, wid, key)
+            put(c, at, px, sol, buy, wid, key or (c.venueIndex(venue.trim()) shl 1))
         }
     }
 
@@ -83,7 +98,8 @@ object TradeRing9958 {
     private fun put(c: Coin, at: Long, px: Double, sol: Double, buy: Boolean, wid: Int, key: Long) {
         if (c.cls >= 0) {
             val k = classes[c.cls]
-            for (i in 0 until c.count) if (k.buf.getLong(k.word(c.slot, i, 0)) == at && k.buf.getLong(k.word(c.slot, i, 3)) == key) { dup.incrementAndGet(); return }
+            for (i in 0 until c.count) if (k.buf.getLong(k.word(c.slot, i, 0)) == at &&
+                (k.buf.getLong(k.word(c.slot, i, 3)) and KEY_MASK_9959) == (key and KEY_MASK_9959)) { dup.incrementAndGet(); return }
         }
         if (c.cls < 0 || c.count >= classes[c.cls].size) if (!grow(c)) {
             // the largest run is full: the oldest trade gives its place, unless this one is older still
@@ -153,7 +169,8 @@ object TradeRing9958 {
                         val buy = q.getInt(3) == 1
                         val wid = walletId9958(if (q.isNull(4)) null else q.getString(4))
                         val key = key9958(q.getString(5).orEmpty(), buy)
-                        synchronized(lock) { coins[mint]?.let { put(it, at, px, sol, buy, wid, key) } }
+                        val venue = if (q.isNull(6)) "" else q.getString(6).orEmpty().trim()
+                        synchronized(lock) { coins[mint]?.let { put(it, at, px, sol, buy, wid, key or (it.venueIndex(venue) shl 1)) } }
                         seededRows.incrementAndGet()
                     }
                 }
@@ -162,7 +179,7 @@ object TradeRing9958 {
     }
 
     private const val RETENTION_MS_9958 = 48 * 3_600_000L   // LaunchHour8628's window
-    internal const val SEED_SQL_9958 = "SELECT t,p,v,side,w,s FROM trade WHERE m=? AND t>=? AND p>0 AND t>0 ORDER BY t DESC LIMIT ?"
+    internal const val SEED_SQL_9958 = "SELECT t,p,v,side,w,s,venue FROM trade WHERE m=? AND t>=? AND p>0 AND t>0 ORDER BY t DESC LIMIT ?"
 
     /** Scratch of one reader thread: reuse it, never share it between threads. */
     class Scratch9958 {
@@ -220,6 +237,42 @@ object TradeRing9958 {
         }
     }
 
+    /** One closed minute bar of a coin, in SOL per token, from [bars9959]. */
+    class Bar9959(val at: Long, val venue: String, val open: Double, val high: Double, val low: Double, val close: Double,
+                  val volumeSol: Double, val lastKey: Long)
+
+    /**
+     * V5.0.9959 (R619) — [mint]'s closed one-minute bars in [[start], [end]) from its run here, built in Rust (coin_read.rs
+     * ring_bars) as TapeCandles9291's SQL built them (venue "" for a minute that traded on two venues); null when the ring cannot answer (no Rust, a heap block, or no such coin
+     * this run), so the caller reads the table. [out] holds 8 longs a bar.
+     */
+    fun bars9959(mint: String, start: Long, end: Long, s: Scratch9958, out: LongArray): List<Bar9959>? {
+        seedIfNeeded(mint)
+        if (!NativeCore9765.loaded()) return null
+        synchronized(lock) {
+            val c = coins[mint] ?: return null
+            if (c.cls < 0) return null
+            val k = classes[c.cls]
+            if (!k.buf.isDirect) return null
+            if (c.count >= MAX_PER_COIN_9958) {   // a coin that has dropped trades answers only for minutes it still holds whole
+                var oldest = Long.MAX_VALUE
+                for (i in 0 until c.count) oldest = minOf(oldest, k.buf.getLong(k.word(c.slot, i, 0)))
+                if (oldest > start) return null
+            }
+            val n = NativeCore9765.ringBars(k.buf, k.base(c.slot), c.count, start, end, s.keys, out)
+            if (n < 0) return null
+            val names = c.venues
+            return List(n) { i ->
+                val b = i * 8
+                Bar9959(out[b], if (out[b + 1] == 0L) "" else names?.getOrNull(out[b + 1].toInt() - 1).orEmpty(), Double.fromBits(out[b + 2]), Double.fromBits(out[b + 3]),
+                    Double.fromBits(out[b + 4]), Double.fromBits(out[b + 5]), Double.fromBits(out[b + 6]), out[b + 7])
+            }
+        }
+    }
+
+    /** Pure: does [lastKey] (a bar's last trade) belong to the transaction [sig]? */
+    internal fun sameTx9959(lastKey: Long, sig: String): Boolean = (lastKey and 0xFFL.inv()) == (sigHash9959(sig) and 0xFFL.inv())
+
     private fun usedBytes(): Long = synchronized(lock) { classes.sumOf { k -> (k.slots - k.freeN).toLong() * k.size * STRIDE_9958 * 8 } }
 
     internal fun clearForTest9958() = synchronized(lock) {
@@ -228,5 +281,6 @@ object TradeRing9958 {
     }
 
     fun statusLine9958(): String = "tradeRing9958{coins=${coins.size} trades=${held.get()} dup=${dup.get()} evicted=${evicted.get()} " +
-        "seeds=${seeds.get()}/${seededRows.get()} reads{rust=${nativeReads.get()} kotlin=${kotlinReads.get()}} KB=${usedBytes() / 1024}}"
+        "seeds=${seeds.get()}/${seededRows.get()} reads{rust=${nativeReads.get()} kotlin=${kotlinReads.get()}} KB=${usedBytes() / 1024}} " +
+        TapeCandles9291.statusLine9959()
 }

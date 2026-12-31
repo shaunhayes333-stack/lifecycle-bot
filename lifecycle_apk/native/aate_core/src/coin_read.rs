@@ -220,3 +220,60 @@ fn sift(a: &mut [i64], mut root: usize, end: usize) {
         root = c;
     }
 }
+
+/// Words of one minute bar written by [ring_bars]: minute start (ms), the coin's venue index, open, high, low, close (f64 bits,
+/// SOL per token), SOL traded (f64 bits), the last trade's own key (TradeRing's fourth word).
+pub const BAR_WORDS: usize = 8;
+const MINUTE: i64 = 60_000;
+
+/// V5.0.9959 (R619) — the coin's closed one-minute bars in [start, end) from its run in the trade ring, as TapeCandles9291's SQL
+/// built them: only trades with a venue (index 1..127 in the key word's bits 1..7), SOL above 0 and a price above 0; open and close
+/// by chain time (ties by slot); a minute that traded on two venues is written with venue 0 and no prices (the caller drops it,
+/// and no quiet minute is carried across it). Returns the bars written to `out`, or -1.
+pub fn ring_bars(words: &[u64], base: usize, count: usize, start: i64, end: i64, keys: &mut [i64], out: &mut [u64]) -> i32 {
+    if count > RING_MAX || keys.len() < count || end <= start { return -1; }
+    let last = match count.checked_mul(RING_STRIDE).and_then(|w| base.checked_add(w)) { Some(e) => e, None => return -1 };
+    if last > words.len() { return -1; }
+    let mut m = 0usize;
+    for slot in 0..count {
+        let w = base + slot * RING_STRIDE;
+        let t = words.get(w).copied().unwrap_or(0) as i64;
+        if t < start || t >= end || t <= 0 || t >= (1i64 << (63 - SEQ_BITS)) { continue; }
+        if let Some(k) = keys.get_mut(m) { *k = (t << SEQ_BITS) | slot as i64; m += 1; }
+    }
+    let sorted = match keys.get_mut(..m) { Some(k) => k, None => return -1 };
+    heap_sort(sorted);
+    let cap = out.len() / BAR_WORDS;
+    let mut n = 0usize;
+    let mut cur: i64 = i64::MIN; let mut venue = 0u64; let mut mixed = false;
+    let (mut o, mut h, mut l, mut c, mut v) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let mut last_key = 0u64;
+    let mut flush = |n: &mut usize, cur: i64, venue: u64, mixed: bool, o: f64, h: f64, l: f64, c: f64, v: f64, k: u64| {
+        if cur == i64::MIN || *n >= cap { return; }
+        let b = *n * BAR_WORDS;
+        let row = if mixed { [cur as u64, 0, 0, 0, 0, 0, 0, 0] } else { [cur as u64, venue, o.to_bits(), h.to_bits(), l.to_bits(), c.to_bits(), v.to_bits(), k] };
+        for (i, x) in row.iter().enumerate() { if let Some(d) = out.get_mut(b + i) { *d = *x; } }
+        *n += 1;
+    };
+    for &key in sorted.iter() {
+        let slot = (key & ((1i64 << SEQ_BITS) - 1)) as usize;
+        let w = base + slot * RING_STRIDE;
+        let t = words.get(w).copied().unwrap_or(0) as i64;
+        let p = f64::from_bits(words.get(w + 1).copied().unwrap_or(0));
+        let x = words.get(w + 2).copied().unwrap_or(0);
+        let s = f32::from_bits((x & 0xFFFF_FFFF) as u32) as f64;
+        let k = words.get(w + 3).copied().unwrap_or(0);
+        let ven = (k >> 1) & 0x7F;
+        if ven == 0 || !(s > 0.0) || !(p > 0.0) || !p.is_finite() { continue; }
+        let minute = t / MINUTE * MINUTE;
+        if minute != cur {
+            flush(&mut n, cur, venue, mixed, o, h, l, c, v, last_key);
+            cur = minute; venue = ven; mixed = false; o = p; h = p; l = p; v = 0.0;
+        } else if ven != venue { mixed = true; }
+        if p > h { h = p; }
+        if p < l { l = p; }
+        c = p; v += s; last_key = k;
+    }
+    flush(&mut n, cur, venue, mixed, o, h, l, c, v, last_key);
+    n as i32
+}
