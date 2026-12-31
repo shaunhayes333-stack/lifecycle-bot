@@ -13974,3 +13974,7 @@ Test pins only; no app change.
 ## 5.0.9997. Two of my test pins fixed (R513, R515)
 
 Test pins only; no app change.
+
+## 5.0.9998. A held coin gives back to its own line on its own bars; a live coin's quick take is its own ahead of the lane's (R516)
+
+Replaced: engine/LifecycleHold8065 (unbankedGiveback8080 / peakGiveback8065 / profitablePeakReversal8079 as the give-back of a coin with its own line → holdTrail9998 on its own 15 m bars; displayLock8080 shows the own line); engine/BotService rapid take (the coin's own take ahead of the lane takes on live). No phone run exists.

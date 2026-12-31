@@ -12634,15 +12634,16 @@ class BotService : Service() {
                         // The exact existing sell-door predicate preserves lower-line or specialist-owned valid takes.
                         if (ts.position.isOpen && !executor.rapidProfitHeld9864(ts)) {
                             val tpPct = when {
+                                // V5.0.9983 (R515) — a live coin's take is its own level (CoinExit9452: its own R and round trip), not one setting
+                                // V5.0.9998 (R516) — ahead of the lane takes too: a lane's take is one number for every coin in it
+                                !ts.position.isPaperPosition -> (try { CoinExit9452.ownTake9983(ts, System.currentTimeMillis()) } catch (_: Throwable) { null })
+                                    ?: Double.POSITIVE_INFINITY
                                 ts.position.isShitCoinPosition && ts.position.shitCoinTakeProfit > 0.0 ->
                                     ts.position.shitCoinTakeProfit
                                 ts.position.isBlueChipPosition && ts.position.blueChipTakeProfit > 0.0 ->
                                     ts.position.blueChipTakeProfit
                                 ts.position.isTreasuryPosition && ts.position.treasuryTakeProfit > 0.0 ->
                                     ts.position.treasuryTakeProfit
-                                // V5.0.9983 (R515) — a live coin's take is its own level (CoinExit9452: its own R and round trip), not one setting
-                                !ts.position.isPaperPosition -> (try { CoinExit9452.ownTake9983(ts, System.currentTimeMillis()) } catch (_: Throwable) { null })
-                                    ?: Double.POSITIVE_INFINITY
                                 else -> try {
                                     com.lifecyclebot.v3.scoring.FluidLearningAI
                                         .getFluidTakeProfit(cfg.exitScoreThreshold.coerceAtLeast(20.0))

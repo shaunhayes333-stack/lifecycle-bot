@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9997",
-  "baseline": "794dc49f1d002ad8c0510b96b8dec32565a40b7e",
+  "version": "5.0.9998",
+  "baseline": "db071886508b03e408690e6f80989e9c795c8be7",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Main builds green.",
+  "hypothesis": "A held coin rides its own swings and gives back no more than its own swing on its own timescale.",
   "authority": {
     "entry": "No change.",
-    "exit": "No change.",
+    "exit": "The lifecycle hold's give-back off the curve and the live quick take read the coin's own data.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None: tests only."
+    "A held coin with wide 15 m swings gets a wide line and may give back more than half a small peak; one with narrow swings sells closer to its peak."
   ],
   "metrics": {
     "discovery": {
@@ -56,8 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,20 +68,21 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9998HeldCoinOwnGivebackTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9998HeldCoinOwnGivebackTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9998HeldCoinOwnGivebackTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "2a607af8bcaf9541e6010c73352fc844af6588df53382316c0e6ddcfc300c4ef",
+    "tested_change": "016a539166846b55f48454cc87ed12c3f8c07f6650029c13fad6a38e7edd8791",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "GitHub 5.0.9988: these two failures; fixed here.",
-    "5.0.9996's own release check: no sources attached; fixed here."
+    "6:14 AM report (5.0.9986 live): FGynw1, zCATS, RTM sold on their own lines; Axon by R229's break-even floor on a red first read. No phone run of 5.0.9998 exists."
   ]
 }

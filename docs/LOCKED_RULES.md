@@ -1955,3 +1955,9 @@ Test pins only: Aate9977AdvisorPerCoinTest names an ungoverned key; Aate9986Coin
 Owner 1 Jan 2027 04:45 (Brisbane): "build are failing"; 28 Dec: "ensure we dont carry forward errors add the fix to the next build if not done already".
 
 Test pins only: Aate9977AdvisorPerCoinTest names an ungoverned key; Aate9986CoinOwnExitBarsTest expects 75 for scores 40/50 alternating (usual 45 plus 3 of its own moves of 10).
+
+## R516. A held coin gives back to its own line on its own bars (5.0.9998)
+
+Owner 1 Jan 2027 04:39 (Brisbane): "its all meant to be per coin and fluid as the hold developes"; 31 Dec 05:57: "locks, exits holds flips strategy all moving with the coin as it changes. you don't treat a 2k market cap fresh launch like you treat a coin at 2 million".
+
+Before: off its curve a held coin was sold at half its peak gain (unbanked, from +100 %) or at 45 % of its peak multiple (from +300 %), for every coin; the live quick take read the lane's take first. After: it is sold at its own line, its peak less its own R on the hold's own 15 m bars, once it has three of them; the shares only guard a coin without its own line; the live quick take reads the coin's own take level first. Coins: 3d2rAL (R512's line, now kept current since 5.0.9986); no protected winner was sold by the share rules.

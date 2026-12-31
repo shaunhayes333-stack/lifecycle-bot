@@ -14852,6 +14852,39 @@
           "approval": "Owner 31 Dec 2026: \"what other memory and CPU heavy processes should be flipped?\"; \"build anything thats common sense as you come across it mate\" Coordinator, 31 Dec: flip the next biggest CPU and memory jobs, same outputs, one build each."
         }
       ]
+    },
+    {
+      "id": "R516_A_HELD_COINS_GIVE_BACK_IS_ITS_OWN_9998",
+      "rule": "A lifecycle-held coin off its bonding curve is sold when it falls to its own give-back line on the hold's own 15-minute bars: its peak from those bars less its own R read from their closes (CoinExit9452.risk9832, the rule its 10 s stop uses). On its curve the 10 s line of R512 stands. While a held coin has its own line, the fixed shares (half the peak gain unbanked from +100 %, 45 % of the peak multiple from +300 %, and the profitable peak reversal built on it) do not sell it; with under three closed bars of its own they still guard it. The position card shows its own line. On a live coin the quick take reads the coin's own take level ahead of the lane's take.",
+      "owner": "Owner 1 Jan 2027 04:39 (Brisbane): \"its all meant to be per coin and fluid as the hold developes\"; 31 Dec 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes. you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\".",
+      "evidence": "The hold sold every off-curve coin at the same shares of its peak. The 6:14 AM report (5.0.9986 live): FGynw1 (peak +27 %, sold +18.6 % at its own line, +14.6 % net), zCATS (bank at +31 %, rest at +19 %, +17.7 % net) and RTM (own stop at R10.2, -14.0 %) sold on their own lines; Axon (SHITCOIN, peak +9.7 %) was sold -3.4 % by the break-even floor (R229) on a price it first read red. No protected winner was sold by the hold's share rules; 613w3AVZ, 8LfGm2 and 3d2rAL were closed by hand, and no price tape of their holds is kept to replay.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
+          "contains": "own9998 != null && !onCurve9974(ts.mint, nowMs) && coinTrailDue9974(g, own9998) ->"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
+          "contains": "own9998 == null && st.taken == 0 && givebackDue8080(profitPeak9465, profitNow9465, st.taken) ->"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
+          "contains": "return CoinExit9452.coinTrail9974(peak, CoinExit9452.risk9832(closes, 0.0))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "!ts.position.isPaperPosition -> (try { CoinExit9452.ownTake9983(ts, System.currentTimeMillis()) } catch (_: Throwable) { null })"
+        }
+      ],
+      "datamap": "## 5.0.9998. A held coin gives back to its own line on its own bars; a live coin's quick take is its own ahead of the lane's (R516)",
+      "history": [
+        {
+          "version": "5.0.9998",
+          "approval": "Owner 1 Jan 2027 04:39 (Brisbane): \"its all meant to be per coin and fluid as the hold developes\"; 31 Dec 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes. you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\".",
+          "datamap": "## 5.0.9998. A held coin gives back to its own line on its own bars; a live coin's quick take is its own ahead of the lane's (R516)",
+          "change": "Added."
+        }
+      ]
     }
   ]
 }

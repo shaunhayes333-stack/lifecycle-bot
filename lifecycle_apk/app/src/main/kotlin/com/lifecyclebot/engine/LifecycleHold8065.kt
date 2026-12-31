@@ -159,8 +159,12 @@ object LifecycleHold8065 {
         val st = states[key(ts)] ?: return null
         val peak = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)?.peakPct ?: return null
         // V5.0.9974 (R512) — on its curve the coin's own trail line is the level that sells it, when it is the higher one
-        val coin = if (onCurve9974(ts.mint, System.currentTimeMillis())) try { CoinExit9452.ownTrail9974(ts) } catch (_: Throwable) { null } else null
-        val lvl = listOfNotNull(givebackLevel8080(peak, st.taken), coin).maxOrNull() ?: return null
+        // V5.0.9998 (R516) — the coin's own line (10 s on its curve, 15 m off it) is the level shown; the old shares only without one
+        val now9998 = System.currentTimeMillis()
+        val coin = if (onCurve9974(ts.mint, now9998)) try { CoinExit9452.ownTrail9974(ts) } catch (_: Throwable) { null }
+            else bars[ts.mint]?.let { q -> synchronized(q) { q.toList() } }?.let { b ->
+                holdTrail9998(if (b.size >= 2) b.subList(0, b.size - 1) else emptyList(), ts.position.entryPrice, Double.NaN) }
+        val lvl = coin ?: givebackLevel8080(peak, st.taken) ?: return null
         return lvl to (st.taken >= 1)
     }
 
@@ -184,6 +188,31 @@ object LifecycleHold8065 {
         val line = try { CoinExit9452.ownTrail9974(ts) } catch (_: Throwable) { null } ?: return false
         return coinTrailDue9974(g, line) && onCurve9974(ts.mint, nowMs)
     }
+
+    /**
+     * V5.0.9998 §R516_A_HELD_COINS_GIVE_BACK_IS_ITS_OWN — owner, 1 Jan 2027 04:39: "its all meant to be per coin and fluid as the
+     * hold developes"; 31 Dec 05:57: "you don't treat a 2k market cap fresh launch like you treat a coin at 2 million". Off its
+     * curve the hold sold a coin when it gave back half its peak gain (unbanked, from +100 %) or fell to 45 % of its peak multiple
+     * (from +300 %): the same shares for every coin. Now a held coin's give-back line is its own, on the hold's own timescale: its
+     * peak (from its own 15 m bars) less its own R read from those bars' closes as shares of its price ([CoinExit9452.risk9832],
+     * the rule its 10 s stop uses). On its curve the 10 s line of R512 stands. Under three closed bars of its own the old shares still guard it.
+     */
+    private const val MIN_HOLD_BARS_9998 = 3
+
+    /** Pure: the held coin's own give-back line (gross %) from its closed 15 m bars ([start, o, h, l, c]); null under three or before +R. */
+    fun holdTrail9998(closed: List<DoubleArray>, entryPrice: Double, grossNow: Double): Double? {
+        if (!(entryPrice > 0.0) || closed.size < MIN_HOLD_BARS_9998) return null
+        // its moves as a share of its own price (log closes): at 3x a 50-point move is a 17 % swing, not a 50 % one
+        val closes = closed.map { kotlin.math.ln(it[4] / entryPrice) * 100.0 }.filter { it.isFinite() }
+        if (closes.size < MIN_HOLD_BARS_9998) return null
+        val peak = maxOf(closed.maxOf { (it[2] / entryPrice - 1.0) * 100.0 }, if (grossNow.isFinite()) grossNow else Double.NEGATIVE_INFINITY)
+        return CoinExit9452.coinTrail9974(peak, CoinExit9452.risk9832(closes, 0.0))
+    }
+
+    /** V5.0.9998 (R516) — [ts]'s own give-back line now: its 10 s line on its curve (R512), its 15 m line off it; null when it has none yet. */
+    private fun ownLine9998(ts: TokenState, b: List<DoubleArray>, g: Double, nowMs: Long): Double? =
+        if (onCurve9974(ts.mint, nowMs)) try { CoinExit9452.ownTrail9974(ts) } catch (_: Throwable) { null }
+        else holdTrail9998(if (b.size >= 2) b.subList(0, b.size - 1) else emptyList(), ts.position.entryPrice, g)
 
     /**
      * An unbanked runner must not be held through a major reversal merely
@@ -383,22 +412,26 @@ object LifecycleHold8065 {
         // V5.0.8136 — a profit take is decided on a fresh executable mark only; a stale print waits (stops do not).
         val fresh8136 = px != null && takeMarkFresh8136(ts, px, nowMs)
         if (!fresh8136 && cumulativeTakeDue8079(g, st.taken) != null) try { RunnerExitLive8136.count8136("LIFECYCLE_TAKE_STALE_MARK_WAIT_8136") } catch (_: Throwable) {}
+        val own9998 = ownLine9998(ts, b, g, nowMs)   // V5.0.9998 (R516) — the coin's own give-back line, when it has one
         val why: Pair<String, Double>? = when {
             g <= -FLOOR_PCT -> "LIFECYCLE_STOP_FLOOR_8065_${g.toInt()}PCT" to 1.0
-            profitablePeakReversal8079(profitPeak9465, profitNow9465,
+            own9998 == null && profitablePeakReversal8079(profitPeak9465, profitNow9465,
                 profit9465 != null && nowMs - profit9465.markAtMs in 0L..5_000L) ->
                 "LIFECYCLE_PROFIT_GIVEBACK_8065_${profitPeak9465.toInt()}PK_${profitNow9465.toInt()}PCT" to 1.0
             // V5.0.8363 — the hold's floor. V5.0.8370: max(owner 8337 3a rule, 8114 trail at 65 % of the peak price).
             GreenFloor8363.breachedFor8363(ts, g) -> "LIFECYCLE_GREEN_FLOOR_8363_${profitPeak9465.toInt()}PK_${profitNow9465.toInt()}PCT" to 1.0
             // V5.0.9974 (R512) — a coin still on its bonding curve is held to its own trail line, not to half its peak gain
             curveTrailCrossed9974(ts, g, nowMs) -> "LIFECYCLE_COIN_STOP_FLOOR_TRAIL_8065_9974_${profitPeak9465.toInt()}PK_${g.toInt()}PCT" to 1.0
+            // V5.0.9998 (R516) — off its curve, its own line on its own 15 m bars
+            own9998 != null && !onCurve9974(ts.mint, nowMs) && coinTrailDue9974(g, own9998) ->
+                "LIFECYCLE_COIN_STOP_FLOOR_TRAIL_8065_9998_${own9998.toInt()}LINE_${g.toInt()}PCT" to 1.0
             fresh8136 && !doctrineLadder8769(ts) && cumulativeTakeDue8079(g, st.taken) != null -> cumulativeTakeDue8079(g, st.taken)!!.let { (i, f) -> "LIFECYCLE_PROFIT_TAKE${i + 1}_8065_${g.toInt()}PCT" to f }
             st.taken == 0 && age >= SETTLE_MS && g < BASE_BROKE_RED_PCT && closedBarBroke(b, 16) ->
                 "LIFECYCLE_STOP_BASE_BROKE_8065_${g.toInt()}PCT" to 1.0
-            st.taken >= 1 && (closedBarBroke(b, 24) || peakGiveback8065(profitPeak9465, profitNow9465)) ->
+            st.taken >= 1 && (closedBarBroke(b, 24) || (own9998 == null && peakGiveback8065(profitPeak9465, profitNow9465))) ->
                 "LIFECYCLE_STOP_TREND_BREAK_8065_${st.peak.toInt()}PK_${g.toInt()}PCT" to 1.0
             // V5.0.8080 — unbanked (the 2x take never confirmed): the same give-back rules guard the whole bag.
-            st.taken == 0 && givebackDue8080(profitPeak9465, profitNow9465, st.taken) ->
+            own9998 == null && st.taken == 0 && givebackDue8080(profitPeak9465, profitNow9465, st.taken) ->
                 "LIFECYCLE_STOP_UNBANKED_GIVEBACK_8065_${profitPeak9465.toInt()}PK_${profitNow9465.toInt()}PCT" to 1.0
             deadMoney8065(age, g, nowMs - st.peakAt) -> "LIFECYCLE_STOP_DEAD_MONEY_8065_${g.toInt()}PCT" to 1.0
             else -> null
