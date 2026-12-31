@@ -284,14 +284,20 @@ object SellOptimizationAI {
         // ─────────────────────────────────────────────────────────────────────
         // SIGNAL 1: STOP LOSS CHECK (Always highest priority)
         // ─────────────────────────────────────────────────────────────────────
-        val stopLossPct = FluidLearningAI.lerp(-6.0, -10.0)  // V5.9.197: Bootstrap SL tightened -8%→-6% to protect win rate
+        // V5.0.9981 (R514) — a live position's stop is the coin's own line (CoinExit9452: minus its own R), never one learned width
+        // for every coin. FUSE (MOONSHOT, 5.0.9973 live) was sold by "Stop loss triggered at -7%", this width, and closed -10.1 %.
+        // With no state for the lot the live stop is CoinExit9452's, the scheduler's latched stop and the catastrophe backstop. Paper keeps its own (R279).
+        val live9981 = !ts.position.isPaperPosition
+        val stopLossPct = if (live9981) (com.lifecyclebot.engine.CoinExit9452.ownStop9981(ts) ?: Double.NEGATIVE_INFINITY)
+            else FluidLearningAI.lerp(-6.0, -10.0)  // V5.9.197: Bootstrap SL tightened -8%→-6% to protect win rate
         if (currentPnlPct <= stopLossPct) {
             signals.add("🛑 STOP LOSS: ${currentPnlPct.toInt()}% <= ${stopLossPct.toInt()}%")
             return SellSignal(
                 strategy = ExitStrategy.STOP_LOSS,
                 urgency = ExitUrgency.CRITICAL,
                 sellPct = 100.0,
-                reason = "Stop loss triggered at ${currentPnlPct.toInt()}%",
+                reason = if (live9981) "Stop loss at the coin's own line ${"%.1f".format(stopLossPct)}%: ${currentPnlPct.toInt()}%"
+                    else "Stop loss triggered at ${currentPnlPct.toInt()}%",
                 confidence = 100,
                 signals = signals,
                 peakPnlPct = pos.peakPnlPct,
@@ -303,9 +309,15 @@ object SellOptimizationAI {
         // ─────────────────────────────────────────────────────────────────────
         // SIGNAL 2: TRAILING LOCK (Protect gains from peak)
         // ─────────────────────────────────────────────────────────────────────
-        if (pos.peakPnlPct > 20) {  // Only if we've seen decent gains
+        // V5.0.9981 (R514) — a live position's trail is the coin's own line (CoinExit9452.ownTrail9974: its peak less its own R)
+        val ownTrail9981 = if (live9981) com.lifecyclebot.engine.CoinExit9452.ownTrail9974(ts) else null
+        if (live9981 && ownTrail9981 != null && currentPnlPct <= ownTrail9981) {
+            signals.add("🔒 TRAILING LOCK: own line ${"%.1f".format(ownTrail9981)}% → now=${currentPnlPct.toInt()}%")
+            totalUrgency += 0.8
+            recommendedStrategy = ExitStrategy.TRAILING_LOCK
+            sellPct = 100.0
+        } else if (!live9981 && pos.peakPnlPct > 20) {  // Only if we've seen decent gains
             val lockPct = getTrailingLockPct()
-            val protectedLevel = pos.peakPnlPct * lockPct
             val drawdownFromPeak = pos.peakPnlPct - currentPnlPct
             val maxDrawdown = pos.peakPnlPct * (1 - lockPct)
             

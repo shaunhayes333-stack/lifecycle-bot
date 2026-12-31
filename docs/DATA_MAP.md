@@ -13874,3 +13874,7 @@ What was wrong. The biggest block of the saved report on 5.0.9973 is the cash au
 Replaced code. GrowthAccounting9528.read keeps its last join for its exact inputs: the same rows and the same event snapshot object (EconomicEventSchema6464.snapshot returns the same list until an event lands) return the same rows without joining again. Each lot's line (growthLot9528 and cashLot) is rendered once for its exact contents (mode, position, row and cash) and reused until they change. Same inputs, same rows, same bytes.
 
 Checked: Aate9528GrowthAccountingTest (same inputs joined once; the audit text from the kept join equals a fresh join's). No phone run of 5.0.9980 exists.
+
+## 5.0.9981. A live coin's stop and trail in the sell optimizer are its own lines (R514)
+
+Replaced: v3/scoring/SellOptimizationAI signal 1 (live stop: learned lerp(-6,-10) → CoinExit9452.ownStop9981) and signal 2 (live trail: learned share of peak → CoinExit9452.ownTrail9974). engine/CoinExit9452: ownStop9981. No phone run exists.

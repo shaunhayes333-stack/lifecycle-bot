@@ -1894,3 +1894,9 @@ The full report is built at background priority (the caller's priority given bac
 
 ## R630. A closed lot is joined and rendered once per change (5.0.9980)
 GrowthAccounting9528.read returns its kept join for the same rows and the same event snapshot, and each lot's line is rendered once for its exact contents. Coordinator, 1 Jan: move the five biggest sections (wallet lot rows first) now; text unchanged. Test: Aate9528GrowthAccountingTest.
+
+## R514. A live coin's stop and trail in the sell optimizer are its own lines (5.0.9981)
+
+Owner 1 Jan 2027 (Brisbane) 3:33 AM screens of 5.0.9973 live, sent with the 9973 report; 29 Dec 2026 02:23: "they need to move fluidly with each coin" (stops, trails); 23 Dec: no aggregate data.
+
+Before: SellOptimizationAI sold a live coin at one learned stop width (-6 % to -10 %) and a trail at a learned share of its peak, whenever the per-coin exit had no fresh mark to hold it. After: on a live coin it stops at the coin's own line (minus its own R) and trails at its own trail line; with no own state it sends neither. Coins: FUSE (MOONSHOT, 9973 live) stopped at -7 %, closed -10.1 %. Paper unchanged.

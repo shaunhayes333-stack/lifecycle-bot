@@ -14447,6 +14447,35 @@
           "approval": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\" Coordinator, 1 Jan: move the five biggest sections (wallet lot rows first) now; text unchanged."
         }
       ]
+    },
+    {
+      "id": "R514_A_LIVE_STOP_IS_THE_COINS_OWN_LINE_9981",
+      "rule": "SellOptimizationAI's stop on a live position is the coin's own stop line from CoinExit9452 (minus its own armed R), and its trailing lock is the coin's own trail line (peak less its own R, CoinExit9452.ownTrail9974). With no CoinExit9452 state for the lot it sends no stop or trail of its own on a live position (CoinExit9452, the scheduler's latched stop and the catastrophe backstop own it). Paper keeps its learned stop and trail (R279).",
+      "owner": "Owner 1 Jan 2027 (Brisbane) 3:33 AM screens of 5.0.9973 live, sent with the 9973 report; 29 Dec 2026 02:23: \"they need to move fluidly with each coin\" (stops, trails); 23 Dec: no aggregate data.",
+      "evidence": "FUSE (MOONSHOT, 5.0.9973 live): \"[SELL_OPT] Stop Loss: Stop loss triggered at -7%\", closed -10.1 %. The -7 % came from SellOptimizationAI's one learned width (FluidLearningAI.lerp(-6, -10)) for every coin, which sells whenever CoinExit9452 has no fresh mark for the coin to hold it with.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/SellOptimizationAI.kt",
+          "contains": "val stopLossPct = if (live9981) (com.lifecyclebot.engine.CoinExit9452.ownStop9981(ts) ?: Double.NEGATIVE_INFINITY)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/SellOptimizationAI.kt",
+          "contains": "if (live9981 && ownTrail9981 != null && currentPnlPct <= ownTrail9981) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "return synchronized(st) { st.r.takeIf { it.isFinite() && it > 0.0 }?.let { -it } }"
+        }
+      ],
+      "datamap": "## 5.0.9981. A live coin's stop and trail in the sell optimizer are its own lines (R514)",
+      "history": [
+        {
+          "version": "5.0.9981",
+          "approval": "Owner 1 Jan 2027 (Brisbane) 3:33 AM screens of 5.0.9973 live, sent with the 9973 report; 29 Dec 2026 02:23: \"they need to move fluidly with each coin\" (stops, trails); 23 Dec: no aggregate data.",
+          "datamap": "## 5.0.9981. A live coin's stop and trail in the sell optimizer are its own lines (R514)",
+          "change": "Added."
+        }
+      ]
     }
   ]
 }

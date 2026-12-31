@@ -304,6 +304,15 @@ object CoinExit9452 {
         return synchronized(st) { coinTrail9974(st.peak, st.r) }
     }
 
+    /**
+     * V5.0.9981 (R514) — [ts]'s open lot's own stop line (gross %, minus its armed R) from this exit's state; null when this exit holds
+     * no state for the lot. SellOptimizationAI's live stop reads it, so a live coin has one stop line, its own.
+     */
+    fun ownStop9981(ts: TokenState): Double? {
+        val st = states[key(ts)] ?: return null
+        return synchronized(st) { st.r.takeIf { it.isFinite() && it > 0.0 }?.let { -it } }
+    }
+
     // Preserve the line separately from the observed loss, even on fractional swings.
     private fun lossReason9751(r: Double, g: Double): String {
         val line = if (r == r.toInt().toDouble()) r.toInt().toString() else r.toString()

@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9980",
-  "baseline": "68c1664084912b08d96b4787c99621cb8582c70c",
+  "version": "5.0.9981",
+  "baseline": "b281d8c6456aa032a6deab997010008f152e77a3",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The report's money block, $25 fraction and cash audit share one join of the week's lots, and each lot's line is rendered once.",
+  "hypothesis": "A live coin is never stopped or trailed at a width that is not its own.",
   "authority": {
     "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change: the same rows from the same inputs."
+    "exit": "SellOptimizationAI's live stop and trail read the coin's own lines.",
+    "accounting": "No change."
   },
   "regression_risks": [
-    "A mutated event list passed as the same object would return the earlier join (the snapshot is immutable)"
+    "A live coin with no CoinExit9452 state gets no stop from SellOptimizationAI; the scheduler's latched stop and the catastrophe backstop still sell it."
   ],
   "metrics": {
     "discovery": {
@@ -56,7 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthAccounting9528.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SellOptimizationAI.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,21 +68,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthAccountingTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9981SellOptOwnLineTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthAccounting9528.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthAccountingTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SellOptimizationAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9981SellOptOwnLineTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9981SellOptOwnLineTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "24f6fc5a1b8a9cf637ab536f9d22b45998e34f492a924cb60ef4176a6147c60a",
+    "tested_change": "302a3860f4a0b24a3c4f7b4ce2a8dbf678590f4a658c2ddbc009984f0fa3a8ee",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9973: three joins of the week's lots per report.",
-    "No phone run of 5.0.9980 exists."
+    "FUSE 9973 live: stopped at -7 % by the learned width; now its own line decides.",
+    "No phone run of 5.0.9981 exists."
   ]
 }
