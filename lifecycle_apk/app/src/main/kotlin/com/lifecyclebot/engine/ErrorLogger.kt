@@ -293,7 +293,7 @@ object ErrorLogger {
         posted.set(false)
         val batch = ArrayList<Pending8818>(minOf(BATCH_MAX_8818, 64))
         while (batch.size < BATCH_MAX_8818) batch.add(queue8818.poll() ?: break)
-        if (batch.isEmpty()) return
+        if (batch.isEmpty() && infoHold9975.isEmpty()) return
         try {
             for (p in batch) {
                 // Give both sinks the same bounded stack. Passing a Throwable to logcat
@@ -321,6 +321,10 @@ object ErrorLogger {
                     }
                 } catch (_: Throwable) {}
             }
+            // V5.0.9975 — INFO rows wait on this thread up to [INFO_WRITE_MS_9975] and only the newest [MAX_LOGS] of them reach the
+            //   table (it keeps no more; logcat above had every one). See [holdInfo9975].
+            val now9975 = System.currentTimeMillis()
+            val write9975 = holdInfo9975(batch, now9975)
             try {
                 database.beginTransaction()
                 try {
@@ -331,13 +335,13 @@ object ErrorLogger {
                         "INSERT INTO error_logs(timestamp,level,component,message,stack_trace,session_id) VALUES(?,?,?,?,?,?)"
                     )
                     try {
-                        for (p in batch) writeToDb9644(insert9644, p.ts, p.level.name, p.component, p.msg,
+                        for (p in write9975) writeToDb9644(insert9644, p.ts, p.level.name, p.component, p.msg,
                             p.stack, p.sid)
                     } finally { insert9644.close() }
                     database.setTransactionSuccessful()
                 } finally { database.endTransaction() }
-                rowsWritten8818.addAndGet(batch.size.toLong()); batches8818.incrementAndGet()
-                sinceTrim8818 += batch.size
+                rowsWritten8818.addAndGet(write9975.size.toLong()); batches8818.incrementAndGet()
+                sinceTrim8818 += write9975.size
                 if (sinceTrim8818 >= TRIM_EVERY_8818) { sinceTrim8818 = 0; trim8818(database) }
             } catch (e: Exception) {
                 failedRows9645.addAndGet(batch.size.toLong())
@@ -350,7 +354,53 @@ object ErrorLogger {
             // more arrived than one batch holds: drain again at once. Rows that arrived while this one was written wait for
             // the rows behind them (V5.0.8863), unless a flush is already due.
             if (queue8818.isNotEmpty()) postFlush9645(ioHandler, database, batch.size >= BATCH_MAX_8818)
+            else if (infoHold9975.isNotEmpty()) postInfoWrite9975(database)
         }
+    }
+
+    // ── V5.0.9975 §INFO_ROWS_THE_TABLE_WOULD_DROP_ARE_NOT_WRITTEN ──
+    // 5.0.9973 (868 s): 164,717 rows went into a table that keeps the newest 500 INFO rows (and, on their own, 500 WARN /
+    // ERROR / CRASH rows), so an INFO row lived about 2.6 s before the trim deleted it; ErrorLogger.flush8818 was 1.3 % of the
+    // app's running stacks and SQLite inserts a large share of the rest. An INFO row now waits on the log thread with the
+    // others for up to [INFO_WRITE_MS_9975], and only the newest [MAX_LOGS] of them are written: exactly the rows the trim
+    // would have kept. Every row still reaches logcat at once, WARN / ERROR / CRASH rows and the advisor's tuner rows
+    // (AdvisorKeyAuthority8353 reads them back) are written at once, and an ERROR or CRASH writes the waiting INFO rows with it.
+    private const val INFO_WRITE_MS_9975 = 10_000L
+    private val INFO_NOW_9975 = setOf("LlmTuner")
+    private val infoHold9975 = java.util.ArrayDeque<Pending8818>()   // the log thread's own
+    private var infoWrittenAt9975 = 0L
+    private val infoNotWritten9975 = AtomicLong()
+    private val infoWritePosted9975 = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** The rows of [batch] to write now, with the waiting INFO rows when they are due; the other INFO rows wait. */
+    private fun holdInfo9975(batch: List<Pending8818>, nowMs: Long): List<Pending8818> {
+        val now = ArrayList<Pending8818>(batch.size)
+        var urgent = false
+        for (p in batch) {
+            if (p.level == Level.INFO && p.component !in INFO_NOW_9975) {
+                if (infoHold9975.size >= MAX_LOGS) { infoHold9975.pollFirst(); infoNotWritten9975.incrementAndGet() }
+                infoHold9975.addLast(p)
+            } else {
+                now.add(p)
+                if (p.level == Level.ERROR || p.level == Level.CRASH) urgent = true
+            }
+        }
+        if (infoHold9975.isNotEmpty() && (urgent || nowMs - infoWrittenAt9975 >= INFO_WRITE_MS_9975)) {
+            val due = ArrayList<Pending8818>(infoHold9975.size + now.size)
+            due.addAll(infoHold9975); infoHold9975.clear(); due.addAll(now)
+            infoWrittenAt9975 = nowMs
+            return due
+        }
+        return now
+    }
+
+    /** Waiting INFO rows are written when they fall due even if no other row arrives. */
+    private fun postInfoWrite9975(database: SQLiteDatabase) {
+        val handler = ioHandler ?: return
+        if (!infoWritePosted9975.compareAndSet(false, true)) return
+        val wait = (INFO_WRITE_MS_9975 - (System.currentTimeMillis() - infoWrittenAt9975)).coerceIn(250L, INFO_WRITE_MS_9975)
+        val ok = try { handler.postDelayed({ infoWritePosted9975.set(false); flush8818(database, infoWritePosted9975) }, wait) } catch (_: RuntimeException) { false }
+        if (!ok) infoWritePosted9975.set(false)
     }
 
     /**
@@ -382,6 +432,7 @@ object ErrorLogger {
             "infoHeld9732=${infoHeld9732.get()} droppedUnderPressure=${droppedUnderPressure.get()} droppedHard8821=${droppedHard8821.get()} " +
             "failedRows9645=${failedRows9645.get()} failedStacks=${failedStacks.get()} cancelledRows9645=${cancelledRows9645.get()} " +
             "droppedCrash9644=${droppedCrash9644.get()} pending=${pendingWrites.get()} pendingCrash9644=${pendingCrash9644.get()} " +
+            "infoNotWritten9975=${infoNotWritten9975.get()} " +
             "top8821=${byComponent8821.entries.map { it.key to it.value.get() }.sortedByDescending { it.second }.take(8).joinToString(",") { "${it.first}:${it.second}" }} " +
             "rule=queued rows written in one transaction (rows wait up to ${FLUSH_WAIT_MS_8863}ms for each other; errors and $FLUSH_NOW_ROWS_8863 waiting rows at once), " +
             "table kept to the newest $MAX_LOGS rows of INFO and, on their own, the newest $MAX_LOGS of WARN/ERROR/CRASH]"

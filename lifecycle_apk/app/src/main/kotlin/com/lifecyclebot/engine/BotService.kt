@@ -36419,8 +36419,9 @@ if (hotExitHandledSweep) {
     }
 
     private fun addLog(msg: String, mint: String = "") {
-        val ts   = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
-            .format(java.util.Date())
+        // V5.0.9975 — the clock text is built from the local time of day; a new SimpleDateFormat (calendar, symbols, pattern)
+        //   was made for every line (BotService.addLog 1.0 % of running app frames on 5.0.9969).
+        val ts   = com.lifecyclebot.util.ClockText9975.hms(System.currentTimeMillis())
         val pfx  = if (mint.isNotBlank()) "[${mint.take(6)}] " else ""
         val line = "[$ts] $pfx$msg"
         synchronized(status.logs) {

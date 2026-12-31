@@ -13832,3 +13832,13 @@ Changed code: StopMarkConfirm8418 (venueConfirms9973 pure; earlierReadConfirms99
 ## 5.0.9974. A curve coin in the lifecycle hold sells at its own trail line (R512)
 
 Changed code: CoinExit9452 (coinTrail9974 pure, ownTrail9974 from the live state). LifecycleHold8065 (curveTrailCrossed9974 in onMark8065; displayLock8080 shows the higher level). No phone run exists.
+
+## 5.0.9975. The next churn off 5.0.9973: hosts asked every 10 min, INFO rows the table drops never written, the log clock without a formatter (R628)
+
+Owner, 31 December 2026 (Brisbane): "I fucking told you to flip the processes to newer smarter fsster better code type"; "how did the rust work go?". Coordinator, 31 Dec on 5.0.9973 (868 s): take the next biggest allocation sources into Rust or fix them outright (DNS cache that really caches, grade writes batched off the heap, logger volume); don't touch entry/sizing/hold/stops/exits.
+
+What 5.0.9973 showed (868 s, 54,951 MB allocated, GC blocking 43.7 s). CachedDns9157.system9216 (the refresh threads' getaddrinfo) was the app method most often running, 5.8 % of running stacks: about 72 hosts were asked again every 2 minutes. ErrorLogger wrote 164,717 rows (190 a second) into a table that keeps the newest 500 INFO rows, so an INFO row lived about 2.6 s; ErrorLogger.flush8818 1.3 % and SQLite inserts much of the 10 % of library frames in SQLite. BotService.addLog built a new SimpleDateFormat for every line (1.0 % on 5.0.9969).
+
+Replaced code. CachedDns9157.TTL_MS_9157 is 10 minutes (was 2): an answer past it is still served at once and refreshed behind the call (V5.0.9182), so each host is asked a fifth as often. ErrorLogger.flush8818: every row still goes to logcat at once; WARN, ERROR, CRASH and the advisor's tuner rows (LlmTuner, read back by AdvisorKeyAuthority8353) are written at once; other INFO rows wait on the log thread up to 10 s and only the newest 500 of them are written, the rows the trim kept anyway (an ERROR or CRASH writes the waiting rows with it; infoNotWritten9975 counts the rest). BotService.addLog takes its clock text from ClockText9975.hms (same "HH:mm:ss", no formatter).
+
+Checked: Aate9975HeapChurnTest (clock text equal to SimpleDateFormat across zones), Aate9644ErrorLoggerReservationTest. No phone run of 5.0.9975 exists.

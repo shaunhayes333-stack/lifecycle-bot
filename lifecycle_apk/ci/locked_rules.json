@@ -14299,6 +14299,35 @@
           "change": "Added."
         }
       ]
+    },
+    {
+      "id": "R628_A_LOG_ROW_THE_TABLE_DROPS_IS_NOT_WRITTEN_9975",
+      "rule": "ErrorLogger writes WARN/ERROR/CRASH and LlmTuner rows at once and other INFO rows at most every 10 s, newest 500 only; every row reaches logcat at once. CachedDns9157 asks a host again after 10 minutes, serving the held answer meanwhile.",
+      "owner": "Owner 31 Dec 2026: \"I fucking told you to flip the processes to newer smarter fsster better code type\"",
+      "evidence": "5.0.9973: 164,717 rows into a 500-row table; getaddrinfo 5.8 % of running stacks.",
+      "datamap": "## 5.0.9975. The next churn off 5.0.9973: hosts asked every 10 min, INFO rows the table drops never written, the log clock without a formatter (R628)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt",
+          "contains": "private const val INFO_WRITE_MS_9975 = 10_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt",
+          "contains": "private val INFO_NOW_9975 = setOf(\"LlmTuner\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt",
+          "contains": "const val TTL_MS_9157 = 600_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9975",
+          "change": "Added.",
+          "datamap": "## 5.0.9975. The next churn off 5.0.9973: hosts asked every 10 min, INFO rows the table drops never written, the log clock without a formatter (R628)",
+          "approval": "Owner 31 Dec 2026: \"I fucking told you to flip the processes to newer smarter fsster better code type\"; \"how did the rust work go?\" Coordinator, 31 Dec on 5.0.9973 (868 s): take the next biggest allocation sources into Rust or fix them outright (DNS cache that really caches, grade writes batched off the heap, logger volume); don't touch entry/sizing/hold/stops/exits."
+        }
+      ]
     }
   ]
 }

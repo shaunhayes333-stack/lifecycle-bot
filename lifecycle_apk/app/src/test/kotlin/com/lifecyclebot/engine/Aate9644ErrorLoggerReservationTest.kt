@@ -89,7 +89,8 @@ class Aate9644ErrorLoggerReservationTest {
         val source = File("src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt").readText()
         val flush = source.substringAfter("private fun flush8818(").substringBefore("private fun trim8818(")
         assertEquals(1, Regex("compileStatement\\(").findAll(flush).count())
-        assertEquals(1, Regex("for \\(p in batch\\) writeToDb9644\\(").findAll(flush).count())
+        // V5.0.9975: the rows written are the batch's rows to write now (holdInfo9975), the waiting INFO rows when they fall due
+        assertEquals(1, Regex("for \\(p in write9975\\) writeToDb9644\\(").findAll(flush).count())
         val writer = source.substringAfter("private fun writeToDb9644(").substringBefore("// ── Query methods")
         assertEquals(1, Regex("executeInsert\\(\\)").findAll(writer).count())
         for (index in 1..6) assertTrue(

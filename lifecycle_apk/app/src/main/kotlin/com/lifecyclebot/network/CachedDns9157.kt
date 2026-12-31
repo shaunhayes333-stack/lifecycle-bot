@@ -37,7 +37,11 @@ import java.util.concurrent.atomic.AtomicLong
  *  - Four refresh threads (was two). The status line carries the refresh outcomes and the oldest answer served.
  */
 object CachedDns9157 : Dns {
-    const val TTL_MS_9157 = 120_000L
+    // V5.0.9975 — 10 minutes (was 2). 5.0.9973 (868 s): the refresh threads' getaddrinfo was 5.8 % of the app's running stacks,
+    //   the most of any app method: every host the app talks to (about 72) asked the system resolver again every 2 minutes,
+    //   though an answer past this age is still served at once and refreshed behind the call (V5.0.9182), and a host whose
+    //   address changed answers its next connection from the refreshed answer. Each host is now asked a fifth as often.
+    const val TTL_MS_9157 = 600_000L
     const val STALE_MS_9157 = 15L * 60_000L
     private class Entry(val addresses: List<InetAddress>, val atMs: Long)
     private val cache = ConcurrentHashMap<String, Entry>()

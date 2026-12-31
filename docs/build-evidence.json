@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9974",
-  "baseline": "b67bc205b3132c70cd4e7b54af84aa2f98a7454b",
+  "version": "5.0.9975",
+  "baseline": "2b7d71b585b36a6286a3595ecaac18ea3058d139",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A curve coin's spike is banked near its own line instead of half its gain.",
+  "hypothesis": "Fewer DNS refreshes, a quarter of the log table's inserts and no formatter per log line cut CPU and allocation on the phone.",
   "authority": {
     "entry": "No change.",
-    "exit": "A lifecycle-held curve coin sells at its own trail line.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A curve coin that dips past its own R and runs again is sold before the second run.",
-    "A coin whose curve read is older than 60 s keeps the old hold."
+    "A host whose address changes is reached on its old address for up to 10 minutes before the refresh",
+    "INFO rows reach the stored log up to 10 s later"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "The corpus writer's first sweep is bounded to 300 coins; two indexed reads per coin.",
-      "measure": "GitHub build of 5.0.9970.",
-      "acceptance": "Every unit test passes.",
-      "missing": "No phone run of 5.0.9970 exists."
+      "mechanism": "DNS TTL 10 min; INFO rows batched to the newest 500 per 10 s; log clock text without SimpleDateFormat.",
+      "measure": "CachedDns9157.system9216, ErrorLogger.flush8818 and SQLite shares of running stacks; errorLog8818 rows and infoNotWritten9975.",
+      "acceptance": "Those shares fall against 5.0.9973.",
+      "missing": "No phone run of 5.0.9975 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,8 +57,10 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/util/ClockText9975.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,22 +71,27 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9974CurveCoinOwnTrailTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644ErrorLoggerReservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8863StartupLoadTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9182ExecutionWindowTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9974CurveCoinOwnTrailTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9974CurveCoinOwnTrailTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/util/ClockText9975.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "7ef551123676b70eaf92197dcb1eef0dd0619be066cdf2aae19792d68d0c17b0",
+    "tested_change": "88a0d9cba8c3c35bd29b24864ce5cf7b15262353b1e0e2d105ef3b8b0ba0f46e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "3d2rAL: hold give-back +69 %; own line about +96 %; owner by hand +119 %.",
-    "No phone run of 5.0.9974 exists."
+    "5.0.9973 (868 s): getaddrinfo 5.8 %, errorLog rows 164,717.",
+    "No phone run of 5.0.9975 exists."
   ]
 }
