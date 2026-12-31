@@ -13975,6 +13975,35 @@
           "approval": "Owner 31 Dec 2026: \"I fucking told you to flip the processes to newer smarter fsster better code type\"; the lanes worker's note on BUILD_BOARD.md: \"The chart can't see a coin the store holds.\""
         }
       ]
+    },
+    {
+      "id": "R621_NO_QUERY_FOR_A_KEY_NOT_HELD_9961",
+      "rule": "HiveSqlRows8681 answers a key its book does not hold with null and no query (NativeKeySet9961, outside the heap); HiveEdge8000 drops only written keys from its read cache and counts the book at most once a minute; CoinGrades9286 skips the settled-lot query for a coin with none. A 'maybe' always reads the table.",
+      "owner": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\"",
+      "evidence": "5.0.9955 CPU frames: HiveSqlRows8681.row 2.5 %, CoinGrades9286.persistAndProcess9320 1.3 %.",
+      "datamap": "## 5.0.9961. The hive book and the coin grades stop asking SQLite for keys they do not hold (R621)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveBook8681.kt",
+          "contains": "if (keysReady() && !keys9961.mayHold(key)) { skipped9961.incrementAndGet(); return null }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveEdge8000.kt",
+          "contains": "invalidateNet9961(batch)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+          "contains": "if (!maySettled9961(db, mint)) return"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9961",
+          "change": "Added.",
+          "datamap": "## 5.0.9961. The hive book and the coin grades stop asking SQLite for keys they do not hold (R621)",
+          "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: row-by-row persistence, CoinGrades9286.persistAndProcess, HiveSqlRows8681)."
+        }
+      ]
     }
   ]
 }

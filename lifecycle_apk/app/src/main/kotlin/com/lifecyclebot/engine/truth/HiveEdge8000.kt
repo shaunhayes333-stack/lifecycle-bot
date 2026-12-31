@@ -83,24 +83,37 @@ object HiveEdge8000 {
                 memRows8681
             }
             rows8681 = opened
-            refreshCounts8681(opened)
+            refreshCounts8681(opened, force = true)
             return opened
         }
     }
 
-    private fun refreshCounts8681(r: HiveRows8681 = rows()) {
+    private fun refreshCounts8681(r: HiveRows8681 = rows(), force: Boolean = false) {
+        // V5.0.9961 (R621) — two COUNT(*) over a 149,429-row book after every 5,000-row page: once a minute is enough for a count
+        val now = System.currentTimeMillis()
+        if (!force && aggCount8681 > 0 && upCount8681 > 0 && now - countedAt9961 in 0L until 60_000L) return   // an empty count is read again: the pull resumes from it
+        countedAt9961 = now
         try { aggCount8681 = r.aggregateCount(); upCount8681 = r.uploadedCount() } catch (_: Throwable) {}
     }
+    @Volatile private var countedAt9961 = 0L
 
     private val netGen8681 = AtomicLong(0)
     private fun invalidateNet8681() { synchronized(netCache8681) { netGen8681.incrementAndGet(); netCache8681.clear() } }
+
+    /**
+     * V5.0.9961 (R621) — a write drops the cached reads of the keys it wrote, not the whole cache: every sync page emptied the
+     * 4,096 cached reads, so every learner's next asks went back to SQLite. A read that raced the write is still not cached.
+     */
+    private fun invalidateNet9961(keys: List<Pair<String, DoubleArray>>) {
+        synchronized(netCache8681) { netGen8681.incrementAndGet(); for ((k, _) in keys) netCache8681.remove(k) }
+    }
 
     /** Writes network rows to the book and drops cached reads they change. */
     private fun storeAggregate8681(batch: List<Pair<String, DoubleArray>>) {
         if (batch.isEmpty()) return
         val r = rows()
         check(r.putAggregate(batch)) { "Hive aggregate not stored" }
-        invalidateNet8681()
+        invalidateNet9961(batch)
         refreshCounts8681(r)
     }
 
@@ -108,13 +121,13 @@ object HiveEdge8000 {
         if (batch.isEmpty()) return
         val r = rows()
         check(r.putUploaded(batch)) { "Hive upload ledger not stored" }
-        invalidateNet8681()
+        invalidateNet9961(batch)
         refreshCounts8681(r)
     }
 
     /** Test hooks (V5.0.8681): network rows in the active book. */
-    internal fun putAggregateForTest8681(key: String, v: DoubleArray) = storeAggregate8681(listOf(key to v))
-    internal fun removeAggregateForTest8681(keys: Collection<String>) { rows().removeAggregate(keys); invalidateNet8681(); refreshCounts8681() }
+    internal fun putAggregateForTest8681(key: String, v: DoubleArray) { storeAggregate8681(listOf(key to v)); refreshCounts8681(force = true) }
+    internal fun removeAggregateForTest8681(keys: Collection<String>) { rows().removeAggregate(keys); invalidateNet8681(); refreshCounts8681(force = true) }
 
     /** Pure: the decoded [n, s, ss, w, r, b] of one pulled hive row. */
     internal fun rowValues8681(row: Map<String, Any?>): DoubleArray =
@@ -250,7 +263,7 @@ object HiveEdge8000 {
             if (legacy != null && legacy.exists()) migrateUploadedFile8681(r, legacy)
             cursor = HiveCursor.restore(r.meta(META_LAST_PULL_8681))
             if (r.uploadedCount() == 0 && r.meta(META_BASELINED_8681) == null) baselineDue8028 = true
-            refreshCounts8681(r)
+            refreshCounts8681(r, force = true)
         } catch (_: Throwable) {}
     }
 
@@ -558,7 +571,7 @@ object HiveEdge8000 {
     }
 
     fun statusLine8000(): String =
-        "sharedKeys=$aggCount8681 evicted8144=${aggregateEvicted8144.get()} mineUploaded=$upCount8681 resident8681=${residentCount8681()} book8681=${if (rows8681 is HiveSqlRows8681) "DISK" else "HEAP"} diskOpenFailed8681=${diskOpenFailed8681.get()} uploadedRows=${uploadedRows.get()} pulledRows=${pulledRows.get()} " +
+        "sharedKeys=$aggCount8681 evicted8144=${aggregateEvicted8144.get()} mineUploaded=$upCount8681 resident8681=${residentCount8681()} book8681=${if (rows8681 is HiveSqlRows8681) "DISK" else "HEAP"} absentNotAsked9961=${HiveSqlRows8681.skipped9961.get()} diskOpenFailed8681=${diskOpenFailed8681.get()} uploadedRows=${uploadedRows.get()} pulledRows=${pulledRows.get()} " +
             "specialistsFromHive=${promotedFromHive.get()} seatsInherited=${seatsInherited.get()} expertsInherited=${expertsInherited.get()} runnerSignals[sent=${runnersSent.get()} pulled=${runnersPulled.get()}] " +
             "books=FRL,SPEC,PB,TAIL,CX,DEV,EXP hive=$EDGE_TABLE_8028 baselinedKeys8028=${baselined8028.get()} pageIn8505[attempts=${pageInAttempts8505.get()} empty=${pageInEmpty8505.get()} done=$fullPulledThisProcess8094 err=$pageInError8505] lastPull=${if (lastPullMs > 0L) "${(System.currentTimeMillis() - lastPullMs) / 1000}s" else "-"}"
 }

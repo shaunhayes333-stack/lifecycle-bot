@@ -1,16 +1,16 @@
 {
-  "version": "5.0.9960",
-  "baseline": "2c08cf26565308a9bab78efbebe4d7331de879c1",
+  "version": "5.0.9961",
+  "baseline": "07dc0689035883319cf5959a0f0e4539d2600b7a",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin the tape dropped reads its real trades: no NO_TAPE wave on a coin the bot holds trades of.",
+  "hypothesis": "The learners' hive reads and the grade writer stop querying SQLite for keys nobody stored.",
   "authority": {
-    "entry": "Readers of the coin's own tape see its held trades where they saw none.",
-    "exit": "The same, for exits that read the tape.",
+    "entry": "No change: the same answers, fewer queries.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A rebuilt tape's prints carry chain time as receipt time",
-    "A coin rebuilt and dropped within 30 s reads no tape again until the next window"
+    "Until the hive key set is filled at start, every ask is a query, as before",
+    "The book's key count in the report can be up to a minute old"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One rebuild from shared memory per coin and 30 s, under the ring's lock.",
-      "measure": "wave9735=NO_TAPE on decisions and rebuiltFromRing9960 on the phone against 5.0.9955.",
-      "acceptance": "No NO_TAPE on a coin the ring holds trades of.",
-      "missing": "No phone run of 5.0.9960 exists."
+      "mechanism": "A key-hash set outside the heap answers 'not stored' before any query; per-key cache invalidation.",
+      "measure": "HiveSqlRows8681.row and CoinGrades9286 CPU frames and absentNotAsked9961 on the phone against 5.0.9955.",
+      "acceptance": "Both frames leave the hot list.",
+      "missing": "No phone run of 5.0.9961 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,8 +57,10 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeKeySet9961.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveBook8681.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveEdge8000.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,23 +71,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9960TapeFromRingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8681HiveBookTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9960TapeFromRingTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9960TapeFromRingTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveBook8681.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HiveEdge8000.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeKeySet9961.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "1bd770f9ac35fc07a6b3eca2a2992e3992cf3de8dfc4f3925365c67e8317dfbd",
+    "tested_change": "e7cedbc587dd415d4b3c65fa5874c6347538e0cb1aace71307165f98f10ee71e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9955: HcweHz NO_TAPE x258 with 765 stored prints.",
-    "No phone run of 5.0.9960 exists."
+    "5.0.9955: HiveSqlRows8681.row 2.5 %, CoinGrades9286.persistAndProcess9320 1.3 % of CPU frames.",
+    "No phone run of 5.0.9961 exists."
   ]
 }

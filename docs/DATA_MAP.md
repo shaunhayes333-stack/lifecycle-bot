@@ -13727,3 +13727,13 @@ What was wrong. TradeTape8100 keeps 400 coins and 65 minutes in its own heap buf
 Replaced code. When a coin has no tape, TradeTape8100.hydrate9960 rebuilds it from TradeRing9958.held9960 (this run's trades outside the heap, never the table: it runs on deciding threads): its newest 800 within 65 minutes, as executed, chain-timed prints with their venue. It runs from onTape9737, chartMarks9609 and the tape's own add (which leaves out the print being added, already in the ring). A coin rebuilt and dropped again is rebuilt at most once in 30 s.
 
 Checked: Aate9960TapeFromRingTest. No phone run of 5.0.9960 exists.
+
+## 5.0.9961. The hive book and the coin grades stop asking SQLite for keys they do not hold (R621)
+
+Owner, 31 December 2026 (Brisbane): "the fucking memory issues were worked on all night. wtf"; "I fucking told you to flip the processes to newer smarter fsster better code type".
+
+What was wrong. 5.0.9955's CPU frames: HiveSqlRows8681.row 2.5 %, CoinGrades9286.persistAndProcess9320 1.3 %. The network book holds 149,429 keys; the learners ask for many it does not hold, and each ask was a SQLite query, while every 5,000-row sync page emptied the whole 4,096-entry read cache and ran two COUNT(*) over the book. The grade writer asked the table for a coin's settled lots on every coin heard and every decision, and almost every coin has none.
+
+Replaced code. engine/truth/NativeKeySet9961.kt: a set of 64-bit key hashes in a NativeMemory9729 block (outside the heap), open addressing; "no" is exact, "maybe" still reads the table. HiveSqlRows8681.aggregate answers a key the book does not hold with null and no query (the set is filled once in the background and by every write). HiveEdge8000 drops only the written keys from its read cache and counts the book at most once a minute (an empty count is read again). CoinGrades9286.warm and warmOnDiscovery skip a coin with no settled lot (the set is filled from the table once, then by every settled save; a table it cannot be filled from is asked every time).
+
+Checked: Aate9961KeySetTest, Aate8681HiveBookTest (the JVM book never fills its set: every ask is a query, as before). No phone run of 5.0.9961 exists.

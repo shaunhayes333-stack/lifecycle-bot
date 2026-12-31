@@ -117,6 +117,7 @@ object CoinGrades9286 {
         val args = arrayOf<Any?>(k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id,e.observed,e.payload,e.net,seq9817.incrementAndGet())
         db.execSQL("INSERT OR IGNORE INTO coin_events(mint,mode,lane,setup,at_ms,kind,event_id,observed_ms,payload,managed_net,changed_seq) VALUES (?,?,?,?,?,?,?,?,?,?,?)", args)
         // A corrected, qualified path can resolve a previously unpriced horizon. A duplicate cannot demote it.
+        if (e.net != null && (e.kind == "FINALIZED" || e.kind == "RECOVERED_CLOSE")) settled9961.add(k.mint)   // V5.0.9961 (R621)
         if (e.net != null) db.execSQL("UPDATE coin_events SET observed_ms=?,payload=?,managed_net=?,changed_seq=? WHERE mint=? AND mode=? AND lane=? AND setup=? AND at_ms=? AND kind=? AND event_id=? AND managed_net IS NULL",
             arrayOf(e.observed,e.payload,e.net,seq9817.incrementAndGet(),k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id))
         return e
@@ -139,6 +140,7 @@ object CoinGrades9286 {
     private fun warm(db: SQLiteDatabase, e: Event) {
         val k = e.key.primary()
         if (k.setup.isBlank() || k.setup == "UNKNOWN" || k.mode == "UNKNOWN") return
+        if (!maySettled9961(db, k.mint)) return
         db.rawQuery("""SELECT at_ms,observed_ms,managed_net,event_id,payload,kind FROM coin_events
             WHERE mint=? AND mode=? AND lane=? AND $PRIMARY_SETUP=? AND kind IN ('FINALIZED','RECOVERED_CLOSE') AND managed_net IS NOT NULL AND at_ms<? AND observed_ms<=?
             ORDER BY observed_ms DESC, (kind='FINALIZED') DESC, at_ms DESC LIMIT 1""", arrayOf(k.mint,k.mode,k.lane,k.setup,e.at.toString(),e.at.toString())).use {
@@ -179,7 +181,25 @@ object CoinGrades9286 {
         save(db, decision.copy(kind="MATCHED_LIVE_CASES", observed=System.currentTimeMillis(), payload=payload.toString()))
     }
 
+    /**
+     * V5.0.9961 (R621) — 5.0.9955: this writer was 1.3 % of the app's CPU frames. Every coin heard and every decision asked
+     * the table for the coin's settled lots, and almost every coin has none. The coins that have one are kept in a set outside
+     * the heap (filled from the table once, then by every settled save); the rest are not asked. A table the set cannot be
+     * filled from (a JVM test's mock) is asked every time, as before.
+     */
+    private val settled9961 = NativeKeySet9961("settledCoins9961")
+    @Volatile private var settledState9961 = 0   // 0 not filled, 1 filled, 2 cannot be filled
+    private fun maySettled9961(db: SQLiteDatabase, mint: String): Boolean {
+        if (settledState9961 == 0) settledState9961 = try {
+            db.rawQuery("SELECT DISTINCT mint FROM coin_events WHERE kind IN ('FINALIZED','RECOVERED_CLOSE') AND managed_net IS NOT NULL", null)
+                .use { c -> while (c.moveToNext()) settled9961.add(c.getString(0)) }
+            1
+        } catch (_: Throwable) { 2 }
+        return settledState9961 != 1 || settled9961.mayHold(mint)
+    }
+
     private fun warmOnDiscovery(db: SQLiteDatabase, mint: String, at: Long) {
+        if (!maySettled9961(db, mint)) return
         // Load the most recent finalized lots for this asset while its native inputs are being hydrated.
         db.rawQuery("""SELECT mode,lane,setup,at_ms,event_id,observed_ms,payload,managed_net,kind FROM coin_events
             WHERE mint=? AND kind IN ('FINALIZED','RECOVERED_CLOSE') AND managed_net IS NOT NULL AND at_ms<? AND observed_ms<=?

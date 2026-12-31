@@ -40,14 +40,39 @@ internal interface HiveRows8681 {
 
 /** SQLite book. One row per key; values read with getDouble, never parsed through strings. */
 internal class HiveSqlRows8681(internal val db: SQLiteDatabase) : HiveRows8681 {
-    override fun aggregate(key: String): DoubleArray? = row("SELECT n,s,ss,w,r,b FROM hive_agg WHERE k=?", key)
+    /**
+     * V5.0.9961 (R621) — 5.0.9955: this read was 2.5 % of the app's CPU frames. The network book holds 149,429 keys and the
+     * learners ask for many it does not hold; each such ask was a SQLite query (and the read cache is emptied by every sync).
+     * Every key the book holds is now in a set outside the heap ([NativeKeySet9961]), filled once in the background and on
+     * every write; a key it does not hold is answered null without a query. Until the set is filled, every ask is a query.
+     */
+    private val keys9961 = NativeKeySet9961("hiveKeys9961", 1 shl 18)
+    @Volatile private var keysReady9961 = false
+    private val keysLoading9961 = java.util.concurrent.atomic.AtomicBoolean(false)
+    private fun keysReady(): Boolean {
+        if (keysReady9961) return true
+        if (com.lifecyclebot.AATEApp.appContextOrNull() == null) return false   // a JVM test's book: every ask is a query
+        if (keysLoading9961.compareAndSet(false, true)) Thread({
+            try {
+                db.rawQuery("SELECT k FROM hive_agg", null).use { c -> while (c.moveToNext()) keys9961.add(c.getString(0)) }
+                keysReady9961 = true
+            } catch (_: Throwable) { keysLoading9961.set(false) }
+        }, "hive-keys-9961").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+        return false
+    }
+
+    override fun aggregate(key: String): DoubleArray? {
+        if (keysReady() && !keys9961.mayHold(key)) { skipped9961.incrementAndGet(); return null }
+        return row("SELECT n,s,ss,w,r,b FROM hive_agg WHERE k=?", key)
+    }
     override fun uploaded(key: String): DoubleArray? = row("SELECT n,s,ss,w,r,b FROM hive_up WHERE k=?", key)
 
     private fun row(sql: String, key: String): DoubleArray? = db.rawQuery(sql, arrayOf(key)).use { c ->
         if (c.moveToFirst()) DoubleArray(6) { i -> c.getDouble(i) } else null
     }
 
-    override fun putAggregate(rows: List<Pair<String, DoubleArray>>): Boolean = put("hive_agg", rows)
+    override fun putAggregate(rows: List<Pair<String, DoubleArray>>): Boolean =
+        put("hive_agg", rows).also { ok -> if (ok) for ((k, v) in rows) if (k.isNotBlank() && v.size >= 6) keys9961.add(k) }
     override fun putUploaded(rows: List<Pair<String, DoubleArray>>): Boolean = put("hive_up", rows)
 
     private fun put(table: String, rows: List<Pair<String, DoubleArray>>): Boolean {
@@ -83,6 +108,7 @@ internal class HiveSqlRows8681(internal val db: SQLiteDatabase) : HiveRows8681 {
 
     override fun removeAggregate(keys: Collection<String>) {
         for (k in keys) db.execSQL("DELETE FROM hive_agg WHERE k=?", arrayOf<Any?>(k))
+        // a removed key may still read "maybe": the table answers it (no stale answer, only a query)
     }
     override fun residentRows(): Int = 0
 
@@ -92,6 +118,7 @@ internal class HiveSqlRows8681(internal val db: SQLiteDatabase) : HiveRows8681 {
     }
 
     companion object {
+        internal val skipped9961 = java.util.concurrent.atomic.AtomicLong()
         internal const val DB_NAME = "hive_book_8681.db"
         /** Pure: the exclusive upper key bound of a prefix range scan (keys are ASCII book tags + ids). */
         fun upperBound8681(prefix: String): String = prefix + '￿'
