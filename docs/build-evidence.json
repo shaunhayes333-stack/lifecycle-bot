@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9969",
-  "baseline": "64a1d79ab8ae3194146554d2f399c3ab3d965c2c",
+  "version": "5.0.9970",
+  "baseline": "3e7e91ea747a2f7f35b85892c8e0b91a1f0ee2ac",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "9959 to 9968's two GitHub test failures are fixed: library sums match, and the coin-grade writer test counts its read on a coin with a settled lot.",
+  "hypothesis": "9969's two GitHub test failures are fixed, and the corpus writer costs a fraction of 9969's CPU.",
   "authority": {
     "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A store swapped mid-run refills its settled set once"
+    "The table's backlog of quiet coins takes several sweeps to write"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No speed change.",
-      "measure": "GitHub build of 5.0.9969.",
+      "mechanism": "The corpus writer's first sweep is bounded to 300 coins; two indexed reads per coin.",
+      "measure": "GitHub build of 5.0.9970.",
       "acceptance": "Every unit test passes.",
-      "missing": "No phone run of 5.0.9969 exists."
+      "missing": "No phone run of 5.0.9970 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCorpus9968.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,22 +68,22 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765NativeHunterTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCorpus9968.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "dd79bbcf93664c2749df8fe90ecebb5c6da61dd6bb9e2dbc06305df28b48fc01",
+    "tested_change": "4a4acbbcacf147775a130ac2533c220b8148f75d11301698ca34f419683794f1",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9959-9961 GitHub: 1-2 failed tests each.",
-    "No phone run of 5.0.9969 exists."
+    "5.0.9969 GitHub: 2 failed tests; phone: coin-corpus thread 2.6 % of CPU stacks.",
+    "No phone run of 5.0.9970 exists."
   ]
 }

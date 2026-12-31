@@ -248,6 +248,8 @@ class Aate9320CoinGradePersistenceTest {
     @Test fun reentrant_writer_work_cannot_wait_behind_its_own_full_queue() {
         Fixture().use { f ->
             val entered = f.latch(); val release = f.latch(); val reentered = f.latch(); val once = AtomicBoolean()
+            // V5.0.9970: since 5.0.9961 (R621) a coin with no settled lot is never asked for one, so this coin has one.
+            CoinGrades9286.note(event("settled", "FINALIZED", at=50L, observed=50L, net=1.0, payload="{\"net\":1}")); f.settled()
             f.beforeSql = { sql -> if (sql.startsWith("SELECT mode,lane,setup") && once.compareAndSet(false,true)) {
                 entered.countDown(); check(release.await(10, TimeUnit.SECONDS))
                 CoinGrades9286.note(event("derived-on-writer")); reentered.countDown()
@@ -255,7 +257,7 @@ class Aate9320CoinGradePersistenceTest {
             CoinGrades9286.note(event("heard", "HEARD")); assertTrue(entered.await(5, TimeUnit.SECONDS))
             repeat(2048) { CoinGrades9286.note(event("queued-$it")) }
             release.countDown(); assertTrue(reentered.await(5, TimeUnit.SECONDS)); f.settled()
-            assertEquals(2050L, (f.query("SELECT COUNT(*) FROM coin_events").single().single() as Number).toLong())
+            assertEquals(2051L, (f.query("SELECT COUNT(*) FROM coin_events").single().single() as Number).toLong())
             assertEquals(setOf("coin-grade-writer"), f.ioThreads.toSet())
         }
     }

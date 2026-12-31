@@ -14178,6 +14178,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9968. AATE's own pump.fun corpus: every coin's whole trade tape and its launch line, kept past 48 h (R627)",
           "approval": "Owner 31 Dec 2026: \"just make our own rust versions\" Coordinator, 31 Dec: build AATE's own versions of the two public Hugging Face pump.fun datasets (a trade corpus of ~798k launches; a daily launch file) from what the phone already hears: every coin's full tape and a per-launch record, kept beyond 48 h within a fixed disk budget, oldest non-runners dropped first, exportable; data supply only."
+        },
+        {
+          "version": "5.0.9970",
+          "change": "The first backlog is written 300 coins a sweep; a coin's AATE line reads two narrow rows.",
+          "datamap": "## 5.0.9970. CI fixes for 5.0.9969; the corpus writer spreads its first backlog and reads two narrow rows per coin (R627 amended)",
+          "approval": "Owner 28 Dec 2026: \"ensure we dont carry forward errors add the fix to the next build if not done already\""
         }
       ]
     }

@@ -40,6 +40,7 @@ object CoinCorpus9968 {
     private val failed = AtomicLong(); private val pruned = AtomicLong()
     @Volatile private var started = false
     @Volatile private var backlogDone = false
+    private val backlog9970 = ArrayDeque<String>()   // the writer thread's own
 
     /** TradeRing9958 on its first trade: the writer starts (once, its own lowest-priority thread). */
     fun start9968() {
@@ -75,12 +76,15 @@ object CoinCorpus9968 {
         try { SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
             val coins = LinkedHashMap<String, Long>()
             for ((m, first) in TradeRing9958.idle9968(nowMs, IDLE_MS, PER_SWEEP)) coins[m] = first
+            // V5.0.9970 — the table's quiet coins are read once a run and written [PER_SWEEP] a sweep, after this run's own coins
+            //   (9969 wrote 6,000 in its first sweep: the writer thread was 2.6 % of the app's CPU stacks in that report).
             if (!backlogDone) {
                 db.rawQuery("SELECT m, MAX(t) FROM trade GROUP BY m HAVING MAX(t) < ?", arrayOf((nowMs - IDLE_MS).toString())).use { c ->
-                    while (c.moveToNext() && coins.size < PER_SWEEP * 20) if (c.getLong(1) > (until[c.getString(0)] ?: 0L)) coins.putIfAbsent(c.getString(0), 0L)
+                    while (c.moveToNext()) if (c.getLong(1) > (until[c.getString(0)] ?: 0L)) backlog9970.add(c.getString(0))
                 }
                 backlogDone = true
             }
+            while (coins.size < PER_SWEEP && backlog9970.isNotEmpty()) coins.putIfAbsent(backlog9970.removeFirst(), 0L)
             for ((mint, firstSeen) in coins) try { write(db, grades, out, mint, firstSeen) } catch (_: Throwable) { failed.incrementAndGet() }
         } } finally { try { grades?.close() } catch (_: Throwable) {} }
         keepBudget9968(out)
@@ -94,13 +98,15 @@ object CoinCorpus9968 {
         if (grades == null) return 0L to "[]"
         var heard = 0L
         val ds = org.json.JSONArray()
-        grades.rawQuery("SELECT kind, at_ms, lane, mode, payload FROM coin_events WHERE mint=? AND kind IN ('HEARD','DECISION') ORDER BY at_ms LIMIT 64",
+        // V5.0.9970 — two narrow reads in place of every HEARD and DECISION row of the coin sorted together
+        grades.rawQuery("SELECT MIN(at_ms) FROM coin_events WHERE mint=? AND kind='HEARD'", arrayOf(mint)).use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) heard = c.getLong(0)
+        }
+        grades.rawQuery("SELECT at_ms, lane, mode, payload FROM coin_events WHERE mint=? AND kind='DECISION' ORDER BY at_ms LIMIT $MAX_DECISIONS",
             arrayOf(mint)).use { c ->
             while (c.moveToNext()) {
-                if (c.getString(0) == "HEARD") { if (heard == 0L) heard = c.getLong(1); continue }
-                if (ds.length() >= MAX_DECISIONS) continue
-                val d = try { org.json.JSONObject(c.getString(4)) } catch (_: Throwable) { org.json.JSONObject() }
-                ds.put(org.json.JSONObject().put("atMs", c.getLong(1)).put("lane", c.getString(2)).put("mode", c.getString(3))
+                val d = try { org.json.JSONObject(c.getString(3)) } catch (_: Throwable) { org.json.JSONObject() }
+                ds.put(org.json.JSONObject().put("atMs", c.getLong(0)).put("lane", c.getString(1)).put("mode", c.getString(2))
                     .put("terminal", d.optString("terminal")).put("reason", d.optString("reason")))
             }
         }

@@ -13805,3 +13805,13 @@ What failed on GitHub. 5.0.9959, 9960 and 9961: Aate9765NativeHunterTest.theShip
 Replaced code. CoinGrades9286.maySettled9961: the set of coins with settled lots is filled from, and belongs to, the store it was read from; a new store (a new install's database, or each test's) empties and refills it, where before a set filled from one store answered for the next.
 
 Checked: Aate9320CoinGradePersistenceTest, Aate9765NativeHunterTest, Aate9961KeySetTest. No phone run of 5.0.9969 exists.
+
+## 5.0.9970. CI fixes for 5.0.9969; the corpus writer spreads its first backlog and reads two narrow rows per coin (R627 amended)
+
+Owner, 28 December 2026: "ensure we dont carry forward errors add the fix to the next build if not done already".
+
+What failed on GitHub (5.0.9969, 2 tests). Aate9320CoinGradePersistenceTest.reentrant_writer_work_cannot_wait_behind_its_own_full_queue: its coin had no settled lot, so since R621 the read it holds open never ran (it passed before only because one test's settled set answered for the next store; 9969 ended that). The coin now has one. Aate9922OwnTradesStageAndMoveTest.anOlderCoinsOwnTradesNameItsStage: its "more SOL out than in" tape held 40 trades, and the helper marks the first 40 % of 100 as buys, so all 40 were buys; since 5.0.9967 (R407) an all-buy run 78 % up near its high is a markup. The tape now has 100 trades, sells in its last three minutes.
+
+Replaced code. CoinCorpus9968: the trade table's quiet coins are read once a run and written 300 a sweep after this run's own coins (5.0.9969's first sweep wrote 6,000, and the coin-corpus thread was 2.6 % of the app's CPU stacks, CoinCorpus9968.aate 2.3 % of running app frames). A coin's AATE line reads its first HEARD time and its first six DECISION rows with two narrow queries, where it sorted all its HEARD and DECISION rows together. The 9969 phone report: coinCorpus9968 records=6000 trades=221618 KB=6282 failed=0.
+
+Checked: Aate9320CoinGradePersistenceTest, Aate9922OwnTradesStageAndMoveTest, Aate9968CoinCorpusTest. No phone run of 5.0.9970 exists.

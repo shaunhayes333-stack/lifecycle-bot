@@ -35,7 +35,9 @@ class Aate9922OwnTradesStageAndMoveTest {
         val dump = tape(now, 40, 14L * 60_000L, 0.30) { if (it < 10) 1.0 + it * 0.1 else 1.9 - (it - 10) * 0.03 }
         assertEquals(TokenMetricStageRouter.Stage.DUMPING, TapeStage8316.classify8316(dump, now, 150.0)!!.stage)
         // prGVMC at its own high with more SOL out than in (60.26 in, 71.61 out): no stage is named, as at any age
-        assertNull(TapeStage8316.classify8316(tape(now, 40, 14L * 60_000L, 0.40) { 1.0 + it * 0.02 }, now, 150.0))
+        // V5.0.9970: 100 trades, so the helper's first 40 % are buys and its last three minutes are sells (with 40 trades every
+        //   one was a buy, and since 5.0.9967 an all-buy run 78 % up near its high is rightly a markup)
+        assertNull(TapeStage8316.classify8316(tape(now, 100, 14L * 60_000L, 0.40) { 1.0 + it * 0.008 }, now, 150.0))
         // too few trades is still nothing
         assertNull(TapeStage8316.classify8316(base.take(5), now, 150.0))
         // V5.0.9967: a coin its own buyers carry up past +60 % in the window, near its high, is a markup at any age (was UNKNOWN)
