@@ -1949,3 +1949,9 @@ CoinLifeTape9603, TradeRing9958, TapeCandles9291, CoinTrades9914 and LaunchHour8
 Owner 1 Jan 2027 04:45 (Brisbane): "build are failing"; 28 Dec: "ensure we dont carry forward errors add the fix to the next build if not done already".
 
 Test pins only: Aate9977AdvisorPerCoinTest names an ungoverned key; Aate9986CoinOwnExitBarsTest expects 75 for scores 40/50 alternating (usual 45 plus 3 of its own moves of 10).
+
+## R513 history (5.0.9997)
+
+Owner 1 Jan 2027 04:45 (Brisbane): "build are failing"; 28 Dec: "ensure we dont carry forward errors add the fix to the next build if not done already".
+
+Test pins only: Aate9977AdvisorPerCoinTest names an ungoverned key; Aate9986CoinOwnExitBarsTest expects 75 for scores 40/50 alternating (usual 45 plus 3 of its own moves of 10).

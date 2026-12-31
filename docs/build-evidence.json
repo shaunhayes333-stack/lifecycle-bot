@@ -1,6 +1,6 @@
 {
-  "version": "5.0.9996",
-  "baseline": "3576ffea0b7174cae6c5b101af73b8e525018a17",
+  "version": "5.0.9997",
+  "baseline": "794dc49f1d002ad8c0510b96b8dec32565a40b7e",
   "behavioral_baseline": "0bf026832",
   "hypothesis": "Main builds green.",
   "authority": {
@@ -55,7 +55,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     }
   },
-  "sources": [],
+  "sources": [
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt"
+  ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
     "lifecycle_apk/ci/entry_guard_9529.py",
@@ -71,13 +74,14 @@
   "non_regression": {
     "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "2caf8c3afb0528a8d645c6ca84d391390b44576cc6f1290544eb84781eb67732",
+    "tested_change": "2a607af8bcaf9541e6010c73352fc844af6588df53382316c0e6ddcfc300c4ef",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "GitHub 5.0.9988: these two failures; fixed here."
+    "GitHub 5.0.9988: these two failures; fixed here.",
+    "5.0.9996's own release check: no sources attached; fixed here."
   ]
 }

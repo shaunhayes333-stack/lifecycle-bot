@@ -13970,3 +13970,7 @@ Checked: Aate9994TapeReaderTest. No phone run of 5.0.9994 exists.
 ## 5.0.9996. Two of my test pins fixed (R513, R515)
 
 Test pins only; no app change.
+
+## 5.0.9997. Two of my test pins fixed (R513, R515)
+
+Test pins only; no app change.
