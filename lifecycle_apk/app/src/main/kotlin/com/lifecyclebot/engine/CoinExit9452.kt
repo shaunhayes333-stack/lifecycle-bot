@@ -313,6 +313,14 @@ object CoinExit9452 {
         return synchronized(st) { st.r.takeIf { it.isFinite() && it > 0.0 }?.let { -it } }
     }
 
+    /** V5.0.9983 (R515) — [ts]'s open lot's own take level (gross %): its early lock at its own R and round trip ([lockLevel9915]); null with no state. */
+    fun ownTake9983(ts: TokenState, nowMs: Long): Double? {
+        val st = states[key(ts)] ?: return null
+        val r = synchronized(st) { st.r }
+        val cost = try { GreenFloor8363.costPct8363(ts, nowMs) } catch (_: Throwable) { Double.NaN }
+        return lockLevel9915(r, cost).takeIf { it.isFinite() }
+    }
+
     // Preserve the line separately from the observed loss, even on fractional swings.
     private fun lossReason9751(r: Double, g: Double): String {
         val line = if (r == r.toInt().toDouble()) r.toInt().toString() else r.toString()
@@ -701,7 +709,25 @@ object CoinExit9452 {
     /** Returns true when this exit owns [ts] (the caller then offers no scalp exits for it). */
     fun onMark9452(ts: TokenState, listedPx: Double?, nowMs: Long, sell: (TokenState, Double, String) -> Unit): Boolean {
         if (!owns9452(ts)) return false
-        try { com.lifecyclebot.engine.truth.StageTrail9806.hold(ts.mint, nowMs) } catch (_: Throwable) {}   // V5.0.9806 (R267)
+        return mark9983(ts, listedPx, nowMs, sell, observeOnly = false)
+    }
+
+    /**
+     * V5.0.9983 (R515) — a coin the lifecycle hold owns is still read here on every mark, so its own R, peak and closes stay
+     * current; nothing is sold from here. 5.0.9974 (R512) read the coin's own trail line for a held curve coin, but a held coin
+     * never reached this exit's marks (SpikeCapture7943 returns at the hold), so the line it read was the one from before the hold.
+     */
+    fun observe9983(ts: TokenState, listedPx: Double?, nowMs: Long) {
+        val pos = ts.position
+        if (!pos.isOpen || pos.isPaperPosition || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return
+        if (try { com.lifecyclebot.engine.guard.BaseQuoteMintGuard.isBlockedMint(ts.mint) } catch (_: Throwable) { false }) return
+        if (!(try { LifecycleHold8065.holding8065(ts) } catch (_: Throwable) { false })) return
+        mark9983(ts, listedPx, nowMs, { _, _, _ -> }, observeOnly = true)
+    }
+
+    private fun mark9983(ts: TokenState, listedPx: Double?, nowMs: Long, sell: (TokenState, Double, String) -> Unit,
+                         observeOnly: Boolean): Boolean {
+        if (!observeOnly) try { com.lifecyclebot.engine.truth.StageTrail9806.hold(ts.mint, nowMs) } catch (_: Throwable) {}   // V5.0.9806 (R267)
         val pos = ts.position
         // Poll time cannot renew authority, form bars or ratchet a peak. No fallback
         // history price may borrow a clock from a different observation.
@@ -795,6 +821,7 @@ object CoinExit9452 {
             if (!taken) st.r = activeRisk(st.r, st.targetR, previousGross, g, st.peak)
             if (!rides9462 && st.peak >= st.r) st.closes.toList().let { c -> pivot9832 = pivotLow9832(c, SWING_K_9452 * (medianSwing9452(c) ?: 0.0)) }
         }
+        if (observeOnly) return true   // V5.0.9983 (R515) — a held coin's own lines are kept current; the hold decides
         val doctrine9456 = rides9462
         if (doctrine9456) doctrineMarks9456.incrementAndGet()
         // V5.0.9915 (R504) — the early lock, on the coin's own R, pullbacks, moves and round trip

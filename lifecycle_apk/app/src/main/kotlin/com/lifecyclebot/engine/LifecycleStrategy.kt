@@ -3269,12 +3269,13 @@ class LifecycleStrategy(
             // V5.0.9465 — same milestone policy; raw ts.ref is no longer compared with an economic peak.
             if (liveMilestoneExit9465(ts, pct(pos.entryPrice, ts.ref))) return "EXIT"
 
-            // FIX 1c: Brain exit threshold — negative delta = tighter exits (take profit sooner)
-            val brainExitAdj    = try { brain()?.exitThresholdDelta ?: 0.0 } catch (_: Exception) { 0.0 }
-            val baseExitThresh  = modeConf?.exitScoreThreshold ?: c.exitScoreThreshold
-            val effectiveExitThresh = (baseExitThresh + brainExitAdj).coerceIn(35.0, 75.0)
-            if (exitScore >= effectiveExitThresh) return "EXIT"
-            if (exhaust && exitScore >= effectiveExitThresh * 0.68) return "EXIT"
+            // V5.0.9983 (R515) — the live exit bar is the coin's own (ExitBar9983): read from its own exit scores in this hold,
+            // not the exit score setting (55-58) and the brain's global delta. Replaced: baseExitThresh / effectiveExitThresh.
+            val own9983 = ExitBar9983.note9983("${ts.mint}|${pos.positionId}|${pos.entryTime}", exitScore)
+            val bar9983 = ExitBar9983.bar9983(own9983, ExitBar9983.K_9983)
+            val above9983 = ExitBar9983.bar9983(own9983, 1.0)?.let { exitScore > it } == true   // above its usual by one of its own moves
+            if (bar9983 != null && exitScore > bar9983) return "EXIT"
+            if (exhaust && above9983) return "EXIT"
 
             // v4.1: Post-spike = always exit (SAAD lesson — don't ride the dump)
             val gainNow  = pct(ts.position.entryPrice, ts.ref)
@@ -3283,11 +3284,11 @@ class LifecycleStrategy(
             if (spikeNow.protectMode && spikeNow.wickRejection) return "EXIT"
 
             // v4: Bear fan = strong exit signal
-            if (emafan.alignment == EmaAlignment.BEAR_FAN && exitScore >= 35) return "EXIT"
+            if (emafan.alignment == EmaAlignment.BEAR_FAN && above9983) return "EXIT"   // V5.0.9983 (R515) — was a fixed score 35
 
             if (prices.size >= 4) {
                 val tail = prices.takeLast(3)
-                if (tail.all { it < meta.ema8 } && exitScore >= 25) return "EXIT"
+                if (tail.all { it < meta.ema8 } && above9983) return "EXIT"   // V5.0.9983 (R515) — was a fixed score 25
             }
 
             val heldMins2 = (System.currentTimeMillis() - pos.entryTime) / 60_000.0
@@ -3303,8 +3304,8 @@ class LifecycleStrategy(
                             else 8.0 * tfScale2
             if (gainPct < 0 && heldMins2 > maxLosing) return "EXIT"
 
-            if (phase == "distribution" && exitScore >= 35) return "EXIT"
-            if (phase == "choppy_range" && exitScore >= 40) return "EXIT"
+            if (phase == "distribution" && above9983) return "EXIT"   // V5.0.9983 (R515) — was a fixed score 35
+            if (phase == "choppy_range" && above9983) return "EXIT"   // V5.0.9983 (R515) — was a fixed score 40
             return "WAIT"
         }
 

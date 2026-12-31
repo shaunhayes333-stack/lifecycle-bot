@@ -1912,3 +1912,9 @@ Owner rule: "id rather it miss a little than keep buying losers"; coordinator re
 Owner 1 Jan 2027 04:45 (Brisbane): "build are failing"; 28 Dec: "ensure we dont carry forward errors add the fix to the next build if not done already".
 
 The governed set (keys no advisor or chat reply can move) adds entryCooldownSec, minHoldMins, maxHoldMinsHard, sentimentEntryBoost, sentimentExitBoost and sentimentBlockThreshold. Fixes 5.0.9977's seven red tests.
+
+## R515. A live coin's exit bar, stop and take are its own (5.0.9986)
+
+Owner 1 Jan 2027 04:39 (Brisbane), asked whether the exit score setting should stay 55 or go back to 58: "its all meant to be per coin and fluid as the hold developes".
+
+Before: on a live coin the strategy's exit verdict used the exit score setting (55-58) plus the brain's global delta and fixed side bars 25-40; the setting was also read as a take-profit % that sold a live coin whole; the ordinary stop at the scheduler and risk doors was the lane's or the global stop; a lifecycle-held coin's own lines froze at the hold. After: the verdict bar is read from the coin's own exit scores in the hold; the ordinary stop is the coin's own line (minus its own R); the whole-position sweep and stamped take do not sell a live coin and the rapid take uses its own take level; a held coin keeps being read so its own trail is current. Coins: 3d2rAL (R512 read a pre-hold line); protected winners unchanged (none sold by these paths).

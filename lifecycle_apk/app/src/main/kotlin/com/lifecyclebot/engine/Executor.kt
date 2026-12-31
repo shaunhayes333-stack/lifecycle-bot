@@ -8566,6 +8566,13 @@ class Executor(
             try { PipelineHealthCollector.labelInc("SWEEP_TP_DEFERRED_TO_DOCTRINE_9146") } catch (_: Throwable) {}
             return false
         }
+        // V5.0.9983 (R515) — owner, 1 Jan 04:39: "its all meant to be per coin and fluid as the hold developes". This sweep sold a
+        // live coin whole at one take for every coin (the exit score setting, 55-58, read as a take %). A live coin's take is its
+        // own: CoinExit9452's lock at its own R and round trip, then its own trail; a lifecycle hold's own ladder. Paper keeps it.
+        if (!ts.position.isPaperPosition) {
+            try { PipelineHealthCollector.labelInc("SWEEP_TP_DEFERRED_TO_COIN_9983") } catch (_: Throwable) {}
+            return false
+        }
         val tpPct = when {
             // V5.0.4125 — style-adjusted TP takes PRIORITY over lane-specific TPs.
             ts.position.entryTakeProfitPct > 0.0 ->
@@ -21802,11 +21809,8 @@ class Executor(
                     1_000_000_000.0 else 0.0,
                 // V5.0.4125 — Apply AGI style TP multiplier at live position creation.
                 // Same bridge as paperBuy: fluidTP * styleTpMult = exit target.
-                entryTakeProfitPct = try {
-                    val baseFluidTp = com.lifecyclebot.v3.scoring.FluidLearningAI
-                        .getFluidTakeProfit(brainAdjustedExitThreshold6954(cfg().exitScoreThreshold).coerceAtLeast(20.0))
-                    (baseFluidTp * ts.styleTpMult).coerceIn(5.0, 500.0)
-                } catch (_: Throwable) { 0.0 },
+                // V5.0.9983 (R515) — a live position carries no take stamped from one setting for every coin; its take is its own (CoinExit9452)
+                entryTakeProfitPct = 0.0,
                 // V5.0.7149 — record the forecast this entry was actually
                 // made on. liveEntryDecision was computed at :18099 and, until
                 // now, survived only inside the LIVE_ENTRY_DECISION log string.

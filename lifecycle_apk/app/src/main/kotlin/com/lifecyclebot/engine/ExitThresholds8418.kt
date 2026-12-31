@@ -58,6 +58,13 @@ object ExitThresholds8418 {
 
     /** The ordinary stop (positive) [door] applies to [ts]; [globalPct] is the door's global / mode value. */
     fun ordinaryStop8418(ts: TokenState, globalPct: Double, door: String): Binding8418 {
+        // V5.0.9983 (R515) — owner, 1 Jan 04:39: "its all meant to be per coin and fluid as the hold developes". A live coin's
+        // ordinary stop, at every door, is its own line (CoinExit9452: minus its own R, re-read from its own closes through the hold).
+        // The lane's and the global stop bind only on paper, or on a live coin this exit holds no state for yet.
+        if (!ts.position.isPaperPosition) (try { CoinExit9452.ownStop9981(ts) } catch (_: Throwable) { null })?.let {
+            count(door, "COIN")
+            return Binding8418(-it, "COIN_OWN")
+        }
         val lane = try { com.lifecyclebot.engine.cortex.StopAuthority7887.stopFor8418(ts) } catch (_: Throwable) { null }
         val b = ordinaryStopOf8418(lane?.value ?: Double.NaN, lane?.source.orEmpty(), globalPct)
         count(door, b.source.substringBefore('_'))

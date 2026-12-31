@@ -132,6 +132,7 @@ object SpikeCapture7943 {
         try { com.lifecyclebot.engine.truth.FuelFade9844.offer(ts, nowMs, sell) } catch (_: Throwable) {}
         // V5.0.8065 — a lifecycle hold runs its own exits (floor, 2x take, 15m base / trend breaks), not the scalp ones.
         // V5.0.8144 — but a tier-1 exit the chart reader sees beside it (dev sold, rug) is offered too: never held.
+        try { CoinExit9452.observe9983(ts, px, nowMs) } catch (_: Throwable) {}   // V5.0.9983 (R515) — a held coin's own lines stay current
         if (try { LifecycleHold8065.onMark8065(ts, px, nowMs, sell) } catch (_: Throwable) { false }) {
             // Lifecycle holds on doctrine lanes delegate profit slices to this ladder.
             // A graduated coin may only reach it through rapid marks after its curve feed ends.

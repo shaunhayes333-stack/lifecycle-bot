@@ -45,9 +45,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # 9897. The paper quarter bank (PaperRunnerBank9864) removed from the partial door (R279; -440 bytes, -5 lines). Four hunks, reversed byte for byte against 9896.
 # Refreshed V5.0.9947 for 9946's chase ticket floor on LaunchFacts8840.launchBaseSol9946 (R940; +57 bytes, +0 lines), its one Executor hunk read against ccd270296.
 # Refreshed V5.0.9984 for 9983's curve buy slippage (R956): costPumpBuySlip8151's two returns read DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983 (+43 bytes, +0 lines); the parent 6e37e0ffd..c54a5644e matched the old pin byte for byte.
-EXPECTED_BYTES = 2_261_686
-EXPECTED_LINES = 34_061
-EXPECTED_SHA256 = '316d9126648133c5edce716e15defbabb01018ba52f4a9e9f42efd3eeb8a3acb'
+# Refreshed V5.0.9986: R515, a live coin's sweep take deferred to its own and no take stamped at its buy (+410 bytes, +4 lines).
+EXPECTED_BYTES = 2_262_096
+EXPECTED_LINES = 34_065
+EXPECTED_SHA256 = 'b00d1de4596c65a1848e30c3c7a5cb52106d9100419590aec6592ffaa81dcdd8'
 
 
 def main() -> None:

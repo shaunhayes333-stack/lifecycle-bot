@@ -13900,3 +13900,7 @@ Checked: byte diff of each section's text, before and after, on the same fixed s
 ## 5.0.9985. 9977's red advisor tests fixed (R513)
 
 engine/truth/AutoPipelineAdvisor6462 (comment wording), engine/LlmParameterTuner (GOVERNED_9977 +6 keys). No behaviour change on the phone.
+
+## 5.0.9986. A live coin's exit bar, stop and take are its own (R515)
+
+Replaced: engine/LifecycleStrategy live verdict (baseExitThresh / effectiveExitThresh and fixed scores 25/35/40 → engine/ExitBar9983, new); engine/ExitThresholds8418.ordinaryStop8418 (coin's own stop first); engine/Executor sweep take (declined on live) and the live buy's entryTakeProfitPct (0); engine/BotService rapid take (coin's own take level on live); engine/CoinExit9452 (onMark9452 split into mark9983 with observe-only for held coins; ownTake9983); engine/SpikeCapture7943 (held coins observed before the hold). No phone run exists.
