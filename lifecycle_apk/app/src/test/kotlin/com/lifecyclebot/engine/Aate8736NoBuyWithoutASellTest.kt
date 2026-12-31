@@ -39,6 +39,7 @@ class Aate8736NoBuyWithoutASellTest {
         // already proven above (8736); since V5.0.8936 a classic SPL or a clean Token-2022 mint (no trap, no mutable extension,
         // no transfer fee), mint and freeze authority revoked
         assertTrue(explore.contains("private const val ENABLED_8736 = true") && explore.contains("if (!ENABLED_8736) return false"))
-        assertTrue(explore.contains("tokenRefusal8936(proof)?.let { why8928(it); return false }"))
+        // V5.0.9955 (R955): the pooled pocket that named the explore lane is gone, so no explore buy is made at all
+        assertTrue(explore.contains("why8928(\"NO_PER_COIN_ADMISSION_9955\")"))
     }
 }

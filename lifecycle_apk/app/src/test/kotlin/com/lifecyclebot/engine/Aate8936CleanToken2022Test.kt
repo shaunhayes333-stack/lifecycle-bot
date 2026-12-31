@@ -54,7 +54,8 @@ class Aate8936CleanToken2022Test {
 
     @Test fun thePathReadsTheNamedRefusalAndTheMapSaysSo() {
         val explore = File("src/main/kotlin/com/lifecyclebot/engine/truth/ExploreLive8733.kt").readText()
-        assertTrue(explore.contains("tokenRefusal8936(proof)?.let { why8928(it); return false }"))
+        // V5.0.9955 (R955): the explore buy is gone (it was admitted only on a pooled pocket); the named refusal stays defined
+        assertTrue(explore.contains("internal fun tokenRefusal8936("))
         assertTrue("the old classic-only refusal is gone", !explore.contains("NOT_CLASSIC_OR_AUTHORITY"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 124. Clean Token-2022 mints on the careful path (8936)"))
     }

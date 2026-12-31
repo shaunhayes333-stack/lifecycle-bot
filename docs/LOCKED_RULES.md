@@ -509,6 +509,9 @@ Coins that show why (22:01 capture, named 4x runners scored at exactly 0.0 % on 
 
 The original binding rule, grading thresholds, cost and downstream authority are unchanged. `PerCoinTruth9256.bindingState9527` exposes the existing result and its absence reason; `binds9256` remains its Boolean wrapper with the same side effects. `SpentMoveDecision9527` is the tested final selection used by NetEdge. No-app and certified states keep the cut; the existing ungraded or missing-context behavior remains advisory. Unknown candidate joins remain explicit. Owner 15 December confirms additive main build authority and the $25-to-$1,000,000 after-cost goal. See the 9527 DATA_MAP section for the controlled comparison and its live-evidence limits.
 
+## R151 amended in 5.0.9956. A run already made never cuts the lane's mandate
+Owner, 31 Dec on 5.0.9955 LIVE: "its not fixed dude by any means", "its interpreting that data wrong". Before: a MANDATE move for a lane without a graded record had the coin's run from its low subtracted, so New_year (+609.4 %), HcweHz (+2964.9 %), ZMASK (+1700.9 %), 4UcMRg (+785.9 %), DARSEY (+323.0 %), P27 (+85.6 %) read 0 % to 2 % left and were refused MANDATE_MOVE_SPENT_9526. After: the lane's mandate is the move priced, uncut, in every lane (NetEdge8030.unshadowMandateMove9683 returns `m.copy(expectedGrossPct = m.uncutGrossPct)`); the cut is noted only. RANGE, H1 and RANGE_SPARSE keep the coin's own room.
+
 ## R151 correction in 5.0.9529
 
 Use the token's remaining estimate for economics. An unavailable or ungraded rejection record supplies no price forecast. Retain the old target as a shadow observation and continue grading missed runners. Preserve independent setup evidence, the separate sniper rule, safety and capital controls. The earlier 9526 and 9527 descriptions are historical.

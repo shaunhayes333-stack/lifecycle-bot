@@ -295,9 +295,10 @@ class Aate9678P0RepairsTest {
         )
         assertEquals(25.0, unshadowed.expectedGrossPct, 0.0)
 
-        // Certified proof (binds == true) preserves the cut; own-chart RANGE/H1 cuts also stay untouched.
+        // V5.0.9956 (R151 amended): a lane mandate is never cut by the coin's own run, certified or not; own-chart RANGE/H1
+        //    cuts stay untouched.
         assertEquals(
-            3.6,
+            25.0,
             com.lifecyclebot.engine.truth.NetEdge8030.unshadowMandateMove9683(
                 mint = "E5qmdWMint9683",
                 lane = "MOONSHOT",

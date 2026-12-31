@@ -560,14 +560,15 @@ object NetEdge8030 {
         // grades MANDATE cuts (SpentMove9526.cutDecides9526), so 9697's RANGE extension could never be certified: it switched the
         // coin's own remaining move off for good and costed a coin at its hour high on the whole hour it had already run.
         if (m.basis != "MANDATE" || !m.uncutGrossPct.isFinite() || m.uncutGrossPct <= m.expectedGrossPct) return m
-        val l = lane.trim().uppercase()
-        val proof = proofOverride9685 ?: run {
-            val laneGraded = try { LaneGrade9077.DESIGNS_9077.containsKey(l) } catch (_: Throwable) { false }
-            if (!laneGraded) SpentMove9526.Proof9527.LANE_NOT_GRADED else try {
-                PerCoinTruth9256.bindingState9527(SpentMove9526.DOOR_9526, mint, l, nowMs, setup)
-            } catch (_: Throwable) { SpentMove9526.Proof9527.LIVE_UNGRADED }
-        }
-        return if (!proof.binds) m.copy(expectedGrossPct = m.uncutGrossPct) else m
+        // V5.0.9956 (R151 amended) — owner 31 Dec on 5.0.9955 LIVE: "its not fixed dude by any means", "its interpreting that data
+        //    wrong". The cut took the coin's own run off the lane's fixed mandate and called the rest its remaining move: a coin
+        //    that had already run the lane's number read 0 % left and could never clear its cost. It bound only where the lane has
+        //    no graded record (STANDARD) and refused, at its own start of a run still going: New_year (m53ZCH, run +609.4 %, left
+        //    +0.0 %), HcweHz/ZOLO (+2964.9 %, left +1.8 %; +2242 % in the runners table), ZMASK (5cR3u3, +1700.9 %, left +1.1 %),
+        //    4UcMRg (+785.9 %), DARSEY (+323.0 %), P27 (+85.6 %). A run already made is the coin's own momentum, not a used-up
+        //    target. The lane's mandate is the move priced, uncut, for every lane; the cut stays on the record (spentCutGraded9526).
+        //    A move priced on the coin's own hour (RANGE, H1, RANGE_SPARSE) keeps its own room to its own high, as before.
+        return m.copy(expectedGrossPct = m.uncutGrossPct)
     }
 
     /**

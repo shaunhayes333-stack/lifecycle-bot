@@ -1,15 +1,12 @@
 {
-  "version": "5.0.9955",
-  "baseline": "73042ed3f801f870d08522868b69b56989e611bf",
+  "version": "5.0.9956",
+  "baseline": "538ddf3098fb878a9341f47869fe4568a5051b64",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Per the owner's hard rule, the agreement, base and lane pockets (pooled cohort records) carry no buy and are not loaded; 5.0.9793's buys used none of them, and their startup load was 1,442 MB of one thread's allocation on 5.0.9951.",
-  "authority": {
-    "entry": "CandidateAdmission8136 market evidence no longer includes the three pockets; ExploreLive8733 admits no explore buy; LaneHunter7297's pocket match reads only the coin's own forming read.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "A coin's run from its low is its own momentum, not its remaining move used up: pricing the lane mandate uncut lets New_year, HcweHz, ZMASK and the other 9955 MANDATE_MOVE_SPENT refusals reach the chart, cost and safety checks that still decide them. Also repairs the four CI source pins 9952 and 9955 broke.",
+  "authority": "Shauno 31 Dec 2026: 'its not fixed dude by any means', 'its interpreting that data wrong'; R151 amended.",
   "regression_risks": [
-    "An unread-LP coin is no longer bought at explore size; a coin whose only admitting record was a pocket is not admitted (none of 5.0.9793's buys was)."
+    "A coin that has run far may still be bought into its top; the chart wait (R930/R954), the at-the-top thin read and the coin's own cost still refuse it.",
+    "CI pins changed only to the new live source lines."
   ],
   "metrics": {
     "discovery": {
@@ -99,23 +96,17 @@
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8874AgreementPocketTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreLive8733.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8939CarefulCohortTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8961PocketDiscoveryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8934LanePocketTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchScan9385.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9449OneReadForEveryPocketTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8874AgreementPocketTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "793578203220e70bfe545320d341cdc4c1ec910bfb448a49663ff4058fa4505e",
+    "tested_change": "2c3b81301327b3e71feb9782cc440f1574fe3de708fdab6bb80f486c814bd3ed",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9793 reports: no buy carried a pocket.",
-    "5.0.9951: ResearchScan9385 parsed 213,240 rows, 1,442 MB own.",
-    "No phone run of 5.0.9955 exists."
+    "5.0.9955 report 185234: MANDATE_MOVE_SPENT_9526 refused New_year m53ZCH run +609.4% left +0.0%, HcweHz run +2964.9% left +1.8%, ZMASK 5cR3u3 run +1700.9% left +1.1%, 4UcMRg +785.9% left +2.1%, DARSEY +323.0% left +0.0%, P27 +85.6% left +0.0%, SKYNET +107.7% left +2.0%.",
+    "No phone run of 5.0.9956 exists."
   ]
 }

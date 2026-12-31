@@ -5012,6 +5012,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
           "contains": "if (m.basis != \"MANDATE\" || !m.uncutGrossPct.isFinite() || m.uncutGrossPct <= m.expectedGrossPct) return m"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "contains": "        return m.copy(expectedGrossPct = m.uncutGrossPct)\n    }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "absent": "return if (!proof.binds) m.copy(expectedGrossPct = m.uncutGrossPct) else m"
         }
       ],
       "history": [
@@ -5050,6 +5058,12 @@
           "change": "The consumed move is measured from the base the coin last made: twelve or more traded minutes of the last fifteen inside 1.6x.",
           "datamap": "## 5.0.9727. The chart is read as it is now (R207, R177, R20, R151)",
           "approval": "Owner, 24 December 2026: \"reassess rules as you go\"; \"you can modify anyrule that is costing money and good trades\"; the cumulative engineering repair order (\"follow the attached exactly\")."
+        },
+        {
+          "version": "5.0.9956",
+          "change": "A coin's run never cuts the lane mandate in any lane; the spent cut is noted only. Refused on 9955: New_year +609%, HcweHz +2965%, ZMASK +1701%, 4UcMRg +786%, DARSEY +323%, P27 +86%.",
+          "datamap": "5.0.9956",
+          "approval": "Shauno 31 Dec: 'its interpreting that data wrong'"
         }
       ]
     },

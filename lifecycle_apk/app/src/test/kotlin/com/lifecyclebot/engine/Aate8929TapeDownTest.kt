@@ -96,8 +96,9 @@ class Aate8929TapeDownTest {
         assertFalse(ExploreLive8733.pairFlowPasses8929(fading, 60.0, 2.0, now))
         assertNull("counts the pair did not carry", ExploreLive8733.pairSigns8929(flow(-1, 3, 10, 10), 60.0, 2.0))
         val s = src("engine/truth/ExploreLive8733.kt")
-        assertTrue(s.contains("if (flow != null) {\n            if (!flowPasses8928(flow, holders))"))
-        assertTrue(s.contains("val created = pair?.pairCreatedAtMs8417?.takeIf { it > 0L } ?: 0L"))
+        // V5.0.9955 (R955): the explore path that read the pool's own counts admitted only on a pooled pocket; it buys nothing now
+        assertTrue(s.contains("internal fun pairFlowPasses8929("))
+        assertTrue(s.contains("why8928(\"NO_PER_COIN_ADMISSION_9955\")"))
     }
 
     @Test fun aReceiptRebuildSellsExactlyTheOpenLot() {
