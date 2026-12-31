@@ -34,6 +34,8 @@ object TradeRing9958 {
 
     private class Coin(val mint: String) {
         var cls = -1; var slot = -1; var count = 0; var lastAt = 0L; var seeded = false
+        /** V5.0.9968 — when this run first held a trade of the coin (receipt time). */
+        val firstAt = System.currentTimeMillis()
         /** V5.0.9959 — the coin's own venues (pool or curve addresses), index + 1 in the key word's bits 1..7; 0 for none. */
         var venues: Array<String?>? = null
         fun venueIndex(v: String): Long {
@@ -82,6 +84,7 @@ object TradeRing9958 {
     /** LaunchHour8628.trade: one executed trade of [mint] at chain [at] at price [px] (SOL per token). */
     fun add9958(mint: String, at: Long, px: Double, sol: Double, buy: Boolean, wallet: String, sig: String, venue: String = "") {
         if (mint.isBlank() || at <= 0L || !(px > 0.0) || !px.isFinite()) return
+        CoinCorpus9968.start9968()   // V5.0.9968 (R627): the corpus writer, started once
         val key = key9958(sig, buy); val wid = walletId9958(wallet)
         synchronized(lock) {
             val c = coins[mint] ?: Coin(mint).also { coins[mint] = it; if (bornThisRun(mint, at)) it.seeded = true }
@@ -223,6 +226,19 @@ object TradeRing9958 {
      */
     fun held9960(mint: String, fromMs: Long, s: Scratch9958): Int = rowsHeld(mint, fromMs, s)
 
+    /**
+     * V5.0.9968 (R627) — coins whose last trade reached this run more than [idleMs] before [nowMs], with when this run first held
+     * a trade of each, at most [max]: the corpus writer's candidates (CoinCorpus9968).
+     */
+    fun idle9968(nowMs: Long, idleMs: Long, max: Int): List<Pair<String, Long>> {
+        val out = ArrayList<Pair<String, Long>>()
+        for (c in coins.values) {
+            if (out.size >= max) break
+            if (c.count > 0 && c.lastAt > 0L && nowMs - c.lastAt >= idleMs) out.add(c.mint to c.firstAt)
+        }
+        return out
+    }
+
     /** V5.0.9966 (R625) — the chain time of [mint]'s oldest trade this run holds (never reading the table), 0 for none. */
     fun oldestHeld9966(mint: String): Long = synchronized(lock) {
         val c = coins[mint] ?: return 0L
@@ -308,5 +324,5 @@ object TradeRing9958 {
 
     fun statusLine9958(): String = "tradeRing9958{coins=${coins.size} trades=${held.get()} dup=${dup.get()} evicted=${evicted.get()} " +
         "seeds=${seeds.get()}/${seededRows.get()} reads{rust=${nativeReads.get()} kotlin=${kotlinReads.get()}} KB=${usedBytes() / 1024}} " +
-        TapeCandles9291.statusLine9959()
+        TapeCandles9291.statusLine9959() + " " + CoinCorpus9968.statusLine9968()
 }

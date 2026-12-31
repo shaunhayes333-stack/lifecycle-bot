@@ -1,11 +1,16 @@
 {
-  "version": "5.0.9967",
-  "baseline": "3c40ee462c1bdd4fe7ab64601f86f674403ef442",
+  "version": "5.0.9968",
+  "baseline": "ec31956aa5e2cc90766904f77110ec20792f4c3a",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin carried up by its own buyers past +60% near its high is a markup on its own trades; naming it gives R267 a stage, so a running coin is judged by lane fit and the chart instead of refused as unread.",
-  "authority": "Shauno 31 Dec 2026: 'its interpreting that data wrong'; R407 amended.",
+  "hypothesis": "Every coin's whole tape and launch line survive past 48 h on the phone and leave with the export, at about ten bytes a trade.",
+  "authority": {
+    "entry": "No change: no decision reads the corpus.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "A coin at the top of a run is staged markup; the chart wait, top support and R311 still decide whether it is bought."
+    "The writer's once-a-run read of the trade table's quiet coins runs on a low-priority thread",
+    "Disk use grows to 512 MB"
   ],
   "metrics": {
     "discovery": {
@@ -33,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Held trades checked before a paid page; one wire call per wallet read in flight, 1.5 s reuse.",
-      "measure": "HeliusSwapCandles7819 and SolanaWallet calls, credits and dup10s on the phone against 5.0.9955.",
-      "acceptance": "Paid pages fall to a gap once per coin; SolanaWallet dup10s falls.",
-      "missing": "No phone run of 5.0.9966 exists."
+      "mechanism": "One low-priority thread every 2 minutes; each coin written once from SQLite, encoded in Rust.",
+      "measure": "coinCorpus9968 records, trades, KB and failed on the phone.",
+      "acceptance": "Records grow with heard coins; failed stays 0; no new GC pressure on the trading threads.",
+      "missing": "No phone run of 5.0.9968 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -52,9 +57,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCorpus9968.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
+    "lifecycle_apk/native/aate_core/src/corpus.rs"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -65,23 +70,26 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9966SwapHistoryFromRingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9966WalletReadsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeStage8316.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCorpus9968.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "6ca8d978a7bf546ee4a8c5b9d28ba8e4f2480a05c4164a8ec45d6d636f48998e",
+    "tested_change": "0967790fea0292bf094036e5548d60d5ae27a56605b9670b1868a681ffbf3657",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9955 report 185234: stageUnread9806[refused=968 readByLaunchPhase=84] in 21 min; 4cvzoT (QUALITY, score 67) refused LIVE_STAGE_UNREAD_8711.",
-    "No phone run of 5.0.9967 exists."
+    "Before: trades held 48 h only, nothing per coin exported beyond the table.",
+    "No phone run of 5.0.9968 exists."
   ]
 }

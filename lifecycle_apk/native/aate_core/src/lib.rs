@@ -8,6 +8,7 @@ use core::ffi::c_void;
 mod cases;
 mod chain;
 mod copies;
+mod corpus;
 mod coin_read;
 mod coin_window;
 mod curve;
@@ -22,6 +23,12 @@ mod wallets;
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
+
+/// V5.0.9968 — rustc 1.100's 32-bit ARM core leaves its unwind tables naming this; with panic = "abort" nothing unwinds, so
+/// it is never called. Defined here so the phone has nothing left to supply (build.sh's check).
+#[cfg(target_arch = "arm")]
+#[no_mangle]
+pub extern "C" fn rust_eh_personality() {}
 
 type Env = *mut *const [usize; 232];
 const GET_DIRECT_BUFFER_ADDRESS: usize = 230;
@@ -214,7 +221,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9959 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9968 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -454,5 +461,28 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_ringBar
         let k = match Pinned::<i64>::open(env, keys, lengths[0]) { Some(v) => v, None => return -2 };
         let o = match Pinned::<u64>::open(env, out, lengths[1]) { Some(v) => v, None => return -2 };
         coin_read::ring_bars(words, base as usize, count as usize, start, end, k.all(), o.all())
+    }
+}
+
+/// V5.0.9968 (R627) — one coin's trades as one corpus record (corpus.rs): bytes written into `out`, -1 bad input or too small,
+/// -2 when an array cannot be read.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_corpusEncode(
+    env: Env, _c: *mut c_void, head: *mut c_void, ids: *mut c_void, t: *mut c_void, sol: *mut c_void, tokens: *mut c_void,
+    buy: *mut c_void, wid: *mut c_void, n: i32, seen: *mut c_void, out: *mut c_void, stats: *mut c_void) -> i32 {
+    if n < 0 { return -1; }
+    unsafe {
+        let l = match array_lengths(env, [head, ids, t, sol, tokens, buy, wid, seen, out, stats]) { Some(v) => v, None => return -2 };
+        let h = match Pinned::<i64>::open(env, head, l[0]) { Some(v) => v, None => return -2 };
+        let i = match Pinned::<u8>::open(env, ids, l[1]) { Some(v) => v, None => return -2 };
+        let tt = match Pinned::<i64>::open(env, t, l[2]) { Some(v) => v, None => return -2 };
+        let s = match Pinned::<f64>::open(env, sol, l[3]) { Some(v) => v, None => return -2 };
+        let k = match Pinned::<f64>::open(env, tokens, l[4]) { Some(v) => v, None => return -2 };
+        let b = match Pinned::<u8>::open(env, buy, l[5]) { Some(v) => v, None => return -2 };
+        let w = match Pinned::<i32>::open(env, wid, l[6]) { Some(v) => v, None => return -2 };
+        let se = match Pinned::<u8>::open(env, seen, l[7]) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<u8>::open(env, out, l[8]) { Some(v) => v, None => return -2 };
+        let st = match Pinned::<f64>::open(env, stats, l[9]) { Some(v) => v, None => return -2 };
+        corpus::encode(h.all(), i.all(), tt.all(), s.all(), k.all(), b.all(), w.all(), n as usize, se.all(), o.all(), st.all())
     }
 }

@@ -14145,6 +14145,35 @@
           "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" Coordinator, 31 Dec: serve history from TradeRing9958 first and only pay for a gap once per coin; SolanaWallet: one in-flight read shared by callers and a short cache, balances read fresh right before a trade; keep the values each caller gets identical."
         }
       ]
+    },
+    {
+      "id": "R627_EVERY_COINS_WHOLE_TAPE_KEPT_FOR_THE_LAB_9968",
+      "rule": "CoinCorpus9968 writes every quiet coin's whole trade tape as one Rust-encoded record and one launch line to files/corpus_9968, under 512 MB with the oldest non-runners dropped first; it leaves with the data export and no decision reads it.",
+      "owner": "Owner 31 Dec 2026: \"just make our own rust versions\"",
+      "evidence": "Trades were kept 48 h only; the lab had only the public June-July corpus.",
+      "datamap": "## 5.0.9968. AATE's own pump.fun corpus: every coin's whole trade tape and its launch line, kept past 48 h (R627)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
+          "contains": "CoinCorpus9968.start9968()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCorpus9968.kt",
+          "contains": "internal const val BUDGET_BYTES = 512L shl 20"
+        },
+        {
+          "file": "native/aate_core/src/corpus.rs",
+          "contains": "pub fn encode("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9968",
+          "change": "Added.",
+          "datamap": "## 5.0.9968. AATE's own pump.fun corpus: every coin's whole trade tape and its launch line, kept past 48 h (R627)",
+          "approval": "Owner 31 Dec 2026: \"just make our own rust versions\" Coordinator, 31 Dec: build AATE's own versions of the two public Hugging Face pump.fun datasets (a trade corpus of ~798k launches; a daily launch file) from what the phone already hears: every coin's full tape and a per-launch record, kept beyond 48 h within a fixed disk budget, oldest non-runners dropped first, exportable; data supply only."
+        }
+      ]
     }
   ]
 }
