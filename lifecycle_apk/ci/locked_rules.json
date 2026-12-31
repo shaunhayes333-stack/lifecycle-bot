@@ -14342,6 +14342,43 @@
           "approval": "Owner 31 Dec 2026: \"I fucking told you to flip the processes to newer smarter fsster better code type\"; \"how did the rust work go?\" Coordinator, 31 Dec on 5.0.9973 (868 s): take the next biggest allocation sources into Rust or fix them outright (DNS cache that really caches, grade writes batched off the heap, logger volume); don't touch entry/sizing/hold/stops/exits."
         }
       ]
+    },
+    {
+      "id": "R513_THE_ADVISOR_READS_EACH_COIN_9977",
+      "rule": "The Self-Healing Advisor and the automatic pipeline advisor read the live journal coin by coin (each closed live position's own buy landing, fill against its decision mark, peak, exit trigger and fill, and what it kept) and name a fault only on a coin, telling a buy or landing fault from an entry, exit-timing or give-back fault, with the part that owns it. Neither reads lane or label totals, asks an LLM, or moves a setting by itself. A setting moves only through LlmParameterTuner: never a key whose readers include a file a locked rule checks (GOVERNED_9977, kept in step with ci/locked_rules.json by a test), and any other key only with the coins that show why and a replay of the protected winners and locked losers registered in code for that key; none is registered, so none moves. Apply is offered only for such a proposal.",
+      "owner": "Owner 1 Jan 2027 03:30 (Brisbane): \"fix it\", to the coordinator's read of the Self-Healing Advisor's proposal (stopLossPct +0.5, exitScoreThreshold +5.0 from CORE lane totals); 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
+      "evidence": "1 Jan 03:29 (5.0.9973 live): the advisor offered stopLossPct +0.5 and exitScoreThreshold +5.0 (55 to 60) from \"3 successful buys out of 132 attempts and a -5.36 % return on CORE lane\". CORE's trades that day were JDwf31Ye (+94 %), Ho6Q8Q (+15 %) and GSdYrkMk (+5 %); 3 buys in 132 tries is a buying and landing fault. Its exitScoreThreshold already read 55 against a default of 58, moved by earlier autonomous applies.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LlmParameterTuner.kt",
+          "contains": "if (why9977 != null) { rejected.add(\"$key: $why9977\"); continue }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LlmParameterTuner.kt",
+          "contains": "REPLAYS_9977[key]?.invoke(coins) != true -> \"no replay of the protected winners and locked losers for this setting (R513)\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SelfHealingAdvisor.kt",
+          "contains": "if (!applyable9977(suggestion)) return false to \"a per-coin finding: nothing to apply (R513)\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/AutoPipelineAdvisor6462.kt",
+          "contains": "SelfHealingAdvisor.maybeAutoAdvise(ctx, \"tick6462\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/ui/PipelineHealthActivity.kt",
+          "contains": "if (anyApplyable9977) builder.setPositiveButton(\"Apply ALL\")"
+        }
+      ],
+      "datamap": "## 5.0.9977. The advisor reads each coin and moves no setting by itself (R513)",
+      "history": [
+        {
+          "version": "5.0.9977",
+          "approval": "Owner 1 Jan 2027 03:30 (Brisbane): \"fix it\", to the coordinator's read of the Self-Healing Advisor's proposal (stopLossPct +0.5, exitScoreThreshold +5.0 from CORE lane totals); 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
+          "datamap": "## 5.0.9977. The advisor reads each coin and moves no setting by itself (R513)",
+          "change": "Added."
+        }
+      ]
     }
   ]
 }

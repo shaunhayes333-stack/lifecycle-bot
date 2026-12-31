@@ -8,36 +8,54 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * V5.0.6281 — Self-Healing LLM Advisor.
+ * V5.0.9977 §THE_ADVISOR_READS_EACH_COIN (R513) — the Self-Healing Advisor, rewritten. Owner, 1 Jan 03:30: "fix it", on its
+ * proposal "stopLossPct +0.5, exitScoreThreshold +5.0 (55 to 60)" reasoned from "3 successful buys out of 132 attempts and a
+ * -5.36 % return on CORE lane". Those are lane totals, which the owner has banned (23 Dec: never grade, propose or build from
+ * aggregate data); 3 buys in 132 tries is a buying and landing fault that no stop width changes; and the stop and exit lines
+ * are set on each coin by locked rules. CORE's three trades that day were its three best (JDwf31Ye, Ho6Q8Q, GSdYrkMk).
  *
- * V5.0.6571 — AUTONOMOUS SELF-HEALING (operator: "should be making the
- * required changes in an Autonomous state. not require user intervention").
- * Parsed suggestions now auto-apply through the existing LlmParameterTuner
- * pipeline (same allowlist / step-cap / phase gate / persistence path an
- * LLM TUNE block would use) instead of parking in AdvisorInbox for one-
- * tap accept. AdvisorInbox is still populated for audit visibility so
- * operator can see everything the advisor did without gating on their
- * approval.
- *
- * Cadence:
- *  - On-demand via runNowAsync() (button tap in PipelineHealth).
- *  - Auto: fires when starvation is detected AND ≥ 5 minutes since the
- *    last successful advisory run (see maybeAutoAdvise()).
+ * Before (6281, 6571, 8319): an LLM read the pipeline report (lane and label totals) and its changes to global settings were
+ * applied on their own every 5 minutes, and on Apply. Now:
+ *   - it reads the live journal coin by coin: each closed live position's own buy landing (decision to confirmation, fill
+ *     against its decision mark), its peak, its exit trigger and fill, and what it kept; no lane total or average enters;
+ *   - it names a fault only on a coin, and tells a buy or landing fault from an entry, exit-timing or give-back fault, with
+ *     the part of the bot that owns it;
+ *   - it applies nothing. A setting changes only through LlmParameterTuner's own rule (R513): never a key a locked rule
+ *     governs, and otherwise only with the coins that show why and a replay of the protected winners and locked losers for
+ *     that key; Apply is offered only for such a proposal.
  */
 object SelfHealingAdvisor {
 
     private const val TAG = "SelfHealingAdvisor"
     private const val MIN_INTERVAL_MS = 5L * 60_000L
+    private const val RECENT_POSITIONS_9977 = 12
+    // The bot's own published targets (exec5s9115: decision to confirmation <= 5 s; decisionWindow9145: a buy within 2 %
+    // of its decision price), and the lock standard (R504: a gain of 20 % or more is banked from).
+    private const val LAND_MS_9977 = 5_000L
+    private const val FILL_PCT_9977 = 2.0
+    private const val SELL_SLOW_S_9977 = 5.0
+    private const val SELL_SLIP_PTS_9977 = 3.0
+    private const val SELL_VERY_SLOW_S_9977 = 15.0
+    private const val GIVEBACK_PEAK_9977 = 20.0
+
+    const val FAULT_LANDING_9977 = "BUY_LANDING"
+    const val FAULT_ENTRY_9977 = "ENTRY_AFTER_THE_RUN"
+    const val FAULT_EXIT_LATE_9977 = "EXIT_LATE"
+    const val FAULT_GIVEBACK_9977 = "EXIT_GIVEBACK"
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("SelfHealingAdvisor"))
     private val lastRunMs = AtomicLong(0L)
+    private val findings9977 = AtomicLong(0L)
     @Volatile private var running: Boolean = false
 
+    /**
+     * A finding on named coins ([coins]; [key] is its fault, [delta] 0) or, only from a caller that holds the evidence, a
+     * proposal on a tuner key. [reason] carries each coin's own numbers; [expectedImpact] names the part that owns the fault.
+     */
     data class Suggestion(
         val id: String,
         val createdAtMs: Long,
@@ -46,6 +64,7 @@ object SelfHealingAdvisor {
         val reason: String,
         val expectedImpact: String,
         val severity: String,  // "high"|"med"|"low"
+        val coins: List<String> = emptyList(),
     )
 
     data class RunResult(
@@ -55,10 +74,59 @@ object SelfHealingAdvisor {
         val rawReply: String?,
     )
 
+    /** One closed live position, read from its own journal rows, excursion and execution legs (NaN / -1 = not recorded). */
+    data class Coin9977(
+        val symbol: String, val mint: String, val lane: String, val netPct: Double, val peakPct: Double,
+        val buyLandMs: Long, val buyFillVsDecisionPct: Double, val sellTriggerToFillS: Double, val fillVsTriggerPts: Double,
+        val exitReason: String,
+    )
+
+    /** Pure: the faults [c]'s own numbers show, each with the facts that show it. */
+    fun classify9977(c: Coin9977): List<Pair<String, String>> {
+        val out = ArrayList<Pair<String, String>>(4)
+        val landSlow = c.buyLandMs > LAND_MS_9977
+        val fillWorse = c.buyFillVsDecisionPct.isFinite() && c.buyFillVsDecisionPct > FILL_PCT_9977
+        if (landSlow || fillWorse) out.add(FAULT_LANDING_9977 to listOfNotNull(
+            if (c.buyLandMs >= 0L) "buy decision to confirmation ${"%.1f".format(java.util.Locale.US, c.buyLandMs / 1000.0)} s" else null,
+            if (c.buyFillVsDecisionPct.isFinite()) "fill ${"%+.1f".format(java.util.Locale.US, c.buyFillVsDecisionPct)} % against its decision mark" else null,
+        ).joinToString(", "))
+        if (c.peakPct.isFinite() && c.peakPct < 1.0 && c.netPct.isFinite() && c.netPct < 0.0)
+            out.add(FAULT_ENTRY_9977 to "never green after the buy (peak ${"%+.1f".format(java.util.Locale.US, c.peakPct)} %), closed ${"%+.1f".format(java.util.Locale.US, c.netPct)} %")
+        // a sale that took more than 5 s from its trigger and lost more than 3 pts on it, or whose loss was not recorded, or took over 15 s
+        if (c.sellTriggerToFillS.isFinite() && c.sellTriggerToFillS > SELL_SLOW_S_9977 &&
+            (!c.fillVsTriggerPts.isFinite() || c.fillVsTriggerPts < -SELL_SLIP_PTS_9977 || c.sellTriggerToFillS > SELL_VERY_SLOW_S_9977))
+            out.add(FAULT_EXIT_LATE_9977 to "sale confirmed ${"%.1f".format(java.util.Locale.US, c.sellTriggerToFillS)} s after its trigger" +
+                (if (c.fillVsTriggerPts.isFinite()) ", ${"%+.1f".format(java.util.Locale.US, c.fillVsTriggerPts)} pts against it" else "") + " (${c.exitReason.take(40)})")
+        if (c.peakPct.isFinite() && c.peakPct >= GIVEBACK_PEAK_9977 && c.netPct.isFinite() && c.netPct < c.peakPct / 2.0)
+            out.add(FAULT_GIVEBACK_9977 to "peaked ${"%+.1f".format(java.util.Locale.US, c.peakPct)} %, kept ${"%+.1f".format(java.util.Locale.US, c.netPct)} % (${c.exitReason.take(40)})")
+        return out
+    }
+
+    /** Pure: the part of the bot that owns [fault]. */
+    private fun owner9977(fault: String): String = when (fault) {
+        FAULT_LANDING_9977 -> "Buy path: decision to landing (route, send, fill)"
+        FAULT_ENTRY_9977 -> "Entry: when this coin was bought"
+        FAULT_EXIT_LATE_9977 -> "Sell path: trigger to fill"
+        FAULT_GIVEBACK_9977 -> "Exit line: what this coin's own lock and trail kept"
+        else -> "-"
+    }
+
+    /** Pure: one finding per coin and fault, the newest coins first; a clean coin gives none. */
+    fun findings9977(coins: List<Coin9977>, nowMs: Long): List<Suggestion> = coins.flatMap { c ->
+        classify9977(c).map { (fault, facts) ->
+            Suggestion(id = "${c.mint.take(8)}-$fault", createdAtMs = nowMs, key = fault, delta = 0.0,
+                reason = "${c.symbol} (${c.lane}): $facts", expectedImpact = owner9977(fault),
+                severity = if (c.netPct.isFinite() && c.netPct <= -10.0) "high" else "med", coins = listOf(c.mint))
+        }
+    }
+
+    /** A proposal may be applied only as a tuner key with a non-zero change and the coins that show it (the tuner checks the rest). */
+    fun applyable9977(s: Suggestion): Boolean = LlmParameterTuner.isAllowedKey(s.key) && s.delta.isFinite() && s.delta != 0.0 && s.coins.isNotEmpty()
+
     fun lastRunAtMs(): Long = lastRunMs.get()
     fun isRunning(): Boolean = running
 
-    /** On-demand advisor call. Callback runs on Dispatchers.Main-safe (delegated by caller). */
+    /** On-demand read (the Pipeline Health button). Callback runs off the main thread (the caller posts). */
     fun runNowAsync(ctx: Context, callback: (RunResult) -> Unit) {
         if (running) {
             callback(RunResult(false, "advisor already running", emptyList(), null))
@@ -78,10 +146,7 @@ object SelfHealingAdvisor {
         }
     }
 
-    /**
-     * Called from the bot loop when starvation is detected. Rate-limited
-     * to at most one call every MIN_INTERVAL_MS. Silent on failure.
-     */
+    /** The bot loop (and AutoPipelineAdvisor6462's tick): refresh the per-coin findings at most every [MIN_INTERVAL_MS]. Applies nothing. */
     fun maybeAutoAdvise(ctx: Context, reason: String) {
         val now = System.currentTimeMillis()
         if (now - lastRunMs.get() < MIN_INTERVAL_MS) return
@@ -91,11 +156,8 @@ object SelfHealingAdvisor {
             try {
                 val res = runBlocking(ctx)
                 try {
-                    ForensicLogger.lifecycle(
-                        "SELF_HEALING_ADVISOR_AUTO_RUN_6281",
-                        "reason=$reason suggestions=${res.suggestions.size} ok=${res.ok} err=${res.error ?: "none"}",
-                    )
-                    PipelineHealthCollector.labelInc("SELF_HEALING_ADVISOR_AUTO_RUN_6281")
+                    ForensicLogger.lifecycle("SELF_HEALING_ADVISOR_PER_COIN_9977", "reason=$reason findings=${res.suggestions.size} ok=${res.ok}")
+                    PipelineHealthCollector.labelInc("SELF_HEALING_ADVISOR_PER_COIN_9977")
                 } catch (_: Throwable) {}
             } catch (_: Throwable) {
             } finally {
@@ -106,188 +168,46 @@ object SelfHealingAdvisor {
     }
 
     private suspend fun runBlocking(ctx: Context): RunResult = withContext(Dispatchers.IO) {
-        val report = buildReport()
-        if (report.isBlank()) {
-            return@withContext RunResult(false, "report unavailable", emptyList(), null)
-        }
-        val allowlist = LlmParameterTuner.allowedKeys().joinToString(", ")
-        val systemPrompt = SYSTEM_PROMPT_TEMPLATE.replace("{ALLOW}", allowlist) + "\nRequired proposal fields unit, scope, semantics=additive, effect must match:\n" + LlmParameterTuner.contractSummary8386()
-        val userPrompt = buildUserPrompt(report)
-
-        val reply = try {
-            GeminiCopilot.rawText(userPrompt = userPrompt, systemPrompt = systemPrompt, temperature = 0.35, maxTokens = 900)
-        } catch (t: Throwable) {
-            null
-        }
-        if (reply.isNullOrBlank()) {
-            return@withContext RunResult(false, "llm unavailable", emptyList(), null)
-        }
-
-        val parsed = parseAdvisorReply(reply)
-        if (parsed.isNotEmpty()) {
-            AdvisorInbox.addAll(parsed)
-            // V5.0.6571 — AUTONOMOUS SELF-HEALING.
-            // Auto-apply suggestions instead of waiting for operator tap.
-            // The application path reuses LlmParameterTuner.extractAndApply
-            // so every safety valve — phase gate (bootstrap/learning/mature),
-            // free-range step-cap ramp, allowlist, per-key min/max, per-call
-            // adjustment count — is exactly the same as if the LLM had
-            // emitted a native <<TUNE>>…<<ENDTUNE>> block. AdvisorInbox is
-            // still populated so operator can audit what changed.
-            val applied = try { autoApplySuggestions(ctx, parsed) } catch (_: Throwable) { null }
-            try {
-                ForensicLogger.lifecycle(
-                    "SELF_HEALING_ADVISOR_SUGGESTIONS_6281",
-                    "count=${parsed.size} keys=${parsed.joinToString("|") { it.key }} " +
-                        "autoApplied=${applied?.changes?.size ?: 0} " +
-                        "autoRejected=${applied?.rejected?.size ?: 0}",
-                )
-                PipelineHealthCollector.labelInc("SELF_HEALING_ADVISOR_SUGGESTIONS_6281")
-                if ((applied?.changes?.size ?: 0) > 0) {
-                    PipelineHealthCollector.labelInc("SELF_HEALING_ADVISOR_AUTOAPPLIED_6571")
-                    for (c in applied?.changes.orEmpty()) {
-                        // Every accepted change ticks its own key so the
-                        // operator can see the parameter drift per-metric.
-                        PipelineHealthCollector.labelInc("SELF_HEALING_TUNE_APPLIED_6571|${c.key}")
-                        // Book-keep the corresponding advisor suggestion
-                        // as "applied" so the inbox UI does not offer it
-                        // again as a pending action.
-                        for (s in parsed) if (s.key == c.key) AdvisorInbox.markApplied(s.id)
-                        // V5.0.8319 — self-heal changes are audited and auto-reverted
-                        // (WR/PnL regression within 20 min) like advisor applies.
-                        try {
-                            com.lifecyclebot.engine.truth.AdvisorRegressionMonitor6463.registerApply(
-                                id = parsed.firstOrNull { it.key == c.key }?.id ?: c.key, key = c.key,
-                                deltaApplied = c.newValue - c.oldValue, reason = "selfheal8319:${c.reason.take(120)}",
-                            )
-                        } catch (_: Throwable) {}
-                        ForensicLogger.lifecycle(
-                            "SELF_HEALING_TUNE_APPLIED_6571",
-                            "key=${c.key} old=${c.oldValue} new=${c.newValue} reason=${c.reason.take(120)}",
-                        )
-                    }
-                }
-                for (r in applied?.rejected.orEmpty()) {
-                    PipelineHealthCollector.labelInc("SELF_HEALING_TUNE_REJECTED_6571")
-                    ForensicLogger.lifecycle(
-                        "SELF_HEALING_TUNE_REJECTED_6571",
-                        "detail=${r.take(160)}",
-                    )
-                }
-            } catch (_: Throwable) {}
-        }
-        RunResult(true, null, parsed, reply)
+        val coins = recentCoins9977(ctx)
+        val found = findings9977(coins, System.currentTimeMillis())
+        if (found.isNotEmpty()) AdvisorInbox.addAll(found)
+        findings9977.addAndGet(found.size.toLong())
+        RunResult(true, null, found, "coins=${coins.size} findings=${found.size}")
     }
 
-    /**
-     * V5.0.6571 — convert parsed advisor suggestions into a
-     * <<TUNE>>...<<ENDTUNE>> block and hand it to LlmParameterTuner. All
-     * safety valves (phase gate, step cap, allowlist, per-call adjustment
-     * cap) live inside that path so nothing bypasses them here.
-     */
-    private fun autoApplySuggestions(
-        ctx: Context,
-        suggestions: List<Suggestion>,
-    ): LlmParameterTuner.Applied {
-        if (suggestions.isEmpty()) {
-            return LlmParameterTuner.Applied(cleanedReply = "", changes = emptyList(), rejected = emptyList())
+    /** The newest closed live positions, each from its own rows: one coin's facts, never a lane's. */
+    private fun recentCoins9977(ctx: Context): List<Coin9977> {
+        val tokens = try { synchronized(BotService.status.tokens) { BotService.status.tokens.toMap() } } catch (_: Throwable) { emptyMap() }
+        val journal = (try { BotService.instance?.tradeJournal } catch (_: Throwable) { null }) ?: TradeJournal(ctx)
+        val rows = try { journal.buildLiveJournal(tokens) } catch (_: Throwable) { emptyList() }
+        val byPosition = rows.filter { it.positionId.isNotBlank() }.groupBy { it.positionId }
+        val closed = byPosition.values.mapNotNull { r -> r.firstOrNull { it.side.equals("SELL", true) }?.let { r to it } }
+            .sortedByDescending { it.second.ts }.take(RECENT_POSITIONS_9977)
+        return closed.mapNotNull { (r, sell) -> try { coin9977(r, sell) } catch (_: Throwable) { null } }
+    }
+
+    private fun coin9977(rows: List<TradeJournal.JournalEntry>, sell: TradeJournal.JournalEntry): Coin9977 {
+        var cost = 0.0; var net = 0.0
+        for (e in rows) {
+            if (!(e.side.equals("SELL", true) || e.side.equals("PARTIAL_SELL", true))) continue
+            val a = JournalReceiptAccounting6663.sell(solAmount = e.solAmount, recordedPnl = e.pnlSol, recordedFee = e.feeSol,
+                entryCost = e.entryCostSol, soldCostBasis = e.soldCostBasisSol, grossProceeds = e.grossProceedsSol)
+            if (a.costBasis.isFinite() && a.netGain.isFinite()) { cost += a.costBasis; net += a.netGain }
         }
-        val adjustmentsArr = JSONArray()
-        for (s in suggestions) {
-            if (!AdvisorInbox.isCurrent8391(s)) continue
-            if (AdvisorKeyAuthority8353.isAdvisoryOnly8353(s.key)) continue  // V5.0.8353 — advisory-only, never written
-            adjustmentsArr.put(
-                JSONObject()
-                    .put("key", s.key)
-                    .put("delta", s.delta)
-                    .put("reason", "self-healing:${s.severity}:${s.reason.take(120)}")
-                    .also { LlmParameterTuner.addContract8386(it, s.key, s.delta) },
-            )
-        }
-        val body = JSONObject().put("adjustments", adjustmentsArr).toString()
-        val block = "<<TUNE>>$body<<ENDTUNE>>"
-        return LlmParameterTuner.extractAndApply(ctx, block)
+        val buy = rows.firstOrNull { it.side.equals("BUY", true) }
+        val buyLeg = buy?.let { com.lifecyclebot.engine.truth.ExecTrace9087.legFor9087(it.mint, "BUY", it.ts) }
+        val land = if (buyLeg != null && buyLeg.decidedMs > 0L && buyLeg.confirmMs >= buyLeg.decidedMs) buyLeg.confirmMs - buyLeg.decidedMs else -1L
+        val fill = if (buy != null && buyLeg != null && buyLeg.decisionPx > 0.0 && buy.entryPrice > 0.0) (buy.entryPrice / buyLeg.decisionPx - 1.0) * 100.0 else Double.NaN
+        val sellLeg = com.lifecyclebot.engine.truth.ExecTrace9087.legFor9087(sell.mint, "SELL", sell.ts)
+        val stop = try { com.lifecyclebot.engine.truth.StopFill9441.columns9441(sellLeg, sell.positionId, sell.entryPrice, sell.exitPrice) } catch (_: Throwable) { emptyList() }
+        val peak = com.lifecyclebot.engine.truth.PositionExcursion8082.hold9397(sell.positionId)?.mfePct ?: Double.NaN
+        return Coin9977(symbol = sell.symbol, mint = sell.mint, lane = sell.tradingMode, netPct = if (cost > 0.0) net / cost * 100.0 else Double.NaN,
+            peakPct = peak, buyLandMs = land, buyFillVsDecisionPct = fill,
+            sellTriggerToFillS = stop.getOrNull(2)?.toDoubleOrNull() ?: Double.NaN, fillVsTriggerPts = stop.getOrNull(1)?.toDoubleOrNull() ?: Double.NaN,
+            exitReason = sell.reason)
     }
 
-    private fun buildReport(): String = AdvisorHealth9482.snapshot()
-
-    private fun buildUserPrompt(report: String): String = """
-The live trading bot just published this operational report. You are an
-autonomous tuning advisor. Read the report carefully. If direct evidence is insufficient return {"suggestions":[]}. Never increase pollSeconds or scanIntervalSecs. Identify up to 3
-concrete parameter adjustments that would most improve WR / net PnL /
-throughput without introducing catastrophic risk. Emit ONLY valid JSON.
-
-REPORT:
-$report
-
-Respond with pure JSON — no prose, no code fences — of the shape:
-{
-  "suggestions": [
-    {
-      "key": "<one of the allowed keys>",
-      "delta": <signed number>,
-      "unit": "<required parameter unit>",
-      "scope": "<required parameter scope>",
-      "semantics": "additive",
-      "effect": "<required direction effect>",
-      "severity": "high|med|low",
-      "reason": "<short explanation grounded in a specific metric from the report>",
-      "expected_impact": "<one line, what improves and by how much>"
-    }
-  ]
-}
-
-If nothing needs tuning, return {"suggestions": []}.
-""".trimIndent()
-
-    private fun parseAdvisorReply(reply: String): List<Suggestion> {
-        val jsonText = extractJsonObject(reply) ?: return emptyList()
-        val obj = try { JSONObject(jsonText) } catch (_: Throwable) { return emptyList() }
-        val arr = obj.optJSONArray("suggestions") ?: return emptyList()
-        val out = ArrayList<Suggestion>(arr.length())
-        val now = System.currentTimeMillis()
-        for (i in 0 until arr.length()) {
-            val row = arr.optJSONObject(i) ?: continue
-            val key = row.optString("key").trim()
-            // V5.0.8353 — an owner-only key stays in the proposal as an advisory-only row; it is never applied.
-            val advisoryOnly8353 = AdvisorKeyAuthority8353.isAdvisoryOnly8353(key)
-            if (key.isBlank()) continue
-            if (!advisoryOnly8353 && !LlmParameterTuner.isAllowedKey(key)) continue
-            val delta = row.opt("delta")?.let {
-                when (it) {
-                    is Number -> it.toDouble()
-                    is String -> it.toDoubleOrNull()
-                    else -> null
-                }
-            } ?: continue
-            if (!delta.isFinite() || delta == 0.0) continue
-            if (AdvisorHealth9482.slows(key, delta)) continue
-            if (!advisoryOnly8353 && LlmParameterTuner.proposalError8386(key, delta, row.optString("unit"), row.optString("scope"), row.optString("semantics"), row.optString("effect")) != null) continue
-            val reason = row.optString("reason").trim().take(240)
-            val impact = row.optString("expected_impact").trim().take(160)
-            val severity = row.optString("severity").trim().lowercase().ifBlank { "med" }
-            if (advisoryOnly8353) AdvisorKeyAuthority8353.noteAdvisoryOnly8353(key, delta, reason)
-            out.add(
-                Suggestion(
-                    id = UUID.randomUUID().toString().take(8),
-                    createdAtMs = now,
-                    key = key,
-                    delta = delta,
-                    reason = reason,
-                    expectedImpact = impact,
-                    severity = severity,
-                )
-            )
-        }
-        return out
-    }
-
-    private fun extractJsonObject(raw: String): String? {
-        val first = raw.indexOf('{')
-        val last = raw.lastIndexOf('}')
-        if (first < 0 || last <= first) return null
-        return raw.substring(first, last + 1)
-    }
+    fun statusLine9977(): String = "selfHealing9977{mode=PER_COIN findings=${findings9977.get()} pending=${AdvisorInbox.pending().size} applies=tuner_R513_only}"
 
     /**
      * Applies one suggestion by constructing a synthetic <<TUNE>> block
@@ -311,7 +231,8 @@ If nothing needs tuning, return {"suggestions": []}.
         if (suggestions.isEmpty()) return emptyList()
         // The tuner counts effective changes, not attempted/no-op proposals.
         val plan = batchPlan8373(suggestions.map { it.key }, Int.MAX_VALUE).mapIndexed { i, reason ->
-            reason ?: if (!AdvisorInbox.isCurrent8391(suggestions[i])) "superseded or already applied proposal" else null
+            reason ?: if (!applyable9977(suggestions[i])) "a per-coin finding: nothing to apply (R513)"
+                else if (!AdvisorInbox.isCurrent8391(suggestions[i])) "superseded or already applied proposal" else null
         }
         val selected = suggestions.indices.filter { plan[it] == null }
         if (selected.isEmpty()) return plan.map { false to (it ?: "no selection") }
@@ -321,6 +242,7 @@ If nothing needs tuning, return {"suggestions": []}.
                     put("key", suggestions[i].key)
                     put("delta", suggestions[i].delta)
                     put("reason", "advisor:${suggestions[i].reason.take(160)}")
+                    put("coins", JSONArray(suggestions[i].coins))
                     LlmParameterTuner.addContract8386(this, suggestions[i].key, suggestions[i].delta)
                 })
             })
@@ -357,6 +279,7 @@ If nothing needs tuning, return {"suggestions": []}.
     }
 
     fun applySuggestion(ctx: Context, suggestion: Suggestion): Pair<Boolean, String> {
+        if (!applyable9977(suggestion)) return false to "a per-coin finding: nothing to apply (R513)"
         if (!AdvisorInbox.isCurrent8391(suggestion)) return false to "superseded or already applied proposal"
         val jsonBlock = JSONObject().apply {
             put("adjustments", JSONArray().apply {
@@ -364,6 +287,7 @@ If nothing needs tuning, return {"suggestions": []}.
                     put("key", suggestion.key)
                     put("delta", suggestion.delta)
                     put("reason", "advisor:${suggestion.reason}")
+                    put("coins", JSONArray(suggestion.coins))
                     LlmParameterTuner.addContract8386(this, suggestion.key, suggestion.delta)
                 })
             })
@@ -415,27 +339,6 @@ If nothing needs tuning, return {"suggestions": []}.
             false to "no effective change"
         }
     }
-
-    private const val SYSTEM_PROMPT_TEMPLATE = """
-You are the AATE self-healing advisor. You never trade, buy, or sell directly.
-You emit bounded tuning changes for autonomous application through AATE's
-allowlisted parameter tuner. No operator approval is required for an eligible
-change; the tuner still enforces per-key bounds, step caps and persistence.
-Never invent parameter names. Only these keys may be adjusted:
-{ALLOW}
-minLiquidityUsd and walletReserveSol are owner-only (V5.0.8353): you may name them in a suggestion as advice, but
-they are never applied automatically. Never argue that a liquidity block is a fault to tune away.
-
-These refusal labels are the bot working AS DESIGNED and are NOT faults to tune away:
-  EVIDENCE_HOLD_8336 (live held until the lane proves itself in shadow), ENTRY_TIMING_WAIT_8347 (waiting for the
-  lane's proven pullback / confirm entry), NICHE_ONLY_8351 (lane trades only its proven niche), LEGACY_8114_REFUSED,
-  HARD_SAFETY, EXPLORE_SHADOW_* and EVIDENCE_SHADOW_*. Never propose a change whose purpose is to let more candidates
-  past these. Ground every change in realised live closes or the shadow books (Evidence shadow / Explore shadow lines).
-
-Prioritise the highest-impact fix. Ground every reason in a specific
-number from the report. Prefer small deltas (single digits or fractions).
-Never respond with anything other than one JSON object.
-"""
 }
 
 /** In-memory + lightweight persisted inbox of pending advisor suggestions. */

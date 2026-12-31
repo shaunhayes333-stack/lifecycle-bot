@@ -19,6 +19,7 @@ import org.json.JSONObject
  *  - LLM can NEVER flip paperMode, change wallet/keys, or disable safety caps.
  *  - Only parameters in ALLOWED_SPECS are touchable, each with its own clamp.
  *  - Max 3 adjustments per reply.
+ *  - V5.0.9977 (R513): never a key a locked rule governs; any other key only with named coins and its replay ([evidence9977]).
  */
 object LlmParameterTuner {
 
@@ -204,6 +205,25 @@ object LlmParameterTuner {
         "$key: unit=${it.unit}, scope=${it.scope}, semantics=additive, plus=${it.increasingEffect}, minus=${it.decreasingEffect}; ${it.precedence}"
     } }.joinToString("\n")
 
+    // ── V5.0.9977 §NO_SETTING_MOVES_ON_A_LANE_TOTAL (R513) — owner, 1 Jan 03:30: "fix it", on the Self-Healing Advisor's
+    //    "stopLossPct +0.5, exitScoreThreshold +5.0" reasoned from CORE's lane totals. Every route that moves a setting comes
+    //    here (the advisor's Apply, its old autonomous apply, AutoPipelineAdvisor6462, the chat and sentience replies, the
+    //    revert). A key whose readers include a file a locked rule checks never moves here ([GOVERNED_9977]; a test keeps the
+    //    set in step with ci/locked_rules.json). Any other key moves only with the coins that show why and a replay of the
+    //    protected winners and locked losers for that key ([REPLAYS_9977]); no key has one yet, so none moves. A text cannot
+    //    claim a replay: only code registers one. ──
+    internal val GOVERNED_9977 = setOf("stopLossPct", "trailingStopBasePct", "exitScoreThreshold", "partialSellTriggerPct",
+        "topUpMaxCount", "pollSeconds", "scanIntervalSecs")
+    private val REPLAYS_9977: Map<String, (List<String>) -> Boolean> = emptyMap()
+
+    /** Pure: why a change to [key] named on [coins] may not be applied, or null when it may. */
+    fun evidence9977(key: String, coins: List<String>): String? = when {
+        key in GOVERNED_9977 -> "a locked rule governs this setting (R513)"
+        coins.isEmpty() -> "no coins named (R513)"
+        REPLAYS_9977[key]?.invoke(coins) != true -> "no replay of the protected winners and locked losers for this setting (R513)"
+        else -> null
+    }
+
     fun isAllowedKey(key: String): Boolean = ALLOWED_SPECS.containsKey(key)
 
     fun allowedKeys(): List<String> = ALLOWED_SPECS.keys.toList()
@@ -309,6 +329,10 @@ object LlmParameterTuner {
                 rejected.add("$key: not in allowlist")
                 continue
             }
+            // V5.0.9977 (R513) — a setting moves only with the coins that show why and its replay; never one a locked rule governs
+            val coins9977 = entry.optJSONArray("coins")?.let { a -> (0 until a.length()).mapNotNull { j -> a.optString(j).trim().takeIf { it.isNotBlank() } } }.orEmpty()
+            val why9977 = evidence9977(key, coins9977)
+            if (why9977 != null) { rejected.add("$key: $why9977"); continue }
 
             val delta: Double = when (deltaRaw) {
                 is Number -> deltaRaw.toDouble()

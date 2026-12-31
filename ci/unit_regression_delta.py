@@ -15,6 +15,12 @@ import xml.etree.ElementTree as ET
 # 8090 replaces two source-contract tests with assertions for the repaired
 # attribution and HOLD semantics. Both replacements are mandatory release tests.
 RENAMED_TESTS = {
+    # 9977 (R513, owner 1 Jan "fix it"): the advisors move no setting by themselves and ask no LLM; the tests that pinned the
+    # autonomous apply and the LLM re-rank are replaced by the tests that pin their removal.
+    ('com.lifecyclebot.engine.Aate7814AutonomousSelfHealingFromTradeOneTest', 'autonomousAdvisorAppliesInLiveWithoutOperatorApproval'):
+        ('com.lifecyclebot.engine.Aate7814AutonomousSelfHealingFromTradeOneTest', 'noAdvisorMovesASettingByItself9977'),
+    ('com.lifecyclebot.engine.Aate8321AdvisorTunerAuthorityTest', 'advisorAsksLlmWithEmptyBaseAndVotesByDirection'):
+        ('com.lifecyclebot.engine.Aate8321AdvisorTunerAuthorityTest', 'theAutoAdvisorAsksNoLlmAndAppliesNothing9977'),
     # 9923 (R609, amends R272): the Cortex has no say left that comes from pooled records; the three tests that pinned a pooled
     # seat, a paper choice and a graduated overrule are replaced by the tests that pin their removal (named in 9950's CI repair).
     ('com.lifecyclebot.engine.Aate7885CortexTest', 'aPaidFeatureIsBoughtWhileItIsBeingLearned'):

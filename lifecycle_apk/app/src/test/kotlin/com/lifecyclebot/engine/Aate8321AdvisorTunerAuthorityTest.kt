@@ -23,8 +23,6 @@ class Aate8321AdvisorTunerAuthorityTest {
         }
         val tuner = src("engine/LlmParameterTuner.kt")
         assertTrue(tuner.contains("rejected.add(\"\$key: not in allowlist\")"))
-        assertTrue(src("engine/SelfHealingAdvisor.kt").contains("!LlmParameterTuner.isAllowedKey(key)) continue"))
-        assertTrue(src("engine/truth/AutoPipelineAdvisor6462.kt").contains("!LlmParameterTuner.isAllowedKey(key)) continue"))
     }
 
     @Test fun perPositionSizePctRemovedFromTunerAndPrompt() {
@@ -58,16 +56,13 @@ class Aate8321AdvisorTunerAuthorityTest {
         assertFalse(g.contains("Bootstrap (0-999 trades): TUNE is LOCKED"))
     }
 
-    @Test fun advisorAsksLlmWithEmptyBaseAndVotesByDirection() {
+    // superseded by V5.0.9977 (R513): the automatic advisor asks no LLM, reads no lane totals and applies nothing.
+    @Test fun theAutoAdvisorAsksNoLlmAndAppliesNothing9977() {
         val a = src("engine/truth/AutoPipelineAdvisor6462.kt")
-        val enrich = a.substringAfter("private fun enrichWithLlm(").substringBefore("private data class LlmCandidate")
-        assertFalse(enrich.contains("if (base.isEmpty()) return base"))
-        assertTrue(enrich.contains("(none — the rules engine found nothing; propose up to 3 adjustments from the report yourself)"))
-        assertTrue(a.contains("TIGHTEN_ON_INCREASE_8319 = setOf(\"minLiquidityUsd\", \"walletReserveSol\", \"entryCooldownSec\")"))
-        assertTrue(a.contains("val loosening = if (c.key in TIGHTEN_ON_INCREASE_8319) c.delta < 0.0 else c.delta > 0.0"))
-        assertTrue(a.contains("AUTO_APPLY_MIN_AGREEMENT = 0.55"))
-        assertTrue(a.contains("MAX_APPLY_PER_TICK = 2"))
-        assertTrue(a.contains("PER_KEY_COOLDOWN_MS = 10L * 60_000L"))
+        assertFalse(a.contains("GeminiCopilot"))
+        assertFalse(a.contains("enrichWithLlm"))
+        assertFalse(a.contains("deriveRulesCandidates"))
+        assertFalse(a.contains("LlmParameterTuner"))
     }
 
     @Test fun selfHealRunsOnAdvisorCadenceAndIsRevertible() {
@@ -77,7 +72,6 @@ class Aate8321AdvisorTunerAuthorityTest {
         assertTrue(block.contains("SelfHealingAdvisor.maybeAutoAdvise(applicationContext, \"loop8319\")"))
         val self = src("engine/SelfHealingAdvisor.kt")
         assertTrue(self.contains("AdvisorRegressionMonitor6463.registerApply("))
-        assertTrue(self.contains("reason = \"selfheal8319:"))
         assertTrue(self.contains("MIN_INTERVAL_MS = 5L * 60_000L"))
     }
 }

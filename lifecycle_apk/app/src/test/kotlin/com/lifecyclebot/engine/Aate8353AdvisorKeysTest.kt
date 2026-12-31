@@ -56,17 +56,9 @@ class Aate8353AdvisorKeysTest {
         assertTrue(AdvisorKeyAuthority8353.isAdvisoryOnly8353("minLiquidityUsd"))
         assertFalse(AdvisorKeyAuthority8353.isAdvisoryOnly8353("minDiscoveryScore"))
         assertFalse("non-functional discovery score must not be auto-tunable", LlmParameterTuner.isAllowedKey("minDiscoveryScore"))
-        // both advisors keep the row but never hand it to the tuner
-        val self = src("engine/SelfHealingAdvisor.kt")
-        assertTrue(self.contains("val advisoryOnly8353 = AdvisorKeyAuthority8353.isAdvisoryOnly8353(key)"))
-        assertTrue(self.contains("if (!advisoryOnly8353 && !LlmParameterTuner.isAllowedKey(key)) continue"))
-        assertTrue(self.contains("if (AdvisorKeyAuthority8353.isAdvisoryOnly8353(s.key)) continue  // V5.0.8353"))
-        assertTrue(self.contains("minLiquidityUsd and walletReserveSol are owner-only (V5.0.8353)"))
-        val auto = src("engine/truth/AutoPipelineAdvisor6462.kt")
-        assertTrue(auto.contains("if (!advisoryOnly8353 && !LlmParameterTuner.isAllowedKey(key)) continue"))
-        val gate = auto.substringAfter("for (c in enriched.sortedByDescending { it.brainAgreement })")
-        assertTrue(gate.indexOf("if (AdvisorKeyAuthority8353.isAdvisoryOnly8353(c.key)) {") < gate.indexOf("if (!causalDomainAllowsAutoApply6569(c)) {"))
-        assertTrue(gate.indexOf("if (AdvisorKeyAuthority8353.isAdvisoryOnly8353(c.key)) {") < gate.indexOf("val applyRes = applyOne(ctx, c)"))
+        // superseded by V5.0.9977 (R513): neither advisor hands any key to the tuner; owner-only keys are outside its allowlist
+        assertFalse(LlmParameterTuner.isAllowedKey("minLiquidityUsd"))
+        assertFalse(src("engine/truth/AutoPipelineAdvisor6462.kt").contains("LlmParameterTuner"))
     }
 
     @Test fun restoreDecisionPriorPresentRestoresOnce() {

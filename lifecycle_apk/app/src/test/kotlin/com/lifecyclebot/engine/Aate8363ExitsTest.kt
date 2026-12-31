@@ -134,7 +134,6 @@ class Aate8363ExitsTest {
         assertEquals(100.0, restore.to, 0.0)
         val auto = src("engine/truth/AutoPipelineAdvisor6462.kt")
         assertFalse("no forced agreement for a slippage decrease", auto.contains("\"perPositionSizePct\", \"slippageBps\", \"trailingStopBasePct\""))
-        assertTrue(auto.contains("c.key in setOf(\"perPositionSizePct\", \"trailingStopBasePct\"))"))
         val ka = src("engine/AdvisorKeyAuthority8353.kt")
         assertTrue(ka.contains("KEY_SLIPPAGE_8363 -> cfg.copy(slippageBps = Math.round(v).toInt())"))
         assertTrue(ka.contains("val current = currentValue8363(cfg, key)"))

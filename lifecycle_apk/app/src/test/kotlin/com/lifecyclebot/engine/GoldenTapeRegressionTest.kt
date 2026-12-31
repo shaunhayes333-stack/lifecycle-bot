@@ -9268,7 +9268,7 @@ class GoldenTapeRegressionTest {
         assertTrue("6568 typed immutable entry policy evidence", snapshot.contains("entryPolicySnapshotId") && snapshot.contains("v3Components") && snapshot.contains("brainConsensusVerdict") && snapshot.contains("policyProbability") && snapshot.contains("specialistContributions") && snapshot.contains("sizingMultipliers") && snapshot.contains("authorizationReason"))
         assertTrue("6568 every-25 close causal report", snapshot.contains("rows.size % 25 == 0") && snapshot.contains("MEME_WINNER_LOSER_CAUSAL_REPORT_6568"))
         assertTrue("6568 persisted bounded causal learner", snapshot.contains("meme_causal_learning_6568") && snapshot.contains("while (rows.size > 100)") && snapshot.contains("ensureRestored"))
-        assertTrue("6568 integrity diagnostics cannot mutate strategy", advisor.contains("ADVISOR_INTEGRITY_DIAGNOSTIC_ONLY_6568") && !advisor.contains("""Candidate("entryCooldownSec", +3.0""") && !advisor.contains("PENDING_ENTRY_LEAKED_INTO_OPEN_6461=$" + "pendingLeaks — throttle entries"))
+        assertTrue("6568 integrity diagnostics cannot mutate strategy", !advisor.contains("LlmParameterTuner") && !advisor.contains("""Candidate("entryCooldownSec", +3.0""") && !advisor.contains("PENDING_ENTRY_LEAKED_INTO_OPEN_6461=$" + "pendingLeaks — throttle entries"))
         assertTrue("6568 invalid terminals forensic only", eligibility.contains("FORENSIC_ONLY_$" + "invalid") && journal.contains("JOURNAL_STRATEGY_LEARNING_QUARANTINED_6568"))
         assertTrue("6568 one canonical causal consumer", bridge.contains("deliverToMemeCausalLearning6568") && bridge.contains("DamageControlGate.noteOutcome") && !journal.contains("TacticSwitcher.onTradeClosed(layer, band, pnlPctLearn)"))
         assertTrue("6568 WR/PF remains in research only", snapshot.contains("if (wr>=0.15 && pf>=0.5)") && snapshot.contains("0.70 else 0.20") && !sizer.contains("MemeCausalLearning6568.sizeMultiplier"))
@@ -9293,7 +9293,7 @@ class GoldenTapeRegressionTest {
         assertTrue("6569 bounded Crypto shared-intelligence work",   // V5.0.8961 moved the bound of 25 into the record-first ordering
             crypto.contains("val topDyn = CryptoSignalPriority8961.order(uniqueDynSignals6567, 25,") &&
                 java.io.File("src/main/kotlin/com/lifecyclebot/perps/CryptoSignalPriority8961.kt").readText().contains(".take(limit.coerceAtLeast(0))"))
-        assertTrue("6569 advisor causal-domain isolation", advisor.contains("ADVISOR_CROSS_DOMAIN_MUTATION_BLOCKED_6569") && advisor.contains("REPLAY_DRIVEN_ENTRY_COOLDOWN_ROLLED_BACK_6569") && !advisor.contains("""Candidate("entryCooldownSec", +3.0"""))
+        assertTrue("6569 advisor causal-domain isolation", !advisor.contains("LlmParameterTuner") && advisor.contains("REPLAY_DRIVEN_ENTRY_COOLDOWN_ROLLED_BACK_6569") && !advisor.contains("""Candidate("entryCooldownSec", +3.0"""))
         assertTrue("6569 leveraged terminal proceeds and quarantine",
             crypto.contains("val settlementPnl6486 = pos.getPnlSol()") &&
                 crypto.contains("CanonicalPaperTransaction6486.close(") &&

@@ -672,7 +672,7 @@ class PipelineHealthActivity : AppCompatActivity() {
                     return@post
                 }
                 if (res.suggestions.isEmpty()) {
-                    Toast.makeText(this, "Advisor: nothing to tune right now — bot looks healthy.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Advisor: no coin shows a fault in its recent live trades.", Toast.LENGTH_LONG).show()
                     return@post
                 }
                 showAdvisorDialog(res.suggestions)
@@ -696,25 +696,38 @@ class PipelineHealthActivity : AppCompatActivity() {
             Toast.makeText(this, "Advisor: no pending suggestions.", Toast.LENGTH_SHORT).show()
             return
         }
+        // V5.0.9977 (R513) — findings name coins and the part that owns the fault; Apply only for a proposal the tuner can take
         val labels = suggestions.map { s ->
             val severity = when (s.severity) {
                 "high" -> "🔴"
                 "med"  -> "🟠"
                 else   -> "🟡"
             }
-            val delta = if (s.delta >= 0) "+${s.delta}" else s.delta.toString()
-            "$severity ${s.key} $delta\n  ${s.reason}\n  → ${s.expectedImpact}"
+            if (com.lifecyclebot.engine.SelfHealingAdvisor.applyable9977(s)) {
+                val delta = if (s.delta >= 0) "+${s.delta}" else s.delta.toString()
+                "$severity ${s.key} $delta\n  ${s.reason}\n  → ${s.expectedImpact}"
+            } else "$severity ${s.key}\n  ${s.reason}\n  → ${s.expectedImpact}"
         }.toTypedArray()
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("🩺 Self-Healing Advisor (${suggestions.size})")
+        val anyApplyable9977 = suggestions.any { com.lifecyclebot.engine.SelfHealingAdvisor.applyable9977(it) }
+        val builder = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("🩺 Self-Healing Advisor, coin by coin (${suggestions.size})")
             .setItems(labels) { _, which ->
                 val chosen = suggestions[which]
-                val (ok, msg) = com.lifecyclebot.engine.SelfHealingAdvisor.applySuggestion(applicationContext, chosen)
-                showAdvisorApplyResult(chosen, ok, msg, remainingReopen = true)
+                if (com.lifecyclebot.engine.SelfHealingAdvisor.applyable9977(chosen)) {
+                    val (ok, msg) = com.lifecyclebot.engine.SelfHealingAdvisor.applySuggestion(applicationContext, chosen)
+                    showAdvisorApplyResult(chosen, ok, msg, remainingReopen = true)
+                } else showAdvisorDialog(suggestions)
             }
-            .setPositiveButton("Apply ALL") { _, _ ->
-                applyAllAdvisorSuggestions(suggestions)
-            }
+        if (anyApplyable9977) builder.setPositiveButton("Apply ALL") { _, _ ->
+            applyAllAdvisorSuggestions(suggestions.filter { com.lifecyclebot.engine.SelfHealingAdvisor.applyable9977(it) })
+        } else builder.setPositiveButton("Copy") { _, _ ->
+            try {
+                val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("AATE advisor", labels.joinToString("\n\n")))
+                Toast.makeText(this, "Copied ${suggestions.size} finding(s)", Toast.LENGTH_SHORT).show()
+            } catch (_: Throwable) {}
+        }
+        builder
             .setNegativeButton("Dismiss all") { _, _ ->
                 for (s in suggestions) com.lifecyclebot.engine.AdvisorInbox.dismiss(s.id)
                 Toast.makeText(this, "Dismissed ${suggestions.size} suggestion(s)", Toast.LENGTH_SHORT).show()

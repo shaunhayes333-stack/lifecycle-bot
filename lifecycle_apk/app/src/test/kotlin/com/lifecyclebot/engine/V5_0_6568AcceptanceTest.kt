@@ -77,9 +77,8 @@ class V5_0_6568AcceptanceTest {
         val bridge=File("src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt").readText()
         val snap=File("src/main/kotlin/com/lifecyclebot/engine/truth/EntryStrategySnapshot6450.kt").readText()
         val sizer=File("src/main/kotlin/com/lifecyclebot/engine/SmartSizer.kt").readText()
-        assertTrue(advisor.contains("ADVISOR_INTEGRITY_DIAGNOSTIC_ONLY_6568"))
+        assertFalse(advisor.contains("LlmParameterTuner"))   // superseded by V5.0.9977 (R513): the advisor moves no setting at all
         assertFalse(advisor.contains("""Candidate("entryCooldownSec", +3.0"""))
-        assertTrue(advisor.contains("ADVISOR_CROSS_DOMAIN_MUTATION_BLOCKED_6569"))
         assertTrue(advisor.contains("REPLAY_DRIVEN_ENTRY_COOLDOWN_ROLLED_BACK_6569"))
         assertTrue(journal.contains("JOURNAL_STRATEGY_LEARNING_QUARANTINED_6568"))
         assertTrue(bridge.contains("MemeCausalLearning6568") && bridge.contains("DamageControlGate.noteOutcome"))

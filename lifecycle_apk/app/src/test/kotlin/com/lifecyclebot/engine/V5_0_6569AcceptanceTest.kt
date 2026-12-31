@@ -47,8 +47,7 @@ class V5_0_6569AcceptanceTest {
 
     @Test fun advisor_domains_and_replay_rollback_cannot_mutate_strategy_from_integrity() {
         val advisor=src("engine/truth/AutoPipelineAdvisor6462.kt")
-        assertTrue(advisor.contains("ADVISOR_CROSS_DOMAIN_MUTATION_BLOCKED_6569"))
-        assertTrue(advisor.contains("strategyKeys6569") && advisor.contains("integrityTerms6569"))
+        assertFalse(advisor.contains("LlmParameterTuner"))   // superseded by V5.0.9977 (R513): no cross-domain mutation is possible
         assertTrue(advisor.contains("REPLAY_DRIVEN_ENTRY_COOLDOWN_ROLLED_BACK_6569"))
         assertTrue(advisor.contains("BotConfig().entryCooldownSec"))
         assertFalse(advisor.contains("""Candidate("entryCooldownSec", +3.0"""))

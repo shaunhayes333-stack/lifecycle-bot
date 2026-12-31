@@ -82,8 +82,7 @@ class Aate8386EvidenceReservationTest {
         assertNotNull(check("percent", "exit", "relative", "easier_exit"))
         assertNotNull(check("score_points", "entry", "additive", "filter_weak_entries"))
         assertTrue(LlmParameterTuner.explain8386("exitScoreThreshold", 69.7749, 69.7249).contains("effective mode change not asserted"))
-        val evidence = com.lifecyclebot.engine.truth.AutoPipelineAdvisor6462.evidenceSections8386("x".repeat(15_000) + "\nEvidence shadow: n=40 positive\nrealised: LIVE n=3 negative")
-        assertTrue(evidence.contains("n=40")); assertTrue(evidence.contains("LIVE n=3"))
+        // superseded by V5.0.9977 (R513): no report extract is sent to an LLM for tuning (evidenceSections8386 removed)
     }
     @Test fun acknowledgementsAndStalePrintsAreNotFreshDelivery() {
         assertFalse(HeliusCurveTape8354.freshEvent8386(0, 0, 100_000))

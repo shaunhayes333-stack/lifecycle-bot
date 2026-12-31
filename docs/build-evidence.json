@@ -1,11 +1,16 @@
 {
-  "version": "5.0.9976",
-  "baseline": "2bba5e983490562c15b18f5fddf0005a459273ea",
+  "version": "5.0.9977",
+  "baseline": "6e37e0ffda165769e4b9ba960494f32c52544ba0",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Main is red on Aate9647LatchedStopDepthTest since 5.0.9973 (a pin counted 4 reads of the latched stop depth; R510 added a fifth on purpose). Updating the pin, with the new read named, makes the build green with no production change; two live winners join the protected replay.",
-  "authority": "Owner standing rule: a CI failure is fixed in the next build before new work. Shauno 1 Jan: 'happy!!!' on 5.0.9973 (3d2rAL).",
+  "hypothesis": "No setting drifts on lane totals; the advisor points at the coin and the part to fix.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No setting moves from the advisors, the chat or the sentience replies."
+  },
   "regression_risks": [
-    "None in production: test pin and protected replay data only."
+    "Settings already moved by earlier autonomous applies (exitScoreThreshold 55 against a default of 58) stay where they are.",
+    "The chat and sentience replies can no longer tune any setting."
   ],
   "metrics": {
     "discovery": {
@@ -52,10 +57,10 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ErrorLogger.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CachedDns9157.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/util/ClockText9975.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LlmParameterTuner.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SelfHealingAdvisor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AutoPipelineAdvisor6462.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/PipelineHealthActivity.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -66,24 +71,26 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9975HeapChurnTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9644ErrorLoggerReservationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8863StartupLoadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9182ExecutionWindowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9647LatchedStopDepthTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7814AutonomousSelfHealingFromTradeOneTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8321AdvisorTunerAuthorityTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SelfHealingAdvisor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AutoPipelineAdvisor6462.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LlmParameterTuner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/PipelineHealthActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "868d551e2b0fef0a37e160772683a66ca07ea48315ba8b4b1a3331a804d5e056",
+    "tested_change": "9865d09be763740f3eb8e20b5fbe6e5d61cae015797fb5aec03a07b255981f05",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Job 164038633947 (5.0.9973): NEW FAILURE Aate9647LatchedStopDepthTest.theVenueHoldReadsTheLatch expected:<4> but was:<5>.",
-    "3d2rAL BUY row in aate_pipeline_20270101_032018.txt; JDwf31 BUY row in aate_pipeline_20270101_000123.txt."
+    "1 Jan: the advisor proposed two global settings from CORE's totals; now it names Forever (exit late), 3d2rAL and JDwf31Ye (buy landing), Smile.dog (entry) from their own rows.",
+    "No phone run of 5.0.9977 exists."
   ]
 }

@@ -24,16 +24,14 @@ class Aate7814AutonomousSelfHealingFromTradeOneTest {
         assertTrue(s.contains("TUNER_RAMP_END   = 1 "))
     }
 
-    @Test fun autonomousAdvisorAppliesInLiveWithoutOperatorApproval() {
+    // superseded by V5.0.9977 (R513): no advisor moves a setting by itself; a setting moves only through the tuner's rule.
+    @Test fun noAdvisorMovesASettingByItself9977() {
         val advisor = src("engine/truth/AutoPipelineAdvisor6462.kt")
         val self = src("engine/SelfHealingAdvisor.kt")
-        val cfg = src("data/BotConfig.kt")
-        assertTrue(advisor.contains("default: autonomous in PAPER and LIVE"))
-        assertTrue(advisor.contains("cfg?.autoPipelineAdvisorEnabled ?: true"))
-        assertTrue(advisor.contains("applyOne(ctx, c)"))
-        assertTrue(self.contains("autoApplySuggestions(ctx, parsed)"))
-        assertTrue(self.contains("No operator approval is required"))
-        assertTrue(cfg.contains("autoPipelineAdvisorEnabled: Boolean = true"))
+        assertFalse(advisor.contains("LlmParameterTuner.extractAndApply"))
+        assertFalse(self.contains("autoApplySuggestions"))
+        assertFalse(self.contains("GeminiCopilot"))
+        assertTrue(advisor.contains("SelfHealingAdvisor.maybeAutoAdvise(ctx, \"tick6462\")"))
     }
 
     @Test fun safetyBoundsAndRollbackRemainIntact() {
@@ -42,8 +40,7 @@ class Aate7814AutonomousSelfHealingFromTradeOneTest {
         assertTrue(tuner.contains("ALLOWED_SPECS"))
         assertTrue(tuner.contains("coerceIn(-spec.maxStep * stepCapMultiplier"))
         assertTrue(tuner.contains("coerceIn(spec.min, spec.max)"))
-        assertTrue(advisor.contains("AUTO_APPLY_MIN_AGREEMENT"))
-        assertTrue(advisor.contains("PER_KEY_COOLDOWN_MS"))
-        assertTrue(advisor.contains("AdvisorRegressionMonitor6463.registerApply"))
+        assertTrue(advisor.contains("autoApplied=0"))
+        assertTrue(tuner.contains("if (why9977 != null) { rejected.add(\"\$key: \$why9977\"); continue }"))
     }
 }

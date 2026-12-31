@@ -1879,3 +1879,9 @@ ErrorLogger writes WARN, ERROR, CRASH and LlmTuner rows at once and the other IN
 
 ## R266 amended in 5.0.9976. 3d2rAL and JDwf31 are protected winners
 Owner 1 Jan on 5.0.9973 LIVE: "happy!!!" (3d2rAL +105.7 %); on 5.0.9969: "much improvement" (JDwf31 +85.5 %). Before: 7 winners in the protected replay. After: 9; a build whose verdict on either buy read changes fails.
+
+## R513. The advisor reads each coin and moves no setting by itself (5.0.9977)
+
+Owner 1 Jan 2027 03:30 (Brisbane): "fix it", to the coordinator's read of the Self-Healing Advisor's proposal (stopLossPct +0.5, exitScoreThreshold +5.0 from CORE lane totals); 23 Dec 2026: "stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule".
+
+Before: an LLM read lane and label totals and global settings (stop %, exit score, cooldowns) were changed by itself every 90 s to 5 min, and on Apply. After: the advisor names faults coin by coin (buy landing, entry, exit timing, give-back) with the part that owns each; no setting moves except through the tuner's rule (never a locked-rule key; others only with named coins and a registered replay, none registered yet). Coins: the 1 Jan proposal came from CORE's totals while JDwf31Ye, Ho6Q8Q and GSdYrkMk were its three trades. Downside: no setting is tuned automatically until a per-coin replay exists for it.
