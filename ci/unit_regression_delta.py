@@ -15,6 +15,14 @@ import xml.etree.ElementTree as ET
 # 8090 replaces two source-contract tests with assertions for the repaired
 # attribution and HOLD semantics. Both replacements are mandatory release tests.
 RENAMED_TESTS = {
+    # 9923 (R609, amends R272): the Cortex has no say left that comes from pooled records; the three tests that pinned a pooled
+    # seat, a paper choice and a graduated overrule are replaced by the tests that pin their removal (named in 9950's CI repair).
+    ('com.lifecyclebot.engine.Aate7885CortexTest', 'aPaidFeatureIsBoughtWhileItIsBeingLearned'):
+        ('com.lifecyclebot.engine.Aate7885CortexTest', 'theFirstBlockScanIsNoLongerGatedByPooledSeats9923'),
+    ('com.lifecyclebot.engine.Aate7915CortexChoiceTest', 'paperChoiceNeverOverridesHardBlocks'):
+        ('com.lifecyclebot.engine.Aate7915CortexChoiceTest', 'theCortexChoosesNoPaperCoin9923'),
+    ('com.lifecyclebot.engine.Aate7955GraduatedAuthorityTest', 'softBlockKeepsHardSafetyAndRugOutOfReach'):
+        ('com.lifecyclebot.engine.Aate7955GraduatedAuthorityTest', 'noPooledCortexOverruleReachesAnyRefusal9923'),
     # 9727 (R206, owner's repair order of 24 December): a lane's own closes no longer raise the bar for a new coin, and every lane
     # has one WAIT margin. The two tests that pinned the old raise and the old margin are replaced by their opposites.
     ('com.lifecyclebot.engine.Aate7936EntryBarsTest', 'aFloorRaiseNeedsTheLanesOwnCloses'):

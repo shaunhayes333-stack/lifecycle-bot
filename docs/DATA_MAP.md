@@ -13650,3 +13650,8 @@ Changed code: engine/truth/OneWalletDrop9948.kt (visibility). Tests: Aate8083Cor
 - Aate8343RunnerGrabTest: its pin read the CORE yield call before 9929 gave it the coin and the clock; the pin now reads the call as it stands.
 - Aate8861RunnerModelTest: the runner model's read must sit beside the tape's store; 9938's drain-guard line put it 733 characters after (bound 700). The bound is 900.
 Changed code: engine/truth/ChainGap9932.kt. Tests: Aate8343RunnerGrabTest, Aate8861RunnerModelTest (Aate9932ChainGapTest unchanged, now passes on the fix).
+
+## 5.0.9951. CI repair 3: the three Cortex tests 9923 replaced are named as replaced (no rule changed)
+
+5.0.9950's CI run: required lane and history tests green; the full suite 15,739 tests, 0 failures, but 3 baseline tests missing, so the historical gate failed: Aate7885CortexTest.aPaidFeatureIsBoughtWhileItIsBeingLearned, Aate7915CortexChoiceTest.paperChoiceNeverOverridesHardBlocks and Aate7955GraduatedAuthorityTest.softBlockKeepsHardSafetyAndRugOutOfReach. 5.0.9923 (R609) removed them with the pooled Cortex authority they pinned and added the tests that pin its removal (theFirstBlockScanIsNoLongerGatedByPooledSeats9923, theCortexChoosesNoPaperCoin9923, noPooledCortexOverruleReachesAnyRefusal9923), but never named the swap. ci/unit_regression_delta.py's RENAMED_TESTS now names each old test's replacement, as 9727 and 9585 did.
+Changed code: ci/unit_regression_delta.py.
