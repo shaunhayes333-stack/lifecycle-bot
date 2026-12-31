@@ -65,6 +65,12 @@ object TapeStage8316 {
             buySharePct >= BUILD_BUY_SHARE_PCT_8316 && netSol > 0.0 &&
                 fromFirstPct <= BUILD_MAX_FROM_FIRST_PCT_8316 && offPeakPct <= BUILD_MAX_OFF_PEAK_PCT_8316 ->
                 if (ageMin.isFinite() && ageMin <= FRESH_MAX_AGE_MIN_8316) Stage.FRESH_LAUNCH else Stage.BASE_START
+            // V5.0.9967 (R407 amended) — owner 31 Dec on 5.0.9955: "its interpreting that data wrong". A coin its own buyers
+            //    were carrying up (buy share 60 %+, net SOL in, within 20 % of its high) but already more than 60 % over its
+            //    first print in the window matched no case here and was left UNKNOWN, so R267 refused it as a coin nobody read
+            //    (9955: stageUnread9806 refused=968 in 21 min). Its own trades name it: a markup.
+            buySharePct >= BUILD_BUY_SHARE_PCT_8316 && netSol > 0.0 && fromFirstPct > BUILD_MAX_FROM_FIRST_PCT_8316 &&
+                offPeakPct <= BUILD_MAX_OFF_PEAK_PCT_8316 -> Stage.CONTROLLED_MARKUP
             else -> null
         }
     }

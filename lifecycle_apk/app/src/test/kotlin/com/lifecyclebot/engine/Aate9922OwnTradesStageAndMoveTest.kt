@@ -38,6 +38,13 @@ class Aate9922OwnTradesStageAndMoveTest {
         assertNull(TapeStage8316.classify8316(tape(now, 40, 14L * 60_000L, 0.40) { 1.0 + it * 0.02 }, now, 150.0))
         // too few trades is still nothing
         assertNull(TapeStage8316.classify8316(base.take(5), now, 150.0))
+        // V5.0.9967: a coin its own buyers carry up past +60 % in the window, near its high, is a markup at any age (was UNKNOWN)
+        val markup = TapeStage8316.classify8316(tape(now, 40, 14L * 60_000L, 0.70) { 1.0 + it * 0.03 }, now, 1_296.0)
+        assertEquals(TokenMetricStageRouter.Stage.CONTROLLED_MARKUP, markup!!.stage)
+        assertEquals(TokenMetricStageRouter.Stage.CONTROLLED_MARKUP, TapeStage8316.stageOf8316(5.0, 150.0, 65.0, 3.0, 300.0))
+        // the same run 25 % off its high, or with sellers ahead, is not named a markup
+        assertNull(TapeStage8316.stageOf8316(22.0, 150.0, 65.0, 3.0, 300.0))
+        assertNull(TapeStage8316.stageOf8316(5.0, 150.0, 55.0, 1.0, 300.0))
         // the life read still outranks the tape: an old coin past its life peak is PAST_PEAK before this read is asked
         val r = File("src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt").readText()
         assertTrue(r.indexOf("pastPeak9603 -> Stage.PAST_PEAK") in 0 until r.indexOf("else -> tape8316?.stage ?: Stage.UNKNOWN"))

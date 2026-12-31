@@ -1,16 +1,11 @@
 {
-  "version": "5.0.9966",
-  "baseline": "70ad7f137a5e4ca2574585244a57d43363d37595",
+  "version": "5.0.9967",
+  "baseline": "3c40ee462c1bdd4fe7ab64601f86f674403ef442",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "No paid history page for a coin whose trades are already held; no repeat wallet read inside 1.5 s.",
-  "authority": {
-    "entry": "Bars from the coin's held trades where a page was bought before; the same wallet values.",
-    "exit": "A balance read after the wallet's own trade is always new.",
-    "accounting": "No change."
-  },
+  "hypothesis": "A coin carried up by its own buyers past +60% near its high is a markup on its own trades; naming it gives R267 a stage, so a running coin is judged by lane fit and the chart instead of refused as unread.",
+  "authority": "Shauno 31 Dec 2026: 'its interpreting that data wrong'; R407 amended.",
   "regression_risks": [
-    "A coin whose live stream dropped mid-window is not read again after its first paid page",
-    "A wallet read can be up to 1.5 s old, as the SOL balance already was"
+    "A coin at the top of a run is staged markup; the chart wait, top support and R311 still decide whether it is bought."
   ],
   "metrics": {
     "discovery": {
@@ -71,23 +66,22 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9966SwapHistoryFromRingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9966WalletReadsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9966WalletReadsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9966SwapHistoryFromRingTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9966SwapHistoryFromRingTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9966SwapHistoryFromRingTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeStage8316.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "17bc0c33e0c40e9417a2151c4acf0c81fca459f74fa1adbca41e39166ffe14d3",
+    "tested_change": "6ca8d978a7bf546ee4a8c5b9d28ba8e4f2480a05c4164a8ec45d6d636f48998e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9955: HeliusSwapCandles7819 305 calls / 30.5k credits; SolanaWallet 756 calls / 521 repeats in 21 min.",
-    "No phone run of 5.0.9966 exists."
+    "5.0.9955 report 185234: stageUnread9806[refused=968 readByLaunchPhase=84] in 21 min; 4cvzoT (QUALITY, score 67) refused LIVE_STAGE_UNREAD_8711.",
+    "No phone run of 5.0.9967 exists."
   ]
 }

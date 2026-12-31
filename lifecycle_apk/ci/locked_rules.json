@@ -13138,6 +13138,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
           "contains": "rangeDense = own9922 != null || StrategyMove8153.dense8153(bars.size, spanMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeStage8316.kt",
+          "contains": "offPeakPct <= BUILD_MAX_OFF_PEAK_PCT_8316 -> Stage.CONTROLLED_MARKUP"
         }
       ],
       "history": [
@@ -13146,6 +13150,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9922. The stage and the expected move read the coin's own trades at any age (R407)",
           "approval": "Owner 31 Dec 2026 (Brisbane): \"build anything thats common sense as you come across it mate\"; \"we should literally be able to build a full chart from birth on any token that hits aate\"; 23 Dec 2026: no code built on aggregate data."
+        },
+        {
+          "version": "5.0.9967",
+          "change": "A coin its own buyers carry up past +60% in the window, near its high, is CONTROLLED_MARKUP (was UNKNOWN and refused by R267 as unread: 968 refusals in 21 min on 9955).",
+          "datamap": "5.0.9967",
+          "approval": "Shauno 31 Dec: 'its interpreting that data wrong'"
         }
       ]
     },

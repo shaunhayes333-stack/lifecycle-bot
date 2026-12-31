@@ -1845,3 +1845,6 @@ HeliusSwapCandles7819 buys no Enhanced history page for a coin whose held trades
 
 ## R626. A wallet read is shared, never a send (5.0.9966)
 SolanaWallet.rpc answers a read that is already on the wire with that answer, and one answered under 1.5 s ago again (each caller its own parsed copy); a send and every post-trade balance reset drop every kept reply; sends, statuses, transactions and blockhashes are never shared. Coordinator, 31 Dec: serve history from TradeRing9958 first and only pay for a gap once per coin; SolanaWallet: one in-flight read shared by callers and a short cache, balances read fresh right before a trade; keep the values each caller gets identical. Evidence: 5.0.9955, 756 calls, 521 repeats inside 10 s. Test: Aate9966WalletReadsTest.
+
+## R407 amended in 5.0.9967. A running coin's own trades name its stage
+Owner, 31 Dec on 5.0.9955: "its interpreting that data wrong". Before: a coin carried up by its own buyers (60 %+ of SOL bought, net in, near its high) but more than 60 % over its first print in the window matched no tape stage and read UNKNOWN; R267 refused 968 live buys in 21 minutes as unread. After: that shape is CONTROLLED_MARKUP, at any age. Still unnamed: 20 %+ off its high, or buyers under 60 % of SOL (prGVMC at its high with more SOL out than in).
