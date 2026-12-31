@@ -20,6 +20,7 @@ mod rows;
 mod slim;
 mod trees;
 mod wallets;
+mod report_copy;
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
@@ -221,7 +222,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9987 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9988 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -484,5 +485,66 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_corpusE
         let o = match Pinned::<u8>::open(env, out, l[8]) { Some(v) => v, None => return -2 };
         let st = match Pinned::<f64>::open(env, stats, l[9]) { Some(v) => v, None => return -2 };
         corpus::encode(h.all(), i.all(), tt.all(), s.all(), k.all(), b.all(), w.all(), n as usize, se.all(), o.all(), st.all())
+    }
+}
+
+const NEW_STRING: usize = 163;
+const GET_STRING_LENGTH: usize = 164;
+const GET_STRING_CRITICAL: usize = 224;
+const RELEASE_STRING_CRITICAL: usize = 225;
+
+/// V5.0.9988 (R632) — ReportBudget8176.forCopy8176 on the report string (report_copy.rs). The string's characters are copied into
+/// `scratch` (a direct buffer) under the shortest critical hold, then everything runs there and the result comes back as a new
+/// string. `info[0]`: 0 done, -3 Kotlin must run it (a text rule could part from the phone's), -4 `scratch` is under `info[1]`
+/// bytes, -2 a buffer could not be read. A null return is never a result.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_reportCopy(
+    env: Env, _c: *mut c_void, raw: *mut c_void, scratch: *mut c_void, info: *mut c_void) -> *mut c_void {
+    unsafe {
+        if env.is_null() || raw.is_null() { return core::ptr::null_mut(); }
+        let table = &**env;
+        let lengths = match array_lengths(env, [info]) { Some(v) => v, None => return core::ptr::null_mut() };
+        if lengths[0] < 2 { return core::ptr::null_mut(); }
+        let set = |code: i32, v: i64| {
+            if let Some(o) = Pinned::<i32>::open(env, info, lengths[0]) {
+                let a = o.all(); a[0] = code; a[1] = if v > i32::MAX as i64 { i32::MAX } else { v as i32 };
+            }
+        };
+        let buf = match words::<u8>(env, scratch) { Some(b) => b, None => { set(-2, 0); return core::ptr::null_mut(); } };
+        let slen: extern "system" fn(Env, *mut c_void) -> i32 = core::mem::transmute(table[GET_STRING_LENGTH]);
+        let n = slen(env, raw);
+        if n < 0 { set(-2, 0); return core::ptr::null_mut(); }
+        let n = n as usize;
+        let get: extern "system" fn(Env, *mut c_void, *mut u8) -> *const u16 = core::mem::transmute(table[GET_STRING_CRITICAL]);
+        let rel: extern "system" fn(Env, *mut c_void, *const u16) = core::mem::transmute(table[RELEASE_STRING_CRITICAL]);
+        let chars = get(env, raw, core::ptr::null_mut());
+        if chars.is_null() && n > 0 { set(-2, 0); return core::ptr::null_mut(); }
+        let text = if n == 0 { &[][..] } else { core::slice::from_raw_parts(chars, n) };
+        let plan = match report_copy::screen(text) {
+            Ok(p) => p,
+            Err(e) => { if !chars.is_null() { rel(env, raw, chars); } set(e, 0); return core::ptr::null_mut(); }
+        };
+        let need = report_copy::needed(&plan);
+        let base = buf.as_mut_ptr();
+        let align = (4 - (base as usize) % 4) % 4;
+        if buf.len() < need + align + 8 {
+            if !chars.is_null() { rel(env, raw, chars); }
+            set(report_copy::ROOM, (need + align + 8) as i64);
+            return core::ptr::null_mut();
+        }
+        let inp = base.add(align) as *mut u16;
+        if n > 0 { core::ptr::copy_nonoverlapping(chars, inp, n); }
+        if !chars.is_null() { rel(env, raw, chars); }
+        let in_bytes = (2 * n + 8 + 3) / 4 * 4;
+        let input = core::slice::from_raw_parts(inp as *const u16, n);
+        let rest = core::slice::from_raw_parts_mut(base.add(align + in_bytes), buf.len() - align - in_bytes);
+        match report_copy::run(rest, &plan, input) {
+            Ok((p, len)) => {
+                set(0, len as i64);
+                let ns: extern "system" fn(Env, *const u16, i32) -> *mut c_void = core::mem::transmute(table[NEW_STRING]);
+                ns(env, p, len as i32)
+            }
+            Err(e) => { set(if e == report_copy::ROOM { report_copy::FALLBACK } else { e }, 0); core::ptr::null_mut() }
+        }
     }
 }

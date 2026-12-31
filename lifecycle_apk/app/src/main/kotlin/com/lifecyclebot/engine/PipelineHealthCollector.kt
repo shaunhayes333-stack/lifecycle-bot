@@ -1764,7 +1764,7 @@ object PipelineHealthCollector {
      * call in the ART-pinned dumpText so that method does not grow.
      */
     private fun appendTop8438(sb: StringBuilder) {
-        sb.append("  ").append(ReportBuild9979.line()).append('\n')   // V5.0.9979 (R629): the previous build's sections by time
+        sb.append("  ").append(ReportBuild9979.line()).append(' ').append(ReportCopy9988.lastLine9988).append('\n')   // V5.0.9979 (R629): the previous build's sections by time; V5.0.9988 (R632): who made the last Copy
         try { sb.append('\n').append(DiagnosisBrief8438.render8438()) } catch (t: Throwable) {
             sb.append("  DIAGNOSIS BRIEF (§8438) FAILED ").append(t.javaClass.simpleName).append('\n')
         }

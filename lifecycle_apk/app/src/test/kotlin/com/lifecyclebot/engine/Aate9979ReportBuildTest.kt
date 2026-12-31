@@ -26,7 +26,7 @@ class Aate9979ReportBuildTest {
         assertTrue(dump.contains("val sb = StringBuilder(ReportBuild9979.capacity())"))
         assertTrue(dump.contains("ReportBuild9979.begin(sb)"))
         assertTrue(phc.contains("return ReportBuild9979.end(sb)"))
-        assertTrue(phc.contains("sb.append(\"  \").append(ReportBuild9979.line()).append('\\n')"))
+        assertTrue(phc.contains("sb.append(\"  \").append(ReportBuild9979.line()).append(' ').append(ReportCopy9988.lastLine9988).append('\\n')"))
         val rb = src("engine/ReportBuild9979.kt")
         assertTrue(rb.contains("android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)"))
         assertTrue("the caller's priority is given back", rb.contains("android.os.Process.setThreadPriority(b.priorPriority)"))

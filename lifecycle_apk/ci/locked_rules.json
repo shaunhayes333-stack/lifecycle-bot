@@ -14636,6 +14636,35 @@
           "approval": "Owner 31 Dec 2026 19:05-19:13 UTC: 'yeah dude wtf'; 'bro every winner the bot ever made needs to go in the l8st'; 'build it in rust obviously'; 'turn it on but the tokens still go to probation or the watchlist like normal'"
         }
       ]
+    },
+    {
+      "id": "R632_THE_READABLE_COPY_IS_MADE_IN_RUST_9988",
+      "rule": "ReportBudget8176.forCopy8176 asks ReportCopy9988 (native report_copy.rs) first; the Kotlin forCopyKotlin8176 stays the reference, runs when Rust cannot, and is compared on the first Copy of each native build.",
+      "owner": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\"",
+      "evidence": "71 to 80 MB of short-lived objects and 100 to 300 ms per Copy on the 9969 and 9973 reports; Rust 0.35 MB, 11 to 49 ms, same text on 25 saved and 1,050 mixed reports.",
+      "datamap": "## 5.0.9988. The report's readable Copy is made in Rust (R632)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ReportBudget8176.kt",
+          "contains": "fun forCopy8176(raw: String): String = ReportCopy9988.copy(raw) ?: forCopyKotlin8176(raw)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ReportCopy9988.kt",
+          "contains": "val k = ReportBudget8176.forCopyKotlin8176(raw)"
+        },
+        {
+          "file": "native/aate_core/src/lib.rs",
+          "contains": "NativeCore9765_reportCopy("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9988",
+          "change": "Added.",
+          "datamap": "## 5.0.9988. The report's readable Copy is made in Rust (R632)",
+          "approval": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\" Coordinator, 1 Jan: report generation in Rust; report text and every field unchanged, proved with a byte diff."
+        }
+      ]
     }
   ]
 }

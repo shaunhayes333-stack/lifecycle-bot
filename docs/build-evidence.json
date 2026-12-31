@@ -1,13 +1,15 @@
 {
-  "version": "5.0.9987",
-  "baseline": "4c50db251db5692627ce05fa42cad750dc613058",
+  "version": "5.0.9988",
+  "baseline": "8c6eb7129152b664adc996eaf64081d056e092d6",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The bot learns from each winner and loser coin by coin: a LIVE buy whose fingerprint has two losing look-alikes, each twice as near as any winner, is refused by name; two winning look-alikes size it up inside the depth caps. On the seed of every live close in the saved reports this refuses no winner and refuses 3yEaii and E9TE8T.",
-  "authority": "Owner 31 Dec 2026: 'yeah dude wtf'; 'bro every winner the bot ever made needs to go in the l8st'; 'build it in rust obviously'; 'turn it on but the tokens still go to probation or the watchlist like normal'. New R409; R257 and R272 amended.",
+  "hypothesis": "A Copy no longer floods the trading heap: the readable copy is made in Rust outside the collector's reach, as the same text.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "A LIVE buy with two losing look-alikes now refuses; on the seed replay no winner does.",
-    "A size-up is bounded by the pool and curve depth and every wallet cap after the final gate; none fires on the seed.",
-    "The native library changes (ABI 9987); a mismatch keeps the Kotlin reference, and a library that does not load answers from Kotlin."
+    "A text rule that parts from the phone's Kotlin: the first Copy of each build compares and keeps the Kotlin on any difference"
   ],
   "metrics": {
     "discovery": {
@@ -35,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Lock hold time of the two sections cut to array copies.",
-      "measure": "Lane wait while the report builds (reportBuild9979 and the lanes' cycle times during a Copy).",
-      "acceptance": "No lane stall during a Copy.",
-      "missing": "No phone run of 5.0.9982 exists."
+      "mechanism": "The copy summary runs in native code on one copied block; one Java string made.",
+      "measure": "reportCopy9988[...] on the report's top line; GC blocking during a Copy.",
+      "acceptance": "reportCopy9988[rust ...] on the phone, no Kotlin fallback on an ordinary report.",
+      "missing": "No phone run of 5.0.9988 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -54,13 +56,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExitBar9983.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExitThresholds8418.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleStrategy.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportCopy9988.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportBudget8176.kt",
+    "lifecycle_apk/native/aate_core/src/report_copy.rs"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,32 +69,29 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9986CoinOwnExitBarsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8176ReportBudgetTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198CompleteReportTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/assets/winner_memory_seed_9987.jsonl": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BuyTape9805.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CaseBook9794.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9987WinnerMemoryTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportBudget8176.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportCopy9988.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "7ee0e012708ad327e29407e221c7c4545db5cef26824b9ac30cad3cec0f41d85",
+    "tested_change": "64ac1b086057fdbb031479b52a48b0979f5e01414969e0808fe9026a9505fe69",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Seed replay, leave-one-coin-out: winners refused 0 of 16 with chart reads; losers refused 3yEaii, E9TE8T; Ho6Q8Q ranked up on 7gbEP2.",
-    "Rust vs Kotlin: 2,000 random queries plus every seed coin, identical.",
-    "No phone run of 5.0.9987 exists."
+    "25 saved reports and 1,050 mixed reports: identical text.",
+    "No phone run of 5.0.9988 exists."
   ]
 }

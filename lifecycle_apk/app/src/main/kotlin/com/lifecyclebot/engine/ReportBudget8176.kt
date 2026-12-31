@@ -117,7 +117,10 @@ object ReportBudget8176 {
      * unreadable (K/R references) and is NOT the copy path. Nothing is lost: the complete uncapped report is always
      * written to the share file ([fullShareNote8198]); trimmed sections are named in the footer.
      */
-    fun forCopy8176(raw: String): String = try {
+    fun forCopy8176(raw: String): String = ReportCopy9988.copy(raw) ?: forCopyKotlin8176(raw)
+
+    /** The Kotlin reference for [forCopy8176]; V5.0.9988 (R632) makes the same text in Rust and runs this only when Rust cannot. */
+    internal fun forCopyKotlin8176(raw: String): String = try {
         budget8176(compact8176(raw), COPY_BUDGET_CHARS_8176)
     } catch (_: Throwable) {
         lineCut8176(raw, COPY_BUDGET_CHARS_8176)
