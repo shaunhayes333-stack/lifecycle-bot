@@ -454,8 +454,9 @@ object WinnerMemory9987 {
     }
 
     /**
-     * V5.0.9991 (R411) — one position read from the wallet's own chain history (ChainBackfill9991): added when the memory holds no
-     * close of that coin within [SAME_CLOSE_MS_9991] of it; a held row without a fingerprint takes its chart read. True when kept.
+     * V5.0.9991 (R411) — one position read from the wallet's own chain history (ChainBackfill9991), or (V5.0.9992, R412) the
+     * phone's journal: added when the memory holds no close of that coin within [SAME_CLOSE_MS_9991] of it; otherwise the held row
+     * takes the facts it had not read ([merged9992]). True when kept.
      */
     private const val SAME_CLOSE_MS_9991 = 10L * 60_000L
     internal fun addChain9991(c: Coin9987): Boolean {
@@ -465,12 +466,25 @@ object WinnerMemory9987 {
             val i = coins.indexOfFirst { it.mint == c.mint && it.closed && kotlin.math.abs(it.closedAtMs - c.closedAtMs) <= SAME_CLOSE_MS_9991 }
             when {
                 i < 0 -> { coins.add(c); c }
-                coins[i].chart.isBlank() && c.chart.isNotBlank() -> coins[i].copy(print = c.print, chart = c.chart).also { coins[i] = it }
-                else -> null
+                else -> merged9992(coins[i], c)?.also { coins[i] = it }
             }
         } ?: return false
         append(kept); repack()
         return true
+    }
+
+    /**
+     * Pure (V5.0.9992): a held close and the same close read again elsewhere: the held row keeps everything it read and takes each
+     * fact it had not (its chart read when it had none, its market cap, its age); null when the second read adds nothing.
+     */
+    internal fun merged9992(held: Coin9987, other: Coin9987): Coin9987? {
+        val v = held.print.v.copyOf()
+        var changed = false
+        if (held.chart.isBlank() && other.chart.isNotBlank()) { other.print.v.copyInto(v); changed = true }
+        for (k in v.indices) if (!v[k].isFinite() && other.print.v[k].isFinite()) { v[k] = other.print.v[k]; changed = true }
+        val chart = if (held.chart.isBlank()) other.chart else held.chart
+        val src = if (other.source.contains("OWNER_LIST") && !held.source.contains("OWNER_LIST")) { changed = true; held.source + "+OWNER_LIST" } else held.source
+        return if (changed) held.copy(print = Print9987(v), chart = chart, source = src) else null
     }
 
     /** The exits' hand-off: what the winners this coin was bought on did in their holds (null when it matched none). */

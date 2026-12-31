@@ -14760,6 +14760,39 @@
           "approval": "Owner 31 Dec 2026: 'bro every winner the bot ever made needs to go in the l8st'; 'we have the sol rpc connection we can check the historical trades surely'"
         }
       ]
+    },
+    {
+      "id": "R412_THE_OLD_BOTS_AND_THE_WHOLE_JOURNAL_9992",
+      "rule": "The winner memory takes every closed position of the phone's whole journal and of every old wallet that signed a journal live buy, read on the free nodes once; each old pump.fun buy carries its share of its own high (only when read back to its birth) and its market cap (recorded, or price x the mint's own supply x SOL's dollar price from the journal); nothing unread is estimated.",
+      "owner": "Owner 31 Dec 2026: 'some of those trades are from old bots but we should be able to f8nd the trades from the value tokens etc'; 'bro every winner the bot ever made needs to go in the l8st'",
+      "evidence": "The owner's list (another chat, 1 Jan) names winners no saved file holds: 84CcPq +371.7 %, the 20 Dec EXPRESS +377.6 % (0.027147 SOL), 37un1jTQ +95.6 %, nFjwR5Pz, sCbp5H, BbGtqv; some from older bots.",
+      "datamap": "## 5.0.9992. The old bots' trades, the whole journal, and each old buy's high and market cap",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainBackfill9991.kt",
+          "contains": "com.lifecyclebot.engine.TradeHistoryStore.getAllTradesFromDb()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainBackfill9991.kt",
+          "contains": "val w = payer9992(j.sig) ?: continue"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainBackfill9991.kt",
+          "contains": "return facts9991(trades, p.buyAtSec, birth, waveRead, highPrice.takeIf { reached } ?: Double.NaN, supply, solUsd)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9992OldBotsTest.kt",
+          "contains": "@Test fun theJournalGivesEveryClosedPositionWithItsOwnMoney()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9992",
+          "change": "New rule: journal + old wallets + old buys' high and market cap into the winner memory.",
+          "datamap": "5.0.9992",
+          "approval": "Owner 31 Dec 2026: 'some of those trades are from old bots but we should be able to f8nd the trades from the value tokens etc'; 'bro every winner the bot ever made needs to go in the l8st'"
+        }
+      ]
     }
   ]
 }

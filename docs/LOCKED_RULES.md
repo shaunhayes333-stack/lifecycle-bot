@@ -1936,3 +1936,7 @@ FgsGuard9990 reads the process's importance every 10 s; a bot meant to run and l
 ## R411 (5.0.9991). Every trade the wallet ever made is read from the chain into the winner memory
 Owner, 31 Dec 2026: "bro every winner the bot ever made needs to go in the l8st"; "we have the sol rpc connection we can check the historical trades surely".
 Before: the memory held what the reports and the phone's week of journal held (216 closes from 15 Dec). After: once per install the wallet's own chain history gives every closed position, with each pump.fun buy's fingerprint read from its curve's trades in the minutes before it, at low priority on the free nodes only.
+
+## R412 (5.0.9992). The old bots' trades and the whole journal go into the winner memory, with each old buy's high and market cap
+Owner, 31 Dec 2026: "some of those trades are from old bots but we should be able to f8nd the trades from the value tokens etc"; "bro every winner the bot ever made needs to go in the l8st".
+Before: the memory read the current wallet's chain history; old buys had no share of their own high or market cap. After: also every closed position of the phone's whole journal, and the history of each old wallet that signed a journal live buy; each old pump.fun buy carries its share of its own high (read back to its birth) and its market cap (recorded, or price x supply x SOL's dollar price from the journal); the owner's named winners are tagged.
