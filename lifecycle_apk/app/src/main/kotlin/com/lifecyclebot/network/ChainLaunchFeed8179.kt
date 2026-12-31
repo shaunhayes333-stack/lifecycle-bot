@@ -955,6 +955,14 @@ object ChainLaunchFeed8179 {
     }
 
     private fun handle8179(text: String) {
+        // V5.0.9964 (R623) — a standard logsNotification is read in place (no JSON tree): 5.0.9955 WS_CHAIN_LAUNCH_9453 42 MB in
+        // 21 min, 20 KB made per frame of about 2.8 KB. A frame with escaped text or an error goes through the tree below.
+        if (text.indexOf("\"logsNotification\"") in 0..80) HeliusCurveTape8354.parseLogsFrame9654(text)?.let { f ->
+            val sub = HeliusCurveTape8354.longAfter9962(text, "\"subscription\":") ?: return@let
+            fastFrames9964.incrementAndGet()
+            notification8179(sub.toInt(), f.sig, f.logs)
+            return
+        }
         val o = NetParseGuard8305.parseObject8305("CHAIN_LAUNCH", text, NetParseGuard8305.FRAME_CAP_TX_8305) ?: return  // V5.0.8305
         if (o.has("id") && !o.has("method")) {
             val id = o.optInt("id", -1)
@@ -978,7 +986,17 @@ object ChainLaunchFeed8179 {
         }
         if (o.optString("method") != "logsNotification") return
         val p = o.optJSONObject("params") ?: return
-        val subId = p.optInt("subscription", -1)
+        val value = p.optJSONObject("result")?.optJSONObject("value")
+        val arr = value?.optJSONArray("logs")
+        val ok = value != null && isNull8179(value.opt("err")) && arr != null
+        notification8179(p.optInt("subscription", -1), value?.optString("signature", "").orEmpty(),
+            if (ok && arr != null) ArrayList<String>(arr.length()).also { l -> for (i in 0 until arr.length()) l.add(arr.optString(i, "")) } else null)
+    }
+
+    private val fastFrames9964 = AtomicLong()
+
+    /** One logsNotification of subscription [subId]: [logs] null for a frame that failed or carried no lines (counted, not read). */
+    private fun notification8179(subId: Int, sig: String, logs: List<String>?) {
         val targetKey = targetBySub[subId] ?: return
         val t = STREAMS_9723.firstOrNull { it.key == targetKey } ?: return
         notifications.incrementAndGet()
@@ -988,12 +1006,7 @@ object ChainLaunchFeed8179 {
             // Stop future delivery. This notification already arrived and can be the actual pool creation.
             park8179(targetKey, now)
         }
-        val value = p.optJSONObject("result")?.optJSONObject("value") ?: return
-        if (!isNull8179(value.opt("err"))) return
-        val sig = value.optString("signature", "")
-        val arr = value.optJSONArray("logs") ?: return
-        val logs = ArrayList<String>(arr.length())
-        for (i in 0 until arr.length()) logs.add(arr.optString(i, ""))
+        if (logs == null) return
         if (t === PUMP_LAUNCHES_9723 || t === PUMP_GRADUATIONS_9723) { OwnFeed9723.onPumpLogs(logs, sig, now); return }   // V5.0.9723
         val ix = creationInstruction8179(t, logs)
         if (ix == null) {

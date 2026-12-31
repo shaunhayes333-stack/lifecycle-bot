@@ -13750,3 +13750,13 @@ Checked: Aate9962FastLogsTest. No phone run of 5.0.9962 exists.
 
 ## 5.0.9963. At its high a coin's own buyers carry it at its own pace, not twice it
 - R936 amended. ChartDirection9607.topSupport9910, for a coin with a full window of tape before this one: its buying in the window must hold at least half its own earlier pace (TOP_PACE_X_9911 = 0.5, was 2.0), and its buyers must hold their earlier SOL share or outbuy its sellers two to one (TOP_BUY_SELL_X_9963). Before, a strong steady run read as unsupported because buying did not double: FELON (20.10 / 7.74 SOL in 30 s against 25.39 / 8.73 before; 0.8x, 72 % against 74 %) waited AT_TOP_NO_PULLBACK and then ran x22.3; on 5.0.9955 New_year (m53ZCH) waited AT_TOP_NO_PULLBACK 50 times at +139.5 % in 60 s and ran +114 % past its first wait. Unchanged: three or more net-buying wallets fresh within a minute, no wallet over half the buying, more SOL bought than sold, the first-minute size test, the thin-at-top read (R311), the fresh selling turn and the stall.
+
+## 5.0.9964. The chain launch feed reads its log frames without a JSON tree (R623)
+
+Owner, 31 December 2026 (Brisbane): "the fucking memory issues were worked on all night. wtf"; "I fucking told you to flip the processes to newer smarter fsster better code type".
+
+What was wrong. 5.0.9955: ChainLaunchFeed8179's frame handler made 42 MB in 21 minutes (WS_CHAIN_LAUNCH_9453, 2,093 runs, 20 KB made per frame of about 2.8 KB): every logsNotification of the launch, graduation and pool-creation streams became a JSONObject tree before its log lines were copied into a list.
+
+Replaced code. ChainLaunchFeed8179.handle8179 reads a standard frame in place (HeliusCurveTape8354.parseLogsFrame9654, longAfter9962, as 5.0.9962 does for the per-coin stream); the rest of the old handler became notification8179, which both paths call: the same counters and stream governor first, then the same readers (OwnFeed9723.onPumpLogs, creationInstruction8179, PumpSwapTape8307). Subscription replies and unusual frames still go through the tree.
+
+Checked: Aate9964ChainLaunchFastTest. No phone run of 5.0.9964 exists.

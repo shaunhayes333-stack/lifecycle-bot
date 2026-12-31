@@ -1,11 +1,15 @@
 {
-  "version": "5.0.9963",
-  "baseline": "d2a418d979af47e6526e2fd6306b076ffdb6c189",
+  "version": "5.0.9964",
+  "baseline": "515e2cfaf183896d5eaf3f07fef03e51f85773d9",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin carried up by its own buyers keeps buying at its own pace; reading support as half its earlier pace with buyers holding share or 2:1 lets FELON- and New_year-like runs through the at-the-top wait, while fading buying, sellers ahead and one-wallet pumps still wait.",
-  "authority": "Shauno 31 Dec 2026: 'its interpreting that data wrong'; R936 amended.",
+  "hypothesis": "The chain launch feed's frames stop building a JSON tree each.",
+  "authority": {
+    "entry": "No change: the same answers, fewer queries.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "More buys at a coin's high: a run that tops right after may be bought; R311 thin-at-top, fresh selling turn and stall still bind."
+    "A frame layout the reader does not know falls back to the tree"
   ],
   "metrics": {
     "discovery": {
@@ -34,9 +38,9 @@
     },
     "speed": {
       "mechanism": "Signature and log lines read in place; one list per frame.",
-      "measure": "WS_HELIUS_9453 KB/run on the phone against 5.0.9955 (4 KB/run).",
-      "acceptance": "WS_HELIUS_9453 falls well under 4 KB a frame.",
-      "missing": "No phone run of 5.0.9962 exists."
+      "measure": "WS_CHAIN_LAUNCH_9453 KB/run on the phone against 5.0.9955 (20 KB/run).",
+      "acceptance": "WS_CHAIN_LAUNCH_9453 falls well under 20 KB a frame.",
+      "missing": "No phone run of 5.0.9964 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -52,8 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,23 +67,21 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9962FastLogsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9964ChainLaunchFastTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9910TopSupportTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9964ChainLaunchFastTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "69eddee042afe0e2b5f6391323ea1bc14b89e509211f1911be515110360db5ae",
+    "tested_change": "18e4d20a30c6e8624929a16c65709b422bac4232cda6ab5e243ba764037ad245",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Report 31 Dec 05:12 runner charts: FELON 30-60 s 20.10/7.74 vs 25.39/8.73 before waited, then x22.3; FpC2Ng, Dittmann supported before and after; Hovericius waits before and after.",
-    "5.0.9955 report 185234: m53ZCH AT_TOP_NO_PULLBACK x50, latest 60s +139.5% 5m +610.5% tape=216, price since +114.0%.",
-    "No phone run of 5.0.9963 exists."
+    "5.0.9955: WS_CHAIN_LAUNCH_9453 42 MB / 21 min, 20 KB/run.",
+    "No phone run of 5.0.9964 exists."
   ]
 }

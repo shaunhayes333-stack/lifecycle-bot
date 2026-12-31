@@ -14043,6 +14043,27 @@
           "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: the curve/chain tape intake)."
         }
       ]
+    },
+    {
+      "id": "R623_CHAIN_LAUNCH_FRAMES_WITHOUT_A_TREE_9964",
+      "rule": "ChainLaunchFeed8179 reads a standard logsNotification frame without a JSONObject tree; both paths run the same counters, governor and readers; subscription replies and unusual frames go through the tree.",
+      "owner": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\"",
+      "evidence": "5.0.9955: WS_CHAIN_LAUNCH_9453 42 MB in 21 min (20 KB a frame).",
+      "datamap": "## 5.0.9964. The chain launch feed reads its log frames without a JSON tree (R623)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt",
+          "contains": "notification8179(sub.toInt(), f.sig, f.logs)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9964",
+          "change": "Added.",
+          "datamap": "## 5.0.9964. The chain launch feed reads its log frames without a JSON tree (R623)",
+          "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: the chain tape intake)."
+        }
+      ]
     }
   ]
 }

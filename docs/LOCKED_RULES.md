@@ -1833,3 +1833,6 @@ HeliusWebSocket reads a standard logsNotification frame without a JSONObject tre
 
 ## R936 amended in 5.0.9963. A coin's own buyers carry it at its own pace
 Owner, 31 Dec on 5.0.9955: "its interpreting that data wrong". Before: at its high a coin with earlier tape was supported only when its window bought at twice its own earlier pace with no lower buy share; FELON (0.8x, 72 % vs 74 %) waited and ran x22.3, New_year (m53ZCH) waited 50 times at +139.5 % in 60 s and ran +114 % more. After: its buying holds at least half its own earlier pace, and its buyers hold their earlier share or outbuy its sellers two to one by SOL. Still waits: fading buying (5.00 / 0.50 against 25.39 / 8.73 before), sellers ahead (Hovericius), one wallet over half, under three wallets, the thin top (R311).
+
+## R623. The chain launch feed reads its log frames without a JSON tree (5.0.9964)
+ChainLaunchFeed8179 reads a standard logsNotification frame without a JSONObject tree; both paths run the same counters, governor and readers (notification8179); subscription replies and unusual frames go through the tree. Owner, 31 December 2026: "the fucking memory issues were worked on all night. wtf"; "I fucking told you to flip the processes to newer smarter fsster better code type". Evidence: 5.0.9955, WS_CHAIN_LAUNCH_9453 42 MB in 21 min. Test: Aate9964ChainLaunchFastTest.
