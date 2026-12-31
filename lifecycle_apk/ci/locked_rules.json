@@ -14799,6 +14799,47 @@
           "approval": "Owner 31 Dec 2026: 'some of those trades are from old bots but we should be able to f8nd the trades from the value tokens etc'; 'bro every winner the bot ever made needs to go in the l8st'"
         }
       ]
+    },
+    {
+      "id": "R634_THE_TAPE_HAS_ONE_READ_CONNECTION_9994",
+      "rule": "The per-coin reads of the trade tape (CoinLifeTape9603, TradeRing9958, TapeCandles9291, CoinTrades9914, LaunchHour8628 witnessed9573/tail8861/prints9248/history9257) share LaunchHourReader9994's one read-only connection with their queries unchanged; none opens the database itself; long scans keep their own.",
+      "owner": "Owner 31 Dec 2026: \"what other memory and CPU heavy processes should be flipped?\"",
+      "evidence": "5.0.9973 report: coin-life reader 7.5 % of sampled CPU; 1,490 coin-life and 1,941 trade-ring seeds in 15 min, each opening the database anew.",
+      "datamap": "## 5.0.9994. The per-coin reads of the trade tape share one read connection (R634)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt",
+          "contains": "LaunchHourReader9994.read { tape ->"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt",
+          "absent": "SQLiteDatabase.openDatabase("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
+          "absent": "SQLiteDatabase.openDatabase("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeCandles9291.kt",
+          "absent": "SQLiteDatabase.openDatabase("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinTrades9914.kt",
+          "absent": "SQLiteDatabase.openDatabase("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHourReader9994.kt",
+          "contains": "SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READONLY)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9994",
+          "change": "Added.",
+          "datamap": "## 5.0.9994. The per-coin reads of the trade tape share one read connection (R634)",
+          "approval": "Owner 31 Dec 2026: \"what other memory and CPU heavy processes should be flipped?\"; \"build anything thats common sense as you come across it mate\" Coordinator, 31 Dec: flip the next biggest CPU and memory jobs, same outputs, one build each."
+        }
+      ]
     }
   ]
 }

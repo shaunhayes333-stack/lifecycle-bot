@@ -13953,3 +13953,13 @@ Checked: Aate9990FgsGuardTest (the pure rules and the hooks). Emulator: ci/runti
 
 ## 5.0.9993. R411's pinned line follows 9992's per-wallet positions
 - CI only: ci/locked_rules.json R411's check now names the close line with its wallet (key.first). No app code changed.
+
+## 5.0.9994. The per-coin reads of the trade tape share one read connection (R634)
+
+Owner, 31 December 2026 (Brisbane): "what other memory and CPU heavy processes should be flipped?"; 31 Dec 05:55: "build anything thats common sense as you come across it mate". Coordinator, 31 Dec: flip the next biggest CPU and memory jobs, same outputs, one build each.
+
+What was wrong. 1 Jan 03:20 report (5.0.9973, 868 s up): the coin-life reader's thread was 7.5 % of the app's sampled CPU (hotFrames9031, owning job CoinLife9603$$ExternalSyntheticLambda0.run). Every per-coin read of the trade tape (LaunchHour8628's table) opened the database file anew: 1,490 coin-life seeds and 1,941 trade-ring seeds (tradeRing9958 seeds=1941/99861) in 15 minutes, plus every coin's minute candles (TapeCandles9291), CoinTrades9914 and the launch replays' per-coin reads. Each open builds a new connection with an empty page cache and reads the schema again, and every query then reads the coin's index pages from the file again. On a desktop copy of the table (300 coins, up to 30,000 trades each) the coin-life queries themselves cost about 1 ms a coin, and a different query shape was not cheaper (the five-second-slot GROUP BY already reads the coin's rows in time order), so the query stays as R603 pins it.
+
+Replaced code. engine/truth/LaunchHourReader9994.kt holds one read-only connection to the tape, opened when the file exists and kept for the process (the tape is in WAL mode, so each query reads the newest committed rows and the writer never waits on a reader); a database error drops it and the next read opens a new one. CoinLifeTape9603.read, TradeRing9958.seedIfNeeded, TapeCandles9291's candle read, CoinTrades9914.readStore9914 and LaunchHour8628.witnessed9573 / tail8861 / prints9248 / history9257 read through it, with the same queries and rows. The long scans (births8749, the launch replays' walks, firstDecisions8888, the corpus sweep, the export, the chart store) keep their own connection, so a coin's read never waits behind them. The coin-life status line prints tapeReader9994{opens reads dropped}.
+
+Checked: Aate9994TapeReaderTest. No phone run of 5.0.9994 exists.

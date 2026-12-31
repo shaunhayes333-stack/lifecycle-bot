@@ -387,13 +387,12 @@ object LaunchHour8628 {
 
     /** V5.0.9573 — [mint]'s stored first hour when this phone witnessed its birth, else null (the miner then reads the chain). Read-only. */
     internal fun witnessed9573(mint: String, liveLagMs: Long): Stored9573? {
-        val path = AATEApp.appContextOrNull()?.getDatabasePath(NAME) ?: return null
-        if (!path.exists()) return null
-        SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            if (!namesWallets9573(db)) return null
+        if (AATEApp.appContextOrNull()?.getDatabasePath(NAME) == null) return null
+        return LaunchHourReader9994.read { db ->   // V5.0.9994 (R634) — the shared read connection
+            if (!namesWallets9573(db)) return@read null
             val born = db.rawQuery("SELECT min(b) FROM birth WHERE m=?", arrayOf(mint)).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L }
-            if (born <= 0L) return null
-            return firstHour9573(db, mint, born, liveLagMs).takeIf { it.launch.t.size >= REPLAY_MIN_PRINTS_8788 }
+            if (born <= 0L) return@read null
+            firstHour9573(db, mint, born, liveLagMs).takeIf { it.launch.t.size >= REPLAY_MIN_PRINTS_8788 }
         }
     }
 
@@ -406,7 +405,7 @@ object LaunchHour8628 {
         val path = AATEApp.appContextOrNull()?.getDatabasePath(NAME) ?: return null
         if (!path.exists() || toOffsetMs <= HOUR) return null
         val ts = ArrayList<Long>(); val ps = ArrayList<Double>(); val bs = ArrayList<Boolean>()
-        SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+        LaunchHourReader9994.read { db ->   // V5.0.9994 (R634) — the shared read connection
             db.rawQuery("SELECT t,p,side FROM trade WHERE m=? AND t > ? AND t <= ? ORDER BY t,s,side",
                 arrayOf(mint, (bornMs + HOUR).toString(), (bornMs + toOffsetMs).toString())).use { c ->
                 while (c.moveToNext()) { ts.add(c.getLong(0) - bornMs); ps.add(c.getDouble(1)); bs.add(c.getInt(2) == 1) }
@@ -423,7 +422,7 @@ object LaunchHour8628 {
         val path = AATEApp.appContextOrNull()?.getDatabasePath(NAME) ?: return null
         if (!path.exists() || toMs <= fromMs) return null
         val out = ArrayList<Pair<Long, Double>>()
-        SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+        LaunchHourReader9994.read { db ->   // V5.0.9994 (R634) — the shared read connection
             db.rawQuery("SELECT t,p FROM trade WHERE m=? AND t >= ? AND t <= ? ORDER BY t,s,side",
                 arrayOf(mint, fromMs.toString(), toMs.toString())).use { c ->
                 while (c.moveToNext()) out.add(c.getLong(0) to c.getDouble(1))
@@ -444,7 +443,7 @@ object LaunchHour8628 {
         val path = AATEApp.appContextOrNull()?.getDatabasePath(NAME) ?: return null
         if (!path.exists() || max <= 0) return null
         val out = ArrayList<Hist9257>()
-        SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+        LaunchHourReader9994.read { db ->   // V5.0.9994 (R634) — the shared read connection
             db.rawQuery("SELECT t,p,side,v,r,src,w,s,venue FROM trade WHERE m=? AND t >= ? ORDER BY t DESC LIMIT ?",
                 arrayOf(mint, fromMs.toString(), max.toString())).use { c ->
                 while (c.moveToNext()) out.add(Hist9257(c.getLong(0), c.getDouble(1), c.getInt(2) == 1, c.getDouble(3), c.getLong(4),

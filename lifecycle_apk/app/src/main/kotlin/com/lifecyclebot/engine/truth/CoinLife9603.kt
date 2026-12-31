@@ -462,7 +462,7 @@ object CoinLife9603 {
         appendLine("        ${DEEP_PEAK_AGE_MIN_9603.toInt()}+ min old, or under ${STALE_SHARE_9603} of a peak ${STALE_PEAK_AGE_MIN_9603.toInt()}+ min old. DIP_HUNTER still buys a confirmed reclaim.")
         appendLine("  fresh top (9606): a LIVE buy also waits while the coin is under ${FADE_SHARE_9606} of a peak ${(FADE_PEAK_AGE_MIN_9606 * 60).toInt()}+ s old and its own last-minute prints are ${FADE_SELL_SHARE_PCT_9606.toInt()}%+ sells by SOL (${FADE_MIN_PRINTS_9606.toInt()}+ prints); waits=${fades.get()} (each is graded in the rows below)")
         appendLine("  flat hour (9724): a LIVE buy also waits while the coin's own prices of the last hour (4+ five-minute slots over 20+ min, by the price's own clock) stay inside $FLAT_RANGE_PCT_9724 %; the first move out of it ends the wait; waits=${flats.get()} (each is graded in the rows below)")
-        appendLine("  coinsRead=${recs.size} refusals=${refusals.get()} waitedForTape=${pendings.get()} tapeSeeds: read=${seedsDone.get()} " +
+        appendLine("  coinsRead=${recs.size} refusals=${refusals.get()} waitedForTape=${pendings.get()} ${LaunchHourReader9994.line9994()} tapeSeeds: read=${seedsDone.get()} " +
             "noPrints=${seedsEmpty.get()} failed=${seedsFailed.get()} queueFull=${seedsDropped.get()} waiting=${queue.size} " +
             "record=${CoinRecord9909.statusLine9909()} ${CoinTrades9914.statusLine9914()} ${CoinCortex9926.statusLine9926()} ${ChainGap9932.statusLine9932()}")
         val rows = synchronized(refused) { refused.values.map { r -> gradeLine9603(r, nowMs) } }

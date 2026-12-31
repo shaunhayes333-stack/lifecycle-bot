@@ -18,16 +18,14 @@ internal object CoinLifeTape9603 {
         "SELECT MAX(p),t FROM trade WHERE m=? AND p>0 AND t>0 GROUP BY t/${CoinRecord9909.SLOT_MS_9909} ORDER BY MAX(p) DESC LIMIT 2"
 
     fun read(mint: String): CoinLife9603.Seed9909? {
-        val path = LaunchHour8628.dbFile9521() ?: return null
-        if (!path.exists()) return null
-        return SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { tape ->
+        return LaunchHourReader9994.read { tape ->   // V5.0.9994 (R634) — the shared read connection
             val prices = DoubleArray(4)
             val times = LongArray(4)
             var n = 0
             tape.rawQuery(TOP_SLOTS_SQL_9909, arrayOf(mint)).use { c ->
                 while (c.moveToNext() && n < 2) { prices[n] = c.getDouble(0); times[n] = c.getLong(1); n++ }
             }
-            if (n == 0) return@use CoinLife9603.Seed9909(prices, times, 0)
+            if (n == 0) return@read CoinLife9603.Seed9909(prices, times, 0)
             for (order in arrayOf("ASC", "DESC")) {
                 tape.rawQuery("SELECT p,t FROM trade WHERE m=? AND p>0 AND t>0 ORDER BY t $order LIMIT 1", arrayOf(mint)).use { c ->
                     if (c.moveToFirst()) { prices[n] = c.getDouble(0); times[n] = c.getLong(1); n++ }

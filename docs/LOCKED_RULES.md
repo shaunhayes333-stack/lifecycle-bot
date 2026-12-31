@@ -1940,3 +1940,6 @@ Before: the memory held what the reports and the phone's week of journal held (2
 ## R412 (5.0.9992). The old bots' trades and the whole journal go into the winner memory, with each old buy's high and market cap
 Owner, 31 Dec 2026: "some of those trades are from old bots but we should be able to f8nd the trades from the value tokens etc"; "bro every winner the bot ever made needs to go in the l8st".
 Before: the memory read the current wallet's chain history; old buys had no share of their own high or market cap. After: also every closed position of the phone's whole journal, and the history of each old wallet that signed a journal live buy; each old pump.fun buy carries its share of its own high (read back to its birth) and its market cap (recorded, or price x supply x SOL's dollar price from the journal); the owner's named winners are tagged.
+
+## R634. The per-coin reads of the trade tape share one read connection (5.0.9994)
+CoinLifeTape9603, TradeRing9958, TapeCandles9291, CoinTrades9914 and LaunchHour8628's per-coin reads (witnessed9573, tail8861, prints9248, history9257) read the tape through LaunchHourReader9994's one read-only connection, with the same queries; none opens the database itself. Coordinator, 31 Dec: flip the next biggest CPU and memory jobs, same outputs, one build each. Test: Aate9994TapeReaderTest.

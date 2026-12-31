@@ -47,12 +47,10 @@ internal object TapeCandles9291 {
         try {
             worker.execute {
                 try {
-                    val path = AATEApp.appContextOrNull()?.getDatabasePath("launch_hour_8628.db") ?: return@execute
-                    if (!path.exists()) return@execute
-                    val bars = SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use {
+                    val bars = LaunchHourReader9994.read {   // V5.0.9994 (R634) — the shared read connection
                         read(it, mint, if (crypto9865 && asOf9865 > 0L) asOf9865 else System.currentTimeMillis(), lookbackMs = if (crypto9865) 12L * MIN else 24 * 60 * MIN,
                             ring9959 = !(crypto9865 && asOf9865 > 0L))
-                    }
+                    } ?: return@execute
                     if (bars.isNotEmpty()) consume(bars)
                 } catch (_: Exception) { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SQL_CANDLE_READ_FAILED_9291") }
             }

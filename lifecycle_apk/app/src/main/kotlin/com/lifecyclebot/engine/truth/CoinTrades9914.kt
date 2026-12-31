@@ -68,9 +68,8 @@ object CoinTrades9914 {
     }
 
     private fun readStore9914(mint: String, fromMs: Long, rows: Rows9914): Int {
-        val path = LaunchHour8628.dbFile9521() ?: return -1
-        if (!path.exists()) return 0
-        return SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+        if (LaunchHour8628.dbFile9521() == null) return -1
+        return LaunchHourReader9994.read { db ->   // V5.0.9994 (R634) — the shared read connection
             db.rawQuery(ROWS_SQL_9914, arrayOf(mint, fromMs.coerceAtLeast(0L).toString(), rows.cap.toString())).use { c ->
                 var i = 0
                 while (c.moveToNext() && i < rows.cap) {
@@ -84,7 +83,7 @@ object CoinTrades9914 {
             }
             rows.reverse()
             rows.n
-        }
+        } ?: 0
     }
 
     fun statusLine9914(): String = "coinTrades9914{reads=${reads.get()} rows=${rowsServed.get()} failed=${failed.get()}}"

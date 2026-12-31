@@ -162,9 +162,7 @@ object TradeRing9958 {
         synchronized(lock) { (coins[mint] ?: Coin(mint).also { coins[mint] = it }).seeded = true }
         seeds.incrementAndGet()
         try {
-            val path = LaunchHour8628.dbFile9521() ?: return
-            if (!path.exists()) return
-            SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            LaunchHourReader9994.read { db ->   // V5.0.9994 (R634) — the shared read connection
                 db.rawQuery(SEED_SQL_9958, arrayOf(mint, (System.currentTimeMillis() - RETENTION_MS_9958).toString(), MAX_PER_COIN_9958.toString())).use { q ->
                     while (q.moveToNext()) {
                         val at = q.getLong(0); val px = q.getDouble(1)

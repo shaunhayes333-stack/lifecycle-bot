@@ -1,11 +1,15 @@
 {
-  "version": "5.0.9993",
-  "baseline": "5c59712d96ea90a859bbc076e9dd7a887dfefb1a",
+  "version": "5.0.9994",
+  "baseline": "ab37d66f21fe29fbd4346b31b4735b44c61634ea",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9992 changed the line R411 pins (positions became per wallet); the check now names the new line. No app code changes.",
-  "authority": "Owner standing rule 28 Dec: fix every CI failure in the next build.",
+  "hypothesis": "The per-coin tape reads stop paying a database open and a cold page cache for every coin.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "None: a CI file only."
+    "Per-coin reads now take turns on one connection; each is a few milliseconds, and the long scans keep their own connection"
   ],
   "metrics": {
     "discovery": {
@@ -33,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Process importance read every 10 s; heartbeat start on a loss.",
-      "measure": "fgsGuard9990 losses/reasserts and the earlier processes' record in the report; Android's exit records.",
-      "acceptance": "No EXCESSIVE_RESOURCE_USAGE kill at CACHED while the bot runs; emulator background_after_copy PASS.",
-      "missing": "No phone run of 5.0.9990 exists."
+      "mechanism": "One kept read-only connection for the per-coin tape reads.",
+      "measure": "hotFrames9031 share of the coin-life reader; tapeReader9994 opens against reads in the report.",
+      "acceptance": "tapeReader9994 opens stays 1 or a few while reads grow; the coin-life reader's share of sampled CPU falls.",
+      "missing": "No phone run of 5.0.9994 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -52,9 +56,10 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FgsGuard9990.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "ci/runtime_device_checks_8418.sh"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHourReader9994.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -65,21 +70,28 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8866HeapMapTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9991ChainBackfillTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9992OldBotsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinTrades9914.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHourReader9994.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeCandles9291.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "fb1067939e0c535fa25464f04435c02ac711d8f436cfeb20a4ccdfd86f63c3ab",
+    "tested_change": "a52ba804b2bd5eeda3459885ccc90818b63a8a55ce4b0b73fa254a34847c1eba",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "locked_rules_check passes on 5.0.9993."
+    "Desktop copy of the tape: the same rows for the same queries; the open and cold cache removed.",
+    "No phone run of 5.0.9994 exists."
   ]
 }
