@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9968",
-  "baseline": "ec31956aa5e2cc90766904f77110ec20792f4c3a",
+  "version": "5.0.9969",
+  "baseline": "64a1d79ab8ae3194146554d2f399c3ab3d965c2c",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Every coin's whole tape and launch line survive past 48 h on the phone and leave with the export, at about ten bytes a trade.",
+  "hypothesis": "9959 to 9968's two GitHub test failures are fixed: library sums match, and the coin-grade writer test counts its read on a coin with a settled lot.",
   "authority": {
-    "entry": "No change: no decision reads the corpus.",
+    "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "The writer's once-a-run read of the trade table's quiet coins runs on a low-priority thread",
-    "Disk use grows to 512 MB"
+    "A store swapped mid-run refills its settled set once"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "One low-priority thread every 2 minutes; each coin written once from SQLite, encoded in Rust.",
-      "measure": "coinCorpus9968 records, trades, KB and failed on the phone.",
-      "acceptance": "Records grow with heard coins; failed stays 0; no new GC pressure on the trading threads.",
-      "missing": "No phone run of 5.0.9968 exists."
+      "mechanism": "No speed change.",
+      "measure": "GitHub build of 5.0.9969.",
+      "acceptance": "Every unit test passes.",
+      "missing": "No phone run of 5.0.9969 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,9 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCorpus9968.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
-    "lifecycle_apk/native/aate_core/src/corpus.rs"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -70,26 +67,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9765NativeHunterTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9961KeySetTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCorpus9968.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "0967790fea0292bf094036e5548d60d5ae27a56605b9670b1868a681ffbf3657",
+    "tested_change": "dd79bbcf93664c2749df8fe90ecebb5c6da61dd6bb9e2dbc06305df28b48fc01",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Before: trades held 48 h only, nothing per coin exported beyond the table.",
-    "No phone run of 5.0.9968 exists."
+    "5.0.9959-9961 GitHub: 1-2 failed tests each.",
+    "No phone run of 5.0.9969 exists."
   ]
 }

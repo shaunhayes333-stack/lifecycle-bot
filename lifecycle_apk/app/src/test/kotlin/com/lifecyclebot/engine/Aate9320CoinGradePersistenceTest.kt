@@ -205,6 +205,8 @@ class Aate9320CoinGradePersistenceTest {
         Fixture().use { f ->
             val entered = f.latch(); val release = f.latch(); val once = AtomicBoolean()
             val heardReads = AtomicInteger(); val decisionReads = AtomicInteger()
+            // V5.0.9968: since 5.0.9961 (R621) a coin with no settled lot is never asked for one, so this coin has one.
+            CoinGrades9286.note(event("settled", "FINALIZED", at=50L, observed=50L, net=1.0, payload="{\"net\":1}")); f.settled()
             f.beforeSql = { sql ->
                 if (sql.startsWith("INSERT OR IGNORE INTO coin_events") && once.compareAndSet(false,true)) {
                     entered.countDown(); check(release.await(10, TimeUnit.SECONDS))
@@ -222,7 +224,7 @@ class Aate9320CoinGradePersistenceTest {
                 assertEquals(setOf("coin-grade-writer"), f.ioThreads.toSet())
             } finally { release.countDown() }
             heard.get(5, TimeUnit.SECONDS); decision.get(5, TimeUnit.SECONDS); f.settled()
-            assertEquals(2051L, (f.query("SELECT COUNT(*) FROM coin_events").single().single() as Number).toLong())
+            assertEquals(2052L, (f.query("SELECT COUNT(*) FROM coin_events").single().single() as Number).toLong())
             assertEquals(1, heardReads.get()); assertEquals(1, decisionReads.get())
             assertEquals(setOf("coin-grade-writer"), f.ioThreads.toSet())
         }

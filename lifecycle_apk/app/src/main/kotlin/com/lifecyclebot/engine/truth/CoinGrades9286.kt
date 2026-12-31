@@ -189,7 +189,9 @@ object CoinGrades9286 {
      */
     private val settled9961 = NativeKeySet9961("settledCoins9961")
     @Volatile private var settledState9961 = 0   // 0 not filled, 1 filled, 2 cannot be filled
+    @Volatile private var settledDb9968: SQLiteDatabase? = null   // V5.0.9968: the set belongs to the store it was filled from
     private fun maySettled9961(db: SQLiteDatabase, mint: String): Boolean {
+        if (settledDb9968 !== db) { settled9961.clear(); settledState9961 = 0; settledDb9968 = db }
         if (settledState9961 == 0) settledState9961 = try {
             db.rawQuery("SELECT DISTINCT mint FROM coin_events WHERE kind IN ('FINALIZED','RECOVERED_CLOSE') AND managed_net IS NOT NULL", null)
                 .use { c -> while (c.moveToNext()) settled9961.add(c.getString(0)) }

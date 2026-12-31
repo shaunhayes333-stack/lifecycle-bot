@@ -14026,6 +14026,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9961. The hive book and the coin grades stop asking SQLite for keys they do not hold (R621)",
           "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: row-by-row persistence, CoinGrades9286.persistAndProcess, HiveSqlRows8681)."
+        },
+        {
+          "version": "5.0.9969",
+          "change": "The settled-coin set belongs to the store it was filled from; a new store refills it.",
+          "datamap": "## 5.0.9969. CI fixes for 9959 to 9967: the shipped native libraries match their sums; a coin's settled set belongs to its store (R621 amended)",
+          "approval": "Owner 28 Dec 2026: \"ensure we dont carry forward errors add the fix to the next build if not done already\""
         }
       ]
     },

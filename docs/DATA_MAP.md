@@ -13795,3 +13795,13 @@ New code. CoinCorpus9968 writes each coin once it has been quiet 30 min (TradeRi
 Also: native build fix. rustc 1.100's 32-bit ARM core names rust_eh_personality in its unwind tables; lib.rs defines it (never called, panic = "abort").
 
 Checked: Aate9968CoinCorpusTest (Rust record, first-10-minute counts, budget order, export path). No phone run of 5.0.9968 exists.
+
+## 5.0.9969. CI fixes for 9959 to 9967: the shipped native libraries match their sums; a coin's settled set belongs to its store (R621 amended)
+
+Owner, 28 December 2026: "ensure we dont carry forward errors add the fix to the next build if not done already".
+
+What failed on GitHub. 5.0.9959, 9960 and 9961: Aate9765NativeHunterTest.theShippedLibrariesAreTheOnesTheSourceBuilt (9959 shipped new libraries without their new sums in native/SHA256SUMS; 5.0.9968 ships both, built together). 5.0.9961: Aate9320CoinGradePersistenceTest.saturated_queue... counted no read for a coin's settled lots, because since R621 a coin with no settled lot is never asked; the test's coin now has one, so the read it counts still happens on the writer thread.
+
+Replaced code. CoinGrades9286.maySettled9961: the set of coins with settled lots is filled from, and belongs to, the store it was read from; a new store (a new install's database, or each test's) empties and refills it, where before a set filled from one store answered for the next.
+
+Checked: Aate9320CoinGradePersistenceTest, Aate9765NativeHunterTest, Aate9961KeySetTest. No phone run of 5.0.9969 exists.
