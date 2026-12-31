@@ -1836,3 +1836,6 @@ Owner, 31 Dec on 5.0.9955: "its interpreting that data wrong". Before: at its hi
 
 ## R623. The chain launch feed reads its log frames without a JSON tree (5.0.9964)
 ChainLaunchFeed8179 reads a standard logsNotification frame without a JSONObject tree; both paths run the same counters, governor and readers (notification8179); subscription replies and unusual frames go through the tree. Owner, 31 December 2026: "the fucking memory issues were worked on all night. wtf"; "I fucking told you to flip the processes to newer smarter fsster better code type". Evidence: 5.0.9955, WS_CHAIN_LAUNCH_9453 42 MB in 21 min. Test: Aate9964ChainLaunchFastTest.
+
+## R624. Every HTTP call keeps its connection (5.0.9965)
+No HTTP client opts out of SharedHttpClient's connection pool (no ConnectionPool(0, ...)), and the pool keeps 48 idle connections for 5 minutes. Owner, 31 December 2026: "the fucking memory issues were worked on all night. wtf"; "I fucking told you to flip the processes to newer smarter fsster better code type". Evidence: 5.0.9955 running stacks, SharedHttpClient interceptor 6.4 %, NativeCrypto.X509_verify and android_getaddrinfo; the scanner's client kept no idle connection. Test: Aate9965SharedPoolTest.

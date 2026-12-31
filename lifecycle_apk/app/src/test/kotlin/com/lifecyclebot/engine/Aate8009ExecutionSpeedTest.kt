@@ -30,7 +30,7 @@ class Aate8009ExecutionSpeedTest {
         assertTrue(w.contains("} finally { inFlight8009.remove(signature) }"))
         assertTrue(w.contains("solBalance8009?.let { (at, v) -> if (System.currentTimeMillis() - at < SOL_BALANCE_TTL_MS_8009) return v }"))
         assertTrue(w.contains("JitoMEVProtection.submitProtectedNoWait6489(signedB64, jitoTipLamports)"))
-        assertTrue(src("network/SharedHttpClient.kt").contains(".connectionPool(okhttp3.ConnectionPool(24, 5, TimeUnit.MINUTES))"))
+        assertTrue(src("network/SharedHttpClient.kt").contains(".connectionPool(okhttp3.ConnectionPool(48, 5, TimeUnit.MINUTES))"))   // V5.0.9965 (R624): 24 -> 48
         assertTrue(src("network/JupiterApi.kt").contains("PriorityFee8009.jupiterMicroLamports("))
         assertTrue(src("network/PumpFunDirectApi.kt").contains("PriorityFee8009.pumpPortalSol("))
         assertTrue(src("engine/BotService.kt").contains("com.lifecyclebot.network.ExecWarm8009.start()"))

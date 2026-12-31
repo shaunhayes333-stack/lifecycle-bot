@@ -69,7 +69,9 @@ object SharedHttpClient {
         // V5.0.8009 — 24 idle connections kept 5 minutes (OkHttp's default is 5): ~50 clients
         // and dozens of hosts share this pool, so the execution hosts (Helius RPC / Sender,
         // PumpPortal, Jupiter) were routinely evicted and every trade paid a fresh TLS handshake.
-        .connectionPool(okhttp3.ConnectionPool(24, 5, TimeUnit.MINUTES))
+        // V5.0.9965 (R624) — 48: 5.0.9955 ran 33 calls at once across dozens of hosts, so 24 idle sockets were evicted and
+        // re-handshaken (NativeCrypto.X509_verify among the running stacks); an idle socket costs far less than a handshake.
+        .connectionPool(okhttp3.ConnectionPool(48, 5, TimeUnit.MINUTES))
         .dns(CachedDns9157)   // V5.0.9157 — one system lookup per host per two minutes
         .socketFactory(WireSockets9391.factory)   // V5.0.9391 — every socket's raw bytes by host, as the phone counts them
         .connectTimeout(10, TimeUnit.SECONDS)

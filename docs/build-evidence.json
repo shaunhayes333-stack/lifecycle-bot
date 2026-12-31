@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9964",
-  "baseline": "515e2cfaf183896d5eaf3f07fef03e51f85773d9",
+  "version": "5.0.9965",
+  "baseline": "f9d6504ca759c3f211611703a89a1cde2168c455",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The chain launch feed's frames stop building a JSON tree each.",
+  "hypothesis": "Scanner and provider calls reuse their connections: fewer handshakes, less garbage.",
   "authority": {
-    "entry": "No change: the same answers, fewer queries.",
+    "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A frame layout the reader does not know falls back to the tree"
+    "Up to 48 idle sockets held for 5 minutes"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Signature and log lines read in place; one list per frame.",
-      "measure": "WS_CHAIN_LAUNCH_9453 KB/run on the phone against 5.0.9955 (20 KB/run).",
-      "acceptance": "WS_CHAIN_LAUNCH_9453 falls well under 20 KB a frame.",
-      "missing": "No phone run of 5.0.9964 exists."
+      "mechanism": "Connection reuse instead of a DNS lookup, TCP connect and TLS handshake per scanner call.",
+      "measure": "X509_verify / getaddrinfo / interceptor shares of the running stacks and SolanaMarketScanner's allocation on the phone against 5.0.9955.",
+      "acceptance": "The interceptor frame and X509_verify fall.",
+      "missing": "No phone run of 5.0.9965 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SharedHttpClient.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,21 +68,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9964ChainLaunchFastTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9965SharedPoolTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8009ExecutionSpeedTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9964ChainLaunchFastTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9965SharedPoolTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/SharedHttpClient.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9965SharedPoolTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "18e4d20a30c6e8624929a16c65709b422bac4232cda6ab5e243ba764037ad245",
+    "tested_change": "3b120cab4c133127ad34d8d0e1603a3a656bcb3e19a44d0bc6fd183b762b79f8",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9955: WS_CHAIN_LAUNCH_9453 42 MB / 21 min, 20 KB/run.",
-    "No phone run of 5.0.9964 exists."
+    "5.0.9955: interceptor 6.4 %, X509_verify 1.3 %, getaddrinfo 1.9 % of running stacks.",
+    "No phone run of 5.0.9965 exists."
   ]
 }

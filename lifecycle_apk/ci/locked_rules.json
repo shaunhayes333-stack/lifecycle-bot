@@ -14064,6 +14064,27 @@
           "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: the chain tape intake)."
         }
       ]
+    },
+    {
+      "id": "R624_EVERY_HTTP_CALL_KEEPS_ITS_CONNECTION_9965",
+      "rule": "No HTTP client opts out of SharedHttpClient's connection pool, and the pool keeps 48 idle connections for 5 minutes.",
+      "owner": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\"",
+      "evidence": "5.0.9955: SharedHttpClient interceptor 6.4 % of running stacks, X509_verify and getaddrinfo running; scanner client ConnectionPool(0, 1 s).",
+      "datamap": "## 5.0.9965. Every HTTP call keeps its connection: the scanner shares the pool, which holds 48 (R624)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SharedHttpClient.kt",
+          "contains": ".connectionPool(okhttp3.ConnectionPool(48, 5, TimeUnit.MINUTES))"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9965",
+          "change": "Added.",
+          "datamap": "## 5.0.9965. Every HTTP call keeps its connection: the scanner shares the pool, which holds 48 (R624)",
+          "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: the HTTP layer)."
+        }
+      ]
     }
   ]
 }

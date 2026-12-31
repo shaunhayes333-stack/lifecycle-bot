@@ -13760,3 +13760,13 @@ What was wrong. 5.0.9955: ChainLaunchFeed8179's frame handler made 42 MB in 21 m
 Replaced code. ChainLaunchFeed8179.handle8179 reads a standard frame in place (HeliusCurveTape8354.parseLogsFrame9654, longAfter9962, as 5.0.9962 does for the per-coin stream); the rest of the old handler became notification8179, which both paths call: the same counters and stream governor first, then the same readers (OwnFeed9723.onPumpLogs, creationInstruction8179, PumpSwapTape8307). Subscription replies and unusual frames still go through the tree.
 
 Checked: Aate9964ChainLaunchFastTest. No phone run of 5.0.9964 exists.
+
+## 5.0.9965. Every HTTP call keeps its connection: the scanner shares the pool, which holds 48 (R624)
+
+Owner, 31 December 2026 (Brisbane): "the fucking memory issues were worked on all night. wtf"; "I fucking told you to flip the processes to newer smarter fsster better code type". Coordinator, 31 Dec: the HTTP layer (SharedHttpClient's interceptor 6.4 % of the running stacks on 5.0.9955).
+
+What was wrong. The running-stack sampler counts only runnable threads, so that 6.4 % is work below the last app interceptor: connecting, TLS and request writing, with NativeCrypto.X509_verify and android_getaddrinfo also among the running stacks. SolanaMarketScanner's client set its own ConnectionPool(0, 1 s) (an early "frees memory faster" change), so every scanner call (DexScreener, Raydium, GeckoTerminal, pump.fun and the rest) made a new DNS lookup, TCP connection and TLS handshake. A handshake makes far more garbage than the idle socket it saves. The shared pool kept 24 idle sockets while 33 calls ran at once across dozens of hosts.
+
+Replaced code. SolanaMarketScanner's client no longer overrides the pool: it shares SharedHttpClient's. The shared pool keeps 48 idle connections for 5 minutes.
+
+Checked: Aate9965SharedPoolTest, Aate8009ExecutionSpeedTest (pin 24 -> 48). No phone run of 5.0.9965 exists.

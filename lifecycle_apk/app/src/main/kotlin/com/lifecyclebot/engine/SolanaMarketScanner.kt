@@ -1148,10 +1148,13 @@ class SolanaMarketScanner(
     // already use). Per-host concurrency goes from 1 to 16; scanner can
     // fan out 16 sources in parallel and complete a full deep scan in
     // seconds instead of "permanently stuck on source 1".
+    // V5.0.9965 (R624) — the scanner shares the app's connection pool. Its own pool kept no idle connection ("frees memory
+    // faster", an early OOM change), so every scanner call (DexScreener, Raydium, GeckoTerminal, pump.fun...) paid a new
+    // DNS lookup, TCP connect and TLS handshake: 5.0.9955's running threads sat in NativeCrypto.X509_verify and
+    // android_getaddrinfo, and a handshake makes far more garbage than the idle socket it saves.
     private val http = SharedHttpClient.builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
-        .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
         .cache(null)
         .build()
 
