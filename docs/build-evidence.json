@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9953",
-  "baseline": "4bac874f6b46ae236fc8525d3b986885086a7ee7",
+  "version": "5.0.9954",
+  "baseline": "6b7a6ff0995c6e1d72ade922fda5c5e384e6e216",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The final gate decides on time: a late-heard coin's gap wait (R408) is 5.0.9793's 5 s tape wait, not 9 minutes; on 5.0.9951 it held 5 of the 7 admitted coins and refused 60 live looks.",
+  "hypothesis": "Startup memory: the report's ask no longer starts the tree-training replay inside a live run's first eight minutes (5.0.9951: byReport=1 while GC took 190 s of 474).",
   "authority": {
-    "entry": "CoinLife9603.pending9603's gap wait is 5 s (R408 amended).",
+    "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A coin heard hours after its birth can be bought before its gap's peak is read; the life read (R174) judges it on the next look and its stops own it."
+    "The replay's results show in the report about eight minutes into a live run, not at once."
   ],
   "metrics": {
     "discovery": {
@@ -19,10 +19,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buys": {
-      "mechanism": "Per coin: a late-heard coin is decided 5 s after its gap is queued.",
-      "measure": "LIFE_LOOKUP_9603 refusals and FDG blocks per mint, and BOUGHT BY THE BOT rows, on the next report.",
-      "acceptance": "Admitted coins reach a ticket; no LIFE_LOOKUP hold past 5 s.",
-      "missing": "No phone run of 5.0.9953 yet."
+      "mechanism": "Less allocation in the first minutes, so the fast lane keeps its slots.",
+      "measure": "HEAP LOG GC count and time, start9581 byReport, heapHeld9350 on the next report.",
+      "acceptance": "No report-started replay before eight minutes live.",
+      "missing": "No phone run of 5.0.9954 yet."
     },
     "decision_delay": {
       "mechanism": "Retain first heard, watched, qualified, ticketed and deferred clocks. No new buy delay.",
@@ -56,7 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -79,21 +79,22 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeRecheckTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9852ThinAtTopTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9933LifeWaitsForTheGapTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9933LifeWaitsForTheGapTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9933LifeWaitsForTheGapTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "76ff5a969d864ca6e8592c735b35cdd632c947a99d1c652bc1736ed1ea5747ac",
+    "tested_change": "9ff19ac777fbcad82bfd08bb3ec312eb2ac435d1e4eed4295f5a8a0419122c74",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9951 report: LIFE_LOOKUP_9603 refused 60 live looks, held 5 of 7 admitted coins at the final gate.",
-    "No phone run of 5.0.9953 exists."
+    "5.0.9951: start9581 byReport=1, GC 190.7 s of 474 s.",
+    "No phone run of 5.0.9954 exists."
   ]
 }

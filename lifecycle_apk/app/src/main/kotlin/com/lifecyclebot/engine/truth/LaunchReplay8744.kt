@@ -646,7 +646,9 @@ object LaunchReplay8744 {
         if (running.get() || nowMs - lastRunMs < RUN_EVERY_MS) return
         if (firstTickMs9730 == 0L) firstTickMs9730 = nowMs
         val live9730 = try { com.lifecyclebot.engine.RuntimeModeAuthority.isLive() } catch (_: Throwable) { false }
-        if (!byReader && settles9730(nowMs - firstTickMs9730, live9730)) return
+        // V5.0.9954 — the report's ask waits for the settle too: on 5.0.9951 (474 s, LIVE) the report started the replay
+        //    (start9581 byReport=1) inside the first eight minutes, while 22.9 GB was allocated and GC took 190 s of the 474.
+        if (settles9730(nowMs - firstTickMs9730, live9730)) return
         val hard = try { com.lifecyclebot.engine.EngineBudget9133.memoryHard9581() } catch (_: Throwable) { false }
         if (holdReason9581(nowMs - lastRunMs, false, hard) != null) { heldForMemory9581.incrementAndGet(); return }
         if (start8744(nowMs)) (if (byReader) readerStarts9581 else loopStarts9581).incrementAndGet()

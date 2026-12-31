@@ -47,6 +47,14 @@ class Aate9730NothingNewTest {
         assertFalse(LaunchReplay8744.settles9730(0L, live = false))
     }
 
+    // V5.0.9954 — opening the report in the first eight minutes no longer starts the replay early (5.0.9951: byReport=1, GC 190 s of 474)
+    @Test fun theReportsAskWaitsForTheSettleToo9954() {
+        val replay = File("src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt").readText()
+        val tick = replay.substringAfter("fun tick9581(").substringBefore("\n    }\n")
+        assertTrue(tick.contains("if (settles9730(nowMs - firstTickMs9730, live9730)) return"))
+        assertFalse(tick.contains("!byReader && settles9730"))
+    }
+
     @Test fun `a banned Mayhem coin is named, and no other refusal is renamed`() {
         assertEquals("MAYHEM_BANNED", PromoteFate9346.fateOf9346(null, 1e-8, 4000.0, 6000.0, bannedMayhem = true))
         assertEquals("INTAKE_REFUSED_PRICED", PromoteFate9346.fateOf9346(null, 1e-8, 4000.0, 6000.0))

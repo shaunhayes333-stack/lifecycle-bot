@@ -13675,3 +13675,7 @@ Owner, 31 Dec 2026 (relayed): "9793 and 9771 / I want whats here now but the goo
 Coin by coin: on 5.0.9951 (aate_pipeline_20261231_160733.txt, 474 s) the gap wait (R408, up to 9 min) refused 60 live looks (LIFE_LOOKUP_9603: CORE 21, SHITCOIN 18, MOONSHOT 17, EXPRESS 14) and held 5 of the 7 admitted coins at the final gate; on 5.0.9902 it held CZ64Zh (+5180 %) while CORE said yes. R408's evidence names no coin bought at a loss for an unread gap. 5.0.9793 waited 5 s for a coin's tape (SEED_WAIT_MS_9603) and then went on what it knew.
 
 Before: a live look at a coin heard after its birth waited up to 9 minutes while its gap read was queued. After: it waits at most 5 s; the gap read still runs ahead of the queue (R613) and the life read (R174) judges the filled gap on the next look. Code replaced: CoinLife9603.GAP_WAIT_MS_9933.
+
+## 5.0.9954. Opening the report no longer starts the old-launch replay in a live run's first eight minutes (no rule changed)
+
+5.0.9951 report (474 s, LIVE): GC 446 times, 190.7 s of 474; 22.86 GB allocated; the replay was started by the report (start9581 byReport=1) inside 9730's eight-minute settle, which held only the loop's start. The replay trains the runner model's and launch-age head's trees on 48 hours of launches (29 Dec CPU sample: 8.1 s of CPU in a 30 s window, NativeCore9765.growTree 3.3 s). Before: the report's ask skipped the settle. After: both starts wait for it; later passes keep their 30-minute schedule. Code replaced: LaunchReplay8744.tick9581.
