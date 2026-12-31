@@ -161,6 +161,12 @@ object HeliusSwapCandles7819 {
         // Enhanced-API retry is parked. Previously both branches returned before the
         // cached pump.fun history could populate 1 m/5 m bars for a launch.
         if (!heliusAfterFree8418(ts, nowMs, priority)) return false
+        // V5.0.9966 (R625) — the coin's own held trades cover the window: the bars are built from them, nothing is paid
+        if (ringCovers9966(mint, nowMs)) {
+            refusal8386("ring_covers_9966")
+            localTape8284(ts, nowMs, "ring_9966"); priceBars8287(ts, nowMs)
+            return false
+        }
         val marketAddress = activeMarketAddress8269(ts) ?: run {
             noMarketAddress8269.incrementAndGet()
             localTape8284(ts, nowMs, "noMarket"); priceBars8287(ts, nowMs)
@@ -230,6 +236,27 @@ object HeliusSwapCandles7819 {
             false
         }
     }
+
+    /**
+     * V5.0.9966 (R625) — coordinator, 31 Dec: "serve history from TradeRing9958 / the token manager first and only pay for a gap
+     * once per coin (no repeat paid reads)". 5.0.9955: 305 paid history reads, 30.5k credits in 21 min, a coin read again every
+     * 5 minutes. Every trade the bot hears (and every trade a paid page brings) is held in TradeRing9958, so once the coin's held
+     * trades reach back to the window's start (or to a minute after its birth), or a paid page has already been read for it this
+     * run, its bars come from those trades (the tape, rebuilt from the ring) and no page is bought.
+     */
+    internal fun ringCovers9966(mint: String, nowMs: Long): Boolean {
+        val oldest = TradeRing9958.oldestHeld9966(mint)
+        if (oldest <= 0L) return false
+        if (paidOnce9966.contains(mint)) return true
+        val born = try { CanonicalTokenBirthTime7440.peekBirthMs8418(mint, nowMs) } catch (_: Throwable) { null }
+        return covers9966(oldest, born, nowMs)
+    }
+
+    /** Pure: do held trades from [oldest] cover the window ending at [nowMs] for a coin born at [born] (null unknown)? */
+    internal fun covers9966(oldest: Long, born: Long?, nowMs: Long): Boolean =
+        oldest > 0L && oldest <= maxOf(nowMs - WINDOW_MS, if (born != null && born > 0L) born + 60_000L else Long.MIN_VALUE)
+
+    private val paidOnce9966 = ConcurrentHashMap.newKeySet<String>()
 
     private val buyReads9760 = BuyTradeReads9760()
 
@@ -517,6 +544,7 @@ object HeliusSwapCandles7819 {
         }
         printsParsed.addAndGet(prints.size.toLong())
         tapeBackfill8307(ts.mint, prints, marketAddress)   // V5.0.8307 — the same paid page also fills the trade tape
+        if (prints.isNotEmpty()) { if (paidOnce9966.size > 8_192) paidOnce9966.clear(); paidOnce9966.add(ts.mint) }   // V5.0.9966 (R625): its gap is paid once
         val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
         val bars = binPrints7819(prints, solUsd, System.currentTimeMillis())
         if (bars.isEmpty()) {
@@ -819,6 +847,7 @@ object HeliusSwapCandles7819 {
             "}] localTapeUnchanged9727=${localTapeUnchanged9727.get()} " + CandleCoverage8284.statusLine8284() + " " + PriceShapeBars8287.statusLine8287()
 
     internal fun resetForTest() {
+        paidOnce9966.clear()
         inFlight.clear(); nextAllowedMs.clear(); admission8386.reset()
         requests.set(0L); jobs.set(0L); pages.set(0L); served.set(0L); barsDelivered.set(0L)
         barsMerged.set(0L); printsParsed.set(0L); empty.set(0L); httpErrors.set(0L); budgetSkips.set(0L); noKey.set(0L); noMarketAddress8269.set(0L)

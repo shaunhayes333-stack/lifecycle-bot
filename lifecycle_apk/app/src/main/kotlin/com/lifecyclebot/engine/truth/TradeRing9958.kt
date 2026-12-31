@@ -223,6 +223,16 @@ object TradeRing9958 {
      */
     fun held9960(mint: String, fromMs: Long, s: Scratch9958): Int = rowsHeld(mint, fromMs, s)
 
+    /** V5.0.9966 (R625) — the chain time of [mint]'s oldest trade this run holds (never reading the table), 0 for none. */
+    fun oldestHeld9966(mint: String): Long = synchronized(lock) {
+        val c = coins[mint] ?: return 0L
+        if (c.cls < 0 || c.count == 0) return 0L
+        val k = classes[c.cls]
+        var oldest = Long.MAX_VALUE
+        for (i in 0 until c.count) { val t = k.buf.getLong(k.word(c.slot, i, 0)); if (t in 1 until oldest) oldest = t }
+        if (oldest == Long.MAX_VALUE) 0L else oldest
+    }
+
     /** The name of venue [index] (from [Scratch9958.ven]) of [mint], "" for none. */
     fun venueName9960(mint: String, index: Int): String =
         if (index <= 0) "" else synchronized(lock) { coins[mint]?.venues?.getOrNull(index - 1).orEmpty() }

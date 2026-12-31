@@ -14085,6 +14085,56 @@
           "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: the HTTP layer)."
         }
       ]
+    },
+    {
+      "id": "R625_SWAP_HISTORY_FROM_THE_RING_GAP_PAID_ONCE_9966",
+      "rule": "HeliusSwapCandles7819 buys no history page for a coin whose held trades reach back to the window's start or a minute after its birth, or that already had a page bought this run; its bars come from those trades.",
+      "owner": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\"",
+      "evidence": "5.0.9955: 305 pages, 30.5k credits in 21 min.",
+      "datamap": "## 5.0.9966. A coin's swap history is served from its held trades and its gap paid once; wallet reads are shared (R625, R626)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
+          "contains": "if (ringCovers9966(mint, nowMs)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusSwapCandles7819.kt",
+          "contains": "paidOnce9966.add(ts.mint)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9966",
+          "change": "Added.",
+          "datamap": "## 5.0.9966. A coin's swap history is served from its held trades and its gap paid once; wallet reads are shared (R625, R626)",
+          "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" Coordinator, 31 Dec: serve history from TradeRing9958 first and only pay for a gap once per coin; SolanaWallet: one in-flight read shared by callers and a short cache, balances read fresh right before a trade; keep the values each caller gets identical."
+        }
+      ]
+    },
+    {
+      "id": "R626_A_WALLET_READ_IS_SHARED_NEVER_A_SEND_9966",
+      "rule": "SolanaWallet.rpc shares a read already on the wire and answers one under 1.5 s old again (each caller its own copy); a send and every post-trade balance reset drop every kept reply; sends, statuses, transactions and blockhashes are never shared.",
+      "owner": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\"",
+      "evidence": "5.0.9955: 756 calls, 521 repeats inside 10 s.",
+      "datamap": "## 5.0.9966. A coin's swap history is served from its held trades and its gap paid once; wallet reads are shared (R625, R626)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "if (method == \"sendTransaction\") invalidateReads9966()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "private val READ_TTL_MS_9966 = 1_500L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9966",
+          "change": "Added.",
+          "datamap": "## 5.0.9966. A coin's swap history is served from its held trades and its gap paid once; wallet reads are shared (R625, R626)",
+          "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" Coordinator, 31 Dec: serve history from TradeRing9958 first and only pay for a gap once per coin; SolanaWallet: one in-flight read shared by callers and a short cache, balances read fresh right before a trade; keep the values each caller gets identical."
+        }
+      ]
     }
   ]
 }

@@ -13770,3 +13770,13 @@ What was wrong. The running-stack sampler counts only runnable threads, so that 
 Replaced code. SolanaMarketScanner's client no longer overrides the pool: it shares SharedHttpClient's. The shared pool keeps 48 idle connections for 5 minutes.
 
 Checked: Aate9965SharedPoolTest, Aate8009ExecutionSpeedTest (pin 24 -> 48). No phone run of 5.0.9965 exists.
+
+## 5.0.9966. A coin's swap history is served from its held trades and its gap paid once; wallet reads are shared (R625, R626)
+
+Owner, 31 December 2026 (Brisbane): "the fucking memory issues were worked on all night. wtf"; "I fucking told you to flip the processes to newer smarter fsster better code type". Coordinator, 31 Dec: serve history from TradeRing9958 first and only pay for a gap once per coin; SolanaWallet: one in-flight read shared by callers and a short cache, balances read fresh right before a trade; keep the values each caller gets identical.
+
+What was wrong. 5.0.9955 (21 min): HeliusSwapCandles7819 bought 305 Enhanced history pages (about 80 KB and 100 credits each, 30.5k credits), and asked again for a coin every 5 minutes, though every trade the bot hears, and every trade a bought page brings, is held in TradeRing9958. SolanaWallet made 756 calls, 521 of them the same read within 10 s.
+
+Replaced code. HeliusSwapCandles7819.requestAccepted8961 asks ringCovers9966 before it buys: the coin's oldest held trade reaches back to the 30 minute window's start (or to a minute after its birth), or a page was already bought for it this run. Then its bars come from those trades (localTape8284 over the tape, which 5.0.9960 rebuilds from the ring) and nothing is bought. SolanaWallet.rpc: a read (getBalance, getAccountInfo, getTokenAccountsByOwner, getMultipleAccounts, getTokenAccountBalance, getTokenSupply, getTokenLargestAccounts) asked while the same read is on the wire waits for that answer, and one answered less than 1.5 s ago (the wallet's own SOL balance TTL since 5.0.8009) is answered again; each caller parses its own copy of the same reply. Every send of the wallet, and every point where its own trade resets its balance, drops every kept reply. Sends, statuses, transactions and blockhashes are never shared.
+
+Checked: Aate9966SwapHistoryFromRingTest, Aate9966WalletReadsTest. No phone run of 5.0.9966 exists.

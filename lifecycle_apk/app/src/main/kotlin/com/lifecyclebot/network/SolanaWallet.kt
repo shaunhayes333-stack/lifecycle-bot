@@ -519,7 +519,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         // the wait for a hung endpoint's acknowledgement and then for its status answer. They now run beside the confirmation.
         if (inFlight8009.size > 200) inFlight8009.clear()
         inFlight8009[localSig8085] = signedB64 to (senderCompatible && !heliusExhausted8094)
-        solBalance8009 = null
+        solBalance8009 = null; invalidateReads9966()
         val beside9757 = try {
             alsoSend9757.execute {
                 try { alsoSubmit9757(signedB64, localSig8085, useJito, jitoTipLamports, senderCompatible, heliusExhausted8094) } catch (_: Throwable) {}
@@ -551,7 +551,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                 com.lifecyclebot.engine.ErrorLogger.info("SolanaWallet",
                     "⚡ Broadcast via Helius Sender: ${senderSig.take(16)}…")
                 // V5.0.8009 — the same bytes also go out through RPC at once (two routes, not one).
-                solBalance8009 = null
+                solBalance8009 = null; invalidateReads9966()
                 if (inFlight8009.size > 200) inFlight8009.clear()
                 inFlight8009[senderSig] = signedB64 to true
                 echoSend8009(senderSig, signedB64, viaSender = false)
@@ -617,7 +617,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         // JSON-RPC error is a rejection only when no other copy may be in flight; a timeout / 5xx / blank reply is
         // OUTCOME_UNKNOWN and goes to confirmation under the local id (never "NO_SIGNATURE").
         val result = submitRpc8085(signedB64, params, localSig8085, maybeElsewhere8085, jitoSent8085)
-        solBalance8009 = null
+        solBalance8009 = null; invalidateReads9966()
         if (inFlight8009.size > 200) inFlight8009.clear()
         inFlight8009[result] = signedB64 to false
         // V5.0.8083 — preflight passed on the ladder head: the same bytes fan out to Alchemy + every paid RPC now
@@ -1148,7 +1148,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                 // the identical bytes now fan out to every paid endpoint and join the confirm-loop re-broadcast.
                 // RFQ bytes carry only half the signatures (the market maker signs inside /execute): never self-sent.
                 if (!isRfqRoute) {
-                    solBalance8009 = null
+                    solBalance8009 = null; invalidateReads9966()
                     if (inFlight8009.size > 200) inFlight8009.clear()
                     inFlight8009[signature] = signedB64 to false
                     echoSend8009(signature, signedB64, viaSender = false)
@@ -1278,7 +1278,7 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         // V5.0.8085 — classified against the local id (accepted / definite rejection / unknown -> confirmation).
         val signature = submitRpc8085(signedTxB64, params, localSig8085, maybeElsewhere8085, jitoSent = false)
         // V5.0.8083 — the same bytes fan out to Helius RPC + Alchemy and join the re-broadcast loop.
-        solBalance8009 = null
+        solBalance8009 = null; invalidateReads9966()
         if (inFlight8009.size > 200) inFlight8009.clear()
         inFlight8009[signature] = signedTxB64 to false
         echoSend8009(signature, signedTxB64, viaSender = false)
@@ -1407,7 +1407,62 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         }
     }
 
+    /**
+     * V5.0.9966 (R626) — 5.0.9955: this wallet made 756 Helius calls in 21 min, 521 of them a repeat of the same read within
+     * 10 s. A read (balance, account, token accounts, supply) asked while the same read is on the wire waits for that answer;
+     * one answered less than [READ_TTL_MS_9966] ago is answered again. Each caller gets its own parsed copy of the same reply.
+     * Any send of this wallet, and every point where the wallet's own trades reset its balance, drops every kept reply, so a
+     * balance read after a trade is always a new read. Sends, statuses and transactions are never shared.
+     */
+    private val READS_9966 = setOf("getBalance", "getAccountInfo", "getTokenAccountsByOwner", "getMultipleAccounts",
+        "getTokenAccountBalance", "getTokenSupply", "getTokenLargestAccounts")
+    private val READ_TTL_MS_9966 = 1_500L
+    private class Flight9966 { val done = java.util.concurrent.CountDownLatch(1); @Volatile var text: String? = null; @Volatile var err: Exception? = null }
+    private val flights9966 = java.util.concurrent.ConcurrentHashMap<String, Flight9966>()
+    private val kept9966 = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, String>>()
+    private val readEpoch9966 = java.util.concurrent.atomic.AtomicLong()
+
+    /** Every kept reply is dropped: the wallet sent, or its own trade changed what it holds. */
+    private fun invalidateReads9966() { readEpoch9966.incrementAndGet(); kept9966.clear() }
+
     private fun rpc(method: String, params: JSONArray): JSONObject {
+        if (android.os.Looper.myLooper() === android.os.Looper.getMainLooper()) return rpcWire9966(method, params)   // its guard throws
+        if (method !in READS_9966) {
+            if (method == "sendTransaction") invalidateReads9966()
+            return rpcWire9966(method, params)
+        }
+        val key = method + "|" + params.toString()
+        val now = System.currentTimeMillis()
+        kept9966[key]?.let { (at, text) -> if (now - at in 0 until READ_TTL_MS_9966) return JSONObject(text) }
+        val mine = Flight9966()
+        val other = flights9966.putIfAbsent(key, mine)
+        if (other != null) {
+            if (other.done.await(20, java.util.concurrent.TimeUnit.SECONDS)) {
+                other.text?.let { return JSONObject(it) }
+                other.err?.let { throw it }
+            }
+            return rpcWire9966(method, params)
+        }
+        val epoch = readEpoch9966.get()
+        try {
+            val json = rpcWire9966(method, params)
+            val text = json.toString()
+            mine.text = text
+            if (readEpoch9966.get() == epoch && !json.has("error")) {
+                if (kept9966.size > 512) kept9966.clear()
+                kept9966[key] = System.currentTimeMillis() to text
+            }
+            return json
+        } catch (e: Exception) {
+            mine.err = e
+            throw e
+        } finally {
+            flights9966.remove(key, mine)
+            mine.done.countDown()
+        }
+    }
+
+    private fun rpcWire9966(method: String, params: JSONArray): JSONObject {
         // V5.9.771 — EMERGENT-MEME #5: ANR / main-thread guard.
         // Top ANR blocker in V5.9.770 dump was this function (41
         // samples). Reject main-thread invocation immediately with
