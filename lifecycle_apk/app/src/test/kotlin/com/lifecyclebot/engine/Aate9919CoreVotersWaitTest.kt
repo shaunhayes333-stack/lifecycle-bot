@@ -16,9 +16,7 @@ class Aate9919CoreVotersWaitTest {
         val g = RunnerGrabLane8343
         val ck1 = listOf(op("SHITCOIN", false, "LANE_LIQ_UNHYDRATED_DEFER_8140_SHITCOIN"), op("EXPRESS", false, "LANE_LIQ_UNHYDRATED_DEFER_8140_EXPRESS"),
             op("MOONSHOT", false, "LANE_LIQ_UNHYDRATED_DEFER_8140_MOONSHOT"), op("PROJECT_SNIPER", false, "PHASE_HANDOFF_8136_BIRTH_TO_SNIPER"))
-        val before = g.coreVotersWaitCount9919()
         assertEquals(RunnerGrabLane8343.CORE_VOTERS_WAIT_9919, g.coreYieldReason8343(true, ck1))
-        assertEquals(before + 1, g.coreVotersWaitCount9919())
         assertTrue("the hydration re-evaluation asks CORE again when the data lands", ContinuationRead8348.dataDefer8348(RunnerGrabLane8343.CORE_VOTERS_WAIT_9919))
         // MIL's shape: the specialists read it and turned it away on their own numbers: CORE's own bar stands
         val mil = listOf(op("SHITCOIN", false, "THRESHOLD_FAIL:score=21>=15"), op("MOONSHOT", false, "score_21_below_30"), op("EXPRESS", false, "NO_CONTINUATION:0.0%<1.0%"))

@@ -1,16 +1,15 @@
 {
-  "version": "5.0.9948",
-  "baseline": "6ea623056f3231b7a1999d1bf1e2e99603ea56f8",
+  "version": "5.0.9949",
+  "baseline": "d8e268b0d95a722b8e83c659daa22c1f46e71182",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Owner's answer 2: no buy while one wallet's whole bag could drop the coin 75 % or more. mimbo, the rug, waits on its own wallets (81 % on its curve at 45 s, 92 % in its pool); FpC2Ng (+1158 %) is still bought (67 % at 15 s).",
+  "hypothesis": "CI repair: main's unit tests have not compiled since 5.0.9923 (two test files read declarations removed in 9923 and 9929) and 9948 added an unreferenced public constant. Fixing those lets the full suite run.",
   "authority": {
-    "entry": "A new refusal at admission (after the safety refusal, paper and live) and at the signing check of every live buy route.",
-    "exit": "No change (DrainGuard9938 keeps the held side).",
+    "entry": "No change.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "Refuses runners whose early wallet holds more than the venue's token reserve (DRIPNODE from 5 s, at 75 %)",
-    "An unread bag or venue does not wait, so a coin with no holder read is judged by its other reads only"
+    "None in production: one constant becomes private; two test files drop assertions on removed declarations"
   ],
   "metrics": {
     "discovery": {
@@ -38,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Two cached reads (fold snapshot, holder cache) and one reserve read per admission and per signing.",
+      "mechanism": "No runtime change.",
       "measure": "The tape's 5 m change on bundled launches against their own trades.",
       "acceptance": "No bundled launch reads its create slot as momentum.",
-      "missing": "No phone run of 5.0.9948 exists. No measured operational or financial gain."
+      "missing": "No phone run of 5.0.9949 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -57,9 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OneWalletDrop9948.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OneWalletDrop9948.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -71,16 +68,16 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9947YoungChangeBaseTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8083CortexLiveEntryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OneWalletDrop9948.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuyRouteSafety8522.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OneWalletDrop9948.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "04536b519713e90de3123c287f3a7bae873f4aea85554f960e5f209ad6654f19",
+    "tested_change": "01739c5551dff1d8da2f82341875a9c7985562ca0bfdb274c3d8726d6c66c9ad",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

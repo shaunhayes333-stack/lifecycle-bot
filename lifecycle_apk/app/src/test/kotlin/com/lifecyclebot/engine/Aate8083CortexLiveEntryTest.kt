@@ -51,7 +51,6 @@ class Aate8083CortexLiveEntryTest {
         assertFalse(c.contains("fun setupCellAuthority8083("))   // V5.0.9923 (R609): removed with the pooled overrule / STRONG cohort
         // superseded by V5.0.8418 — 21d066011 flipped the board.inverted7948 pin to assertFalse with no note: inversion is again
         // a revocation, now on the CURRENT cohort, inside the one authority the setup cell reads (authorityFraction8366).
-        assertFalse(cell.contains("board.inverted7948"))
         assertTrue(c.contains("if (invertedCurrent8372(lane)) { entryGrants8506.remove(lane); inc(\"AUTHORITY_REVOKED_INVERTED_8418_\$lane\"); return 0.0 }"))
         assertFalse(c.contains("fun overrulesEdgeRefusal("))   // V5.0.9923 (R609): the pooled overrule is gone
     }

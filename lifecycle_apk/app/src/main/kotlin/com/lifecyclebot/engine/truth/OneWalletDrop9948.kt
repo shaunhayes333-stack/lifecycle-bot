@@ -19,7 +19,7 @@ package com.lifecyclebot.engine.truth
  */
 object OneWalletDrop9948 {
     /** The price fall one wallet's whole sale must not be able to cause. */
-    const val DROP_9948 = 0.75
+    private const val DROP_9948 = 0.75
     const val REASON_9948 = "ONE_WALLET_CAN_DROP_75PCT_9948"
     private const val VENUE_MAX_AGE_MS_9948 = 60_000L
     private const val HOLDER_MAX_AGE_MS_9948 = 10L * 60_000L

@@ -13636,3 +13636,9 @@ After: the admission (CandidateAdmission8136, right after the safety refusal, pa
 Coins, from their own chain trades: mimbo (rug) waits from 31 s on its curve (HXos9G's 388 M tokens: 81 % at 45 s) and in its pool before the sale (92 %). DRIPNODE (+1660 %) sits at the bar: 9NLkzN's 434 M tokens from the create slot were 73 % at the first second's close and 75 % from 5 s, so it waits. FpC2Ng (+1158 %) is still bought: 8PBgYb's 438 M at 15 s were 67 %, 58 % from 30 s.
 Not measured: the other named runners and losers have no chain tape yet and the report prints no per-wallet holdings; their skip list waits on their tapes.
 Changed code: engine/truth/OneWalletDrop9948.kt (new), engine/truth/CandidateAdmission8136.kt, engine/BuyRouteSafety8522.kt. Test: Aate9948OneWalletDropTest. No phone run of 5.0.9948 exists.
+
+## 5.0.9949. CI repair: main compiles its unit tests again and the dead-code guard passes (no rule changed)
+
+Build AATE APK has failed on main since 5.0.9923. 9923 to 9947: the unit test compile stopped on Aate8083CortexLiveEntryTest.kt:54 (`cell`, the setupCellAuthority8083 body removed in 9923) and, from 9929, on Aate9919CoreVotersWaitTest.kt:19/21 (coreVotersWaitCount9919, removed in 9929). 9946 also failed the Executor publication pin (refreshed in 9947). 9948 failed the new dead-code guard on OneWalletDrop9948.DROP_9948.
+After: the removed assertion on the removed function is dropped (the remaining pins in that test still prove it is gone); 9919's test keeps its behaviour assertions and drops the removed counter's; DROP_9948 is private (R941's check reads it as such). No production behaviour changes.
+Changed code: engine/truth/OneWalletDrop9948.kt (visibility). Tests: Aate8083CortexLiveEntryTest, Aate9919CoreVotersWaitTest.
