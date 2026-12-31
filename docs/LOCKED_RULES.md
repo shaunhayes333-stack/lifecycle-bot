@@ -1932,3 +1932,7 @@ Before: a lane + setup whose last 6 hours of live closes averaged below zero (n 
 
 ## R633. The bot stays a foreground service while it runs (5.0.9990)
 FgsGuard9990 reads the process's importance every 10 s; a bot meant to run and looping without a foreground service gets BotService's heartbeat start (startForeground) at most every 30 s, and every foreground change is kept in files/fgs_9990.log for the next report. Coordinator, 1 Jan: a proper foreground service the whole time the bot runs; proved on the emulator with a Copy then another app in front. Tests: Aate9990FgsGuardTest, emulator background_after_copy.
+
+## R411 (5.0.9991). Every trade the wallet ever made is read from the chain into the winner memory
+Owner, 31 Dec 2026: "bro every winner the bot ever made needs to go in the l8st"; "we have the sol rpc connection we can check the historical trades surely".
+Before: the memory held what the reports and the phone's week of journal held (216 closes from 15 Dec). After: once per install the wallet's own chain history gives every closed position, with each pump.fun buy's fingerprint read from its curve's trades in the minutes before it, at low priority on the free nodes only.

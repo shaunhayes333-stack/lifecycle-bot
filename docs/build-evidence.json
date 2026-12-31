@@ -1,15 +1,12 @@
 {
-  "version": "5.0.9990",
-  "baseline": "1a3314b4cda69e5ec5b998650753e0ed86af4816",
+  "version": "5.0.9991",
+  "baseline": "5b70532b511621a38e00b6ace91e0731770c7ef1",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A running bot never sits without a foreground service: a loss is seen within 10 s, put back, and recorded across a kill.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "The winner memory learns from every trade the bot ever made, not only the ones the reports caught: the wallet's own chain history gives every closed position and each pump.fun buy's fingerprint, read once at low priority on the free nodes.",
+  "authority": "Owner 31 Dec 2026: 'bro every winner the bot ever made needs to go in the l8st'; 'we have the sol rpc connection we can check the historical trades surely'. New R411.",
   "regression_risks": [
-    "A heartbeat start sent while the owner's Stop lands: the guard reads the manual-stop latch first and BotService's heartbeat answers a stop with START_NOT_STICKY"
+    "Network only on the free public nodes at one call every 450 ms on a MIN_PRIORITY thread, starting 2 min after the memory loads; nothing on the trading path waits on it.",
+    "A chain position joins the memory's matching like any live close; it can make a later coin's look-alike."
   ],
   "metrics": {
     "discovery": {
@@ -70,24 +67,24 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8866HeapMapTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8866HeapMapTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9991ChainBackfillTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/AATEApp.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FgsGuard9990.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9990FgsGuardTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainBackfill9991.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9991ChainBackfillTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9991ChainBackfillTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9991ChainBackfillTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "c12540d70e94dcd048e8b7da3a20c81b6d3fda315d4a3d4d33caec7bb2136da4",
+    "tested_change": "ca163b50210c0b027fb810e63aa1b9ee79ff5b75bd65506abe21a4d802f497ff",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Emulator: background_after_copy (required).",
-    "No phone run of 5.0.9990 exists."
+    "Aate9991ChainBackfillTest: legs from synthetic transactions (wrapped SOL, failed, foreign owner, two coins), positions, fingerprint, merge into the memory.",
+    "No phone run of 5.0.9991 exists."
   ]
 }

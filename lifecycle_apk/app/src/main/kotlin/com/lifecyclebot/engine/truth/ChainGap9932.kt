@@ -358,7 +358,7 @@ object ChainGap9932 {
     }
 
     /** One read from the free public nodes only: the method's `result` (object or array), null when none answered. */
-    private fun keyless9932(method: String, params: JSONArray): Any? {
+    internal fun keyless9932(method: String, params: JSONArray): Any? {   // V5.0.9991 — also ChainBackfill9991's one read
         val body = JSONObject().put("jsonrpc", "2.0").put("id", "9932").put("method", method).put("params", params).toString()
         val http = com.lifecyclebot.network.SharedHttpClient.base
         for (url in KeylessRpc8359.marketLadder8359(KeylessRpc8359.KEYLESS_8359, method)) {

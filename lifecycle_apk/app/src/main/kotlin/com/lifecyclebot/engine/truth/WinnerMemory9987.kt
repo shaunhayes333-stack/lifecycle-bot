@@ -286,6 +286,7 @@ object WinnerMemory9987 {
             repack()
             loaded = true
         }
+        try { ChainBackfill9991.start9991() } catch (_: Throwable) {}   // V5.0.9991 (R411) — every past trade from the wallet's own history
     }
 
     /** Once: the saved reports' closes, the case book's own file and the phone's journal of closes joined to their buy reads. */
@@ -452,6 +453,26 @@ object WinnerMemory9987 {
         return pts
     }
 
+    /**
+     * V5.0.9991 (R411) — one position read from the wallet's own chain history (ChainBackfill9991): added when the memory holds no
+     * close of that coin within [SAME_CLOSE_MS_9991] of it; a held row without a fingerprint takes its chart read. True when kept.
+     */
+    private const val SAME_CLOSE_MS_9991 = 10L * 60_000L
+    internal fun addChain9991(c: Coin9987): Boolean {
+        if (!c.closed) return false
+        ensureLoaded()
+        val kept = synchronized(coins) {
+            val i = coins.indexOfFirst { it.mint == c.mint && it.closed && kotlin.math.abs(it.closedAtMs - c.closedAtMs) <= SAME_CLOSE_MS_9991 }
+            when {
+                i < 0 -> { coins.add(c); c }
+                coins[i].chart.isBlank() && c.chart.isNotBlank() -> coins[i].copy(print = c.print, chart = c.chart).also { coins[i] = it }
+                else -> null
+            }
+        } ?: return false
+        append(kept); repack()
+        return true
+    }
+
     /** The exits' hand-off: what the winners this coin was bought on did in their holds (null when it matched none). */
     fun plan9987(mint: String): Plan9987? = plans[mint]
 
@@ -466,7 +487,7 @@ object WinnerMemory9987 {
         return "winnerMemory9987{coins=${snap.size} closedLive=${closed.count { !it.paper }} paper=${closed.count { it.paper }} " +
             "winners=${won.size} withPrint=${closed.count { c -> c.print.v.any { it.isFinite() } }} seeded=[$seeded] decided=${decided.get()} " +
             "refused=${refused.get()} sizedUp=${sizedUp.get()} rankedUp=${rankedUp.get()} joined=${closedIn.get()} rust=${served.get()}/$mismatch " +
-            "last=[$last] top=[${won.take(8).joinToString(",") { it.name }}]}"
+            "last=[$last] top=[${won.take(8).joinToString(",") { it.name }}]} " + ChainBackfill9991.line9991()
     }
 
     internal fun resetForTest9987() { coins.clear(); loaded = true; refreshedAtMs = 0L; pack = Pack9987(emptyList(), DoubleArray(0)); plans.clear(); ranks9989.clear(); last = "-" }

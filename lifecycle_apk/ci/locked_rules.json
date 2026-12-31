@@ -14727,6 +14727,39 @@
           "approval": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\" Coordinator, 1 Jan: a proper foreground service the whole time the bot runs; proved on the emulator with a Copy then another app in front."
         }
       ]
+    },
+    {
+      "id": "R411_EVERY_TRADE_FROM_THE_CHAIN_9991",
+      "rule": "Once per install, off the trading path on the free public nodes only, the wallet's own chain history gives every closed position (SOL in and out, fee and wrapped SOL included) into the winner memory, each pump.fun buy with its fingerprint from its curve's own trades in the minutes before it; nothing unread is estimated.",
+      "owner": "Owner 31 Dec 2026: 'bro every winner the bot ever made needs to go in the l8st'; 'we have the sol rpc connection we can check the historical trades surely'",
+      "evidence": "The saved reports start 14 Dec and miss 19-26 Dec; the owner's list names winners (84CcPq +371.7 %, the 20 Dec EXPRESS +377.6 %, 37un1jTQ, BENDSWAP) that no saved file holds. The wallet's transactions hold every one.",
+      "datamap": "## 5.0.9991. Every trade the wallet ever made, from the chain, into the winner memory",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainBackfill9991.kt",
+          "contains": "return ChainGap9932.keyless9932(method, params)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainBackfill9991.kt",
+          "contains": "if (held <= most * CLOSED_SHARE_9991) { out += Position9991(mint, f.sig, f.atSec, l.atSec, spent, got, sales); first = null }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "try { ChainBackfill9991.start9991() } catch (_: Throwable) {}"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9991ChainBackfillTest.kt",
+          "contains": "@Test fun theFingerprintComesFromTheCurvesOwnTradesBeforeTheBuy()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9991",
+          "change": "New rule: wallet chain backfill into the winner memory.",
+          "datamap": "5.0.9991",
+          "approval": "Owner 31 Dec 2026: 'bro every winner the bot ever made needs to go in the l8st'; 'we have the sol rpc connection we can check the historical trades surely'"
+        }
+      ]
     }
   ]
 }
