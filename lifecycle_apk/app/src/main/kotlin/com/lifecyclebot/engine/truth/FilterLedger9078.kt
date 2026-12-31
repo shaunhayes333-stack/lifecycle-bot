@@ -54,14 +54,96 @@ object FilterLedger9078 {
 
     private fun ensureLoaded9078() {
         if (!loading9078.compareAndSet(false, true)) return
+        // V5.0.9957 — the ledger's own record comes back from its compact file (filter_ledger_9957.bin: each book's times and
+        //    nets and the counted-coin hashes, a few MB at most) instead of parsing the whole research file at every start: on
+        //    5.0.9955 that parse was the one reader left in ResearchScan9385 and cost 1,202 MB of its own allocation (3,039 MB
+        //    process) in the first two minutes. With no file yet (first start of this build) it reads the research file once,
+        //    then keeps the file; the one-time coin grade import the scan carried runs here too.
+        if (loadSnapshot9957()) {
+            loaded9385 = true
+            try { ResearchRows8877.file8877()?.takeIf { it.isFile }?.let { CoinGrades9286.importRetained(it) } } catch (_: Throwable) {}
+            return
+        }
         ResearchScan9385.register9385(scan9385)
         ResearchScan9385.request9385()
+    }
+
+    internal const val SNAP_FILE_9957 = "filter_ledger_9957.bin"
+    private const val SNAP_MAGIC_9957 = 0x464C9957
+    private const val SAVE_EVERY_MS_9957 = 60_000L
+    private val savedAt9957 = AtomicLong(0L)
+    private val saving9957 = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun snapFile9957(): java.io.File? = try { ResearchRows8877.file8877()?.parentFile?.let { java.io.File(it, SNAP_FILE_9957) } } catch (_: Throwable) { null }
+
+    /** The ledger's whole record as written to its file: both books and the counted-coin hashes. */
+    internal fun write9957(out: java.io.DataOutputStream) {
+        out.writeInt(SNAP_MAGIC_9957)
+        for (m in listOf(passed, refused)) {
+            val entries = m.entries.toList()
+            out.writeInt(entries.size)
+            for ((k, side) in entries) {
+                out.writeUTF(k)
+                synchronized(side) {
+                    out.writeInt(side.t.size)
+                    for (i in side.t.indices) { out.writeLong(side.t[i]); out.writeDouble(side.net[i]) }
+                }
+            }
+        }
+        val hashes = seen.toArray9957()
+        out.writeInt(hashes.size)
+        for (h in hashes) out.writeLong(h)
+        out.writeLong(learned.get())
+    }
+
+    /** Restores what [write9957] wrote into an empty ledger. False (and nothing kept) on any other content. */
+    internal fun read9957(input: java.io.DataInputStream): Boolean {
+        if (input.readInt() != SNAP_MAGIC_9957) return false
+        val books = ArrayList<Map<String, Side>>(2)
+        repeat(2) {
+            val m = HashMap<String, Side>()
+            repeat(input.readInt()) {
+                val k = input.readUTF(); val side = Side(); val n = input.readInt()
+                repeat(n) { side.t.add(input.readLong()); side.net.add(input.readDouble()) }
+                m[k] = side
+            }
+            books.add(m)
+        }
+        val hashes = LongArray(input.readInt()) { input.readLong() }
+        val n = input.readLong()
+        passed.putAll(books[0]); refused.putAll(books[1])
+        for (h in hashes) seen.add(h)
+        learned.set(n)
+        return true
+    }
+
+    private fun loadSnapshot9957(): Boolean {
+        val f = snapFile9957()?.takeIf { it.isFile } ?: return false
+        return try {
+            java.io.DataInputStream(java.io.BufferedInputStream(f.inputStream(), 1 shl 16)).use { read9957(it) }
+        } catch (_: Throwable) { resetForTest9078(); false }
+    }
+
+    /** Writes the record at most once a minute (and once a full read ends), on its own low-priority thread, via a temp file. */
+    private fun save9957(force: Boolean) {
+        if (!loaded9385) return
+        val now = System.currentTimeMillis(); val last = savedAt9957.get()
+        if (!force && now - last < SAVE_EVERY_MS_9957) return
+        if (!savedAt9957.compareAndSet(last, now) || !saving9957.compareAndSet(false, true)) return
+        Thread({
+            try {
+                val f = snapFile9957() ?: return@Thread
+                val tmp = java.io.File(f.parentFile, "$SNAP_FILE_9957.tmp")
+                java.io.DataOutputStream(java.io.BufferedOutputStream(tmp.outputStream(), 1 shl 16)).use { write9957(it) }
+                if (!tmp.renameTo(f)) tmp.delete()
+            } catch (_: Throwable) {} finally { saving9957.set(false) }
+        }, "filter-ledger-save").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }
 
     private val scan9385 = ResearchScan9385.Consumer("filterLedger", seed = false,
         wants = { !loaded9385 },
         line = { l, o, _ -> if (wanted9385(l)) o()?.let { learnRow9385(it) } },
-        done = { ok -> if (ok) loaded9385 = true else loading9078.set(false) })
+        done = { ok -> if (ok) { loaded9385 = true; save9957(true) } else loading9078.set(false) })
 
     /** Pure: the cheap text test a row must pass before it is parsed. */
     internal fun wanted9385(line: String): Boolean = line.contains("\"laneExit9077\":") && line.contains("NATIVE_")
@@ -95,6 +177,7 @@ object FilterLedger9078 {
         if (seen.size >= 400_000 || !seen.add(HashedKeys9218.hash9218(mint, lane, rule))) return
         if (rule == "PASS") add(passed, lane, t, net) else add(refused, "$rule@$lane", t, net)
         learned.incrementAndGet()
+        save9957(false)
     }
 
     data class Read9078(val n: Int, val mean: Double, val se: Double, val half1: Double, val half2: Double,

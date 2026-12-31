@@ -53,6 +53,27 @@ class Aate9110MarketBooksTest {
         assertTrue(f.statusLine9078().contains("EXPRESS~PAIRED{"))
     }
 
+    /** V5.0.9957 — the ledger comes back from its own file exactly as it was, without the research file being read. */
+    @Test fun theLedgerComesBackFromItsOwnFile9957() {
+        for (i in 0 until 120) {
+            f.learn9078(row(i, false, "NATIVE_NO_CONTINUATION", if (i % 3 == 0) -10.0 else 15.0, "PUMP_SOL"), load = false)
+            if (i % 2 == 0) f.learn9078(row(i, true, "NATIVE_READY", if (i % 4 == 0) -12.0 else 10.0, "PUMP_SOL"), load = false)
+        }
+        val before = f.statusLine9078()
+        val bytes = java.io.ByteArrayOutputStream()
+        java.io.DataOutputStream(bytes).use { f.write9957(it) }
+        f.resetForTest9078()
+        assertTrue(f.read9957(java.io.DataInputStream(java.io.ByteArrayInputStream(bytes.toByteArray()))))
+        assertEquals(before, f.statusLine9078())
+        assertTrue(f.refusesWinners9078("NATIVE_NO_CONTINUATION", "EXPRESS", t0, mint9110 = SOL_COIN))
+        // a coin already counted stays counted once
+        val coins = f.statusLine9078().substringBefore(' ')
+        f.learn9078(row(0, false, "NATIVE_NO_CONTINUATION", -10.0, "PUMP_SOL"), load = false)
+        assertEquals(coins, f.statusLine9078().substringBefore(' '))
+        assertFalse(f.read9957(java.io.DataInputStream(java.io.ByteArrayInputStream(byteArrayOf(0, 0, 0, 1)))))
+        assertTrue(src("engine/truth/FilterLedger9078.kt").contains("if (loadSnapshot9957()) {"))
+    }
+
     @Test fun aPairedCoinsPocketsAreItsOwn() {
         assertEquals("origin=PUMP", LanePocket8934.features8934(SOL_COIN, "", "", Double.NaN, Double.NaN, Double.NaN, Double.NaN).first())
         QuoteTruth8952.noteNonSol8952(PAIRED, QuoteTruth8952.OTHER, Double.NaN, t0)

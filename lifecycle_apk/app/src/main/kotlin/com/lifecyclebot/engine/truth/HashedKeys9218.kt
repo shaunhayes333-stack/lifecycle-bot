@@ -24,6 +24,9 @@ class HashedKeys9218(initialSlots: Int = 1 shl 12) {
 
     @get:Synchronized val size: Int get() = count
 
+    /** V5.0.9957 — every hash held, for FilterLedger9078's file. */
+    @Synchronized fun toArray9957(): LongArray { val out = LongArray(count); var j = 0; for (v in table) if (v != 0L) out[j++] = v; return out }
+
     @Synchronized fun clear() { java.util.Arrays.fill(table, 0L); count = 0 }
 
     private fun grow() {

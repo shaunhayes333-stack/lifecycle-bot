@@ -1,12 +1,12 @@
 {
-  "version": "5.0.9956",
-  "baseline": "538ddf3098fb878a9341f47869fe4568a5051b64",
+  "version": "5.0.9957",
+  "baseline": "0efb3fa6208a746c2b14ee6d817031c101417485",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A coin's run from its low is its own momentum, not its remaining move used up: pricing the lane mandate uncut lets New_year, HcweHz, ZMASK and the other 9955 MANDATE_MOVE_SPENT refusals reach the chart, cost and safety checks that still decide them. Also repairs the four CI source pins 9952 and 9955 broke.",
-  "authority": "Shauno 31 Dec 2026: 'its not fixed dude by any means', 'its interpreting that data wrong'; R151 amended.",
+  "hypothesis": "The filter ledger's record restored from its own compact file removes the research file parse at every start (1,202 MB own, 3,039 MB process on 5.0.9955) without changing any decision.",
+  "authority": "Shauno 31 Dec 2026: 'the fucking memory issues were worked on all night', 'flip the processes to newer smarter faster better code'.",
   "regression_risks": [
-    "A coin that has run far may still be bought into its top; the chart wait (R930/R954), the at-the-top thin read and the coin's own cost still refuse it.",
-    "CI pins changed only to the new live source lines."
+    "A ledger file from a crash may miss up to a minute of rows; those coins are counted again only if their rows are filed again.",
+    "A corrupt file is discarded and the research file is read once, as before."
   ],
   "metrics": {
     "discovery": {
@@ -92,21 +92,23 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8904BasePocketTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9077LaneGradeTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8939CarefulCohortTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8929TapeDownTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8929TapeDownTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9110MarketBooksTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9678P0RepairsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FilterLedger9078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9110MarketBooksTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HashedKeys9218.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9110MarketBooksTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "2c3b81301327b3e71feb9782cc440f1574fe3de708fdab6bb80f486c814bd3ed",
+    "tested_change": "64014480ae19ee5b87c235b085afef3afd720d8287c755ae60e25f0612113e8e",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9955 report 185234: MANDATE_MOVE_SPENT_9526 refused New_year m53ZCH run +609.4% left +0.0%, HcweHz run +2964.9% left +1.8%, ZMASK 5cR3u3 run +1700.9% left +1.1%, 4UcMRg +785.9% left +2.1%, DARSEY +323.0% left +0.0%, P27 +85.6% left +0.0%, SKYNET +107.7% left +2.0%.",
-    "No phone run of 5.0.9956 exists."
+    "5.0.9955 report 185234: jobCost8813 researchScan9385 runs1 allocMB=3039 own=1202MB in 21,878 ms; GC blocking 728,656 ms of 1,281 s.",
+    "No phone run of 5.0.9957 exists."
   ]
 }
