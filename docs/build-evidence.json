@@ -1,15 +1,11 @@
 {
-  "version": "5.0.9994",
-  "baseline": "ab37d66f21fe29fbd4346b31b4735b44c61634ea",
+  "version": "5.0.9995",
+  "baseline": "afb5bb1565a04c456b13f036091a3b56b1926700",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The per-coin tape reads stop paying a database open and a cold page cache for every coin.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "Aate8723PayingCellTest pinned the structural refusal's text from before 5.0.9978 named its check; the pin now names it. No app code changes.",
+  "authority": "Owner standing rule 28 Dec: fix every CI failure in the next build.",
   "regression_risks": [
-    "Per-coin reads now take turns on one connection; each is a few milliseconds, and the long scans keep their own connection"
+    "None: a test file only."
   ],
   "metrics": {
     "discovery": {
@@ -71,27 +67,19 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9603CoinLifeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8723PayingCellTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLifeTape9603.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinTrades9914.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHourReader9994.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TapeCandles9291.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9994TapeReaderTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a52ba804b2bd5eeda3459885ccc90818b63a8a55ce4b0b73fa254a34847c1eba",
+    "tested_change": "d514a04083488c59e552d640b877db8b83f871e4b981096ae50a1d1cd485047f",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Desktop copy of the tape: the same rows for the same queries; the open and cold cache removed.",
-    "No phone run of 5.0.9994 exists."
+    "CI run 53026505661 (5.0.9988): Aate8723PayingCellTest line 67 failed on the old text."
   ]
 }

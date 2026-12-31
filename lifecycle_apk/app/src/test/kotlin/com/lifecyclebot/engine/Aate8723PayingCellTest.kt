@@ -64,7 +64,7 @@ class Aate8723PayingCellTest {
             0 until providers.indexOf("LaunchSniper8748.evidence8748(ts.mint, nowMs, launchFire9043)"))
         // 1. safety and structure are decided before the cell is read, and a RUG_PRONE wait is never answered by it
         assertTrue(adm.indexOf("return done(Terminal8136.REFUSE, \"SAFETY_REFUSED_8136\", true, c.selectedSetup)") in 1 until market)
-        assertTrue(adm.indexOf("return done(Terminal8136.REFUSE, \"STRUCTURAL_RISK_8136\", true, c.selectedSetup)") in 1 until market)
+        assertTrue(adm.indexOf("return done(Terminal8136.REFUSE, \"STRUCTURAL_RISK_8136\", true, c.selectedSetup, basis = structureBasis9978(it))") in 1 until market)   // V5.0.9978 (R951): the structure check is named
         assertTrue(adm.contains("!(carried8723 && wait != \"RUG_PRONE\")"))
         // 4. the selected setup's losing record, the cheat sheet, the lane's losing cell, timing and realised losses still refuse
         for (binding in listOf(

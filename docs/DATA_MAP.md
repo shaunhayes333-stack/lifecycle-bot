@@ -13963,3 +13963,6 @@ What was wrong. 1 Jan 03:20 report (5.0.9973, 868 s up): the coin-life reader's 
 Replaced code. engine/truth/LaunchHourReader9994.kt holds one read-only connection to the tape, opened when the file exists and kept for the process (the tape is in WAL mode, so each query reads the newest committed rows and the writer never waits on a reader); a database error drops it and the next read opens a new one. CoinLifeTape9603.read, TradeRing9958.seedIfNeeded, TapeCandles9291's candle read, CoinTrades9914.readStore9914 and LaunchHour8628.witnessed9573 / tail8861 / prints9248 / history9257 read through it, with the same queries and rows. The long scans (births8749, the launch replays' walks, firstDecisions8888, the corpus sweep, the export, the chart store) keep their own connection, so a coin's read never waits behind them. The coin-life status line prints tapeReader9994{opens reads dropped}.
 
 Checked: Aate9994TapeReaderTest. No phone run of 5.0.9994 exists.
+
+## 5.0.9995. A stale test pin from 9978 follows the named structure check
+- Test only: Aate8723PayingCellTest pins the structural refusal with its named basis (5.0.9978, R951). No app code changed.
