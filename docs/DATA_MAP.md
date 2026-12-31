@@ -13854,3 +13854,13 @@ Replaced: engine/SelfHealingAdvisor (the LLM prompt, report parse and autonomous
 ## 5.0.9978. A structural refusal names the structure that fired
 - R951 amended. CandidateAdmission8136's STRUCTURAL_RISK_8136 refusal now carries the structure it refused on in its basis: STRUCTURAL_RISK_8136_ONE_WALLET_PUMP, _SELL_DOMINANT_TAPE, _FIVE_MINUTE_CASCADE, _CHASING_3X_FROM_CREATE (FreshLaunchSelector7737's launch structure) or _STAGE_RUG_PRONE_<VALUATION_AIR|THIN_LIQ_RUNUP> (TokenMetricStageRouter). The live setups page row (MemeEntrySetups) and the runner trace identity show it. The reason stays STRUCTURAL_RISK_8136, so every door, list and test that matches the reason is unchanged.
 - Why: on 5.0.9973 Dirtgod (HLdmQ7, x8.57 in 2 min, refused 5 s after its first trade) and 6SYZk4FF (SHITCOIN FAST_CROWD, owner's 3:33 screen) were shown only as STRUCTURAL_RISK_8136; the report could not say which test refused them. The next report names it per coin, from the phone's own tape. No trading decision changes.
+
+## 5.0.9979. The report is built below the bot's threads, in one buffer, and names the sections that cost the time (R629)
+
+Owner, 1 January 2027 (Brisbane): "definitely chokes out still.the report generation kills the bot completely  move it to rust". Coordinator, 1 Jan: report generation off the bot first; text and every field unchanged; take anything else the press triggers off it.
+
+What was wrong. The full report (PipelineHealthCollector.dumpText, 86 sections, 1.9 MB on 5.0.9973) was built at the priority of whichever thread asked: the Copy worker started from the screen at its priority, and the unified report on the shared IO pool, level with the trading loops. Its buffer began at 16 K characters and doubled to 1.9 M, copying itself about seven times. Nothing said which sections cost the time.
+
+Replaced code. dumpText sizes its buffer once (ReportBuild9979.capacity: the last report plus a tenth) and ReportBuild9979.begin drops the building thread to background priority for the build; end gives the thread's own priority back. The Copy worker in PipelineHealthActivity runs all of its work (build, budget, clipboard text, sections, file) at background priority. While the report builds, a sampler notes the buffer's length every 20 ms; each section is given the time spent while its text was written, and the next report prints the previous build's line (reportBuild9979: ms, characters, sections, MB allocated where the meter is on, the eight slowest sections) under its first lines. Every other line of the report is unchanged. Next: those sections' rows kept up to date in Rust and streamed to the file.
+
+Checked: Aate9979ReportBuildTest. No phone run of 5.0.9979 exists.

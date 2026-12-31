@@ -1764,6 +1764,7 @@ object PipelineHealthCollector {
      * call in the ART-pinned dumpText so that method does not grow.
      */
     private fun appendTop8438(sb: StringBuilder) {
+        sb.append("  ").append(ReportBuild9979.line()).append('\n')   // V5.0.9979 (R629): the previous build's sections by time
         try { sb.append('\n').append(DiagnosisBrief8438.render8438()) } catch (t: Throwable) {
             sb.append("  DIAGNOSIS BRIEF (§8438) FAILED ").append(t.javaClass.simpleName).append('\n')
         }
@@ -1906,7 +1907,8 @@ object PipelineHealthCollector {
             return "  ${label.padEnd(28)}$v$h"
         }
 
-        val sb = StringBuilder(16 * 1024)
+        val sb = StringBuilder(ReportBuild9979.capacity())   // V5.0.9979 (R629): sized once, built at background priority
+        ReportBuild9979.begin(sb)
         // V5.0.8398 — the builder registers its buffer so the 20 s watchdog fallback can ship whatever was already
         // built (runtime 5.0.8397/8398: two consecutive dumps were emergency fallbacks only, with no line naming the
         // section that stalled). The last line of the partial text is the section that did not return.
@@ -4876,7 +4878,7 @@ object PipelineHealthCollector {
         } catch (_: Throwable) {}
 
         inFlightDump8398 = null
-        return sb.toString()
+        return ReportBuild9979.end(sb)
     }
 
     @Volatile private var inFlightDump8398: StringBuilder? = null

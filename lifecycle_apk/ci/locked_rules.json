@@ -14393,6 +14393,35 @@
           "change": "Added."
         }
       ]
+    },
+    {
+      "id": "R629_THE_REPORT_NEVER_COMPETES_WITH_THE_BOT_9979",
+      "rule": "The full report is built at background priority in one buffer sized from the last report; the Copy worker runs at background priority; the next report names the previous build's slowest sections.",
+      "owner": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\"",
+      "evidence": "5.0.9973: 1.9 MB report built at the asking thread's priority.",
+      "datamap": "## 5.0.9979. The report is built below the bot's threads, in one buffer, and names the sections that cost the time (R629)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+          "contains": "ReportBuild9979.begin(sb)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ReportBuild9979.kt",
+          "contains": "android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/ui/PipelineHealthActivity.kt",
+          "contains": "try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND) } catch (_: Throwable) {}"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9979",
+          "change": "Added.",
+          "datamap": "## 5.0.9979. The report is built below the bot's threads, in one buffer, and names the sections that cost the time (R629)",
+          "approval": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\" Coordinator, 1 Jan: report generation off the bot first; text and every field unchanged; take anything else the press triggers off it."
+        }
+      ]
     }
   ]
 }

@@ -1888,3 +1888,6 @@ Before: an LLM read lane and label totals and global settings (stop %, exit scor
 
 ## R951 amended in 5.0.9978. A structural refusal names its structure
 Before: a coin refused on structure read only STRUCTURAL_RISK_8136 (Dirtgod x8.57, 6SYZk4FF on 5.0.9973). After: its row and trace name the test that fired (one-wallet pump, sell-dominant tape, five-minute cascade, 3x chase from create, or the rug-prone stage's valuation air / thin-pool run-up). The refusal itself is unchanged.
+
+## R629. The report never competes with the bot (5.0.9979)
+The full report is built at background priority (the caller's priority given back), in one buffer sized from the last report, and the next report names the previous build's slowest sections. The Copy worker runs at background priority. Coordinator, 1 Jan: report generation off the bot first; text and every field unchanged; take anything else the press triggers off it. Test: Aate9979ReportBuildTest.

@@ -1,11 +1,15 @@
 {
-  "version": "5.0.9978",
-  "baseline": "3d526e2ce7723ab6b3b95106eac42b0750d4e479",
+  "version": "5.0.9979",
+  "baseline": "ea9e9098dca0a994abd828eb65e94c40cab29f4b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A structural refusal that names its test lets the next live report show, per coin, which structure refused a runner (Dirtgod x8.57, 6SYZk4FF on 9973), so the refusing test can be judged on its own coins. No decision changes.",
-  "authority": "Shauno 1 Jan 2027 3:33 setups screens (relayed): STRUCTURAL_RISK_8136 refuses 6SYZk4FF, same unnamed check that refused Dirtgod; make the refusal name the exact structure check. R951 amended.",
+  "hypothesis": "A report built at background priority in one buffer no longer starves the trading threads, and the next report names the sections that cost the time.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "The basis of a structural refusal is longer; readers of basis are identity / display lines only (StrategyRank8153.record8153, AdmissionRunnerTrace8144.noteIdentity8153). FinalDecisionGate reads basis only on admitted decisions."
+    "A report under load takes longer to finish (the 20 s watchdog fallback still ships the partial)"
   ],
   "metrics": {
     "discovery": {
@@ -33,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "DNS TTL 10 min; INFO rows batched to the newest 500 per 10 s; log clock text without SimpleDateFormat.",
-      "measure": "CachedDns9157.system9216, ErrorLogger.flush8818 and SQLite shares of running stacks; errorLog8818 rows and infoNotWritten9975.",
-      "acceptance": "Those shares fall against 5.0.9973.",
-      "missing": "No phone run of 5.0.9975 exists."
+      "mechanism": "Report build at THREAD_PRIORITY_BACKGROUND; one buffer; per-section timing.",
+      "measure": "Trading loop tick gaps and fills during a Copy; reportBuild9979 line on the phone.",
+      "acceptance": "No trading stall while the report builds; the slowest sections named.",
+      "missing": "No phone run of 5.0.9979 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -52,9 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LlmParameterTuner.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SelfHealingAdvisor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AutoPipelineAdvisor6462.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportBuild9979.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/PipelineHealthActivity.kt"
   ],
   "tests": [
@@ -66,24 +69,26 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7814AutonomousSelfHealingFromTradeOneTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8321AdvisorTunerAuthorityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153StrategyTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9979ReportBuildTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8280LaneScorecardAndRunnerBankingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8438DiagnosisBriefTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8184LiveNoPaperTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8153StrategyTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9979ReportBuildTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportBuild9979.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9979ReportBuildTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/PipelineHealthActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9979ReportBuildTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "78e584c2ea16422a5985dbe99b0500039c54ddd7b1c2158e119e53574be25705",
+    "tested_change": "cdef4f549e2252613a4c2f6f0c4e625bde2481de609b467194ca00adbf112fb5",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "aate_pipeline_20270101_032018.txt line 726: HLdmQ7 gate=CANDIDATE_ADMISSION_8136_STRUCTURAL_RISK_8136, identity=HOLDER_SURGE(STRUCTURAL_RISK_8136), no structure named.",
-    "No phone run of 5.0.9978 exists."
+    "5.0.9973: report 1.9 MB built at the caller's priority; owner: the report kills the bot.",
+    "No phone run of 5.0.9979 exists."
   ]
 }

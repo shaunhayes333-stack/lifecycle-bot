@@ -524,6 +524,8 @@ class PipelineHealthActivity : AppCompatActivity() {
         }
         try {
             Thread({
+                // V5.0.9979 (R629) — the whole Copy (build, budget, clipboard text, sections, file) runs below the bot's threads
+                try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND) } catch (_: Throwable) {}
                 var buildErr = ""
                 val text = try {
                     com.lifecyclebot.engine.PipelineHealthCollector.copyThreadStartedMs8398 = System.currentTimeMillis()
