@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9949",
-  "baseline": "d8e268b0d95a722b8e83c659daa22c1f46e71182",
+  "version": "5.0.9950",
+  "baseline": "cd2e9a7ba4bdbdeb426fa76a58b1015ffd19cff4",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "CI repair: main's unit tests have not compiled since 5.0.9923 (two test files read declarations removed in 9923 and 9929) and 9948 added an unreferenced public constant. Fixing those lets the full suite run.",
+  "hypothesis": "CI repair 2: 9949's run showed 5 failures. ChainGap9932 dropped every trade of every pump-suffix coin (emitted is null for them), so the gap read filled nothing; two test pins read code as it stood before 9929 and 9938.",
   "authority": {
     "entry": "No change.",
     "exit": "No change.",
-    "accounting": "No change."
+    "accounting": "The chain gap now files the coin's own missed trades (history only), as 9932 intended."
   },
   "regression_risks": [
-    "None in production: one constant becomes private; two test files drop assertions on removed declarations"
+    "The gap read now files trades it never filed before (history only, R612)"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No runtime change.",
+      "mechanism": "One log-stack walk per gap transaction.",
       "measure": "The tape's 5 m change on bundled launches against their own trades.",
       "acceptance": "No bundled launch reads its create slot as momentum.",
-      "missing": "No phone run of 5.0.9949 exists."
+      "missing": "No phone run of 5.0.9950 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OneWalletDrop9948.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -70,14 +70,17 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9947YoungChangeBaseTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8083CortexLiveEntryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8343RunnerGrabTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8861RunnerModelTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OneWalletDrop9948.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainGap9932.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "01739c5551dff1d8da2f82341875a9c7985562ca0bfdb274c3d8726d6c66c9ad",
+    "tested_change": "db5809b1ff2f4ea2fc8278ce5a2c36eeb668aa059e3b7570dc876508046aa978",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

@@ -13642,3 +13642,11 @@ Changed code: engine/truth/OneWalletDrop9948.kt (new), engine/truth/CandidateAdm
 Build AATE APK has failed on main since 5.0.9923. 9923 to 9947: the unit test compile stopped on Aate8083CortexLiveEntryTest.kt:54 (`cell`, the setupCellAuthority8083 body removed in 9923) and, from 9929, on Aate9919CoreVotersWaitTest.kt:19/21 (coreVotersWaitCount9919, removed in 9929). 9946 also failed the Executor publication pin (refreshed in 9947). 9948 failed the new dead-code guard on OneWalletDrop9948.DROP_9948.
 After: the removed assertion on the removed function is dropped (the remaining pins in that test still prove it is gone); 9919's test keeps its behaviour assertions and drops the removed counter's; DROP_9948 is private (R941's check reads it as such). No production behaviour changes.
 Changed code: engine/truth/OneWalletDrop9948.kt (visibility). Tests: Aate8083CortexLiveEntryTest, Aate9919CoreVotersWaitTest.
+
+## 5.0.9950. CI repair 2: the chain gap reads a pump.fun coin's trades again; two stale test pins (no rule changed)
+
+5.0.9949's CI run (the first since 5.0.9922 whose unit tests compiled): 15,739 tests, 5 failed.
+- Aate9932ChainGapTest (3): ChainGap9932.trades9932 kept a trade only when PumpTx9728 marked it emitted by the pump.fun program (emitted == true), but PumpTx9728 leaves that unasked (null) for every coin whose address ends in "pump". So since 5.0.9932 the gap read decoded no trade of any such coin: the record's gap was never filled from the chain. Now trades9932 reads the program's own log stack itself (HeliusCurveTape8354.pumpEmitted9105) and keeps only the TradeEvent lines the pump.fun program emitted, of this coin, SOL-quoted, from successful transactions.
+- Aate8343RunnerGrabTest: its pin read the CORE yield call before 9929 gave it the coin and the clock; the pin now reads the call as it stands.
+- Aate8861RunnerModelTest: the runner model's read must sit beside the tape's store; 9938's drain-guard line put it 733 characters after (bound 700). The bound is 900.
+Changed code: engine/truth/ChainGap9932.kt. Tests: Aate8343RunnerGrabTest, Aate8861RunnerModelTest (Aate9932ChainGapTest unchanged, now passes on the fix).

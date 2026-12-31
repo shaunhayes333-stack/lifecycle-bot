@@ -335,6 +335,8 @@ object ChainGap9932 {
         return Walk9932(out.sortedBy { it.second }, reached)
     }
 
+    private const val PROGRAM_DATA_9949 = "Program data: "
+
     /** Pure: [mint]'s trades in one confirmed transaction, as the pump.fun program itself logged them (SOL-quoted curves). */
     internal fun trades9932(mint: String, tx: JSONObject, sig: String): List<ChainLaunchFeed8179.TradeEvent8179> {
         val meta = tx.optJSONObject("meta") ?: return emptyList()
@@ -343,9 +345,13 @@ object ChainGap9932 {
         val logs = List(raw.length()) { raw.optString(it) }
         if (logs.any { it.contains("truncated", true) }) return emptyList()
         val out = ArrayList<ChainLaunchFeed8179.TradeEvent8179>(2)
-        for (t in PumpTx9728.of(logs, sig).trades) {
-            if (t.mint != mint || t.emitted != true) continue
-            val ev = try { ChainLaunchFeed8179.decodeTradeEvent8952(t.bytes) { Double.NaN } } catch (_: Throwable) { null } ?: continue
+        // V5.0.9949 — the program's own TradeEvents, read from the log stack here: PumpTx9728 leaves `emitted` unasked (null) for
+        // every coin whose address ends in "pump", so the 9932 filter (emitted == true) dropped every trade of every such coin
+        val emitted = com.lifecyclebot.network.HeliusCurveTape8354.pumpEmitted9105(logs)
+        for ((i, line) in logs.withIndex()) {
+            if (!line.startsWith(PumpTx9728.TRADE_LINE) || i !in emitted) continue
+            val bytes = try { java.util.Base64.getDecoder().decode(line.substring(PROGRAM_DATA_9949.length).trim()) } catch (_: Throwable) { null } ?: continue
+            val ev = try { ChainLaunchFeed8179.decodeTradeEvent8952(bytes) { Double.NaN } } catch (_: Throwable) { null } ?: continue
             if (ev.mint == mint && ev.quote8952 == QuoteTruth8952.SOL) out.add(ev)
         }
         return out

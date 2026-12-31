@@ -229,7 +229,7 @@ class Aate8343RunnerGrabTest {
         assertFalse("and it is not a lane-fit hand-off to a receiver that does not exist", SpecialistOwnership7951.laneFitRefusal8132(RunnerGrabLane8343.CORE_OWN_BAR_8343))
         val brain = src("engine/SpecialistBrainBridge7542.kt")
         assertTrue("CORE's yield-clear is conditional on a specialist taking it",
-            brain.contains("else -> RunnerGrabLane8343.coreYieldReason8343(s.isEmpty(), out.values)"))
+            brain.contains("else -> RunnerGrabLane8343.coreYieldReason8343(s.isEmpty(), out.values, ts.mint, now) }"))   // 9929: the coin and the clock (its own tape)
         assertTrue("the own-bar refusal is audited like the yield", brain.contains("o.reason != RunnerGrabLane8343.CORE_OWN_BAR_8343"))
         val reviewed = SpecialistBrainBridge7542.reviewCoreYield8077(op("CORE", false, RunnerGrabLane8343.CORE_OWN_BAR_8343)) { _, _ -> true }
         assertTrue(reviewed.eligible && reviewed.reason.startsWith("NATIVE_VETO_RETIRED_8048"))
