@@ -14422,6 +14422,31 @@
           "approval": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\" Coordinator, 1 Jan: report generation off the bot first; text and every field unchanged; take anything else the press triggers off it."
         }
       ]
+    },
+    {
+      "id": "R630_A_CLOSED_LOT_IS_JOINED_ONCE_PER_CHANGE_9980",
+      "rule": "GrowthAccounting9528.read returns its kept join for the same rows and the same event snapshot; each lot's line is rendered once for its exact contents.",
+      "owner": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\"",
+      "evidence": "5.0.9973: the same week joined three times per report; cash audit about 400 KB.",
+      "datamap": "## 5.0.9980. The week's cash lots are joined once per change, not three times a report; each lot's line is rendered once (R630)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthAccounting9528.kt",
+          "contains": "memo9980?.let { m -> if (m.events === events && m.rows == rows) return m.snap }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthAccounting9528.kt",
+          "contains": "lotLines9980[key]?.let { (held, text) -> if (held == read) return text }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9980",
+          "change": "Added.",
+          "datamap": "## 5.0.9980. The week's cash lots are joined once per change, not three times a report; each lot's line is rendered once (R630)",
+          "approval": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\" Coordinator, 1 Jan: move the five biggest sections (wallet lot rows first) now; text unchanged."
+        }
+      ]
     }
   ]
 }

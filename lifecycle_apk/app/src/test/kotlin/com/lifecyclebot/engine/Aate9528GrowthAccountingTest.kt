@@ -195,4 +195,17 @@ class Aate9528GrowthAccountingTest {
         assertTrue(sales.getValue("missing").isNull("confirmedSignature"))
         assertFalse(snapshot.report(.5, 50.0).contains(sell().confirmedSignature8422))
     }
+
+    /** V5.0.9980 (R630): one join for the same inputs; a new event list or a changed row is joined again. */
+    @Test fun theSameInputsAreJoinedOnceAndTheSameLineIsPrinted() {
+        val events = listOf(buy(), sell())
+        val first = Accounting.read(listOf(row()), events)
+        assertSame(first, Accounting.read(listOf(row()), events))
+        assertNotSame(first, Accounting.read(listOf(row()), listOf(buy(), sell())))
+        assertNotSame(first, Accounting.read(listOf(row(reason = "MANUAL")), events))
+        val a = StringBuilder(); val b = StringBuilder()
+        Accounting.read(listOf(row()), events).writeAudit(a, events, 1L)
+        Accounting.read(listOf(row()), listOf(buy(), sell())).writeAudit(b, events, 1L)
+        assertEquals(a.toString(), b.toString())
+    }
 }

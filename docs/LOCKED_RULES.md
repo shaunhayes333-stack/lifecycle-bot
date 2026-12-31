@@ -1891,3 +1891,6 @@ Before: a coin refused on structure read only STRUCTURAL_RISK_8136 (Dirtgod x8.5
 
 ## R629. The report never competes with the bot (5.0.9979)
 The full report is built at background priority (the caller's priority given back), in one buffer sized from the last report, and the next report names the previous build's slowest sections. The Copy worker runs at background priority. Coordinator, 1 Jan: report generation off the bot first; text and every field unchanged; take anything else the press triggers off it. Test: Aate9979ReportBuildTest.
+
+## R630. A closed lot is joined and rendered once per change (5.0.9980)
+GrowthAccounting9528.read returns its kept join for the same rows and the same event snapshot, and each lot's line is rendered once for its exact contents. Coordinator, 1 Jan: move the five biggest sections (wallet lot rows first) now; text unchanged. Test: Aate9528GrowthAccountingTest.

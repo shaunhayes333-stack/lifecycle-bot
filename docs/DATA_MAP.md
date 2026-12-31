@@ -13864,3 +13864,13 @@ What was wrong. The full report (PipelineHealthCollector.dumpText, 86 sections, 
 Replaced code. dumpText sizes its buffer once (ReportBuild9979.capacity: the last report plus a tenth) and ReportBuild9979.begin drops the building thread to background priority for the build; end gives the thread's own priority back. The Copy worker in PipelineHealthActivity runs all of its work (build, budget, clipboard text, sections, file) at background priority. While the report builds, a sampler notes the buffer's length every 20 ms; each section is given the time spent while its text was written, and the next report prints the previous build's line (reportBuild9979: ms, characters, sections, MB allocated where the meter is on, the eight slowest sections) under its first lines. Every other line of the report is unchanged. Next: those sections' rows kept up to date in Rust and streamed to the file.
 
 Checked: Aate9979ReportBuildTest. No phone run of 5.0.9979 exists.
+
+## 5.0.9980. The week's cash lots are joined once per change, not three times a report; each lot's line is rendered once (R630)
+
+Owner, 1 January 2027 (Brisbane): "definitely chokes out still.the report generation kills the bot completely  move it to rust". Coordinator, 1 Jan: move the five biggest sections (wallet lot rows first) now; text unchanged.
+
+What was wrong. The biggest block of the saved report on 5.0.9973 is the cash audit (CASH_AUDIT, 181 lots with their buy and sell legs, about 400 KB, written to the file by PipelineReportFileExporter6401). Building it, and the money block at the report's head, and the $25 fraction, each joined the same 7 days of closed lots to the whole economic event list (GrowthAccounting9528.read) and rendered every lot's JSON line again: three full joins and two renders of every lot per report, though a closed lot changes only when one of its own events lands.
+
+Replaced code. GrowthAccounting9528.read keeps its last join for its exact inputs: the same rows and the same event snapshot object (EconomicEventSchema6464.snapshot returns the same list until an event lands) return the same rows without joining again. Each lot's line (growthLot9528 and cashLot) is rendered once for its exact contents (mode, position, row and cash) and reused until they change. Same inputs, same rows, same bytes.
+
+Checked: Aate9528GrowthAccountingTest (same inputs joined once; the audit text from the kept join equals a fresh join's). No phone run of 5.0.9980 exists.

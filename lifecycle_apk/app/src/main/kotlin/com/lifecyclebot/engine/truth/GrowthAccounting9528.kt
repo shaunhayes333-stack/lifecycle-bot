@@ -35,8 +35,18 @@ internal object GrowthAccounting9528 {
                     GrowthObjective9512.atFraction9512(nonManual, f)) +
                 " | cost/size sensitivity not replayed; omittedLotRows=${rows.size - shown.size}"
             return head + shown.joinToString(separator = "", prefix = "") { read ->
-                "\n                 growthLot9528 ${lotJson(read)}"
+                "\n                 growthLot9528 ${lotText9980(read)}"
             }
+        }
+
+        /** V5.0.9980 — a lot's line is rendered once for its exact contents and reused by every report until they change. */
+        private fun lotText9980(read: Read9528): String {
+            val key = read.row.mode + "|" + read.row.positionId
+            lotLines9980[key]?.let { (held, text) -> if (held == read) return text }
+            val text = lotJson(read).toString()
+            if (lotLines9980.size > 4096) lotLines9980.clear()
+            lotLines9980[key] = read to text
+            return text
         }
 
         private fun lotJson(read: Read9528): JSONObject {
@@ -67,7 +77,7 @@ internal object GrowthAccounting9528 {
             val ids = rows.mapTo(HashSet()) { it.row.positionId }
             out.append("\nCASH_AUDIT_BEGIN asOfMs=$asOfMs scope=LIVE_7D_RETAINED independentSnapshot=true " +
                 "lots=${rows.size} walletReconciled=false automaticEntryProven=false fees=RECORDED_ONLY\n")
-            rows.forEach { out.append("cashLot ").append(lotJson(it).toString()).append('\n') }
+            rows.forEach { out.append("cashLot ").append(lotText9980(it)).append('\n') }
             var legs = 0
             fun number(v: Double): Any = if (v.isFinite()) v else JSONObject.NULL
             for (event in events) {
@@ -95,8 +105,24 @@ internal object GrowthAccounting9528 {
         }
     }
 
-    /** Index once by mode/position. Filtering by mint first would conceal foreign-mint contamination inside a lot. */
+    /**
+     * V5.0.9980 (R630) — owner, 1 Jan 2027: "the report generation kills the bot completely". One report joined the same week of
+     * lots to the whole economic event list three times (the money block, the $25 fraction, the cash audit in the file), and
+     * rendered every lot's JSON line again each time. The join is now kept for its exact inputs (the event snapshot is the
+     * same object until an event lands: EconomicEventSchema6464.snapshot) and each lot's line is kept for its exact contents.
+     * The same inputs give the same rows; nothing printed changes.
+     */
+    private class Memo9980(val rows: List<EconomicScorecard9037.Row9037>, val events: List<EconomicEventSchema6464.Event>, val snap: Snapshot9528)
+    @Volatile private var memo9980: Memo9980? = null
+    private val lotLines9980 = java.util.concurrent.ConcurrentHashMap<String, Pair<Read9528, String>>()
+
     fun read(rows: List<EconomicScorecard9037.Row9037>, events: List<EconomicEventSchema6464.Event>): Snapshot9528 {
+        memo9980?.let { m -> if (m.events === events && m.rows == rows) return m.snap }
+        return read0(rows, events).also { memo9980 = Memo9980(rows, events, it) }
+    }
+
+    /** Index once by mode/position. Filtering by mint first would conceal foreign-mint contamination inside a lot. */
+    private fun read0(rows: List<EconomicScorecard9037.Row9037>, events: List<EconomicEventSchema6464.Event>): Snapshot9528 {
         val keys = rows.map { it.mode to it.positionId }.toSet()
         val duplicates = rows.groupingBy { it.mode to it.positionId }.eachCount().filterValues { it > 1 }.keys
         val byLot = events.asSequence().filter { (it.mode to it.positionId) in keys }.groupBy { it.mode to it.positionId }

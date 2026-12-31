@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9979",
-  "baseline": "ea9e9098dca0a994abd828eb65e94c40cab29f4b",
+  "version": "5.0.9980",
+  "baseline": "68c1664084912b08d96b4787c99621cb8582c70c",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A report built at background priority in one buffer no longer starves the trading threads, and the next report names the sections that cost the time.",
+  "hypothesis": "The report's money block, $25 fraction and cash audit share one join of the week's lots, and each lot's line is rendered once.",
   "authority": {
     "entry": "No change.",
     "exit": "No change.",
-    "accounting": "No change."
+    "accounting": "No change: the same rows from the same inputs."
   },
   "regression_risks": [
-    "A report under load takes longer to finish (the 20 s watchdog fallback still ships the partial)"
+    "A mutated event list passed as the same object would return the earlier join (the snapshot is immutable)"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Report build at THREAD_PRIORITY_BACKGROUND; one buffer; per-section timing.",
-      "measure": "Trading loop tick gaps and fills during a Copy; reportBuild9979 line on the phone.",
-      "acceptance": "No trading stall while the report builds; the slowest sections named.",
-      "missing": "No phone run of 5.0.9979 exists."
+      "mechanism": "GrowthAccounting9528 join kept per input; lot line kept per contents.",
+      "measure": "reportBuild9979 build ms and the Copy/Save time on the phone.",
+      "acceptance": "Report build and save time fall against 5.0.9979.",
+      "missing": "No phone run of 5.0.9980 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,9 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportBuild9979.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/PipelineHealthActivity.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthAccounting9528.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,26 +67,21 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9979ReportBuildTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8280LaneScorecardAndRunnerBankingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8438DiagnosisBriefTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8184LiveNoPaperTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthAccountingTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9979ReportBuildTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportBuild9979.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9979ReportBuildTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/PipelineHealthActivity.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9979ReportBuildTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthAccounting9528.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthAccountingTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "cdef4f549e2252613a4c2f6f0c4e625bde2481de609b467194ca00adbf112fb5",
+    "tested_change": "24f6fc5a1b8a9cf637ab536f9d22b45998e34f492a924cb60ef4176a6147c60a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9973: report 1.9 MB built at the caller's priority; owner: the report kills the bot.",
-    "No phone run of 5.0.9979 exists."
+    "5.0.9973: three joins of the week's lots per report.",
+    "No phone run of 5.0.9980 exists."
   ]
 }
