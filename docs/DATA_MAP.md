@@ -13655,3 +13655,15 @@ Changed code: engine/truth/ChainGap9932.kt. Tests: Aate8343RunnerGrabTest, Aate8
 
 5.0.9950's CI run: required lane and history tests green; the full suite 15,739 tests, 0 failures, but 3 baseline tests missing, so the historical gate failed: Aate7885CortexTest.aPaidFeatureIsBoughtWhileItIsBeingLearned, Aate7915CortexChoiceTest.paperChoiceNeverOverridesHardBlocks and Aate7955GraduatedAuthorityTest.softBlockKeepsHardSafetyAndRugOutOfReach. 5.0.9923 (R609) removed them with the pooled Cortex authority they pinned and added the tests that pin its removal (theFirstBlockScanIsNoLongerGatedByPooledSeats9923, theCortexChoosesNoPaperCoin9923, noPooledCortexOverruleReachesAnyRefusal9923), but never named the swap. ci/unit_regression_delta.py's RENAMED_TESTS now names each old test's replacement, as 9727 and 9585 did.
 Changed code: ci/unit_regression_delta.py.
+
+## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)
+
+Owner, 31 Dec 2026 (relayed): "9793 and 9771 / I want whats here now but the good behaviour and trading found"; "it doesn't need helius access you need to fix the code".
+
+Backtest, coin by coin (no pooled figure):
+- 5.0.9793 (known-good-5.0.9793, ChartDirection9607.bindingWait9762): the chart refused no live buy but a launch's probation (9751).
+- 5.0.9951 report (aate_pipeline_20261231_160733.txt, 474 s), CHART DIRECTION waited coins: 3fX1NG EXPRESS waited at its top x30, stalled at its high x32, under three buys x38, fresh turn x18; +177.9 % since its first wait. FZaB3k EXPRESS at its top x95, under three buys x84, same run x26; +202.3 %. 6Hk8DB EXPRESS same run x97, at its top x19; +35.2 %. P1VmRr EXPRESS at its top x124, RED x97; -53.8 % (its fall still waits under R933).
+- Protected replay (ci/protected_winners_9805.json): 613w3AVZ (+33.5 %) bought before and after. CM8HcX49 (+0.5 %, a 5.0.9793 buy, one buy of 0.98 SOL) waited before, bought now (its stage wait R267 stands). 94gHQf (-13.2 %, 0 buys), C44Mhq (-24.0 %, no trade heard), 6tnF34/OBLIT (fall, 0 buys) wait before and after. 8pyD4T (-3.3 %, stalled at its high, 10 buys) and 2H3oWM (-0.3 %, one buy, a 5.0.9793 buy) waited before and are bought now.
+- R311 kept: SPEED (5ikSNV8p, -78.3 % paper) and UMBERFINCH (DcKSdNAJ, -25.2 %) were bought at their own high on thin buying; it held none of the three 5.0.9951 runners.
+
+Before: a live buy with its trades seen waited on nobody buying or one or two buys, the stall at its high, the fresh selling turn, the same run bought late, and any top read at 95 %+ of its own high. After: it waits on the launch probation, a fall without its own buyers reclaiming, a wave with no buy at all, and thin buying at its own high. Everything else is a record. Code replaced: ChartDirection9607.executionWait9884 (rewritten), executionChartWait9882, Note (bought9952), demandBeforeSigning, verdict9805, recheck9735; AT_TOP_REASONS_9805 and AT_TOP_SHARE_9805 removed.

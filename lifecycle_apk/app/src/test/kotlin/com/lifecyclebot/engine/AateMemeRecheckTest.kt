@@ -7,10 +7,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AateMemeRecheckTest {
-    @Test fun aFreshReversalStillBindsWhenTheWholeWaveIsAlsoSellerLed() {
+    // V5.0.9952 (R954, owner 31 Dec: "9793 and 9771 ... the good behaviour and trading found"): the fresh turn is read and
+    //    recorded as on 5.0.9793, and holds no buy (3fX1NG, +177.9 % on 5.0.9951, waited FRESH_TURN x18).
+    @Test fun aFreshReversalIsReadButNoLongerHoldsABuy9952() {
         val w = Chart.Wave9735(4, 0.42, 0.91, 0.89, 0.11, freshSelling = true)
         for (sold in listOf(0.20, 0.42, 0.91)) {
-            assertEquals(Chart.TURN_WAIT_9750, Chart.verdict9805(null, null, w.copy(sellSol = sold), 0.89))
+            assertEquals(Chart.TURN_WAIT_9750, Chart.liveDemandWait(w.copy(sellSol = sold)))
+            assertNull(Chart.verdict9805(null, null, w.copy(sellSol = sold), 0.89))
         }
         assertNull(Chart.verdict9805(null, null, w.copy(freshSelling = false), 0.89))
         assertEquals(Chart.NO_BUYERS_REASON_9735, Chart.liveDemandWait(w.copy(buys = 1)))

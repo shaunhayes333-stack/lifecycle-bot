@@ -192,7 +192,7 @@ object ChartDirection9607 {
      * 77 %: -78.3 %. UMBERFINCH (DcKSdNAJ) was bought at 9 min 40 s within 13 % of its x4.70 high, after its run, 51.4 SOL bought
      * against 37.6 sold in its 5 to 10 min bucket, and sold at -25.2 %.
      * V5.0.9853 — owner (relayed 29 Dec): lines move with each coin, no fixed numbers (5.0.9852 had 3 SOL and 1.5x). At
-     * [AT_TOP_SHARE_9805] of its own whole-life high, the current wave must buy at least at the coin's OWN pace (its whole tape's
+     * [TOP_SHARE_9735] of its own whole-life high, the current wave must buy at least at the coin's OWN pace (its whole tape's
      * SOL bought, scaled to the wave's length; all of it when the tape is younger than the wave) and with a buyer share of the
      * wave's SOL at least the coin's OWN whole-tape buyer share. A small coin and a big coin are each held to their own flow.
      * SPEED at +64 s: its own pace is ~80 SOL a minute (the creator's 85 SOL), the wave bought 0.29: it waits. Below its high
@@ -286,11 +286,14 @@ object ChartDirection9607 {
         val admitted9891 = notes[ts.mint]?.takeIf { nowMs - it.atMs in 0L..SIGN_NOTE_MS_9891 }
         var seen9884 = admitted9891?.observed9884 == true
         var reclaim9891 = false
+        // R954: a coin with no wave on the tape at the send has no buy in it.
+        var bought9952 = false
         try {
             TradeTape8100.onTape9737(ts.mint) {
                 val wv = ownBuyers9826(waveOf9735(it, nowMs, if (older) OLDER_FLOW_MS_9735 else LAUNCH_FLOW_MS_9735, share), ts.mint, nowMs)
                 seen9884 = seen9884 || wv.observedSol9878
                 reclaim9891 = reclaims9816(wv)
+                bought9952 = waveBought9952(wv)
                 wait = signingWait9750(it, nowMs, older, launch, share, clearedAgo,
                     completeLaunchHistory = !partHistory9769.containsKey(ts.mint)) { w ->
                     ownBuyers9826(w, ts.mint, nowMs)
@@ -300,7 +303,7 @@ object ChartDirection9607 {
         signedReading9762.getOrPut(wait ?: "NONE") { AtomicLong(0L) }.incrementAndGet()
         val early = try { earlyOf9751(ts, nowMs) } catch (_: Throwable) { null }
         // V5.0.9884 — the same rule as the approval: a wave read binds only when the coin's own trades were seen.
-        return early ?: executionWait9884(wait, share, seen9884, reclaim9891).also { noteAtTop9805(it) }
+        return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952).also { noteAtTop9805(it) }
     }
 
     // ── V5.0.9744 §A_COIN_IS_BOUGHT_IN_ITS_FIRST_WAVE_OR_AFTER_ITS_RUN_HAS_RESET — owner, 26 Dec 23:46: "it still doesn't
@@ -544,7 +547,8 @@ object ChartDirection9607 {
     // V5.0.9742 — a launch door and an armed fire pass STALLED_AT_HIGH (R20), so that answer must not stand in front of "nobody is
     // buying" or "sellers are ahead", which nothing passes (R227). Gemini (DkTQGi, 26 Dec, two buys in its life) was bought that way.
     internal fun recheck9735(direction: String?, waveWait: String?): String? =
-        if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735)) waveWait
+        if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735 ||
+                waveWait == THIN_AT_TOP_REASON_9852)) waveWait   // V5.0.9952 (R954): a stall does not hide its thin wave
         else if (direction == HIGH_REASON_9607 && (waveWait == SAME_RUN_REASON_9744 || waveWait == TURN_WAIT_9750)) waveWait
         else direction ?: waveWait
 
@@ -1011,8 +1015,10 @@ object ChartDirection9607 {
     /** [reason]: what the coin's chart read; [wait]: what a LIVE buy waits on ([bindingWait9762]). */
     internal class Note(val atMs: Long, val compact: String, val reason: String?, val share: Double = Double.NaN, val reclaim: Boolean = false,
                         /** V5.0.9884 — were the coin's own trades seen when this was read ([observed9884])? */
-                        val observed9884: Boolean = false) {
-        val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim)
+                        val observed9884: Boolean = false,
+                        /** V5.0.9952 (R954) — did the read wave hold a buy ([waveBought9952])? */
+                        val bought9952: Boolean = true) {
+        val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952)
         // Set before publishing the note: unread trade flow is not observed thin demand.
         internal var needsFlowRead9874 = false
     }
@@ -1032,60 +1038,46 @@ object ChartDirection9607 {
     /** A reason with no height and no seen trades: only the launch probation holds (V5.0.9884). */
     internal fun bindingWait9762(reason: String?): String? = executionWait9884(reason, Double.NaN, false)
 
-    /**
-     * The admission's own value ([Note.wait], the signing door's return) is already what a live buy waits on
-     * ([executionWait9884]); only a known execution hold survives. Raw chart colours and legacy direction strings cannot bind. superseded by V5.0.9884 — `reason?.takeIf { it == EARLY_REASON_9751 }`
-     * (5.0.9882) made every wave read a record again, so a coin at its own high with sellers ahead was signed.
-     */
-    // V5.0.9905 (R933): R276's fall without a reclaim is one of the held values; this filter dropped it, so 6tnF34's RED was
-    //    held by the replay (verdict9805) and signed by the admission
-    internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == SAME_RUN_REASON_9744 || it.startsWith(NO_BUYERS_REASON_9735) || it in AT_TOP_REASONS_9805 || it == RED_REASON_9607 }
+    /** The values a live buy can wait on (R954): the admission refuses only these, whatever [Note.wait] it was handed. */
+    internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 }
 
-    // ── V5.0.9884 §A_WAVE_READ_BINDS_ONLY_WHEN_THE_COINS_OWN_TRADES_WERE_SEEN — owner, 30 Dec 18:57, on main at 5.0.9882:
-    //    "its gone backwards it won't make money again". The gate has swung twice. 9816 (R276) held a buy on "no buyers"
-    //    whether or not the coin's trades had been read at all, so unread coins were refused while rising (6oC6iD, +99.7 %,
-    //    469 refusals; owner: "it no longer trades at all"). 9882 then made every read a record, so nothing but the launch
-    //    probation holds a live buy: a coin at its own high with sellers ahead, or minutes into the same run, is signed
-    //    (owner, 28 Dec: "buying tokens that are immediately in negative the moment it hits my wallet").
-    //    Neither is the rule. The phone's saved 10-second tape (runner_hunter_tape_9384, 20 Dec; 163 coins, 1,184 decisions,
-    //    filled at the next trade, 5.5 % cost, 15 % stop, 35 % trail past +50 %; coin halves in brackets):
-    //      buy every decision (5.0.9882)                              n1184  -3.0 %  [-2.4 / -3.6]
-    //      at 95 %+ of its high, under 3 buys or sellers ahead         n94  -12.7 %  [-13.2 / -12.4], 9 % won
-    //      at 95 %+ of its high, buyers ahead, no 10 % pullback        n118  -7.8 %  [-3.2 / -10.7]
-    //      under its high, under 3 buys in the window                  n202  -6.8 %  [-11.9 / -2.7]
-    //      past its first wave, run not reset (R230)                   n603  -9.0 %  [-9.5 / -8.4], 15 % won
-    //      falling with its buyers ahead (a reclaim)                   n142 +12.1 %  [+17.0 / +5.4]   -> never held
-    //      what is left when the four losing reads wait                n349  +9.9 %  [+12.0 / +7.9], +4.7 % without the best 3
-    //    So a LIVE buy waits on: the launch probation (R233); and, ONLY when the coin's own trades were seen in the window
-    //    ([observed]: SOL bought or sold on its tape), nobody buying, the same run bought late, and any top read at
-    //    [AT_TOP_SHARE_9805]+ of its own high. Colour is never a wait (RED passes; the owner's 9762 removal stands). A coin
-    //    whose trades were not read is never held here: its tape is asked for instead (askTrades9757). Sellers ahead under
-    //    the top with buyers arriving is a dip and is bought (613w3AVZ, +33.5 %). ──
-    // V5.0.9891 §ONE_LIVE_VERDICT_AND_A_READ_SILENCE_IS_SEEN (R930, amends R266 and 9884) — owner, 30 Dec 14:07 UTC: "chat gpt
-    //    broke it repeatedly. any good t4ading behaviour is fucking gone"; 14:25 "start all 5 now". 9882 marked the replay's
-    //    function (verdict9805) "historical only" and 9884 moved the live wait to this one, so CI kept replaying the old function
-    //    while the live gate let three of the five locked losers through: 94gHQf (-13.2 %, its tape read, 0 trades in the wave),
-    //    C44Mhq (-24 %, no trade ever heard, price flat in its last minute) and 6tnF34 (falling, nobody buying). Two faults:
-    //    (1) "observed" was "SOL traded in the window", so a read tape with nobody trading counted as unread; a silence is
-    //    only unread when the coin's polled price moved and the stream did not hear it ([observed9884], 6oC6iD and HRgXGX stay
-    //    free: their price moved unheard). (2) a falling coin passed with nobody buying; it now waits unless its own buyers
-    //    reclaim (R276's read, [reclaims9816]), so falling with buyers ahead stays bought (613w3AVZ kind). Colour alone never
-    //    waits. (3) the stall at the high and the fresh selling turn (R276) were dropped, and sellers ahead at the top was
-    //    added against R265. verdict9805 is again this live verdict and the replay runs it. ──
-    internal fun executionWait9884(reason: String?, share: Double, observed: Boolean, reclaim: Boolean = true): String? = when {
+    // ── V5.0.9952 §THE_LIVE_CHART_WAIT_IS_5_0_9793S_AGAIN (R954, amends R227 R237 R265 R276 R311 R930 R933) — owner, 31 Dec:
+    //    "9793 and 9771 / I want whats here now but the good behaviour and trading found"; "you need to fix the code". On
+    //    5.0.9793 (known-good-5.0.9793) the chart refused no live buy but a launch's probation (9751): every direction, top,
+    //    stall, run and wave read was a record (9762, owner 27 Dec: "thete a green chart gate that will never work it needs to
+    //    be removed"). 9805, 9816, 9852, 9884 and 9891 made five of those reads bind again. On 5.0.9951 (report 31 Dec 16:07,
+    //    474 s) the chart wait held, coin by coin: 3fX1NG (EXPRESS, at its top x30, stalled at its high x32, under three buys
+    //    x38; +177.9 % since its first wait), FZaB3k (EXPRESS, at its top x95, under three buys x84; +202.3 %), 6Hk8DB
+    //    (EXPRESS, at its top x19, under three buys x24; +35.2 %); and the protected replay refuses CM8HcX49, a 5.0.9793 buy
+    //    (+0.5 %, one buy of 0.98 SOL against 0.84 sold, at its high). A LIVE buy now waits on three reads only:
+    //      - a launch in probation (R233), as on 5.0.9793;
+    //      - a fall read on the coin's own price with no reclaim by its own buyers (R933, 9905): 6tnF34/OBLIT (RED -11.3 %, 0
+    //        buys), and P1VmRr on 9951 after its first wait (RED x97, -53.8 % since);
+    //      - a read wave in which NOBODY bought (0 buys, or no trade on its tape while its price did not move unheard):
+    //        94gHQf (-13.2 %, at its high, 0 buys) and C44Mhq (-24.0 %, no trade ever heard, flat). Both were bought on
+    //        5.0.9803 and 5.0.9812 under 5.0.9793's own chart rule; one buyer in the window is enough to pass (CM8HcX49);
+    //      - at its own high, a wave buying under the coin's OWN pace or its OWN buyer balance (R311, 9852): SPEED (5ikSNV8p,
+    //        x26.5 on the creator's 85 SOL, 0.29 SOL bought in the minute, -78.3 %) and UMBERFINCH (DcKSdNAJ, -25.2 %). It held
+    //        none of the three 9951 runners above.
+    //    Records again, never a wait: at its top without a pullback (R265), stalled at its high and the fresh selling turn
+    //    (R276), the same run bought late (R230), one or two buys in the window, and sellers
+    //    ahead (613w3AVZ, +33.5 %, a dip). Downside, named: 8pyD4T (-3.3 %, stalled at its high, 10 buys) and 2H3oWM (-0.3 %,
+    //    one buy, a 5.0.9793 buy) are bought again; the stops own them. A coin whose trades were not read is never held: its
+    //    tape is asked for instead (askTrades9757). [bought]: the read wave held at least one buy ([waveBought9952]).
+    internal fun executionWait9884(reason: String?, share: Double, observed: Boolean, reclaim: Boolean = true,
+                                   bought: Boolean = true): String? = when {
         reason == null -> null
         reason == EARLY_REASON_9751 -> reason
-        // V5.0.9905 (R933, amends R276/R237): a fall read on the coin's own price waits unless its own buyers reclaim, heard or
-        //    not; a fall whose trades nobody heard cannot show a reclaim (20267 H3GCCB -4.9 %, Genie APHDZa -3.4 %, NEO 8PJDG7 -9.5 %)
         reason == RED_REASON_9607 -> if (reclaim) null else reason
         !observed -> null
-        reason == HIGH_REASON_9607 || reason == TURN_WAIT_9750 -> reason   // R276: stalled at its high; selling piling in now
-        reason == SAME_RUN_REASON_9744 -> reason
-        reason.startsWith(NO_BUYERS_REASON_9735) -> reason
-        // R265 as the owner took it (28 Dec 22:54): sellers ahead is not a top wait (9884 had added it)
-        reason in AT_TOP_REASONS_9805 && reason != SELLERS_REASON_9735 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason
+        reason.startsWith(NO_BUYERS_REASON_9735) && !bought -> reason
+        reason == THIN_AT_TOP_REASON_9852 -> reason
         else -> null
     }
+
+    /** Pure (R954): did the coin's read wave hold at least one buy? No tape, a failed read or no wave is no buy. */
+    internal fun waveBought9952(wave: Wave9735?): Boolean =
+        wave != null && wave !== absentTape && wave !== failedTape && wave.buys > 0
 
     /**
      * Pure (R930): were the coin's own trades seen? Yes when SOL traded on its tape in the window; and yes when nothing traded
@@ -1104,36 +1096,17 @@ object ChartDirection9607 {
     internal val noTape9891: Wave9735 get() = absentTape
     internal const val SIGN_NOTE_MS_9891 = 60_000L
 
-    // V5.0.9805 §AT_ITS_OWN_HIGH_A_BUY_NEEDS_BUYERS_ARRIVING (R265, amends R237, brings R227 back for the top) — owner, 28 Dec
-    //    22:48, on 5.0.9803 with the trade stream back: "immediately gone back to buying tokens that are immediately in negative
-    //    the moment it hits my wallet"; 22:54 "all now" to the fix put to him: buying at a high only with buyers arriving. 9762
-    //    made every chart and wave read a record, so a coin at its own whole-life high (CoinLife9603, R174) with nobody buying was
-    //    signed: 94gHQf at its high with 0 buys in the wave (-13 % open), 8pyD4T stalled at its high (-3.3 %). The direction gate
-    //    the owner removed (green or red) stays removed, and a coin under [TOP_SHARE_9735] of its own high is held by none of
-    //    this: 613w3AVZ, bought 11 % under its high with sellers ahead, made +33.5 %. Downside, owner-accepted: CM8HcX49 (+0.5 %,
-    //    at its high, one buy) waits.
-    internal val AT_TOP_REASONS_9805: Set<String> get() =
-        setOf(HIGH_REASON_9607, TOP_REASON_9735, NO_BUYERS_REASON_9735, SELLERS_REASON_9735, TURN_WAIT_9750, THIN_AT_TOP_REASON_9852)
-    internal const val AT_TOP_SHARE_9805 = TOP_SHARE_9735
+    // V5.0.9805 (R265) — owner, 28 Dec 22:54 on 5.0.9803, "all now" to "buying at a high only with buyers arriving": at its
+    //    own high a coin is bought only with buyers in its wave. Since 5.0.9952 (R954) that is the whole of it: a read wave with
+    //    no buy waits (94gHQf, 0 buys, -13.2 %), one with buyers is bought at its high (CM8HcX49), stalled or not (3fX1NG).
+    //    Counted here: each live wait the chart held, by its word.
     private val atTopWaits9805 = ConcurrentHashMap<String, AtomicLong>()
 
     /*
-     * V5.0.9816 §A_BUY_NEEDS_THE_COINS_OWN_BUYERS_IN_ITS_CURRENT_WAVE (R276, amends R237 and R265) — owner, 29 Dec 01:21, on
-     * 5.0.9812 LIVE: "still blocking everything and buys are in the wrong wave ... trading blind still trades better than this".
-     * Every live loser of 28 Dec read no buyers or no tape at the call (94gHQf, FFUN, E9TE8T, As5rRT, C44Mhq) or was falling with
-     * nobody reclaiming (OBLIT, Fppk9f); R265 held them only at 95 %+ of the coin's high, so falling coins at 0.85 to 0.89 were
-     * signed. The blind winner 613w3AVZ (+33.5 %) was a dip, 11 % under its high, with three buys arriving and more SOL sold: a
-     * dip with buyers is bought. Pure: what a LIVE buy waits on, on every door (native admission and the paper mirror read it):
-     *  - a launch in probation (R233);
-     *  - nobody buying in the coin's current wave, no tape, or hardly traded (NO_BUYERS*), whatever its height;
-     *  - stalled at its high;
-     *  - selling piling in right now (the fresh turn);
-     *  - falling (RED), unless its own wave shows buyers reclaiming ([reclaim]: three or more buys and no fresh selling);
-     *  - at 95 %+ of its own high without a pullback (R265).
-     * Sellers outweighing buyers on a dip with buyers arriving is not a wait (613w3AVZ). The colour gate stays removed: RED with
-     * buyers reclaiming passes. V5.0.9891 (R930): 9884 had cut the fall, the stall, the fresh turn and the silent tape out of
-     * it and kept the replay on this list as a separate "historical" function (bindingWait9805). [executionWait9884] is again
-     * this list, on every observed read ([observed9884]), and the only one: the replay and the live gate are one function.
+     * V5.0.9816 (R276) — owner, 29 Dec 01:21 on 5.0.9812 LIVE: "still blocking everything and buys are in the wrong wave ...
+     * trading blind still trades better than this". Kept from it since 5.0.9952 (R954): a fall (RED) waits unless the coin's own
+     * wave shows buyers reclaiming ([reclaims9816]; OBLIT/6tnF34, Fppk9f), and a wave with nobody buying waits (94gHQf, C44Mhq).
+     * Its stall at the high and its fresh selling turn are records again: they held 3fX1NG (+177.9 %) on 5.0.9951.
      */
     /** Pure (R276): the coin's own wave shows buyers reclaiming: buyers lead in SOL and no fresh selling turn. */
     internal fun reclaims9816(wave: Wave9735?): Boolean =
@@ -1149,7 +1122,7 @@ object ChartDirection9607 {
      */
     internal fun verdict9805(early: String?, direction: String?, wave: Wave9735?, share: Double, runWait: String? = null,
                              observed: Boolean = observed9884(wave)): String? =
-        executionWait9884(recheck9735(direction, flowWait9805(early, direction, wave, share) ?: runWait), share, observed, reclaims9816(wave))
+        executionWait9884(recheck9735(direction, flowWait9805(early, direction, wave, share) ?: runWait), share, observed, reclaims9816(wave), waveBought9952(wave))
 
     private fun noteAtTop9805(wait: String?) {
         if (wait == null || wait == EARLY_REASON_9751) return
@@ -1224,7 +1197,7 @@ object ChartDirection9607 {
             (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
             (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
-            (if (reason != null) " ${if (executionWait9884(reason, share, observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD), reclaims9816(wave)) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave), observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD))
+            (if (reason != null) " ${if (executionWait9884(reason, share, observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD), reclaims9816(wave), waveBought9952(wave)) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave), observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD), waveBought9952(wave))
         note.needsFlowRead9874 = reason == NO_BUYERS_REASON_9735 &&
             (missingWave9878(wave) || unheardMove9760(read))
         notes[ts.mint] = note
@@ -1283,7 +1256,7 @@ object ChartDirection9607 {
         appendLine("CHART DIRECTION (§9607, R177 as rewritten in 9609): the coin's own trade history is read before every LIVE buy")
         appendLine("  green = up ${MOVE_PCT_9607}%+ against the price 60 s ago and not below the price 5 min ago; red = down ${MOVE_PCT_9607}%+ against both.")
         appendLine("  prices: the lanes' trade tape (the coin's full witnessed history; a coin younger than a window uses its first trade); polled candles only when the tape has under 2 prints or none in ${TAPE_FRESH_MS_9609 / 1000} s.")
-        appendLine("  COLOUR GATE REMOVED (9762, owner). 9884: a live buy waits on the launch probation (9751) and, only when the coin's own trades were seen, on nobody buying, the same run bought late, and a top read at ${AT_TOP_SHARE_9805}+ of its own high. An unread tape holds nothing. Below, what each coin's chart read. signed{${signedReading9762.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} = pre-sign checks, including retries and refusals. A check gives no proof of a signature or fill.")
+        appendLine("  COLOUR GATE REMOVED (9762, owner). 9952 (5.0.9793's rule): a live buy waits on the launch probation (9751), a fall its own buyers do not reclaim, and, only when the coin's own trades were seen, a wave in which nobody bought or one buying under its own pace at its own high. Top, stall, same-run and fresh-turn reads are records. An unread tape holds nothing. Below, what each coin's chart read. signed{${signedReading9762.entries.sortedBy { it.key }.joinToString(" ") { "${it.key.removePrefix(REASON_9607 + "_")}=${it.value.get()}" }.ifBlank { "-" }}} = pre-sign checks, including retries and refusals. A check gives no proof of a signature or fill.")
         appendLine("  direction: read on a tape of $REAL_MIN_PRINTS_9609+ prints (past a coin's first hour also two fresh prints or $STEADY_MIN_MARKS_9705+ polled prices): red, or at ${HIGH_SHARE_9607}+ of the coin's own high and not green.")
         appendLine("  wave (9735): read as weak with under $MIN_BUYS_9735 buys or no more SOL bought than sold in ${LAUNCH_FLOW_MS_9735 / 1000} s (${OLDER_FLOW_MS_9735 / 60_000} min past the first hour), within 5 % of its high with no 10 % pullback, or with no trades on the tape.")
         appendLine("  ${seenLine9771()}")

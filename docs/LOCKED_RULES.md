@@ -1794,3 +1794,13 @@ R940 (5.0.9946): a launch's move (chase test, lifecycle multiples, chase ticket 
 While a coin is younger than the 5 m or 1 h window, the trade tape's change for that window is measured from its launch base (LaunchFacts8840.launchBaseSol9946, R940: the creation second's close, never below the create frame), not from the create frame alone. Owner, 31 December 2026: "build anything thats common sense as you come across it mate. think like a degen trader thats seen it all traded for ten years and a elite level software engineer". Evidence: DRIPNODE, three wallets 37.3 SOL in the create slot, closed at 5.28x the frame; its tape change read about +400 %. Test: Aate9947YoungChangeBaseTest.
 
 R941 (5.0.9948): no buy, on any coin at any age, while one wallet's whole bag sold at once into the coin's present venue would drop its price 75 % or more (OneWalletDrop9948; admission and signing). Owner, 31 Dec: "2". Coins: mimbo waits (81 % on its curve at 45 s, 92 % in its pool); DRIPNODE waits from 5 s (75 %); FpC2Ng is bought (67 % at 15 s).
+
+## R954. The live chart wait is 5.0.9793's again (5.0.9952)
+
+Owner 31 Dec 2026: "9793 and 9771 / I want whats here now but the good behaviour and trading found"; "you need to fix the code".
+
+A LIVE buy waits on the coin's chart for four reads only: a launch in probation (R233); a fall read on its own price that its own buyers do not reclaim (R933); and, when its trades were seen, a wave in which nobody bought, or at its own high a wave buying under its own pace or buyer balance (R311). At its top without a pullback, stalled at its high, a fresh selling turn, the same run bought late, one or two buys and sellers ahead are records, as on 5.0.9793.
+
+Before and after, by coin: 3fX1NG (+177.9 %), FZaB3k (+202.3 %), 6Hk8DB (+35.2 %) and CM8HcX49 waited, now bought. 94gHQf, C44Mhq, 6tnF34, SPEED and UMBERFINCH wait before and after. 8pyD4T (-3.3 %) and 2H3oWM (-0.3 %) waited, now bought.
+
+Amends R227, R237, R265, R276, R311, R930, R933 (each rule's history names its 5.0.9952 change).

@@ -130,7 +130,7 @@ class Aate9885AdmissionContinuityTest {
             c.copy(costPct = 100.0), c.copy(costSizeSol = Double.NaN), c.copy(liveEdge8114 = null),
             c.copy(nativeQualified8213 = false), c.copy(stage = "DUMPING"),
             c.copy(stage = "NO_SETUP", firedSetups8528 = emptySet()),   // 5.0.9892 (R920): NO_SETUP with nothing fired
-            c.copy(chartWait9607 = ChartDirection9607.executionWait9884(ChartDirection9607.SAME_RUN_REASON_9744, .7, true)),
+            c.copy(chartWait9607 = ChartDirection9607.executionWait9884(ChartDirection9607.NO_BUYERS_REASON_9735, .7, true, bought = false)),   // V5.0.9952 (R954)
             c.copy(chartWait9607 = ChartDirection9607.EARLY_REASON_9751))) {
             val d = Admission.decide8136(bad)
             assertFalse(d.trace.toString(), d.admitted)

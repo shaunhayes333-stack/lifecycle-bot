@@ -8255,7 +8255,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735)) waveWait"
+          "contains": "if (direction == HIGH_REASON_9607 && (waveWait == NO_BUYERS_REASON_9735 || waveWait == SELLERS_REASON_9735 ||"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -8306,6 +8306,12 @@
           "change": "Rule text amended by R936.",
           "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
           "approval": "Owner 31 Dec 2026 06:00 Brisbane, on the wait at a coin's own high: \"1 is ok if the token supports it\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\"."
+        },
+        {
+          "version": "5.0.9952",
+          "change": "5.0.9952 (R954): a stall at its high no longer hides a thin wave at the top (recheck9735 returns THIN_AT_TOP); every read stays a record unless R954 binds it.",
+          "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
+          "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
         }
       ]
     },
@@ -8670,7 +8676,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim)"
+          "contains": "val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -8727,6 +8733,12 @@
           "change": "Rule text amended by R933 (a fall with no reclaim waits, heard or not). Checks unchanged.",
           "datamap": "## 5.0.9905. A fall waits for its own buyers whether its trades were heard or not, at the admission too; no Meteora buy (R933, R934)",
           "approval": "Owner 31 Dec 2026 (Brisbane), on 5.0.9902 LIVE: \"bro ehhhhhhhhhh not really improved or back to what we had\"; \"bro theres more wrong than that\"; \"more wrong still\". Standing word 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"."
+        },
+        {
+          "version": "5.0.9952",
+          "change": "5.0.9952 (R954): the note carries whether its wave held a buy; the chart binds only what R954 lists (probation, a fall nobody reclaims, nobody buying, thin at its own high).",
+          "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
+          "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
         }
       ]
     },
@@ -9538,22 +9550,22 @@
     },
     {
       "id": "R265_AT_ITS_HIGH_A_BUY_NEEDS_BUYERS_9805",
-      "rule": "At admission and signing, a top wait requires observed trading plus a finite share of at least 95% of this coin’s own high. A red chart alone never binds. Amended 5.0.9910 (R936): the no-pullback wait at the coin's own high is lifted when the coin's own wallets carry it (three or more buying wallets and net SOL of at least 10 % of its own cap in SOL in its last minute).",
+      "rule": "At admission and signing, a top wait requires observed trading plus a finite share of at least 95% of this coin’s own high. A red chart alone never binds. Amended 5.0.9910 (R936): the no-pullback wait at the coin's own high is lifted when the coin's own wallets carry it (three or more buying wallets and net SOL of at least 10 % of its own cap in SOL in its last minute). Amended 5.0.9952 (R954): at its own high a live buy waits only for a wave with no buy at all (94gHQf) or buying under its own pace (R311); a wave with a buyer is bought at its high (CM8HcX49, 3fX1NG +177.9 % and FZaB3k +202.3 % on 5.0.9951). The no-pullback top read is a record.",
       "owner": "Owner 28 Dec 2026 (phone time) 22:48: \"immediately gone back to buying tokens that are immediately in negative the moment it hits my wallet\"; 22:50 \"we cant keep building blindly over what is working without preserving it\"; 22:54 \"all now\" to the fix and the protected replay put to him.",
       "evidence": "10:47 PM report (5.0.9803): 94gHQf bought at its high with 0 buys in its wave, -13.2 % open; 8pyD4T bought stalled at its high, -3.3 %. Kept: 613w3AVZ, bought 11 % under its high, +33.5 %. Owner-accepted downside: CM8HcX49 (+0.5 %, at its high, 1 buy) waits.",
       "datamap": "## 5.0.9805. At its own high a live buy needs buyers arriving (R265); the protected replay and every buy's tape (R266); a quiet refusal holds (R243)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "reason in AT_TOP_REASONS_9805 && reason != SELLERS_REASON_9735 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason"
+          "contains": "reason.startsWith(NO_BUYERS_REASON_9735) && !bought -> reason"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal const val AT_TOP_SHARE_9805 = TOP_SHARE_9735"
+          "contains": "wave != null && wave !== absentTape && wave !== failedTape && wave.buys > 0"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "return early ?: executionWait9884(wait, share, seen9884, reclaim9891).also { noteAtTop9805(it) }"
+          "contains": "return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952).also { noteAtTop9805(it) }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -9602,6 +9614,12 @@
           "change": "Rule text amended by R936. Checks unchanged.",
           "datamap": "## 5.0.9910. At its own high a coin its own buyers carry is bought; a small buy's promotion reads only the coin's own evidence (R936, R935 amended)",
           "approval": "Owner 31 Dec 2026 06:00 Brisbane, on the wait at a coin's own high: \"1 is ok if the token supports it\"; 05:57: \"you don't treat a 2k market cap fresh launch like you treat a coin at 2 million. and everything in between\"."
+        },
+        {
+          "version": "5.0.9952",
+          "change": "5.0.9952 (R954): at its own high a live buy waits only for a wave with no buy at all (94gHQf) or buying under its own pace (R311); a wave with a buyer is bought at its high (CM8HcX49, 3fX1NG +177.9 % and FZaB3k +202.3 % on 5.0.9951). The no-pullback top read is a record.",
+          "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
+          "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
         }
       ]
     },
@@ -10011,14 +10029,14 @@
     },
     {
       "id": "R276_BUY_NEEDS_ITS_OWN_BUYERS_IN_ITS_WAVE_9816",
-      "rule": "The current wave can hold a live buy for deficient buying or a late same-run entry only with actual executions observed. A failed or absent tape does not establish either condition. Amended 5.0.9891 (R930): a coin's trades count as observed when SOL traded in the window, or when nothing traded and its price did not move unheard; a falling coin waits unless its own buyers reclaim; the stall at its high and a fresh selling turn wait at any height. Amended 5.0.9905 (R933): the fall waits whether or not the coin's trades were heard (an unheard fall shows no reclaim), and the admission keeps it.",
+      "rule": "The current wave can hold a live buy for deficient buying or a late same-run entry only with actual executions observed. A failed or absent tape does not establish either condition. Amended 5.0.9891 (R930): a coin's trades count as observed when SOL traded in the window, or when nothing traded and its price did not move unheard; a falling coin waits unless its own buyers reclaim; the stall at its high and a fresh selling turn wait at any height. Amended 5.0.9905 (R933): the fall waits whether or not the coin's trades were heard (an unheard fall shows no reclaim), and the admission keeps it. Amended 5.0.9952 (R954): kept: a fall waits unless its own buyers reclaim, and a wave with nobody buying waits. Records again: the stall at its high, the fresh selling turn, the same run bought late and one or two buys (3fX1NG, FZaB3k, 6Hk8DB held on 5.0.9951).",
       "owner": "Owner 29 Dec 2026 01:21 (Brisbane), on 5.0.9812 LIVE: \"still blocking everything and buys are in the wrong wave. how hard is too literally just get back to behaviour that was already shown to be working??? ... trading blind still trades better than this\".",
       "evidence": "28-29 Dec live losers read no buyers or no tape at the call (94gHQf, FFUN, E9TE8T, As5rRT, C44Mhq -24.0% at 0.85 of its high) or fell with nobody reclaiming (OBLIT RED -11.3% at 0.89, Fppk9f); the blind winner 613w3AVZ (+33.5%) had 3 buys arriving under its high. Protected replay: 613w3AVZ still bought, CM8HcX49 waits (owner-accepted), C44Mhq and OBLIT added as losers that wait.",
       "datamap": "## 5.0.9816. A buy needs the coin's own buyers in its current wave, on every door (R276, amends R237 and R265)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "reason.startsWith(NO_BUYERS_REASON_9735) -> reason"
+          "contains": "reason.startsWith(NO_BUYERS_REASON_9735) && !bought -> reason"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -10030,19 +10048,11 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "reason == SAME_RUN_REASON_9744 -> reason"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
           "contains": "!observed -> null"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == SAME_RUN_REASON_9744 || it.startsWith(NO_BUYERS_REASON_9735) || it in AT_TOP_REASONS_9805 || it == RED_REASON_9607 }"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "reason == HIGH_REASON_9607 || reason == TURN_WAIT_9750 -> reason"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 }"
         }
       ],
       "history": [
@@ -10081,6 +10091,12 @@
           "change": "Amended by R933: the admission filter keeps a held fall (RED without a reclaim); the pin follows.",
           "datamap": "## 5.0.9905. A fall waits for its own buyers whether its trades were heard or not, at the admission too; no Meteora buy (R933, R934)",
           "approval": "Owner 31 Dec 2026 (Brisbane), on 5.0.9902 LIVE: \"bro ehhhhhhhhhh not really improved or back to what we had\"; \"bro theres more wrong than that\"; \"more wrong still\". Standing word 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"."
+        },
+        {
+          "version": "5.0.9952",
+          "change": "5.0.9952 (R954): kept: a fall waits unless its own buyers reclaim, and a wave with nobody buying waits. Records again: the stall at its high, the fresh selling turn, the same run bought late and one or two buys (3fX1NG, FZaB3k, 6Hk8DB held on 5.0.9951).",
+          "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
+          "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
         }
       ]
     },
@@ -11264,7 +11280,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "setOf(HIGH_REASON_9607, TOP_REASON_9735, NO_BUYERS_REASON_9735, SELLERS_REASON_9735, TURN_WAIT_9750, THIN_AT_TOP_REASON_9852)"
+          "contains": "reason == THIN_AT_TOP_REASON_9852 -> reason"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -11276,7 +11292,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "reason in AT_TOP_REASONS_9805 && reason != SELLERS_REASON_9735 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason"
+          "contains": "reason.startsWith(NO_BUYERS_REASON_9735) && !bought -> reason"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -11319,6 +11335,12 @@
           "change": "Pin follows R265's restored top line; thin buyers at the top still wait (THIN_AT_TOP_REASON_9852 is in AT_TOP_REASONS_9805).",
           "datamap": "## 5.0.9891. One live chart verdict; a read silence is seen; the replay runs the live function (R930)",
           "approval": "Owner 30 Dec 2026 14:07 UTC: \"chat gpt broke it repeatedly. any good t4ading behaviour is fucking gone\"; 14:25 UTC: \"start all 5 now\" to the fixes put to him (build 1: the chart gate fixed and CI pointed at the function live buys use)."
+        },
+        {
+          "version": "5.0.9952",
+          "change": "5.0.9952 (R954): still binds, now as one of R954's four live waits; it no longer rides on the R265 top list.",
+          "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
+          "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
         }
       ]
     },
@@ -11696,7 +11718,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "executionWait9884(recheck9735(direction, flowWait9805(early, direction, wave, share) ?: runWait), share, observed, reclaims9816(wave))"
+          "contains": "executionWait9884(recheck9735(direction, flowWait9805(early, direction, wave, share) ?: runWait), share, observed, reclaims9816(wave), waveBought9952(wave))"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -11732,6 +11754,12 @@
           "change": "No trade heard and no price read is unread (Aate9762: a rising coin with nothing read is not refused).",
           "datamap": "## 5.0.9901. A top wait wakes when the coin's own wave clears it; nothing heard and nothing priced is unread (R931, R930)",
           "approval": "Owner 27 Dec 2026: \"thete a green chart gate that will never work it needs to be removed\"; 30 Dec 2026 15:16 UTC: \"stack and fix the last one to fail\" (main's run on 5.0.9894 failed Aate9762ChartGateRemovedTest)."
+        },
+        {
+          "version": "5.0.9952",
+          "change": "5.0.9952 (R954): the one live verdict passes the wave's buy count (waveBought9952) to executionWait9884.",
+          "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
+          "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
         }
       ]
     },
@@ -12511,7 +12539,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == SAME_RUN_REASON_9744 || it.startsWith(NO_BUYERS_REASON_9735) || it in AT_TOP_REASONS_9805 || it == RED_REASON_9607 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 }"
         }
       ],
       "history": [
@@ -12520,6 +12548,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9905. A fall waits for its own buyers whether its trades were heard or not, at the admission too; no Meteora buy (R933, R934)",
           "approval": "Owner 31 Dec 2026 (Brisbane), on 5.0.9902 LIVE: \"bro ehhhhhhhhhh not really improved or back to what we had\"; \"bro theres more wrong than that\"; \"more wrong still\". Standing word 28 Dec 2026: \"any locked rule that is in conflict needs to be changed\"."
+        },
+        {
+          "version": "5.0.9952",
+          "change": "5.0.9952 (R954): the admission keeps the fall, nobody buying and thin at its high; same-run and top reads no longer reach it.",
+          "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
+          "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
         }
       ]
     },
@@ -13724,6 +13758,43 @@
           "change": "Added.",
           "datamap": "## 5.0.9948. No buy while one wallet's sale could drop the coin 75 % or more, on any coin at any age (R941)",
           "approval": "Owner 31 Dec 2026, main channel, answering option 2 \"Wait on any coin: no buy while one wallet's sale could drop the price 75 % or more\": \"2\"."
+        }
+      ]
+    },
+    {
+      "id": "R954_THE_LIVE_CHART_WAIT_IS_9793S_AGAIN_9952",
+      "rule": "A LIVE buy waits on the coin's chart for four reads only: a launch in probation (R233); a fall read on its own price that its own buyers do not reclaim (R933); and, when its trades were seen, a wave in which nobody bought, or at its own high a wave buying under its own pace or its own buyer balance (R311). At its top without a pullback, stalled at its high, a fresh selling turn, the same run bought late, one or two buys and sellers ahead are records, as on 5.0.9793. Admission and signing use the one function (executionWait9884).",
+      "owner": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\".",
+      "evidence": "5.0.9793 (known-good-5.0.9793): the chart refused no live buy but the probation. 5.0.9951 report (31 Dec 16:07): the chart held 3fX1NG (+177.9 % since its first wait; at its top x30, stalled x32, under three buys x38), FZaB3k (+202.3 %; at its top x95, under three buys x84), 6Hk8DB (+35.2 %; same run x97); protected replay refused CM8HcX49 (a 5.0.9793 buy). Kept waits: 94gHQf (-13.2 %, 0 buys) and C44Mhq (-24.0 %, nothing heard), both bought under 5.0.9793's own rule on 5.0.9803 and 5.0.9812; OBLIT/6tnF34 (fall, 0 buys); SPEED (-78.3 %) and UMBERFINCH (-25.2 %) thin at their own high. Released, named: 8pyD4T (-3.3 %), 2H3oWM (-0.3 %, a 5.0.9793 buy).",
+      "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "reason.startsWith(NO_BUYERS_REASON_9735) && !bought -> reason"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "reason == THIN_AT_TOP_REASON_9852 -> reason"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "reason == RED_REASON_9607 -> if (reclaim) null else reason"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 }"
+        },
+        {
+          "file": "ci/protected_winners_9805.json",
+          "contains": "\"released9952\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9952",
+          "change": "Added.",
+          "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
+          "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
         }
       ]
     }

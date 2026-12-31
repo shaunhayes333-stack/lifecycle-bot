@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9951",
-  "baseline": "bb53d97287c9f66481a774fb593836b16427c5f0",
+  "version": "5.0.9952",
+  "baseline": "b451dfff868b511e70be4b63f9bc66b007363a60",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "CI repair 3: 9950's full suite has 0 failures; the historical gate refuses only the three Cortex tests 9923 replaced without naming the swap.",
+  "hypothesis": "Owner 31 Dec: 9793's trading on top of main. The live chart wait goes back to 5.0.9793's (probation only), keeping three later waits with named-coin proof: a fall nobody reclaims (R933), a wave nobody bought (94gHQf, C44Mhq), thin buying at its own high (R311: SPEED, UMBERFINCH). 3fX1NG, FZaB3k, 6Hk8DB and CM8HcX49 are bought again.",
   "authority": {
-    "entry": "No change.",
+    "entry": "The chart's live wait (ChartDirection9607.executionWait9884, R954): top, stall, fresh turn, same run and one or two buys are records again.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "None in production: a CI mapping of three removed tests to their replacements"
+    "8pyD4T (-3.3 %) and 2H3oWM (-0.3 %) are bought again; a coin bought at its own top with buyers (P1VmRr's first read) is owned by the stops; a fall still waits."
   ],
   "metrics": {
     "discovery": {
@@ -19,10 +19,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buys": {
-      "mechanism": "Per coin: a top wait is re-judged on the print that clears it.",
-      "measure": "SURVIVOR_FOLLOW_9582 reLooks and firstVerdictAfterReLook per mint, and the runners section, for coins first refused THIN_BUYERS_AT_TOP_9852 / AT_TOP_NO_PULLBACK_9735 / STALLED_AT_HIGH.",
-      "acceptance": "A coin like ELONGATE is judged again within seconds of its wave clearing; SPEED-type thin tops stay waiting; protected replay unchanged.",
-      "missing": "No phone run; no executable counterfactual; no after-cost result."
+      "mechanism": "Per coin: the chart holds a live buy only on probation, a fall nobody reclaims, a wave nobody bought, thin buying at its own high.",
+      "measure": "CHART DIRECTION waited coins and their price since, and BOUGHT BY THE BOT rows, per mint, on the next report.",
+      "acceptance": "Coins like 3fX1NG and FZaB3k are bought while running; 94gHQf/C44Mhq/OBLIT/SPEED kinds still wait.",
+      "missing": "No phone run of 5.0.9952 yet."
     },
     "decision_delay": {
       "mechanism": "Retain first heard, watched, qualified, ticketed and deferred clocks. No new buy delay.",
@@ -56,7 +56,9 @@
     }
   },
   "sources": [
-    "ci/unit_regression_delta.py"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/ci/protected_winners_9805.json",
+    "lifecycle_apk/ci/test_buy_authority_9882.py"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -74,19 +76,25 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8343RunnerGrabTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8861RunnerModelTest.kt",
-    "ci/test_unit_regression_delta.py"
+    "ci/test_unit_regression_delta.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeRecheckTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9852ThinAtTopTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a3ee0326e91378c9993050fca34b0b71fa1c5824b319c8b8cf03d392973b0737",
+    "tested_change": "2392d9e6afb1e9d864106ad72058669d83bca18e0454a073ee8d0328fb636689",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "DRIPNODE: tape change about +400 % from the frame.",
-    "No phone run of 5.0.9947 exists."
+    "5.0.9951 report: 3fX1NG +177.9 %, FZaB3k +202.3 %, 6Hk8DB +35.2 % held by the chart; P1VmRr -53.8 % (fall still waits after its first read).",
+    "No phone run of 5.0.9952 exists."
   ]
 }

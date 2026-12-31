@@ -25,7 +25,9 @@ class Aate9810LiveRunsPaperDoorsTest {
     @Test fun theCoinsOwnReadsStillRefuse() {
         val la = src("LaneAuthority8577.kt")
         assertTrue("stage unread (R267)", la.contains("if (highRefusal8582 == LIVE_STAGE_UNREAD_8711 && c.live)"))
-        // V5.0.9816 (R276) moved sellers-ahead out of the at-the-high list; the at-the-high wait is otherwise as 9805 shipped it.
-        assertTrue("at its high (R265)", src("ChartDirection9607.kt").contains("reason in AT_TOP_REASONS_9805 && reason != SELLERS_REASON_9735 && share.isFinite() && share >= AT_TOP_SHARE_9805 -> reason"))
+        // V5.0.9952 (R954): at its high a buy waits for a buyer in its wave (R265 as 9952 keeps it) and for the coin's own pace (R311)
+        val chart = src("ChartDirection9607.kt")
+        assertTrue("at its high (R265)", chart.contains("reason.startsWith(NO_BUYERS_REASON_9735) && !bought -> reason"))
+        assertTrue("thin at its high (R311)", chart.contains("reason == THIN_AT_TOP_REASON_9852 -> reason"))
     }
 }

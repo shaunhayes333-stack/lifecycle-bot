@@ -50,11 +50,12 @@
           "sellSol": 0.84
         }
       },
-      "expected": "CHART_NOT_GREEN_9607_NO_BUYERS_9735",
+      "expected": null,
       "accepted": "Owner-accepted wait (R265): bought at its own high with one buy in the wave; the owner said \"all now\" at 22:54 to the fix that names this coin as the one small winner it holds back. 5.0.9806 (R267): it also waits for its stage, read UNKNOWN at the buy; owner 23:14: \"we have to have setup and stage at time of buy, during hold and at time of sell\".",
       "stage": "UNKNOWN",
       "launchPhase": null,
-      "stageWaits": true
+      "stageWaits": true,
+      "released9952": "5.0.9952 (R954, owner 31 Dec: \"9793 and 9771 ... I want whats here now but the good behaviour and trading found\"): 5.0.9793's chart rule again; one buy in its wave (0.98 SOL against 0.84) is a buyer, so the chart no longer holds this 5.0.9793 buy. Its stage wait (R267) stands."
     },
     {
       "mint": "8LfGm2V7n27JRxdNuJsWoWJxHCwtDGZUxU3SU1wpump",
@@ -129,10 +130,11 @@
           "sellSol": 2.28
         }
       },
-      "expected": "CHART_NOT_GREEN_9607_STALLED_AT_HIGH",
+      "expected": null,
       "stage": "NO_SETUP",
       "launchPhase": null,
-      "stageWaits": false
+      "stageWaits": false,
+      "released9952": "5.0.9952 (R954, owner 31 Dec: \"9793 and 9771 ... I want whats here now but the good behaviour and trading found\"): 5.0.9793's chart rule again; stalled at its high with 10 buys and buyers ahead is bought (3fX1NG, +177.9 % on 5.0.9951, read the same); the stops own it."
     },
     {
       "mint": "2H3oWMkNTeqCKeCTf4GR9d63TaJKTpmsTpGrMyNapump",
@@ -152,10 +154,11 @@
           "sellSol": 0.0
         }
       },
-      "expected": "CHART_NOT_GREEN_9607_NO_BUYERS_9735",
+      "expected": null,
       "stage": "UNKNOWN",
       "launchPhase": null,
-      "stageWaits": true
+      "stageWaits": true,
+      "released9952": "5.0.9952 (R954, owner 31 Dec: \"9793 and 9771 ... I want whats here now but the good behaviour and trading found\"): 5.0.9793's chart rule again; one buy in its wave is a buyer (5.0.9793 bought it, -0.3 %)."
     },
     {
       "mint": "C44MhqpiZercrFN5j9KBHHgBwn3W4phgHTM1pvZmpump",

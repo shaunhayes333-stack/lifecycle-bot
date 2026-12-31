@@ -52,16 +52,18 @@ object ChartDirection9607 {
     var supplied: String? = null
     var seen = false   // V5.0.9884: were the coin's own trades seen in the window
     var reclaim = false   // V5.0.9891 (R930): did the coin's own buyers reclaim in the wave
-    class WaveStub(val observedSol9878: Boolean)
+    var buys = 0   // V5.0.9952 (R954): buys in the coin's read wave
+    class WaveStub(val observedSol9878: Boolean, val buys: Int)
+    class Wave9735(val buys: Int)
+    private val absentTape = Wave9735(0)
+    private val failedTape = Wave9735(0)
+    private fun waveBought9952(w: WaveStub) = w.buys > 0
     private fun reclaims9816(w: WaveStub) = reclaim
     private val notes = mutableMapOf<String, Note>()
     internal const val SIGN_NOTE_MS_9891 = 60_000L
-    private fun waveOf9735(q: String, now: Long, flowMs: Long, share: Double) = WaveStub(seen)
+    private fun waveOf9735(q: String, now: Long, flowMs: Long, share: Double) = WaveStub(seen, buys)
     private const val OLDER_FLOW_MS_9735 = 1L
     private const val LAUNCH_FLOW_MS_9735 = 1L
-    private const val AT_TOP_SHARE_9805 = 0.95
-    private val AT_TOP_REASONS_9805: Set<String> get() =
-        setOf(HIGH_REASON_9607, TOP_REASON_9735, NO_BUYERS_REASON_9735, SELLERS_REASON_9735, TURN_WAIT_9750, THIN_AT_TOP_REASON_9852)
     private fun noteAtTop9805(w: String?) {}
     var early: String? = null
     private val cleared = mutableMapOf<String, Long>()
@@ -105,30 +107,45 @@ class ChartAuthority9882Test {
      assertNull(c.demandBeforeSigning(TokenState("mint"),1000L))
    } finally { c.reclaim = false; c.supplied = null }
  }
- @Test fun seenTradesBindTheTopAndNoBuyersButNeverColour9884() {
+ @Test fun seenTradesBindOnlyAWaveNobodyBoughtNeverTheTop9952() {
    val c = ChartDirection9607
    c.seen = true
    try {
-     for (r in listOf(c.NO_BUYERS_REASON_9735,c.HIGH_REASON_9607,c.TOP_REASON_9735,c.TURN_WAIT_9750,c.QUIET_REASON_9771,c.THIN_AT_TOP_REASON_9852)) {
-       c.supplied = r
-       assertEquals(r,r,ChartDirection9607.Note(1000L,"read",r,.98,false,true).wait)
+     // V5.0.9952 (R954): 5.0.9793's rule; a read wave with no buy waits (94gHQf, C44Mhq) at both doors
+     for (r in listOf(c.NO_BUYERS_REASON_9735,c.QUIET_REASON_9771)) {
+       c.supplied = r; c.buys = 0
+       assertEquals(r,r,ChartDirection9607.Note(1000L,"read",r,.98,false,true,false).wait)
        assertEquals(r,r,c.demandBeforeSigning(TokenState("mint"),1000L))
+       c.buys = 1   // one buyer passes (CM8HcX49)
+       assertNull(r,ChartDirection9607.Note(1000L,"read",r,.98,false,true,true).wait)
+       assertNull(r,c.demandBeforeSigning(TokenState("mint"),1000L))
+     }
+     // R311 kept: at its own high, a wave under the coin's own pace waits (SPEED, UMBERFINCH)
+     c.supplied = c.THIN_AT_TOP_REASON_9852; c.buys = 4
+     assertEquals(c.THIN_AT_TOP_REASON_9852,ChartDirection9607.Note(1000L,"read",c.THIN_AT_TOP_REASON_9852,.98,false,true,true).wait)
+     assertEquals(c.THIN_AT_TOP_REASON_9852,c.demandBeforeSigning(TokenState("mint"),1000L))
+     assertEquals(c.THIN_AT_TOP_REASON_9852,c.executionChartWait9882(c.THIN_AT_TOP_REASON_9852))
+     // at its top, stalled at its high, the fresh turn, the same run: records, never a wait (3fX1NG, FZaB3k, 6Hk8DB)
+     for (r in listOf(c.HIGH_REASON_9607,c.TOP_REASON_9735,c.TURN_WAIT_9750,c.SAME_RUN_REASON_9744)) {
+       c.supplied = r; c.buys = 0
+       assertNull(r,ChartDirection9607.Note(1000L,"read",r,.98,false,true,false).wait)
+       assertNull(r,c.demandBeforeSigning(TokenState("mint"),1000L))
      }
      assertEquals(c.RED_REASON_9607,c.executionChartWait9882(c.RED_REASON_9607))   // V5.0.9905 (R933): a held fall reaches the admission
      assertNull(c.executionChartWait9882("CHART_RED_60S_9607"))
-     assertEquals(c.SAME_RUN_REASON_9744,c.executionChartWait9882(c.SAME_RUN_REASON_9744))
-     // V5.0.9891 (R930, R276): a fall waits on a seen tape unless the coin's own buyers reclaim; colour alone never waits
+     assertNull(c.executionChartWait9882(c.SAME_RUN_REASON_9744))
+     assertNull(c.executionChartWait9882(c.TOP_REASON_9735))
+     // R933: a fall waits on a seen tape unless the coin's own buyers reclaim; colour alone never waits
      c.supplied = c.RED_REASON_9607
      assertEquals(c.RED_REASON_9607,ChartDirection9607.Note(1000L,"read",c.RED_REASON_9607,.98,false,true).wait)
      assertEquals(c.RED_REASON_9607,c.demandBeforeSigning(TokenState("mint"),1000L))
      c.reclaim = true
      assertNull(ChartDirection9607.Note(1000L,"read",c.RED_REASON_9607,.98,true,true).wait)
      assertNull(c.demandBeforeSigning(TokenState("mint"),1000L))
-     // R265 as the owner took it: sellers ahead is not a top wait
+     // sellers ahead is never a wait (613w3AVZ, a dip)
      c.supplied = c.SELLERS_REASON_9735
      assertNull(ChartDirection9607.Note(1000L,"read",c.SELLERS_REASON_9735,.98,false,true).wait)
-     assertNull("a dip with sellers ahead is bought",ChartDirection9607.Note(1000L,"read",c.SELLERS_REASON_9735,.89,false,true).wait)
-   } finally { c.seen = false; c.reclaim = false; c.supplied = null }
+   } finally { c.seen = false; c.reclaim = false; c.supplied = null; c.buys = 0 }
  }
  @Test fun launchProbationStillBindsAndClearsAtBothBoundaries() {
    val c = ChartDirection9607
