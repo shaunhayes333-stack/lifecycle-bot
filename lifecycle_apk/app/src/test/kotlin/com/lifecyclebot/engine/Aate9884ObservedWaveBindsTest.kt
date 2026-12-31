@@ -73,8 +73,8 @@ class Aate9884ObservedWaveBindsTest {
 
     @Test fun approvalAndSigningUseTheOneRule() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
-        assertTrue(src.contains("val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952)"))
-        assertTrue(src.contains("return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952).also { noteAtTop9805(it) }"))
+        assertTrue(src.contains("val wait: String? get() = val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)"))
+        assertTrue(src.contains("return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952, hold10001).also { noteAtTop9805(it) }"))
         for (r in listOf(cd.EARLY_REASON_9751, cd.NO_BUYERS_REASON_9735, cd.QUIET_REASON_9771, cd.THIN_AT_TOP_REASON_9852))
             assertEquals("the admission keeps the bound value", r, cd.executionChartWait9882(cd.executionWait9884(r, .98, true, bought = false)))
         for (r in listOf(cd.SAME_RUN_REASON_9744, cd.HIGH_REASON_9607, cd.TOP_REASON_9735, cd.TURN_WAIT_9750))

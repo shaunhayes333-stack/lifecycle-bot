@@ -1974,3 +1974,8 @@ Before: 35 test checks required a four-digit AATE_VERSION; refusal names read on
 Owner 1 Jan 2027 04:39 (Brisbane): "its all meant to be per coin and fluid as the hold developes"; 31 Dec 05:55: "build anything thats common sense"; Nov 29: decisions must process rapidly so execution matches the decision.
 
 Before: the profit floor sold only on its held exit quote, read every 15 s, so Axon sold at -3.4 % on the first red quote; 5.0.9986-9999 set the live quick take's 25 % tier at the coin's own lock level, a second slice beside that lock. After: a newer read of the coin's own pool or curve under the floor, net of its round trip, sells at once; the live quick take sets no tier; the report lists every live sale of the last 6 h with its clock. Coins: Axon (floor late), JDwf31 (would have lost 25 % at +53.9 % under 9986-9999). R515 and R516 amended.
+
+## R414 (5.0.10002). A live buy reads its own trades first
+Owner, 31 Dec 2026: "id rather it miss a little than keep buying losers"; 1 Jan: repeat the winning trades across the meme trader.
+Before (R954/R930): a coin whose own trades were unread was never held; its trades were asked for and it was bought on the polled price. After: it waits up to 20 s while its trades are fetched, then R954 decides on them (unchanged); still unread after 20 s, it is bought as before.
+Coins (1 Jan, read from the chain): held once read: Axon SHITCOIN -3.4 %, CQs48C -3.9 %. Bought once read: zCATS +18.3 %, FGynw1 +15.8 %, Axon CORE +6.1 %, FPmKgo +1.8 %.

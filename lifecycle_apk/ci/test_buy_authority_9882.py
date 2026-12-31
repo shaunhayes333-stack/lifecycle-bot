@@ -29,7 +29,7 @@ def main():
     constants = []
     for n in ("EARLY_REASON_9751", "REASON_9607", "NO_BUYERS_REASON_9735",
               "RED_REASON_9607", "HIGH_REASON_9607", "TOP_REASON_9735",
-              "SELLERS_REASON_9735", "TURN_WAIT_9750", "QUIET_REASON_9771", "THIN_AT_TOP_REASON_9852", "SAME_RUN_REASON_9744"):
+              "SELLERS_REASON_9735", "TURN_WAIT_9750", "QUIET_REASON_9771", "THIN_AT_TOP_REASON_9852", "SAME_RUN_REASON_9744", "UNREAD_REASON_10001"):
         constants.append(re.search(r"(?m)^\s*(?:internal )?const val " + n + r" = [^\n]+", src).group())
     with tempfile.TemporaryDirectory(prefix="aate-buy-9882-") as td:
         wd = Path(td)
@@ -70,6 +70,8 @@ object ChartDirection9607 {
     private val partHistory9769 = mutableMapOf<String, Long>()
     private val signedReading9762 = ConcurrentHashMap<String, AtomicLong>()
     var askBuying9769: ((String) -> Boolean)? = null
+    var hold = false   // V5.0.10002 (R414): is the unread coin still inside its read grace
+    private fun holdUnread10001(m: String, n: Long) = hold
     private fun olderFlow(ts: TokenState, now: Long) = true
     private fun launchHour9744(ts: TokenState, now: Long) = false
     private fun earlyOf9751(ts: TokenState, now: Long) = early
@@ -146,6 +148,21 @@ class ChartAuthority9882Test {
      c.supplied = c.SELLERS_REASON_9735
      assertNull(ChartDirection9607.Note(1000L,"read",c.SELLERS_REASON_9735,.98,false,true).wait)
    } finally { c.seen = false; c.reclaim = false; c.supplied = null; c.buys = 0 }
+ }
+ @Test fun anUnreadCoinWaitsOnlyWhileItsTradesAreFetched10002() {
+   // V5.0.10002 (R414): unread, a no-buyers read waits inside its read grace at both doors, and is bought after it
+   val c = ChartDirection9607
+   c.supplied = c.NO_BUYERS_REASON_9735; c.hold = true
+   try {
+     assertEquals(c.UNREAD_REASON_10001,ChartDirection9607.Note(1000L,"read",c.NO_BUYERS_REASON_9735,.98,false,false,true,true).wait)
+     assertEquals(c.UNREAD_REASON_10001,c.demandBeforeSigning(TokenState("mint"),1000L))
+     assertEquals(c.UNREAD_REASON_10001,c.executionChartWait9882(c.UNREAD_REASON_10001))
+     c.supplied = c.SELLERS_REASON_9735
+     assertNull("a record is never held",c.demandBeforeSigning(TokenState("mint"),1000L))
+     c.supplied = c.NO_BUYERS_REASON_9735; c.hold = false
+     assertNull(c.demandBeforeSigning(TokenState("mint"),1000L))
+     assertNull(ChartDirection9607.Note(1000L,"read",c.NO_BUYERS_REASON_9735,.98,false,false,true,false).wait)
+   } finally { c.hold = false; c.supplied = null }
  }
  @Test fun launchProbationStillBindsAndClearsAtBothBoundaries() {
    val c = ChartDirection9607

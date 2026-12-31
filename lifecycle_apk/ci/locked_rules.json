@@ -8710,11 +8710,11 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952)"
+          "contains": "val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "!observed -> null"
+          "contains": "!observed -> if (unreadHold && reason.startsWith(NO_BUYERS_REASON_9735)) UNREAD_REASON_10001 else null"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -8773,6 +8773,12 @@
           "change": "5.0.9952 (R954): the note carries whether its wave held a buy; the chart binds only what R954 lists (probation, a fall nobody reclaims, nobody buying, thin at its own high).",
           "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
           "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
+        },
+        {
+          "version": "5.0.10002",
+          "change": "Pinned line follows R414: an unread live coin is held while its own trades are fetched (20 s grace), then this rule decides on them as before.",
+          "datamap": "5.0.10002",
+          "approval": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; R414"
         }
       ]
     },
@@ -9589,11 +9595,11 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952).also { noteAtTop9805(it) }"
+          "contains": "return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952, hold10001).also { noteAtTop9805(it) }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "!observed -> null"
+          "contains": "!observed -> if (unreadHold && reason.startsWith(NO_BUYERS_REASON_9735)) UNREAD_REASON_10001 else null"
         }
       ],
       "history": [
@@ -9644,6 +9650,12 @@
           "change": "5.0.9952 (R954): at its own high a live buy waits only for a wave with no buy at all (94gHQf) or buying under its own pace (R311); a wave with a buyer is bought at its high (CM8HcX49, 3fX1NG +177.9 % and FZaB3k +202.3 % on 5.0.9951). The no-pullback top read is a record.",
           "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
           "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
+        },
+        {
+          "version": "5.0.10002",
+          "change": "Pinned line follows R414: an unread live coin is held while its own trades are fetched (20 s grace), then this rule decides on them as before.",
+          "datamap": "5.0.10002",
+          "approval": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; R414"
         }
       ]
     },
@@ -10098,7 +10110,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "!observed -> null"
+          "contains": "!observed -> if (unreadHold && reason.startsWith(NO_BUYERS_REASON_9735)) UNREAD_REASON_10001 else null"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -10147,6 +10159,12 @@
           "change": "5.0.9952 (R954): kept: a fall waits unless its own buyers reclaim, and a wave with nobody buying waits. Records again: the stall at its high, the fresh selling turn, the same run bought late and one or two buys (3fX1NG, FZaB3k, 6Hk8DB held on 5.0.9951).",
           "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
           "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
+        },
+        {
+          "version": "5.0.10002",
+          "change": "Pinned line follows R414: an unread live coin is held while its own trades are fetched (20 s grace), then this rule decides on them as before.",
+          "datamap": "5.0.10002",
+          "approval": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; R414"
         }
       ]
     },
@@ -11346,7 +11364,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "!observed -> null"
+          "contains": "!observed -> if (unreadHold && reason.startsWith(NO_BUYERS_REASON_9735)) UNREAD_REASON_10001 else null"
         }
       ],
       "history": [
@@ -11391,6 +11409,12 @@
           "change": "5.0.9952 (R954): still binds, now as one of R954's four live waits; it no longer rides on the R265 top list.",
           "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
           "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
+        },
+        {
+          "version": "5.0.10002",
+          "change": "Pinned line follows R414: an unread live coin is held while its own trades are fetched (20 s grace), then this rule decides on them as before.",
+          "datamap": "5.0.10002",
+          "approval": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; R414"
         }
       ]
     },
@@ -12599,7 +12623,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "        reason == RED_REASON_9607 -> if (reclaim) null else reason\n        !observed -> null"
+          "contains": "        reason == RED_REASON_9607 -> if (reclaim) null else reason\n        !observed -> if (unreadHold && reason.startsWith(NO_BUYERS_REASON_9735)) UNREAD_REASON_10001 else null"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -12618,6 +12642,12 @@
           "change": "5.0.9952 (R954): the admission keeps the fall, nobody buying and thin at its high; same-run and top reads no longer reach it.",
           "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
           "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
+        },
+        {
+          "version": "5.0.10002",
+          "change": "Pinned line follows R414: an unread live coin is held while its own trades are fetched (20 s grace), then this rule decides on them as before.",
+          "datamap": "5.0.10002",
+          "approval": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; R414"
         }
       ]
     },
@@ -15000,6 +15030,43 @@
           "approval": "Owner 1 Jan 2027 04:39 (Brisbane): \"its all meant to be per coin and fluid as the hold developes\"; 31 Dec 05:55: \"build anything thats common sense\"; Nov 29: decisions must process rapidly so execution matches the decision.",
           "datamap": "## 5.0.10001. The floor reads the bot's newest pool read; a live quick take sets no second tier; every sale's clock is in the report (R517)",
           "change": "Added."
+        }
+      ]
+    },
+    {
+      "id": "R414_A_LIVE_BUY_READS_ITS_OWN_TRADES_FIRST_10002",
+      "rule": "A LIVE coin whose own trades are unread at the buy and whose read is a no-buyers read waits while its trades are fetched, at most 20 s from the first ask (one ask per 5-minute episode); once read, R954 decides on them; still unread after the grace it is bought as before. Admission and send alike; paper and the protected replays unchanged.",
+      "owner": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; 1 Jan: 'now we just need to repeat those k8nda of winning trades hundreds of times'; coordinator 1 Jan: fix what admitted the losers, coin by coin",
+      "evidence": "1 Jan 03:21 to 06:12 on 5.0.9986 LIVE every buy was unread. From the chain: Axon SHITCOIN -3.4 % (1 buy 0.048 SOL) and CQs48C -3.9 % (1 buy 0.052) wait under R954; zCATS +18.3 %, FGynw1 +15.8 %, Axon CORE +6.1 %, FPmKgo +1.8 % buy.",
+      "datamap": "## 5.0.10002. A live buy reads its own trades first",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "!observed -> if (unreadHold && reason.startsWith(NO_BUYERS_REASON_9735)) UNREAD_REASON_10001 else null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "internal const val READ_GRACE_MS_10001 = 20_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val hold10001 = reason != null && !observed10001 && reason.startsWith(NO_BUYERS_REASON_9735) && holdUnread10001(ts.mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val hold10001 = !seen9884 && wait?.startsWith(NO_BUYERS_REASON_9735) == true && holdUnread10001(ts.mint, nowMs)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10002ReadTradesFirstTest.kt",
+          "contains": "@Test fun onceReadTheTwoLosersWaitAndTheFourWinnersBuy()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10002",
+          "change": "New rule: an unread live coin is held while its trades are fetched (20 s), then R954 decides.",
+          "datamap": "5.0.10002",
+          "approval": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; 1 Jan: 'now we just need to repeat those k8nda of winning trades hundreds of times'; coordinator 1 Jan: fix what admitted the losers, coin by coin"
         }
       ]
     }

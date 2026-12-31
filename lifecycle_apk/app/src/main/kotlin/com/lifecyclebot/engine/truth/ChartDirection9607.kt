@@ -303,7 +303,9 @@ object ChartDirection9607 {
         signedReading9762.getOrPut(wait ?: "NONE") { AtomicLong(0L) }.incrementAndGet()
         val early = try { earlyOf9751(ts, nowMs) } catch (_: Throwable) { null }
         // V5.0.9884 — the same rule as the approval: a wave read binds only when the coin's own trades were seen.
-        return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952).also { noteAtTop9805(it) }
+        // V5.0.10001 (R414) — the same read-first hold at the send: unread trades are fetched before the coin is bought.
+        val hold10001 = !seen9884 && wait?.startsWith(NO_BUYERS_REASON_9735) == true && holdUnread10001(ts.mint, nowMs)
+        return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952, hold10001).also { noteAtTop9805(it) }
     }
 
     // ── V5.0.9744 §A_COIN_IS_BOUGHT_IN_ITS_FIRST_WAVE_OR_AFTER_ITS_RUN_HAS_RESET — owner, 26 Dec 23:46: "it still doesn't
@@ -1027,8 +1029,10 @@ object ChartDirection9607 {
                         /** V5.0.9884 — were the coin's own trades seen when this was read ([observed9884])? */
                         val observed9884: Boolean = false,
                         /** V5.0.9952 (R954) — did the read wave hold a buy ([waveBought9952])? */
-                        val bought9952: Boolean = true) {
-        val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952)
+                        val bought9952: Boolean = true,
+                        /** V5.0.10001 (R414) — a live coin with its trades unread, held while they are fetched ([holdUnread10001]). */
+                        val unreadHold10001: Boolean = false) {
+        val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)
         // Set before publishing the note: unread trade flow is not observed thin demand.
         internal var needsFlowRead9874 = false
     }
@@ -1051,6 +1055,37 @@ object ChartDirection9607 {
     /** The values a live buy can wait on (R954): the admission refuses only these, whatever [Note.wait] it was handed. */
     internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 }
 
+    // ── V5.0.10001 §A_LIVE_BUY_READS_ITS_OWN_TRADES_FIRST (R414, amends R954 and R930) — owner, 1 Jan, on 5.0.9986 LIVE ("id
+    //    rather it miss a little than keep buying losers"; coordinator: fix what admitted the losers, coin by coin). Every live
+    //    buy of 1 Jan 03:21 to 06:12 went in on a wave its tape had not read: NO_TAPE, or 0 buys on the tape while the price
+    //    moved. Read afterwards from the chain, the minute before each buy held:
+    //      Axon 4KfeKM (SHITCOIN, -3.4 %)  1 buy 0.048 SOL, 2 sells 1.02 SOL    CQs48C (SHITCOIN, -3.9 %)  1 buy 0.052 SOL, 4 sells
+    //      zCATS (+18.3 %)  9 buys 1.52 SOL    FGynw1 (+15.8 %)  2 buys 0.34    Axon (CORE, +6.1 %)  2 buys 0.15    FPmKgo (+1.8 %)  2 buys 0.24
+    //    With its trades read, R954's own rule (no buyer, or only dust under 0.10 SOL) holds the two losers and none of the four
+    //    winners. Until now an unread coin was never held, so the rule never saw them. A live coin whose own trades are unread
+    //    now waits while they are fetched ([askBuying9769], the buy's own turns): from the first ask, up to [READ_GRACE_MS_10001];
+    //    once read, R954 decides on its trades as before; still unread after the grace, it is bought as before (an unread tape
+    //    is no evidence: 6oC6iD +99.7 %, 8LfGm2 +42.8 % were bought unread). A new episode starts after [EPISODE_MS_10001]. Live only. ──
+    const val UNREAD_REASON_10001 = "${NO_BUYERS_REASON_9735}_UNREAD_10001"
+    internal const val READ_GRACE_MS_10001 = 20_000L
+    internal const val EPISODE_MS_10001 = 300_000L
+    private val asked10001 = ConcurrentHashMap<String, Long>()
+
+    /** Pure: is a coin first asked for its trades at [askedAtMs] still inside its read grace at [nowMs]? */
+    internal fun inReadGrace10001(askedAtMs: Long, nowMs: Long): Boolean = nowMs - askedAtMs in 0L until READ_GRACE_MS_10001
+
+    /** A live coin with its trades unread: ask for them once an episode and hold it while inside the grace. */
+    internal fun holdUnread10001(mint: String, nowMs: Long): Boolean {
+        val at = asked10001[mint]
+        if (at == null || nowMs - at >= EPISODE_MS_10001 || nowMs < at) {
+            if (asked10001.size >= CAP_9607) asked10001.clear()
+            asked10001[mint] = nowMs
+            try { askBuying9769?.invoke(mint) } catch (_: Throwable) {}
+            return true
+        }
+        return inReadGrace10001(at, nowMs)
+    }
+
     // ── V5.0.9952 §THE_LIVE_CHART_WAIT_IS_5_0_9793S_AGAIN (R954, amends R227 R237 R265 R276 R311 R930 R933) — owner, 31 Dec:
     //    "9793 and 9771 / I want whats here now but the good behaviour and trading found"; "you need to fix the code". On
     //    5.0.9793 (known-good-5.0.9793) the chart refused no live buy but a launch's probation (9751): every direction, top,
@@ -1072,14 +1107,14 @@ object ChartDirection9607 {
     //    Records again, never a wait: at its top without a pullback (R265), stalled at its high and the fresh selling turn
     //    (R276), the same run bought late (R230), one or two buys in the window, and sellers
     //    ahead (613w3AVZ, +33.5 %, a dip). Downside, named: 8pyD4T (-3.3 %, stalled at its high, 10 buys) and 2H3oWM (-0.3 %,
-    //    one buy, a 5.0.9793 buy) are bought again; the stops own them. A coin whose trades were not read is never held: its
-    //    tape is asked for instead (askTrades9757). [bought]: the read wave held at least one buy ([waveBought9952]).
+    //    one buy, a 5.0.9793 buy) are bought again; the stops own them. A coin whose trades were not read is held only while
+    //    they are fetched (V5.0.10001, R414, [holdUnread10001]); after that grace it is bought unread as before. [bought]: the read wave held at least one buy ([waveBought9952]).
     internal fun executionWait9884(reason: String?, share: Double, observed: Boolean, reclaim: Boolean = true,
-                                   bought: Boolean = true): String? = when {
+                                   bought: Boolean = true, unreadHold: Boolean = false): String? = when {
         reason == null -> null
         reason == EARLY_REASON_9751 -> reason
         reason == RED_REASON_9607 -> if (reclaim) null else reason
-        !observed -> null
+        !observed -> if (unreadHold && reason.startsWith(NO_BUYERS_REASON_9735)) UNREAD_REASON_10001 else null
         reason.startsWith(NO_BUYERS_REASON_9735) && !bought -> reason
         reason == THIN_AT_TOP_REASON_9852 -> reason
         else -> null
@@ -1212,11 +1247,13 @@ object ChartDirection9607 {
         }
         sourceCount.incrementAndGet()
         if (notes.size >= CAP_9607) notes.clear()
+        val observed10001 = observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD)
+        val hold10001 = reason != null && !observed10001 && reason.startsWith(NO_BUYERS_REASON_9735) && holdUnread10001(ts.mint, nowMs)
         val note = Note(nowMs, "${read.compact} high=${if (share.isFinite()) "%.2f".format(java.util.Locale.US, share) else "?"}" +
             (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
             (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
-            (if (reason != null) " ${if (executionWait9884(reason, share, observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD), reclaims9816(wave), waveBought9952(wave)) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave), observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD), waveBought9952(wave))
+            (if (reason != null) " ${if (executionWait9884(reason, share, observed10001, reclaims9816(wave), waveBought9952(wave), hold10001) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001)
         note.needsFlowRead9874 = reason == NO_BUYERS_REASON_9735 &&
             (missingWave9878(wave) || unheardMove9760(read))
         notes[ts.mint] = note

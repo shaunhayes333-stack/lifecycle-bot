@@ -87,7 +87,7 @@ class Aate9769SeenBeforeBoughtTest {
         val door = src("engine/truth/ChartDirection9607.kt").substringAfter("internal fun demandBeforeSigning(").substringBefore("\n    }\n")
         // V5.0.9952 (R954) — the launch probation and the one live rule (a fall, nobody buying, thin at its own high) refuse at the send
         assertTrue(door.contains("ownBuyers9826(w, ts.mint, nowMs)"))
-        assertTrue("the launch probation and the live chart rule", door.trimEnd().endsWith("return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952).also { noteAtTop9805(it) }"))
+        assertTrue("the launch probation and the live chart rule", door.trimEnd().endsWith("return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952, hold10001).also { noteAtTop9805(it) }"))
         assertTrue(src("engine/DataOrchestrator.kt").contains("ChartDirection9607.askBuying9769 = { mint ->"))
         assertTrue(src("engine/truth/HeliusSwapCandles7819.kt").contains("reserveStage9727(HeliusCreditEconomy7881.Consumer.SWAP_CANDLES, 100.0, nowMs)"))
     }
