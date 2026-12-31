@@ -1,3 +1,7 @@
+# V5.0.9972 — no renaming in the release build (shrinking and optimising stay on): the phone report's code samples
+#   named a library frame only as "a.A" (10.7 % of running stacks on 5.0.9969); every frame now carries its own name.
+-dontobfuscate
+
 # V5.7.8: Keep V4 Meta-Intelligence data classes (used with reflection)
 -keepclassmembers class com.lifecyclebot.v4.meta.** {
     <init>(...);

@@ -1854,3 +1854,6 @@ CoinCorpus9968 writes every quiet coin's whole trade tape (time, side, SOL, toke
 
 ## R954 amended in 5.0.9971. One dust buy is not a buyer
 Owner, 1 Jan on 5.0.9969 LIVE: "much improvement"; coordinator: lock what works, fix the losers. Before (5.0.9952): any one buy in the coin's wave released the no-buyers wait. Cq9yT3 (0.01 SOL) lost 7.4 % on 9969; 2H3oWM (0.01 SOL) and CLuLCw (0.00 SOL) lost on 9793. After: the wave's buys must total 0.10 SOL or more. Still bought: CM8HcX (0.98 SOL), 613w3A (0.42 SOL), JDwf31, Ho6Q8Q, GSdYrk. No tape is unchanged (8LfGm2).
+
+## R222 amended in 5.0.9972. A plain fast-lane wake is not started on an answered gate's facts
+Owner, 1 Jan on 5.0.9969 LIVE ("much improvement"); the memory work continues. Before: the sweep (9730) and the second look (9728) skipped a coin whose inputs had not moved since its last pass stopped at a named gate, but a plain fast-lane wake still ran the whole pass: 950 such passes on 9969, 949 at the same gate. After: that wake is not started. Every event's own pass, a held coin, a coin that reached the lanes, any new fact and the 30 s clock still run it.

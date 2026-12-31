@@ -101,6 +101,24 @@ object PassInputs9414 {
     }
     private val sweepsNotRepeated9730 = AtomicLong(0L)
 
+    /**
+     * V5.0.9972 §A_WAKE_WITH_NOTHING_NEW_IS_NOT_A_PASS — owner 1 Jan on 5.0.9969 ("much improvement"; the memory work goes on):
+     * the fast lane ran 10,834 times at about 280 KB a run in 26 minutes; 950 of its passes read exactly the inputs the coin's
+     * previous pass read, and 949 of those stopped at the very same gate (passInputs9414). A plain wake of a coin (no event of
+     * its own: no fire, hand-off, offer, review, crossing, chart turn, wallet review, replay or copy signal) whose inputs have
+     * not moved since its last pass stopped at a named gate before the lanes is not started, the same test the sweep (9730)
+     * and the second look (9728) already pass. A coin that reached the lanes, a held coin, a new print or chain answer (its
+     * evidence revision), a price, pool or cap step and the 30 s clock all read it again at once.
+     */
+    fun firstLookRepeats9972(mint: String, fp: Long?, held: Boolean, origin: String): Boolean {
+        if (held || fp == null || origin in NON_SKIPPABLE_ORIGINS_9651 || origin in LANDED_ORIGINS_9972) return false
+        val prev = last[mint] ?: return false
+        return (prev.fp == fp && prev.gate != "LANES" && prev.gate != "RETURNED_BEFORE_LANES" && prev.gate.isNotBlank()).also { if (it) firstLooksNotRun9972.incrementAndGet() }
+    }
+    private val firstLooksNotRun9972 = AtomicLong(0L)
+    /** Wakes that carry an answer of their own (a landed read whose arrival may not move the inputs above): always run. */
+    private val LANDED_ORIGINS_9972 = setOf("COPY_SIGNAL", "EVIDENCE_WAIT_8948", "STAGE_READ_8950", "CHAIN_ANSWER_8957", "WALLET_RECOVERED")
+
     /** A pass of [mint] from [origin] that read [fp] ended at [gate] (null gate = it reached the lanes without a named stop). */
     fun completed9414(mint: String, origin: String, fp: Long?, gate: String?) {
         if (fp == null || mint.isBlank()) return
@@ -115,7 +133,7 @@ object PassInputs9414 {
         last[mint] = Last(fp, g)
     }
 
-    fun line9414(): String = "passInputs9414{passes=${passes.get()} skippedUnchanged9651=${skippedUnchanged9651.get()} secondLooksNotRun9728=${repeatsNotRun9728.get()} sweepsNotRepeated9730=${sweepsNotRepeated9730.get()} sameInputsAsPrevious{" +
+    fun line9414(): String = "passInputs9414{passes=${passes.get()} skippedUnchanged9651=${skippedUnchanged9651.get()} secondLooksNotRun9728=${repeatsNotRun9728.get()} sweepsNotRepeated9730=${sweepsNotRepeated9730.get()} firstLooksNotRun9972=${firstLooksNotRun9972.get()} sameInputsAsPrevious{" +
         same.entries.sortedByDescending { it.value.get() }.joinToString(" ") { "${it.key}=${it.value.get()}" } + "} ofThoseSameGate{" +
         sameGate.entries.sortedByDescending { it.value.get() }.joinToString(" ") { "${it.key}=${it.value.get()}" } +
         "} rule=a sweep or automatic second look is not repeated on facts a named gate has just answered; a pass that reached the lanes, a held coin and every event always run (9672, 9728, 9730)}"

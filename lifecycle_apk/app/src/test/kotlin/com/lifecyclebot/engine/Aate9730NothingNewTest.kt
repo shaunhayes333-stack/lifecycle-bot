@@ -40,6 +40,24 @@ class Aate9730NothingNewTest {
         assertEquals(1, Regex("sweepRepeats9730\\(mint").findAll(s).count())
     }
 
+    // V5.0.9972 — a plain fast-lane wake is not started on facts its coin's last pass already stopped at a named gate
+    @Test fun aPlainWakeOnTheSameFactsIsNotStarted9972() {
+        PassInputs9414.completed9414("Wake9972a", "FAST_LANE_OTHER", fp(), "CHART_NOT_GREEN_9607_NO_BUYERS_9735")
+        assertTrue(PassInputs9414.firstLookRepeats9972("Wake9972a", fp(), held = false, origin = "LAUNCH_PRINTS_8942_3"))
+        assertFalse("a new print", PassInputs9414.firstLookRepeats9972("Wake9972a", fp(revision = 8L), held = false, origin = "LAUNCH_PRINTS_8942_3"))
+        assertFalse("thirty seconds on", PassInputs9414.firstLookRepeats9972("Wake9972a", fp(atMs = 31_000L), held = false, origin = "LAUNCH_PRINTS_8942_3"))
+        assertFalse("a held coin", PassInputs9414.firstLookRepeats9972("Wake9972a", fp(), held = true, origin = "LAUNCH_PRINTS_8942_3"))
+        assertFalse("a fire's own pass", PassInputs9414.firstLookRepeats9972("Wake9972a", fp(), held = false, origin = "LAUNCH_RULE_8949"))
+        assertFalse("a copy signal", PassInputs9414.firstLookRepeats9972("Wake9972a", fp(), held = false, origin = "COPY_SIGNAL"))
+        assertFalse("a landed stage read", PassInputs9414.firstLookRepeats9972("Wake9972a", fp(), held = false, origin = "STAGE_READ_8950"))
+        PassInputs9414.completed9414("Wake9972b", "FAST_LANE_OTHER", fp(), null)
+        assertFalse("a coin that reached the lanes", PassInputs9414.firstLookRepeats9972("Wake9972b", fp(), held = false, origin = "LAUNCH_PRINTS_8942_3"))
+        val s = File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
+        val f = s.substringAfter("private fun fastLaneEvaluate7277(").substringBefore("val scheduled9321 =")
+        assertTrue(f.contains("heardNudge9321 == null && curveAnswer9327 == null && offer9499 == null && review9499 == null && cross9645 == null"))
+        assertTrue(f.contains("PassInputs9414.firstLookRepeats9972(mint,"))
+    }
+
     @Test fun `the old-launch replay lets live trading settle first and paper is unchanged`() {
         assertTrue(LaunchReplay8744.settles9730(0L, live = true))
         assertTrue(LaunchReplay8744.settles9730(LaunchReplay8744.SETTLE_MS_9730 - 1L, live = true))

@@ -26973,6 +26973,11 @@ if (hotExitHandledSweep) {
             return true
         }
         if (!valid9054()) { abandoned9645(); curveAnswer9327?.finish(false); return }
+        // V5.0.9972 — a plain wake on facts the coin's last pass already stopped at a named gate is not started (PassInputs9414.firstLookRepeats9972)
+        if (heardNudge9321 == null && curveAnswer9327 == null && offer9499 == null && review9499 == null && cross9645 == null &&
+            evidenceCurrent9645 == null && chartWake == null && walletReview == null && replayKey9302 == null && !history9746 &&
+            discoveryKey == null && status.tokens[mint]?.let { ts -> PassInputs9414.firstLookRepeats9972(mint,
+                PassInputs9414.fingerprint9414(ts, System.currentTimeMillis()), ts.position.isOpen, origin) } == true) return
         // A heard pass can return before a lane decision. Its original heard claim owns retry;
         // the generic sixty-second cooldown would outlive the whole thirty-second heard window.
         val scheduled9321 = fastLaneOnce7277.launch(scope, Dispatchers.IO + CoroutineName("fast-lane-7277"), key9054,

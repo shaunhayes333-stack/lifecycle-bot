@@ -1,11 +1,12 @@
 {
-  "version": "5.0.9971",
-  "baseline": "7cfdf036a6d9a60371f44b191fd681d3b9d4ecc1",
+  "version": "5.0.9972",
+  "baseline": "36f85fee6c5e9cbbb20b3e84ff1decaee4274b4b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "One dust buy in the coin's wave is not its buyers: waiting until its buys total 0.10 SOL keeps Cq9yT3-like buys out while every winner of 9793 and 9969 with a read wave still buys.",
-  "authority": "Shauno 1 Jan 2027: 'much improvement' on 5.0.9969 LIVE; coordinator: lock what works, fix the losers; R954 amended.",
+  "hypothesis": "A plain fast-lane wake whose inputs have not moved since its coin's last pass stopped at a named gate reaches the same gate again (949 of 950 on 9969); not starting it saves that pass's allocation with the decision unchanged. Release names make the phone's code samples readable.",
+  "authority": "Shauno 1 Jan 2027: 'much improvement' on 5.0.9969 LIVE; coordinator: cut the passes that decide nothing, turn off name obfuscation; R222 amended.",
   "regression_risks": [
-    "A coin whose only early buys are small waits for 0.10 SOL of buying; no tape is unchanged."
+    "A plain wake whose news does not move the fingerprint (revision, history, price, liquidity, cap, V3 score, open, 30 s clock) waits for the next change; event and landed-read origins are exempt.",
+    "Release APK classes keep their names: a larger dex; R8 shrinking and optimising unchanged."
   ],
   "metrics": {
     "discovery": {
@@ -67,22 +68,23 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "6274f01414abc05abaaeb0a0d1721ac28b17d7322c0532a7dc6fb3329bd2dadb",
+    "tested_change": "25477ff30c3accaae6595a3fc7874010315294b04339d58ef8b16b49359951a7",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9969 report 000123: Cq9yT3 wave 1b/0.01/0.00 SOL read=NO_BUYERS, bought, -7.4%; JDwf31 15b/14.14/9.01 +85.5%; Ho6Q8Q 8b/8.07/3.91 +14.3%; GSdYrk 3b/20.10/10.83 +4.5%.",
-    "5.0.9793 reports 20261228_191114/224754: 2H3oWM 1b/0.01 -0.3%; CLuLCw 1b/0.00 -12.7%/-4.3%; CM8HcX 1b/0.98 +0.5%.",
-    "No phone run of 5.0.9971 exists."
+    "5.0.9969 report 000123: passInputs9414 sameInputsAsPrevious FAST_LANE_OTHER=950, ofThoseSameGate 949; allocOwner fast-lane-7277 3036MB n10834; hotFrames library a.A 10.7%.",
+    "No phone run of 5.0.9972 exists."
   ]
 }

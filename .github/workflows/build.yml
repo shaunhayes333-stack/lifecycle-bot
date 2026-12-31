@@ -1223,6 +1223,7 @@ jobs:
           path: |
             release_art_evidence/
             release_evidence_8418/
+            lifecycle_apk/app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: warn
 
       - name: Require runtime acceptance for this main commit

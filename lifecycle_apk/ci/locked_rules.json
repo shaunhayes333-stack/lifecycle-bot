@@ -8171,6 +8171,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
           "contains": "fun settles9730("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "PassInputs9414.firstLookRepeats9972(mint,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PassInputs9414.kt",
+          "contains": "origin in NON_SKIPPABLE_ORIGINS_9651 || origin in LANDED_ORIGINS_9972"
         }
       ],
       "history": [
@@ -8179,6 +8187,12 @@
           "change": "locked",
           "datamap": "## 5.0.9733. One clock, and nothing read twice for the same answer (R222)",
           "approval": "Owner, 25 December 2026: \"the garbage collector needs to be moved to advanced jvm or something else in a new advanced code type thats super smart and uses minimal memory!!!!!  th8s applies to any memory heavy processes. this is a hard directive\"; Owner, 24 December 2026: \"theres too much being reread constantly that has no use or benefit\""
+        },
+        {
+          "version": "5.0.9972",
+          "change": "A plain fast-lane wake on facts its coin's last pass already stopped at a named gate is not started (9969: 950 passes, 949 same gate). Events, held coins, lanes-reached coins, new facts and the 30 s clock still run.",
+          "datamap": "5.0.9972",
+          "approval": "Shauno 1 Jan: 'much improvement' on 5.0.9969; coordinator: cut the fast lane's passes that decide nothing"
         }
       ]
     },
