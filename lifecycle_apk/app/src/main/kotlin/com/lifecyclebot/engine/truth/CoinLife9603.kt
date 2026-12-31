@@ -306,8 +306,7 @@ object CoinLife9603 {
      * chain birth and the first one this phone heard, ChainGap9932, R612) is being read, its life is unknown: the peak it may
      * already have made sits in that gap. 31 Dec 05:12 report (5.0.9902): CZ64Zh +5180 % was first heard 21.6 h after its birth,
      * 6mP1gz 21.6 h, EoVeHc 4.8 h, 8Z9DXC 2.6 h, prGVMC 2.5 h, 4EFfD8 2.4 h, MOLLOP 2.3 h; each was read on the trades it was heard
-     * with. The first live look waits while the read is queued, at most [GAP_WAIT_MS_9933] (the read's own 8-minute budget plus
-     * a minute); a filled, partial or failed read ends the wait and the life read judges what is on record.
+     * with. The first live look waits while the read is queued, at most [GAP_WAIT_MS_9933] (5 s since 5.0.9952); a filled, partial or failed read ends the wait and the life read judges what is on record.
      */
     internal fun gapPending9933(mint: String, nowMs: Long): Boolean {
         val at = LongArray(1)
@@ -317,7 +316,13 @@ object CoinLife9603 {
             try { ChainGap9932.urgent9935(mint, nowMs) } catch (_: Throwable) {}
         return state == ChainGap9932.GAP_QUEUED_9932 && at[0] > 0L && nowMs - at[0] in 0L until GAP_WAIT_MS_9933
     }
-    internal const val GAP_WAIT_MS_9933 = 9L * 60_000L
+    // V5.0.9952 (R408 amended) — owner 31 Dec: "9793 and 9771 ... the good behaviour and trading found"; "you need to fix the
+    //    code". On 5.0.9951 (474 s) the 9-minute gap wait refused 60 live looks (LIFE_LOOKUP_9603: CORE 21, SHITCOIN 18, MOONSHOT
+    //    17, EXPRESS 14) and held 5 of the 7 admitted coins at the final gate; on 5.0.9902 it held CZ64Zh (+5180 %) while CORE
+    //    said yes. R408 names no coin bought at a loss for an unread gap. A live look waits for the gap no longer than 5.0.9793
+    //    waited for a coin's tape ([SEED_WAIT_MS_9603], 5 s); the read goes on ahead of the queue (R613) and the life read
+    //    judges the filled gap on the next look.
+    internal const val GAP_WAIT_MS_9933 = SEED_WAIT_MS_9603
 
     private fun ask(mint: String, rec: Rec, nowMs: Long, urgent: Boolean) {
         val queued = if (urgent) queue.offerFirst(mint) else queue.offerLast(mint)

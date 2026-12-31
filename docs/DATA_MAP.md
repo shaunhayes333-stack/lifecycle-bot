@@ -13667,3 +13667,11 @@ Backtest, coin by coin (no pooled figure):
 - R311 kept: SPEED (5ikSNV8p, -78.3 % paper) and UMBERFINCH (DcKSdNAJ, -25.2 %) were bought at their own high on thin buying; it held none of the three 5.0.9951 runners.
 
 Before: a live buy with its trades seen waited on nobody buying or one or two buys, the stall at its high, the fresh selling turn, the same run bought late, and any top read at 95 %+ of its own high. After: it waits on the launch probation, a fall without its own buyers reclaiming, a wave with no buy at all, and thin buying at its own high. Everything else is a record. Code replaced: ChartDirection9607.executionWait9884 (rewritten), executionChartWait9882, Note (bought9952), demandBeforeSigning, verdict9805, recheck9735; AT_TOP_REASONS_9805 and AT_TOP_SHARE_9805 removed.
+
+## 5.0.9953. A late-heard coin's gap wait is 5.0.9793's 5-second tape wait (R408 amended)
+
+Owner, 31 Dec 2026 (relayed): "9793 and 9771 / I want whats here now but the good behaviour and trading found"; the final gate must decide on time.
+
+Coin by coin: on 5.0.9951 (aate_pipeline_20261231_160733.txt, 474 s) the gap wait (R408, up to 9 min) refused 60 live looks (LIFE_LOOKUP_9603: CORE 21, SHITCOIN 18, MOONSHOT 17, EXPRESS 14) and held 5 of the 7 admitted coins at the final gate; on 5.0.9902 it held CZ64Zh (+5180 %) while CORE said yes. R408's evidence names no coin bought at a loss for an unread gap. 5.0.9793 waited 5 s for a coin's tape (SEED_WAIT_MS_9603) and then went on what it knew.
+
+Before: a live look at a coin heard after its birth waited up to 9 minutes while its gap read was queued. After: it waits at most 5 s; the gap read still runs ahead of the queue (R613) and the life read (R174) judges the filled gap on the next look. Code replaced: CoinLife9603.GAP_WAIT_MS_9933.

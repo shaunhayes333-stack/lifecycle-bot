@@ -1804,3 +1804,5 @@ A LIVE buy waits on the coin's chart for four reads only: a launch in probation 
 Before and after, by coin: 3fX1NG (+177.9 %), FZaB3k (+202.3 %), 6Hk8DB (+35.2 %) and CM8HcX49 waited, now bought. 94gHQf, C44Mhq, 6tnF34, SPEED and UMBERFINCH wait before and after. 8pyD4T (-3.3 %) and 2H3oWM (-0.3 %) waited, now bought.
 
 Amends R227, R237, R265, R276, R311, R930, R933 (each rule's history names its 5.0.9952 change).
+
+Amended 5.0.9953 (R408): a live look waits for the gap read at most 5 s (5.0.9793's tape wait, SEED_WAIT_MS_9603), not 9 minutes. Before: 60 live looks refused and 5 of 7 admitted coins held at the final gate on 5.0.9951; CZ64Zh (+5180 %) held on 5.0.9902. After: the look goes on what is known after 5 s and the filled gap is judged on the next look.

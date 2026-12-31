@@ -17,7 +17,10 @@ class Aate9933LifeWaitsForTheGapTest {
         val now = 1_798_700_000_000L
         val cz = "CZ64ZhBrPsKH5sGc5UwBbwgFUQseAhaTi1aTuopopump9933"
         CoinRecord9909.gap9932(cz, ChainGap9932.GAP_QUEUED_9932, now)
-        assertTrue("queued: the peak may sit in the gap", CoinLife9603.pending9603(cz, 1_296.0, now + 60_000L))
+        assertTrue("queued: the peak may sit in the gap", CoinLife9603.pending9603(cz, 1_296.0, now + 1_000L))
+        // V5.0.9952 (R408 amended): no longer than 5.0.9793's tape wait, 5 s (CZ64Zh, +5180 %, was held while CORE said yes)
+        assertFalse("a minute later the look goes on what is known", CoinLife9603.pending9603(cz, 1_296.0, now + 60_000L))
+        assertTrue(CoinLife9603.GAP_WAIT_MS_9933 == CoinLife9603.SEED_WAIT_MS_9603)
         assertTrue(CoinLife9603.gapPending9933(cz, now + CoinLife9603.GAP_WAIT_MS_9933 - 1L))
         assertFalse("the wait is bounded", CoinLife9603.gapPending9933(cz, now + CoinLife9603.GAP_WAIT_MS_9933))
         for (end in listOf(ChainGap9932.GAP_FILLED_9932, ChainGap9932.GAP_PARTIAL_9932, ChainGap9932.GAP_FAILED_9932)) {

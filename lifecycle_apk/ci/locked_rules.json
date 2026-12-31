@@ -13336,7 +13336,7 @@
     },
     {
       "id": "R408_LIFE_WAITS_FOR_THE_GAP_9933",
-      "rule": "A live coin old enough for the life read (10 min) whose gap read (ChainGap9932, R612: the trades between its chain birth and the first one heard) is queued is not judged on its heard trades alone: CoinLife9603.pending9603 holds it (LIFE_LOOKUP_9603, not a recorded no) while the read is queued, at most 9 minutes from the queueing. A filled, partial or failed read ends the wait.",
+      "rule": "A live coin old enough for the life read (10 min) whose gap read (ChainGap9932, R612: the trades between its chain birth and the first one heard) is queued is not judged on its heard trades alone: CoinLife9603.pending9603 holds it (LIFE_LOOKUP_9603, not a recorded no) while the read is queued, at most 5 s from the queueing (5.0.9793's tape wait; 9 minutes before 5.0.9953). A filled, partial or failed read ends the wait.",
       "owner": "Owner 31 Dec 2026 (Brisbane): \"id rather it miss a little than keep buying losers\"; 05:26-05:39 his design: the token manager's per-coin record is filled in full on the first read (birth from chain, own trades, peak); 23 Dec 2026: no code built on aggregate data.",
       "evidence": "31 Dec 05:12 report (5.0.9902): CZ64Zh +5180 % first heard 21.6 h after birth (refused LIFE_LOOKUP_9603 while CORE said yes), 6mP1gz 21.6 h, EoVeHc 4.8 h, 8Z9DXC 2.6 h, prGVMC 2.5 h, 4EFfD8 2.4 h, MOLLOP 2.3 h: each read only on the trades it was heard with. Aate9933LifeWaitsForTheGapTest.",
       "datamap": "## 5.0.9933. A coin heard after its birth waits for its gap's trades before its life is judged (R408)",
@@ -13348,6 +13348,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
           "contains": "return state == ChainGap9932.GAP_QUEUED_9932 && at[0] > 0L && nowMs - at[0] in 0L until GAP_WAIT_MS_9933"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinLife9603.kt",
+          "contains": "internal const val GAP_WAIT_MS_9933 = SEED_WAIT_MS_9603"
         }
       ],
       "history": [
@@ -13356,6 +13360,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9933. A coin heard after its birth waits for its gap's trades before its life is judged (R408)",
           "approval": "Owner 31 Dec 2026 (Brisbane): \"id rather it miss a little than keep buying losers\"; 05:26-05:39 his design: the token manager's per-coin record is filled in full on the first read (birth from chain, own trades, peak); 23 Dec 2026: no code built on aggregate data."
+        },
+        {
+          "version": "5.0.9953",
+          "change": "The gap wait is 5 s, not 9 minutes: on 5.0.9951 it refused 60 live looks and held 5 of 7 admitted coins at the final gate; CZ64Zh (+5180 %) was held on 5.0.9902; no coin is named bought at a loss for an unread gap.",
+          "datamap": "## 5.0.9953. A late-heard coin's gap wait is 5.0.9793's 5-second tape wait (R408 amended)",
+          "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"you need to fix the code\"."
         }
       ]
     },
