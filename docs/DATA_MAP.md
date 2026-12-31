@@ -13896,3 +13896,7 @@ Checked: byte diff of each section's text, before and after, on the same fixed s
 ## 5.0.9984. 9983's red Executor pin refreshed; the screen check relaunches a screen once before failing it
 - CI: ci/test_publication_integrity_9541.py pins Executor.kt's bytes, lines and sha256. 5.0.9983 (R956) changed costPumpBuySlip8151's two returns (+43 bytes, +0 lines) without refreshing it, so its build failed (run 53019162268). The pin now names 9983's source; the parent matched the old pin byte for byte. No production code changes.
 - Emulator: ci/runtime_device_checks_8418.sh judged a screen after 16 s of focus reads. 5.0.9977 failed WatchlistActivity with the launcher focused, no crash, no ANR, same pid; 9972 (doze) / 9973 (CurrencyActivity ANR) / 9977 each went red on a different check while 9974 to 9976 passed. A screen that misses the focus with no crash, no ANR and the same pid is now launched once more and judged again; a crash, an ANR or a changed pid still fails it at once.
+
+## 5.0.9985. 9977's red advisor tests fixed (R513)
+
+engine/truth/AutoPipelineAdvisor6462 (comment wording), engine/LlmParameterTuner (GOVERNED_9977 +6 keys). No behaviour change on the phone.

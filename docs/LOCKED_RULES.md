@@ -1906,3 +1906,9 @@ SurvivorFollow9582.section and RunnerPreReady9555.section copy their rows under 
 
 ## R956 (5.0.9983). A curve buy does not chase the buyer ahead of it
 Owner rule: "id rather it miss a little than keep buying losers"; coordinator relaying the exits worker 1 Jan: Gowohm's -4.4 % was the buy, filled 3.37 % over its decision. Before: a pump.fun curve buy could fill up to 2 % worse than its own quote. After: 1 %. Coins: Gowohm +2.03 % / -4.4 %, Ricky +1.06 % / -21.6 %, DCuxZQ +1.39 % / -5.0 % would not have filled; JDwf31, Ho6Q8Q, GSdYrk (within +0.09 %) and 3d2rAL (-1.35 %) still fill.
+
+## R513 amended (5.0.9985)
+
+Owner 1 Jan 2027 04:45 (Brisbane): "build are failing"; 28 Dec: "ensure we dont carry forward errors add the fix to the next build if not done already".
+
+The governed set (keys no advisor or chat reply can move) adds entryCooldownSec, minHoldMins, maxHoldMinsHard, sentimentEntryBoost, sentimentExitBoost and sentimentBlockThreshold. Fixes 5.0.9977's seven red tests.

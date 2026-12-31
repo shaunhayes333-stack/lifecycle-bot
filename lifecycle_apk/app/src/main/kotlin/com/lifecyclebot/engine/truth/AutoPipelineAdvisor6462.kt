@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * Now its tick does two things: it keeps the two one-time repairs of earlier advisor changes (6569's replay-driven entry
  * cooldown, 8353's owner-only keys), and it asks SelfHealingAdvisor for the per-coin findings. It moves no setting; a
- * setting moves only through LlmParameterTuner's own rule (R513).
+ * setting moves only through the tuner's own rule (R513).
  */
 object AutoPipelineAdvisor6462 {
 

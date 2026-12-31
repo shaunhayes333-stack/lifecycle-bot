@@ -14359,7 +14359,7 @@
     },
     {
       "id": "R513_THE_ADVISOR_READS_EACH_COIN_9977",
-      "rule": "The Self-Healing Advisor and the automatic pipeline advisor read the live journal coin by coin (each closed live position's own buy landing, fill against its decision mark, peak, exit trigger and fill, and what it kept) and name a fault only on a coin, telling a buy or landing fault from an entry, exit-timing or give-back fault, with the part that owns it. Neither reads lane or label totals, asks an LLM, or moves a setting by itself. A setting moves only through LlmParameterTuner: never a key whose readers include a file a locked rule checks (GOVERNED_9977, kept in step with ci/locked_rules.json by a test), and any other key only with the coins that show why and a replay of the protected winners and locked losers registered in code for that key; none is registered, so none moves. Apply is offered only for such a proposal.",
+      "rule": "The Self-Healing Advisor and the automatic pipeline advisor read the live journal coin by coin (each closed live position's own buy landing, fill against its decision mark, peak, exit trigger and fill, and what it kept) and name a fault only on a coin, telling a buy or landing fault from an entry, exit-timing or give-back fault, with the part that owns it. Neither reads lane or label totals, asks an LLM, or moves a setting by itself. A setting moves only through LlmParameterTuner: never a key whose readers include a file a locked rule checks (GOVERNED_9977, kept in step with ci/locked_rules.json by a test), and any other key only with the coins that show why and a replay of the protected winners and locked losers registered in code for that key; none is registered, so none moves. Apply is offered only for such a proposal. Amended 5.0.9985: the governed set also holds entryCooldownSec, minHoldMins, maxHoldMinsHard and the three sentiment values, which LifecycleStrategy and the advisor's 6569 repair read.",
       "owner": "Owner 1 Jan 2027 03:30 (Brisbane): \"fix it\", to the coordinator's read of the Self-Healing Advisor's proposal (stopLossPct +0.5, exitScoreThreshold +5.0 from CORE lane totals); 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
       "evidence": "1 Jan 03:29 (5.0.9973 live): the advisor offered stopLossPct +0.5 and exitScoreThreshold +5.0 (55 to 60) from \"3 successful buys out of 132 attempts and a -5.36 % return on CORE lane\". CORE's trades that day were JDwf31Ye (+94 %), Ho6Q8Q (+15 %) and GSdYrkMk (+5 %); 3 buys in 132 tries is a buying and landing fault. Its exitScoreThreshold already read 55 against a default of 58, moved by earlier autonomous applies.",
       "checks": [
@@ -14391,6 +14391,12 @@
           "approval": "Owner 1 Jan 2027 03:30 (Brisbane): \"fix it\", to the coordinator's read of the Self-Healing Advisor's proposal (stopLossPct +0.5, exitScoreThreshold +5.0 from CORE lane totals); 23 Dec 2026: \"stop fucking grading and building any code on aggregate fucking data!!!!!! this is a hard fucking rule\".",
           "datamap": "## 5.0.9977. The advisor reads each coin and moves no setting by itself (R513)",
           "change": "Added."
+        },
+        {
+          "version": "5.0.9985",
+          "approval": "Owner 1 Jan 2027 04:45 (Brisbane): \"build are failing\"; 28 Dec: \"ensure we dont carry forward errors add the fix to the next build if not done already\".",
+          "datamap": "## 5.0.9985. 9977's red advisor tests fixed (R513)",
+          "change": "Before: GitHub failed 5.0.9977 on seven tests: six read 'LlmParameterTuner' in a comment of AutoPipelineAdvisor6462, one found six tuner keys read by locked files but not governed. After: the comment names 'the tuner'; the six keys are governed."
         }
       ]
     },

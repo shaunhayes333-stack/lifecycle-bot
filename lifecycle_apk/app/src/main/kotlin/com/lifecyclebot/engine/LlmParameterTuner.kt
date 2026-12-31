@@ -213,7 +213,8 @@ object LlmParameterTuner {
     //    protected winners and locked losers for that key ([REPLAYS_9977]); no key has one yet, so none moves. A text cannot
     //    claim a replay: only code registers one. ──
     internal val GOVERNED_9977 = setOf("stopLossPct", "trailingStopBasePct", "exitScoreThreshold", "partialSellTriggerPct",
-        "topUpMaxCount", "pollSeconds", "scanIntervalSecs")
+        "topUpMaxCount", "pollSeconds", "scanIntervalSecs",
+        "entryCooldownSec", "minHoldMins", "maxHoldMinsHard", "sentimentEntryBoost", "sentimentExitBoost", "sentimentBlockThreshold")
     private val REPLAYS_9977: Map<String, (List<String>) -> Boolean> = emptyMap()
 
     /** Pure: why a change to [key] named on [coins] may not be applied, or null when it may. */

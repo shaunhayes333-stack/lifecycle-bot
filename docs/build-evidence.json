@@ -1,11 +1,15 @@
 {
-  "version": "5.0.9984",
-  "baseline": "332760c07b3c4a37727ef3c612d416a0773d2f5d",
+  "version": "5.0.9985",
+  "baseline": "979b07210df9513eb91b7cc26e97c513ddcd9c6b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "9983's only CI failure is the Executor publication pin (a 2-line slippage change); refreshing it with the reviewed source makes the build check pass. Relaunching a screen once when it misses focus with no crash, ANR or pid change removes a harness flake without hiding a real crash or hang.",
-  "authority": "Shauno 1 Jan: 'build are failing'; standing rule: fix every CI failure in the next build before new work. Coordinator: fix the harness if emulator flakes keep calling green builds red.",
+  "hypothesis": "Main builds green again.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "A screen that needs more than one launch to take focus now passes on its second launch; a crash, ANR or process death still fails it."
+    "None on the phone: test and governance fixes only."
   ],
   "metrics": {
     "discovery": {
@@ -52,8 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerPreReady9555.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LlmParameterTuner.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AutoPipelineAdvisor6462.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,22 +68,22 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9982ReportOutsideLocksTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9145DecisionWindowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8337LandingTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8321AdvisorTunerAuthorityTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LlmParameterTuner.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9977AdvisorPerCoinTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AutoPipelineAdvisor6462.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8321AdvisorTunerAuthorityTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "0d4d58c389621e56b1520f6830377d7d92f786643f811a082edd45f29796f72a",
+    "tested_change": "03508f6f9673fa3a55a4c66bac4d0b99f0c80f91289027ce25a1b8d62a8e0924",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Run 53019162268: published Executor differs, bytes=2261686/2261643 sha 316d9126.../2b954173....",
-    "Run 53012185345 (9977): WatchlistActivity focus=NexusLauncherActivity, no crash or ANR lines."
+    "GitHub 5.0.9977: 7 failing tests, all fixed here."
   ]
 }
