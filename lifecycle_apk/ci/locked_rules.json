@@ -13274,7 +13274,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-          "contains": "clocks9925[ts.mint] = FloorClock9925(firstRed9925 ?: 0L, prevFresh9513 ?: 0L, p.markAtMs, now)"
+          "contains": "noteClock10001(ts.mint, FloorClock9925(firstRed9925 ?: 0L, prevFresh9513 ?: 0L, p.markAtMs, now))"
         }
       ],
       "datamap": "## 5.0.9925. A floor sale's row says how late the floor saw the fall (R507)",
@@ -13284,6 +13284,12 @@
           "change": "Added.",
           "approval": "Owner 31 Dec 2026 05:55 (Brisbane): \"build anything thats common sense as you come across it mate\".",
           "datamap": "## 5.0.9925. A floor sale's row says how late the floor saw the fall (R507)"
+        },
+        {
+          "version": "5.0.10001",
+          "approval": "Owner 1 Jan 2027 04:39 (Brisbane): \"its all meant to be per coin and fluid as the hold developes\"; 31 Dec 05:55: \"build anything thats common sense\"; Nov 29: decisions must process rapidly so execution matches the decision.",
+          "datamap": "## 5.0.10001. The floor reads the bot's newest pool read; a live quick take sets no second tier; every sale's clock is in the report (R517)",
+          "change": "Floor clocks are kept per coin, the last four (one before: a later sale dropped an earlier one's clock); the clock is written by noteClock10001."
         }
       ]
     },
@@ -14553,7 +14559,7 @@
     },
     {
       "id": "R515_A_LIVE_COINS_EXIT_BARS_ARE_ITS_OWN_9986",
-      "rule": "On a live coin no exit reads the exit score setting or another single value for every coin: LifecycleStrategy's live verdict sells when the coin's exit score passes its own bar (ExitBar9983: the median of its own exit scores in this hold plus 3 of its own score moves), and its side exits (bear fan, closes under the 8 EMA, distribution, choppy range) need a score above its own usual by one of its own moves; with under 5 of its own scores, or scores that never move, the score decides nothing. The ordinary stop at every door (ExitThresholds8418) is the coin's own line (CoinExit9452, minus its own R) whenever CoinExit9452 holds state for it. The whole-position take-profit sweep and the generic take stamped at the buy do not sell a live coin; the rapid take uses the coin's own take level (its lock at its own R and round trip). A coin the lifecycle hold owns is still read by CoinExit9452 on every mark (nothing sold from there), so its own R, peak and trail stay current. Paper is unchanged.",
+      "rule": "On a live coin no exit reads the exit score setting or another single value for every coin: LifecycleStrategy's live verdict sells when the coin's exit score passes its own bar (ExitBar9983: the median of its own exit scores in this hold plus 3 of its own score moves), and its side exits (bear fan, closes under the 8 EMA, distribution, choppy range) need a score above its own usual by one of its own moves; with under 5 of its own scores, or scores that never move, the score decides nothing. The ordinary stop at every door (ExitThresholds8418) is the coin's own line (CoinExit9452, minus its own R) whenever CoinExit9452 holds state for it. The whole-position take-profit sweep and the generic take stamped at the buy do not sell a live coin; the rapid take uses the coin's own take level (its lock at its own R and round trip). A coin the lifecycle hold owns is still read by CoinExit9452 on every mark (nothing sold from there), so its own R, peak and trail stay current. Paper is unchanged. Amended 5.0.10001 (R517): the live quick take sets no take tier at all (its earlier tier at the coin's own lock level was a second slice beside the lock).",
       "owner": "Owner 1 Jan 2027 04:39 (Brisbane), asked whether the exit score setting should stay 55 or go back to 58: \"its all meant to be per coin and fluid as the hold developes\".",
       "evidence": "exitScoreThreshold (55 on the phone, default 58) set the live verdict bar for every coin, was read as a take-profit % (getFluidTakeProfit) by the sweep, the rapid take and the take stamped at the live buy, and the ordinary stop fell to the lane's or global stop. A lifecycle-held coin never reached CoinExit9452's marks, so 5.0.9974's own trail line for a held curve coin (3d2rAL) read the state from before the hold. None of the protected winners (ci/protected_winners_9805.json) or locked losers was sold by any of these paths; their exits were CoinExit9452's own, the spike capture rung, the green floor, the rapid trail and manual sales, which this build leaves as they were.",
       "checks": [
@@ -14575,7 +14581,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-          "contains": "!ts.position.isPaperPosition -> (try { CoinExit9452.ownTake9983(ts, System.currentTimeMillis()) }"
+          "contains": "!ts.position.isPaperPosition -> Double.POSITIVE_INFINITY"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
@@ -14593,6 +14599,12 @@
           "approval": "Owner 1 Jan 2027 04:39 (Brisbane), asked whether the exit score setting should stay 55 or go back to 58: \"its all meant to be per coin and fluid as the hold developes\".",
           "datamap": "## 5.0.9986. A live coin's exit bar, stop and take are its own (R515)",
           "change": "Added."
+        },
+        {
+          "version": "5.0.10001",
+          "approval": "Owner 1 Jan 2027 04:39 (Brisbane): \"its all meant to be per coin and fluid as the hold developes\"; 31 Dec 05:55: \"build anything thats common sense\"; Nov 29: decisions must process rapidly so execution matches the decision.",
+          "datamap": "## 5.0.10001. The floor reads the bot's newest pool read; a live quick take sets no second tier; every sale's clock is in the report (R517)",
+          "change": "The live quick take's tier is removed: the coin's own early lock (R504) is its take. Replay: 5.0.9986-9999 would have sold 25 % of JDwf31 at +53.9 % (89 s, before its +108 % peak)."
         }
       ]
     },
@@ -14855,7 +14867,7 @@
     },
     {
       "id": "R516_A_HELD_COINS_GIVE_BACK_IS_ITS_OWN_9998",
-      "rule": "A lifecycle-held coin off its bonding curve is sold when it falls to its own give-back line on the hold's own 15-minute bars: its peak from those bars less its own R read from their closes (CoinExit9452.risk9832, the rule its 10 s stop uses). On its curve the 10 s line of R512 stands. While a held coin has its own line, the fixed shares (half the peak gain unbanked from +100 %, 45 % of the peak multiple from +300 %, and the profitable peak reversal built on it) do not sell it; with under three closed bars of its own they still guard it. The position card shows its own line. On a live coin the quick take reads the coin's own take level ahead of the lane's take.",
+      "rule": "A lifecycle-held coin off its bonding curve is sold when it falls to its own give-back line on the hold's own 15-minute bars: its peak from those bars less its own R read from their closes (CoinExit9452.risk9832, the rule its 10 s stop uses). On its curve the 10 s line of R512 stands. While a held coin has its own line, the fixed shares (half the peak gain unbanked from +100 %, 45 % of the peak multiple from +300 %, and the profitable peak reversal built on it) do not sell it; with under three closed bars of its own they still guard it. The position card shows its own line. On a live coin the quick take reads the coin's own take level ahead of the lane's take. Amended 5.0.10001 (R517): the live quick take sets no take tier at all (its earlier tier at the coin's own lock level was a second slice beside the lock).",
       "owner": "Owner 1 Jan 2027 04:39 (Brisbane): \"its all meant to be per coin and fluid as the hold developes\"; 31 Dec 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes. you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\".",
       "evidence": "The hold sold every off-curve coin at the same shares of its peak. The 6:14 AM report (5.0.9986 live): FGynw1 (peak +27 %, sold +18.6 % at its own line, +14.6 % net), zCATS (bank at +31 %, rest at +19 %, +17.7 % net) and RTM (own stop at R10.2, -14.0 %) sold on their own lines; Axon (SHITCOIN, peak +9.7 %) was sold -3.4 % by the break-even floor (R229) on a price it first read red. No protected winner was sold by the hold's share rules; 613w3AVZ, 8LfGm2 and 3d2rAL were closed by hand, and no price tape of their holds is kept to replay.",
       "checks": [
@@ -14873,7 +14885,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-          "contains": "!ts.position.isPaperPosition -> (try { CoinExit9452.ownTake9983(ts, System.currentTimeMillis()) } catch (_: Throwable) { null })"
+          "contains": "!ts.position.isPaperPosition -> Double.POSITIVE_INFINITY"
         }
       ],
       "datamap": "## 5.0.9998. A held coin gives back to its own line on its own bars; a live coin's quick take is its own ahead of the lane's (R516)",
@@ -14883,6 +14895,12 @@
           "approval": "Owner 1 Jan 2027 04:39 (Brisbane): \"its all meant to be per coin and fluid as the hold developes\"; 31 Dec 05:57: \"locks, exits holds flips strategy all moving with the coin as it changes. you don't treat a 2k market cap fresh launch like you treat a coin at 2 million\".",
           "datamap": "## 5.0.9998. A held coin gives back to its own line on its own bars; a live coin's quick take is its own ahead of the lane's (R516)",
           "change": "Added."
+        },
+        {
+          "version": "5.0.10001",
+          "approval": "Owner 1 Jan 2027 04:39 (Brisbane): \"its all meant to be per coin and fluid as the hold developes\"; 31 Dec 05:55: \"build anything thats common sense\"; Nov 29: decisions must process rapidly so execution matches the decision.",
+          "datamap": "## 5.0.10001. The floor reads the bot's newest pool read; a live quick take sets no second tier; every sale's clock is in the report (R517)",
+          "change": "The live quick take's tier is removed: the coin's own early lock (R504) is its take. Replay: 5.0.9986-9999 would have sold 25 % of JDwf31 at +53.9 % (89 s, before its +108 % peak)."
         }
       ]
     },
@@ -14949,6 +14967,39 @@
           "change": "New rule: the four-to-five-digit build crossing.",
           "datamap": "5.0.10000",
           "approval": "Coordinator 31 Dec 2026: main is at 5.0.9999, so the next build crosses to 5.0.10000; check everything that assumes a 4-digit build (versionCode ordering, CI parsers and pins, report fields)"
+        }
+      ]
+    },
+    {
+      "id": "R517_THE_FLOOR_READS_THE_BOTS_NEWEST_POOL_READ_10001",
+      "rule": "While a live coin's profit floor (LiveProfitLock9499, R229's break even included) is armed, a read of the coin's own pool or curve by the bot (HeldHotMarkAuthority7419.venueSpot9727, under 5 s old, newer than the held exit quote) whose price less the coin's own round trip is at or under the floor sells the coin at once; the held quote still decides when it is as new. The floor's level is unchanged. A live coin's quick take sets no take tier: its take is its own early lock (CoinExit9452, R504). The report lists every live sale of the last 6 hours with its trigger-to-confirmed clock and, for a floor sale, how late the floor saw the fall.",
+      "owner": "Owner 1 Jan 2027 04:39 (Brisbane): \"its all meant to be per coin and fluid as the hold developes\"; 31 Dec 05:55: \"build anything thats common sense\"; Nov 29: decisions must process rapidly so execution matches the decision.",
+      "evidence": "Axon (SHITCOIN, 5.0.9986 live, 1 Jan 04:20-04:34): peak +9.7 % at 572 s; its held quote read +6.7 % from 698 s to 827 s and -3.0 % at 840 s (one read every 15 s); the floor fired on that first red quote (trigger -2.99 %, 7.4 s to fill) and sold at -3.4 %. The 6:14 report's leg list (newest 16) had dropped the sale. Replay on the protected winners' own Hold Path columns: none was sold by the floor before its recorded exit on a quote the venue read beat; under 5.0.9986-9999 the live quick take at the coin's own lock level would have sold 25 % of JDwf31 at +53.9 % (89 s; peak +108.2 %), which this build removes; 3d2rAL, CBXQ4k (runner lanes from +100 %), Ho6Q8Q (own take above its +18.1 % peak) and GSdYrk (peak +10.1 %) were not touched by it.",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "if (venueFloor10001(ts, lot, p, now, sell)) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "floorNet.isFinite() && venueGross.isFinite() && costPct.isFinite() && costPct >= 0.0 && venueGross - costPct <= floorNet"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "!ts.position.isPaperPosition -> Double.POSITIVE_INFINITY"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+          "contains": "every live sale, 6 h:"
+        }
+      ],
+      "datamap": "## 5.0.10001. The floor reads the bot's newest pool read; a live quick take sets no second tier; every sale's clock is in the report (R517)",
+      "history": [
+        {
+          "version": "5.0.10001",
+          "approval": "Owner 1 Jan 2027 04:39 (Brisbane): \"its all meant to be per coin and fluid as the hold developes\"; 31 Dec 05:55: \"build anything thats common sense\"; Nov 29: decisions must process rapidly so execution matches the decision.",
+          "datamap": "## 5.0.10001. The floor reads the bot's newest pool read; a live quick take sets no second tier; every sale's clock is in the report (R517)",
+          "change": "Added."
         }
       ]
     }

@@ -13994,3 +13994,7 @@ Checked: Aate9999ReplayLaunchesTest (spikes equal on random prints, a kept launc
 - The version check in CI and gradle reads any number of digits (`^5.0.(digits)$`), unchanged.
 - Refusal names: a build tag of five digits (_10000 to _19999) is one tag, as a four-digit tag was: Rx9764.tagEndingFrom (CandidateAdmission8136.ledgerKey8136), FdgGate8365.gateKey8392, HandoffReceiverTasks8153.blockKey8345. Without it _10003 was cut to _1000 or not seen as a tag, and refusals stopped grouping by gate.
 - Tests that pinned a four-digit AATE_VERSION (GoldenTapeRegressionTest, 35 checks) take four or more digits.
+
+## 5.0.10001. The floor reads the bot's newest pool read; a live quick take sets no second tier; every sale's clock is in the report (R517)
+
+Replaced: engine/LiveProfitLock9499 (venueFloor10001 before the quote wait; floor clocks kept per coin, last four); engine/BotService rapid take (live: no tier); engine/CoinExit9452 (ownTake9983 removed); engine/truth/ExecTrace9087 (saleClocks10001; venue floor sales get their clock); engine/TradePath9074 ("every live sale, 6 h" lines). No phone run exists.

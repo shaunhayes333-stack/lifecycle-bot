@@ -358,7 +358,8 @@ object ExecTrace9087 {
 
     /** V5.0.9925 — a floor sale's own clock (LiveProfitLock9499): how late its floor saw the coin's fall, beside its send timeline. */
     internal fun floorClock9925(l: Leg9087): String {
-        if (l.side != "SELL" || !l.reason.startsWith("COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR")) return ""
+        if (l.side != "SELL" || !(l.reason.startsWith("COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR") ||
+                l.reason.startsWith("COINEXIT_9452_STOP_FLOOR_GREEN_VENUE"))) return ""
         val c = try { com.lifecyclebot.engine.LiveProfitLock9499.clock9925(l.mint, l.decidedMs.takeIf { it > 0L } ?: l.callMs) } catch (_: Throwable) { null }
         return if (c == null) "" else " " + c.line()
     }
@@ -415,6 +416,23 @@ object ExecTrace9087 {
             if (current.size >= KEEP_9087) break
             if (unseen(leg)) current.addFirst(leg)
         }
+    }
+
+    /**
+     * V5.0.10001 — every live sale of the last [windowMs], one short line each with its own clock. The report's leg list holds
+     * the newest 16 buys and sales only, so Axon's 04:34 floor sale (5.0.9986 live) was gone from the 6:14 report: its trigger,
+     * send and how late its floor saw the fall were not shown. Newest first, at most [max] lines.
+     */
+    fun saleClocks10001(nowMs: Long, windowMs: Long = 6L * 3_600_000L, max: Int = 120): List<String> {
+        ensureLoaded9087()
+        fun s(a: Long, b: Long) = if (a > 0L && b >= a) "%.1fs".format(java.util.Locale.US, (b - a) / 1000.0) else "-"
+        val legs = synchronized(done) { done.toList() }
+        return legs.asReversed().asSequence()
+            .filter { it.side == "SELL" && it.confirmMs > 0L && nowMs - it.confirmMs in 0L..windowMs }
+            .take(max)
+            .map { l -> "${l.symbol.take(10)} ${l.reason.take(48)} trigger->confirmed ${s(l.reportedDecisionMs9745, l.confirmMs)} " +
+                "call->confirmed ${s(l.callMs, l.confirmMs)} at=${l.confirmMs}" + floorClock9925(l) }
+            .toList()
     }
 
     private fun tail9487(n: Int): List<Leg9087> = synchronized(done) {

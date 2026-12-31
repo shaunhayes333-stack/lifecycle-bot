@@ -108,6 +108,9 @@ object TradePath9074 {
         // V5.0.9087 — the last live legs, each with its own clock (decision -> call -> send -> confirmed) and price age
         val legs9087 = try { com.lifecyclebot.engine.truth.ExecTrace9087.recentLines9087() } catch (_: Throwable) { emptyList() }
         if (legs9087.isNotEmpty()) sb.append("               last live legs:\n").append(legs9087.joinToString("") { "                 $it\n" })
+        // V5.0.10001 — every live sale of the last 6 h with its own clock (the leg list above keeps the newest 16 only)
+        val sales10001 = try { com.lifecyclebot.engine.truth.ExecTrace9087.saleClocks10001(nowMs) } catch (_: Throwable) { emptyList() }
+        if (sales10001.isNotEmpty()) sb.append("               every live sale, 6 h:\n").append(sales10001.joinToString("") { "                 $it\n" })
         // V5.0.9598 — the data cap is named first when it is what stopped the reads (17 Dec: the queue blamed RugCheck).
         try { com.lifecyclebot.network.DataBudget9369.capFix9598(nowMs)?.let { fixes += DiagnosisBrief8438.Fix8438(9_900.0, "FAULT", it) } } catch (_: Throwable) {}
         if (RugcheckScore8399.silent9074(rc)) fixes += DiagnosisBrief8438.Fix8438(9_500.0, "FAULT",

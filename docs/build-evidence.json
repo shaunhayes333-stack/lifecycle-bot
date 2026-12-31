@@ -1,12 +1,15 @@
 {
-  "version": "5.0.10000",
-  "baseline": "35e8b63a50fc37975dd450749ef0fe2ee716ebfc",
+  "version": "5.0.10001",
+  "baseline": "3f89cabb47c55e6bd23481365782a3106051de19",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The build number crosses to five digits with nothing else changed: the phone takes 5.0.10000 over 5.0.9999, every CI and test version check passes, and refusals keep grouping by their gate.",
-  "authority": "Coordinator 31 Dec 2026: main is at 5.0.9999, so the next build crosses to 5.0.10000; check everything that assumes a 4-digit build (versionCode ordering, CI parsers and pins, report fields). New R413.",
+  "hypothesis": "A floor sells within seconds of the coin's own pool crossing it, not on the next 15 s quote.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "The floor also reads the coin's own newer venue read; the live quick take sets no tier.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "Refusal names: a five-digit number starting with 1 after an underscore is now read as one tag; numbers 20000 and up are untouched.",
-    "No trading logic changes."
+    "A pool or curve wick under the floor that the held quote never shows can now sell the coin."
   ],
   "metrics": {
     "discovery": {
@@ -53,9 +56,11 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReplayLaunches9999.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -66,26 +71,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8788PairedLaddersAndHonestBooksTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8748HonestReplayTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10000FiveDigitBuildTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10001FloorVenueReadTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HandoffReceiverTasks8153.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10000FiveDigitBuildTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Rx9764.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10000FiveDigitBuildTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FdgGate8365.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10000FiveDigitBuildTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10001FloorVenueReadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10001FloorVenueReadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10001FloorVenueReadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10001FloorVenueReadTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10001FloorVenueReadTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ac8c06621154f4e2be72ae6b8528957ce09d6b57c71a48f5e9fe73009a920557",
+    "tested_change": "cc2d8d0a189c3890be7c3280640be58cff39d7de21eb8627b58210e591ab2006",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate10000FiveDigitBuildTest: versionCode rises past 10499; five-digit tags group; four-digit tags as before.",
-    "Aate9764FixedPatternTest: the same 8,000 random names match the written-out patterns."
+    "Protected winners' Hold Path replay: R515/R516 change none of their recorded exits (all held under 13 min, under three 15 m bars); the quick-take tier of 9986-9999 would have cut JDwf31 at +53.9 %, removed here.",
+    "No phone run of 5.0.10001 exists."
   ]
 }

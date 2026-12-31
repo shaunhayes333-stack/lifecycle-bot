@@ -1968,3 +1968,9 @@ LaunchReplay8744.spikes8748 drops exactly the prints it dropped before, read in 
 ## R413 (5.0.10000). A five-digit build number installs over a four-digit one, and a five-digit tag is one tag
 Coordinator, 31 Dec 2026: main is at 5.0.9999; check everything that assumes a four-digit build before 5.0.10000.
 Before: 35 test checks required a four-digit AATE_VERSION; refusal names read only four-digit tags. After: versionCode keeps rising (10499 to 10500); every version check takes any number of digits; a tag _1dddd is one tag.
+
+## R517. The floor reads the bot's newest pool read; a live quick take sets no second tier (5.0.10001)
+
+Owner 1 Jan 2027 04:39 (Brisbane): "its all meant to be per coin and fluid as the hold developes"; 31 Dec 05:55: "build anything thats common sense"; Nov 29: decisions must process rapidly so execution matches the decision.
+
+Before: the profit floor sold only on its held exit quote, read every 15 s, so Axon sold at -3.4 % on the first red quote; 5.0.9986-9999 set the live quick take's 25 % tier at the coin's own lock level, a second slice beside that lock. After: a newer read of the coin's own pool or curve under the floor, net of its round trip, sells at once; the live quick take sets no tier; the report lists every live sale of the last 6 h with its clock. Coins: Axon (floor late), JDwf31 (would have lost 25 % at +53.9 % under 9986-9999). R515 and R516 amended.

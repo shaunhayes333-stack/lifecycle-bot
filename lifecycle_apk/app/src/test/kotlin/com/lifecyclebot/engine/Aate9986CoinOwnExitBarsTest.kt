@@ -45,7 +45,7 @@ class Aate9986CoinOwnExitBarsTest {
         val ex = src("engine/Executor.kt")
         assertTrue(ex.contains("SWEEP_TP_DEFERRED_TO_COIN_9983"))
         assertTrue(ex.contains("entryTakeProfitPct = 0.0,"))
-        assertTrue(src("engine/BotService.kt").contains("!ts.position.isPaperPosition -> (try { CoinExit9452.ownTake9983(ts, System.currentTimeMillis()) }"))
+        assertTrue(src("engine/BotService.kt").contains("!ts.position.isPaperPosition -> Double.POSITIVE_INFINITY"))   // superseded by V5.0.10001 (R517)
         val sc = src("engine/SpikeCapture7943.kt")
         assertTrue(sc.indexOf("CoinExit9452.observe9983(ts, px, nowMs)") in 0 until sc.indexOf("LifecycleHold8065.onMark8065(ts, px, nowMs, sell)"))
         assertTrue(src("engine/CoinExit9452.kt").contains("if (observeOnly) return true"))

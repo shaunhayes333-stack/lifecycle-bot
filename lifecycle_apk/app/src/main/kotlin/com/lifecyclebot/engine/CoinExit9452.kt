@@ -313,14 +313,6 @@ object CoinExit9452 {
         return synchronized(st) { st.r.takeIf { it.isFinite() && it > 0.0 }?.let { -it } }
     }
 
-    /** V5.0.9983 (R515) — [ts]'s open lot's own take level (gross %): its early lock at its own R and round trip ([lockLevel9915]); null with no state. */
-    fun ownTake9983(ts: TokenState, nowMs: Long): Double? {
-        val st = states[key(ts)] ?: return null
-        val r = synchronized(st) { st.r }
-        val cost = try { GreenFloor8363.costPct8363(ts, nowMs) } catch (_: Throwable) { Double.NaN }
-        return lockLevel9915(r, cost).takeIf { it.isFinite() }
-    }
-
     // Preserve the line separately from the observed loss, even on fractional swings.
     private fun lossReason9751(r: Double, g: Double): String {
         val line = if (r == r.toInt().toDouble()) r.toInt().toString() else r.toString()

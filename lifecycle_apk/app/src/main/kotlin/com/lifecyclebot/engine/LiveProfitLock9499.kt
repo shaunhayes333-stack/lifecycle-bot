@@ -43,10 +43,11 @@ internal object LiveProfitLock9499 {
         fun line(): String = "floorClock9925{firstRedMark->sale=${if (firstRedMarkMs > 0L) "${saleMs - firstRedMarkMs}ms" else "-"} " +
             "markGap=${if (prevMarkMs > 0L) "${triggerMarkMs - prevMarkMs}ms" else "-"} triggerMarkAge=${saleMs - triggerMarkMs}ms}"
     }
-    private val clocks9925 = ConcurrentHashMap<String, FloorClock9925>()
-    /** The last floor sale's clock of [mint], when its sale was at [nearMs] (within a minute). */
+    // V5.0.10001 — the last few floor sales of each coin (was one: a later sale of the same coin dropped the earlier one's clock)
+    private val clocks9925 = ConcurrentHashMap<String, ConcurrentLinkedDeque<FloorClock9925>>()
+    /** The floor sale clock of [mint] whose sale was nearest [nearMs] (within a minute). */
     internal fun clock9925(mint: String, nearMs: Long): FloorClock9925? =
-        clocks9925[mint]?.takeIf { kotlin.math.abs(it.saleMs - nearMs) <= 60_000L }
+        clocks9925[mint]?.filter { kotlin.math.abs(it.saleMs - nearMs) <= 60_000L }?.minByOrNull { kotlin.math.abs(it.saleMs - nearMs) }
     private val greenSales9513 = AtomicLong()
     private val redSales9513 = AtomicLong()
     private val blindMs9513 = ConcurrentLinkedDeque<Long>()
@@ -90,9 +91,58 @@ internal object LiveProfitLock9499 {
     internal fun aboveEntry9880(pnlPct: Double, entryFeePct: Double): Boolean =
         pnlPct.isFinite() && entryFeePct.isFinite() && pnlPct > maxOf(0.0, entryFeePct)
 
+    private fun noteClock10001(mint: String, c: FloorClock9925) {
+        if (clocks9925.size > KEYS_9513 && !clocks9925.containsKey(mint)) clocks9925.clear()
+        val q = clocks9925.computeIfAbsent(mint) { ConcurrentLinkedDeque() }
+        q.addLast(c)
+        while (q.size > 4) q.pollFirst()
+    }
+
+    /**
+     * V5.0.10001 §R517_THE_FLOOR_READS_THE_BOTS_NEWEST_POOL_READ — Axon (SHITCOIN, 5.0.9986 live, 1 Jan 04:20-04:34): peak +9.7 % at
+     * 572 s; its held exit quote showed +6.7 % from 698 s to 827 s and -3.0 % at 840 s, one read every 15 s. The floor (R229, break
+     * even under +20 %) fired on the first quote under it, sold at -3.4 %, labelled _RED_9513. Between quotes the coin's own pool
+     * or curve is read by the bot itself (HeldHotMarkAuthority7419.venueSpot9727) every few seconds. Like R510 for stops, a newer
+     * read of the coin's own venue under the armed floor, net of the coin's own round trip, now sells it at once; the held quote
+     * still decides when it is as new. The floor's level and R229 are unchanged.
+     */
+    private val lastKey10001 = ConcurrentHashMap<String, String>()
+    private val venueSent10001 = ConcurrentHashMap<String, Long>()
+    private val venueSales10001 = AtomicLong()
+
+    /** Pure: does a venue read at gross [venueGross] %, less the coin's round trip [costPct] %, reach the armed net floor [floorNet] %? */
+    internal fun venueBreaks10001(floorNet: Double, venueGross: Double, costPct: Double): Boolean =
+        floorNet.isFinite() && venueGross.isFinite() && costPct.isFinite() && costPct >= 0.0 && venueGross - costPct <= floorNet
+
+    private fun venueFloor10001(ts: TokenState, lot: Position, p: ProfitReturn9465?, now: Long,
+                                sell: (TokenState, Double, String) -> Unit): Boolean {
+        val lotKey = "${ts.mint}|${lot.positionId}|${lot.entryTime}"
+        if (p != null && p.comparisonKey.startsWith("$lotKey|")) {
+            if (lastKey10001.size > KEYS_9513 && !lastKey10001.containsKey(lotKey)) lastKey10001.clear()
+            lastKey10001[lotKey] = p.comparisonKey
+        }
+        val floor = lastKey10001[lotKey]?.let { book.saved(it) } ?: return false
+        if (!(lot.entryPrice > 0.0)) return false
+        val (px, at) = (try { com.lifecyclebot.engine.truth.HeldHotMarkAuthority7419.venueSpot9727(ts.mint, now) } catch (_: Throwable) { null }) ?: return false
+        if (now - at !in 0L..SpikeCapture7943.FRESH_MARK_MS_7944 || at < lot.entryTime) return false
+        if (p != null && at <= p.markAtMs) return false   // the held quote is as new: it decides
+        val gross = (px / lot.entryPrice - 1.0) * 100.0
+        val cost = try { GreenFloor8363.costPct8363(ts, now) } catch (_: Throwable) { Double.NaN }
+        if (!venueBreaks10001(floor, gross, cost)) return false
+        if (now - (venueSent10001[lotKey] ?: 0L) < CoinExit9452.SELL_RETRY_MS_9452) return true
+        if (venueSent10001.size > KEYS_9513) venueSent10001.clear()
+        venueSent10001[lotKey] = now
+        venueSales10001.incrementAndGet()
+        noteClock10001(ts.mint, FloorClock9925(0L, p?.markAtMs ?: 0L, at, now))
+        if (ts.position !== lot) return true
+        sell(ts, 1.0, "COINEXIT_9452_STOP_FLOOR_GREEN_VENUE_10001_${floor.toInt()}FL_${(gross - cost).toInt()}PCT")
+        return true
+    }
+
     fun offer(ts: TokenState, p: ProfitReturn9465?, now: Long, sell: (TokenState, Double, String) -> Unit) {
         val lot = ts.position
         if (lot.isPaperPosition || !lot.isOpen || lot.positionId.isBlank()) return
+        if (venueFloor10001(ts, lot, p, now, sell)) return   // V5.0.10001 (R517) — the coin's own newer venue read under the floor
         if (p == null || p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST ||
             !ProfitFloorBook9499.markFresh9843(p.markAtMs, now)) {   // V5.0.9847 (R309) — the held quote's own freshness
             waiting.incrementAndGet()
@@ -196,8 +246,7 @@ internal object LiveProfitLock9499 {
         if (prevFresh9513 != null) keep9513(blindMs9513, p.markAtMs - prevFresh9513)
         val firstRed9925 = firstRed9513.remove(key)
         firstRed9925?.let { keep9513(redToSaleMs9513, now - it) }
-        if (clocks9925.size > KEYS_9513) clocks9925.clear()
-        clocks9925[ts.mint] = FloorClock9925(firstRed9925 ?: 0L, prevFresh9513 ?: 0L, p.markAtMs, now)
+        noteClock10001(ts.mint, FloorClock9925(firstRed9925 ?: 0L, prevFresh9513 ?: 0L, p.markAtMs, now))
         lastFresh9513.remove(key)
         // Two lots can cross in one millisecond. Bind the dispatch to
         // the process-unique verified cost epoch, as well as the mark.
@@ -256,6 +305,6 @@ internal object LiveProfitLock9499 {
     fun report() = "liveFloor9499[waitingPolls=${waiting.get()} waitingOn9738{${waitingWhy9738.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} offers=${offers.get()} " +
         "invalidated=${invalidated.get()} errors=${errors.get()} ${changes.report()}] " +
         "honest9513[greenOffers=${greenSales9513.get()} redOffers=${redSales9513.get()} " +
-        "refusedUnsent9724=${refusedUnsent9724.get()} fastRetries9724=${fastRetries9724.get()} " +
+        "refusedUnsent9724=${refusedUnsent9724.get()} fastRetries9724=${fastRetries9724.get()} venueSales10001=${venueSales10001.get()} " +
         "blindMsBeforeSale{${q9513(blindMs9513)}} firstRedToSaleMs{${q9513(redToSaleMs9513)}}] ${RunnerBank9499.report()}"
 }
