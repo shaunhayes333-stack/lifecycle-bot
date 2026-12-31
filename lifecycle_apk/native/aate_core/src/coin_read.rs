@@ -57,6 +57,15 @@ fn dense(t: &mut [i32], w: i32, next: &mut usize) -> Option<(usize, bool)> {
 pub fn read(at: &[i64], px: &[f64], sol: &[f64], buy: &[u8], wid: &[i32], n: usize, now: i64,
             table: &mut [i32], first_buy: &mut [u8], out: &mut [f64]) -> i32 {
     if at.len() < n || px.len() < n || sol.len() < n || buy.len() < n || wid.len() < n || out.len() < OUT { return -1; }
+    read_by(n, |i| (at[i], px[i], sol[i], buy[i] == 1, wid[i]), now, table, first_buy, out)
+}
+
+/// V5.0.9958 — the same read over any `n` rows the caller hands out by index, oldest first (`get(i)`: chain ms, price, SOL, buy,
+/// wallet id). [read] gives it the caller's arrays; [ring_read] gives it a coin's ring in the trade ring, sorted by time.
+#[allow(clippy::too_many_arguments)]
+pub fn read_by<F: Fn(usize) -> (i64, f64, f64, bool, i32)>(n: usize, get: F, now: i64,
+            table: &mut [i32], first_buy: &mut [u8], out: &mut [f64]) -> i32 {
+    if out.len() < OUT { return -1; }
     let cap = table.len() / 2;
     if cap == 0 || cap & (cap - 1) != 0 || first_buy.len() < cap { return -1; }
     for v in out.iter_mut().take(OUT) { *v = f64::NAN; }
@@ -73,7 +82,7 @@ pub fn read(at: &[i64], px: &[f64], sol: &[f64], buy: &[u8], wid: &[i32], n: usi
     // first_buy per dense wallet: bit 0 its first trade on this coin was a buy, bit 1 already counted as a 300 s buyer
     let mut i = 0usize;
     while i < n {
-        let (t, p, s, b, w) = (at[i], px[i], sol[i], buy[i] == 1, wid[i]);
+        let (t, p, s, b, w) = get(i);
         i += 1;
         if t > now || t <= 0 || !(p.is_finite() && p > 0.0) { continue; }
         count += 1;
@@ -148,4 +157,66 @@ pub fn verdict(o: &[f64]) -> i32 {
     if g(11) < 0.40 && (g(14) >= 0.50 || g(8) < 0.0) { return DISTRIBUTING; }
     if g(8) > 0.0 && g(10) >= 0.55 && g(13) >= 3.0 && !(g(6) < 0.80) { return BUILDING; }
     NEUTRAL
+}
+
+/// Words a trade takes in the trade ring (TradeRing9958.kt): chain ms; the price's f64 bits; the SOL's f32 bits in the low half and
+/// in the high half the wallet's 31-bit id with bit 63 set for a buy; the trade's own key (signature and side), read by Kotlin only.
+pub const RING_STRIDE: usize = 4;
+/// The most trades one coin holds in the ring (and so the widest sort here).
+pub const RING_MAX: usize = 16_384;
+const SEQ_BITS: u32 = 14;
+
+/// V5.0.9958 (R618) — the Cortex's read of one coin from its run in the trade ring: `words` is one size class's block, the coin's
+/// `count` trades at word `base` in no order. The ones at or after `from` (chain ms) are put in time order (ties by slot) in the
+/// caller's `keys` (at least `count` i64), then read as [read] reads its rows. Returns the verdict, -1 on bad input.
+#[allow(clippy::too_many_arguments)]
+pub fn ring_read(words: &[u64], base: usize, count: usize, from: i64, now: i64, keys: &mut [i64],
+                 table: &mut [i32], first_buy: &mut [u8], out: &mut [f64]) -> i32 {
+    if count > RING_MAX || keys.len() < count { return -1; }
+    let end = match count.checked_mul(RING_STRIDE).and_then(|w| base.checked_add(w)) { Some(e) => e, None => return -1 };
+    if end > words.len() { return -1; }
+    let mut m = 0usize;
+    for slot in 0..count {
+        let t = words.get(base + slot * RING_STRIDE).copied().unwrap_or(0) as i64;
+        if t <= 0 || t < from || t >= (1i64 << (63 - SEQ_BITS)) { continue; }
+        if let Some(k) = keys.get_mut(m) { *k = (t << SEQ_BITS) | slot as i64; m += 1; }
+    }
+    let sorted = match keys.get_mut(..m) { Some(k) => k, None => return -1 };
+    heap_sort(sorted);
+    let ks: &[i64] = sorted;
+    read_by(m, |i| {
+        let slot = (ks.get(i).copied().unwrap_or(0) & ((1i64 << SEQ_BITS) - 1)) as usize;
+        let w = base + slot * RING_STRIDE;
+        let t = words.get(w).copied().unwrap_or(0) as i64;
+        let p = f64::from_bits(words.get(w + 1).copied().unwrap_or(0));
+        let x = words.get(w + 2).copied().unwrap_or(0);
+        let s = f32::from_bits((x & 0xFFFF_FFFF) as u32) as f64;
+        let b = (x >> 63) & 1 == 1;
+        let id = ((x >> 32) & 0x7FFF_FFFF) as i32;
+        (t, p, s, b, id)
+    }, now, table, first_buy, out)
+}
+
+/// In-place ascending heap sort (no allocation, no recursion).
+fn heap_sort(a: &mut [i64]) {
+    let n = a.len();
+    if n < 2 { return; }
+    let mut i = n / 2;
+    while i > 0 { i -= 1; sift(a, i, n); }
+    let mut end = n;
+    while end > 1 { end -= 1; a.swap(0, end); sift(a, 0, end); }   // swap indices are < n: never out of range
+}
+
+fn sift(a: &mut [i64], mut root: usize, end: usize) {
+    let end = end.min(a.len());
+    loop {
+        let l = 2 * root + 1;
+        if l >= end { return; }
+        let r = l + 1;
+        let (vl, vr) = (a.get(l).copied().unwrap_or(i64::MIN), a.get(r).copied().unwrap_or(i64::MIN));
+        let c = if r < end && vr > vl { r } else { l };
+        if a.get(c).copied().unwrap_or(i64::MIN) <= a.get(root).copied().unwrap_or(i64::MAX) { return; }
+        a.swap(root, c);
+        root = c;
+    }
 }

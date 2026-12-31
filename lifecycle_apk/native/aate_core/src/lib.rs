@@ -214,7 +214,7 @@ fn predict(m: &[f64], x: &[f64]) -> f64 {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9943 }
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_abi(_env: Env, _c: *mut c_void) -> i32 { 9958 }
 
 /// `work`: 45 inputs (the 11 facts at 34.. are the caller's), then `n` bars. Fills the 34 market inputs and returns the score.
 #[no_mangle]
@@ -421,5 +421,23 @@ pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_coinRea
         let fb = match Pinned::<u8>::open(env, first_buy, lengths[6]) { Some(v) => v, None => return -2 };
         let o = match Pinned::<f64>::open(env, out, lengths[7]) { Some(v) => v, None => return -2 };
         coin_read::read(a.all(), p.all(), s.all(), b.all(), w.all(), n as usize, now, t.all(), fb.all(), o.all())
+    }
+}
+
+/// V5.0.9958 (R618) — the Cortex's read of one coin from its ring in the trade ring (a direct buffer, coin_read.rs ring_read): the
+/// verdict, -1 on bad input, -2 when the ring is not a direct buffer or an array cannot be read.
+#[no_mangle]
+pub extern "system" fn Java_com_lifecyclebot_engine_truth_NativeCore9765_ringRead(
+    env: Env, _c: *mut c_void, ring: *mut c_void, base: i32, count: i32, from: i64, now: i64,
+    keys: *mut c_void, table: *mut c_void, first_buy: *mut c_void, out: *mut c_void) -> i32 {
+    if base < 0 || count < 0 { return -1; }
+    unsafe {
+        let words = match words::<u64>(env, ring) { Some(w) => w, None => return -2 };
+        let lengths = match array_lengths(env, [keys, table, first_buy, out]) { Some(v) => v, None => return -2 };
+        let k = match Pinned::<i64>::open(env, keys, lengths[0]) { Some(v) => v, None => return -2 };
+        let t = match Pinned::<i32>::open(env, table, lengths[1]) { Some(v) => v, None => return -2 };
+        let fb = match Pinned::<u8>::open(env, first_buy, lengths[2]) { Some(v) => v, None => return -2 };
+        let o = match Pinned::<f64>::open(env, out, lengths[3]) { Some(v) => v, None => return -2 };
+        coin_read::ring_read(words, base as usize, count as usize, from, now, k.all(), t.all(), fb.all(), o.all())
     }
 }

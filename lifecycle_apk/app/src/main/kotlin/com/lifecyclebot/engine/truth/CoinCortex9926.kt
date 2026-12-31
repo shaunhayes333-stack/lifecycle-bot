@@ -53,20 +53,17 @@ object CoinCortex9926 {
     private val pending = java.util.ArrayDeque<Pending9926>()
     private val counts = LongArray(VERDICTS_9926.size)
     private val asked = AtomicLong(); private val skipped = AtomicLong(); private val dropped = AtomicLong()
-    private val reads = AtomicLong(); private val failed = AtomicLong(); private val nativeReads = AtomicLong(); private val gradedN = AtomicLong()
+    private val reads = AtomicLong(); private val failed = AtomicLong(); private val gradedN = AtomicLong()
 
     private val worker = ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, ArrayBlockingQueue(256)) { r ->
         Thread(r, "coin-cortex-9926").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
     }.apply { allowCoreThreadTimeOut(true) }
 
     // one set of buffers, used by the worker thread only
-    private val rows = CoinTrades9914.Rows9914(CoinTrades9914.MAX_ROWS_9914)
-    private val buyB = ByteArray(CoinTrades9914.MAX_ROWS_9914)
-    private val wid = IntArray(CoinTrades9914.MAX_ROWS_9914)
+    private val scratch = TradeRing9958.Scratch9958()
     private val table = IntArray(2 * TABLE_CAP_9926)
     private val firstBuy = ByteArray(TABLE_CAP_9926)
     private val out = DoubleArray(OUT_9926)
-    private val walletIds = HashMap<String, Int>()
 
     /** Pure: the gap between two reads of a coin: 1 s while it is young, then by its own tape speed. */
     internal fun gap9926(startAt: Long, perMin: Double, nowMs: Long): Long = when {
@@ -125,21 +122,15 @@ object CoinCortex9926 {
         } catch (_: Throwable) { failed.incrementAndGet() }
     }
 
-    /** The coin's read at [nowMs] into [out]: its verdict, or null when its trades cannot be read. Worker thread only. */
+    /**
+     * The coin's read at [nowMs] into [out]: its verdict, or null when its trades cannot be read. Worker thread only.
+     * V5.0.9958 (R618) — from the coin's own run in TradeRing9958 (outside the heap, read by Rust in place), not a SQLite query a read.
+     */
     private fun readNow(mint: String, nowMs: Long): Int? {
-        val n = CoinTrades9914.read9914(mint, nowMs - LOOKBACK_MS_9926, rows)
-        if (n < 0) { failed.incrementAndGet(); return null }
-        reads.incrementAndGet()
-        walletIds.clear()
-        for (i in 0 until n) {
-            buyB[i] = if (rows.buy[i]) 1 else 0
-            wid[i] = rows.wallet[i]?.takeIf { it.isNotBlank() }?.let { w -> walletIds.getOrPut(w) { walletIds.size + 1 } } ?: 0
+        val v = TradeRing9958.coinRead9958(mint, nowMs - LOOKBACK_MS_9926, nowMs, scratch, table, firstBuy, out) { t, p, sol, buy, wid, n ->
+            readKotlin9926(t, p, sol, buy, wid, n, nowMs, out)
         }
-        java.util.Arrays.fill(table, Int.MIN_VALUE)
-        val v = if (NativeCore9765.loaded()) {
-            nativeReads.incrementAndGet()
-            NativeCore9765.coinRead(rows.t, rows.p, rows.sol, buyB, wid, n, nowMs, table, firstBuy, out)
-        } else readKotlin9926(rows.t, rows.p, rows.sol, buyB, wid, n, nowMs, out)
+        reads.incrementAndGet()
         return if (v in 0 until VERDICTS_9926.size) v else { failed.incrementAndGet(); null }
     }
 
@@ -147,12 +138,12 @@ object CoinCortex9926 {
     private fun gradeDue(nowMs: Long) {
         while (true) {
             val p = synchronized(pending) { pending.peekFirst()?.takeIf { nowMs - it.atMs >= GRADE_AFTER_MS_9926 }?.also { pending.pollFirst() } } ?: return
-            val n = CoinTrades9914.read9914(p.mint, p.atMs + 1, rows)
+            val n = TradeRing9958.rows9958(p.mint, p.atMs + 1, scratch)
             if (n < 0 || !(p.px > 0.0)) continue
             var hi = Double.NaN; var lo = Double.NaN
             for (i in 0 until n) {
-                val px = rows.p[i]
-                if (rows.t[i] > p.atMs + GRADE_AFTER_MS_9926 || !(px > 0.0)) continue
+                val px = scratch.p[i]
+                if (scratch.t[i] > p.atMs + GRADE_AFTER_MS_9926 || !(px > 0.0)) continue
                 if (!(px <= hi)) hi = px
                 if (!(px >= lo)) lo = px
             }
@@ -277,8 +268,9 @@ object CoinCortex9926 {
 
     fun statusLine9926(): String {
         val byVerdict = synchronized(counts) { VERDICTS_9926.indices.joinToString(",") { "${VERDICTS_9926[it]}=${counts[it]}" } }
-        return "coinCortex9926{asked=${asked.get()} skipped=${skipped.get()} queueFull=${dropped.get()} reads=${reads.get()} native=${nativeReads.get()} " +
-            "failed=${failed.get()} graded=${gradedN.get()} waiting=${synchronized(pending) { pending.size }} $byVerdict}"
+        return "coinCortex9926{asked=${asked.get()} skipped=${skipped.get()} queueFull=${dropped.get()} reads=${reads.get()} " +
+            "failed=${failed.get()} graded=${gradedN.get()} waiting=${synchronized(pending) { pending.size }} $byVerdict} " +
+            TradeRing9958.statusLine9958()   // V5.0.9958 (R618): where the reads come from
     }
 
     private fun p0(x: Double) = if (x.isFinite()) "%+.0f%%".format(java.util.Locale.US, x) else "-"
@@ -288,7 +280,7 @@ object CoinCortex9926 {
         state.clear(); queued.clear(); oldVerdict.clear()
         synchronized(pending) { pending.clear() }
         synchronized(counts) { java.util.Arrays.fill(counts, 0L) }
-        asked.set(0); skipped.set(0); dropped.set(0); reads.set(0); failed.set(0); nativeReads.set(0); gradedN.set(0)
+        asked.set(0); skipped.set(0); dropped.set(0); reads.set(0); failed.set(0); gradedN.set(0)
     }
 
     /** Test hook: what the old Cortex said for [mint], as the gate's ask records it, without queueing a read. */

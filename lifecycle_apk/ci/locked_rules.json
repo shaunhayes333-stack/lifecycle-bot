@@ -13878,6 +13878,39 @@
           "approval": "Owner 23 Dec 2026 hard rule; 31 Dec 2026 \"you need to fix the code\" (relayed)."
         }
       ]
+    },
+    {
+      "id": "R618_EVERY_COINS_TRADES_OUTSIDE_THE_HEAP_9958",
+      "rule": "Every executed trade LaunchHour8628.trade files is also held in TradeRing9958 (outside the Java heap), deduplicated by signature and side; the Cortex reads a coin from there in Rust, never by a SQLite query a read.",
+      "owner": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\"",
+      "evidence": "5.0.9955: 24.9 GB made in 21 min, 57 % blocked in collection; CoinTrades9914.readStore9914 3.2 % of hot frames.",
+      "datamap": "## 5.0.9958. Every coin's trades live outside the Java heap and the Cortex reads them there, in Rust (R618)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt",
+          "contains": "TradeRing9958.add9958(mint, at, px, sol, buy, wallet.trim(), sig)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
+          "contains": "TradeRing9958.coinRead9958(mint, nowMs - LOOKBACK_MS_9926, nowMs, scratch, table, firstBuy, out)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
+          "contains": "TradeRing9958.rows9958(p.mint, p.atMs + 1, scratch)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
+          "contains": "NativeCore9765.ringRead(k.buf, k.base(c.slot), c.count, fromMs, now, s.keys, table, firstBuy, out)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9958",
+          "change": "Added.",
+          "datamap": "## 5.0.9958. Every coin's trades live outside the Java heap and the Cortex reads them there, in Rust (R618)",
+          "approval": "Owner 31 Dec 2026: \"the fucking memory issues were worked on all night. wtf\"; \"I fucking told you to flip the processes to newer smarter fsster better code type\" (coordinator: move the heavy data paths off the Java heap into the Rust token manager)."
+        }
+      ]
     }
   ]
 }

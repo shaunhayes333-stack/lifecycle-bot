@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 /** V5.0.9765 — native/aate_core (Rust, about 6 KB, no libc): the entry points. It makes no Java object: every buffer is the caller's and is reused where it can be. */
 object NativeCore9765 {
-    const val ABI = 9943   // V5.0.9943: coinRead writes 19 values (the 300 s move); 9926: coinRead (CoinCortex9926); 9909: lifeMark, lifeFold, lifeRead (CoinRecord9909); 9866: addressBatch; 9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
+    const val ABI = 9958   // V5.0.9958: ringRead (TradeRing9958); 9943: coinRead writes 19 values (the 300 s move); 9926: coinRead (CoinCortex9926); 9909: lifeMark, lifeFold, lifeRead (CoinRecord9909); 9866: addressBatch; 9844: fuelFade, fuelRead, copyVerdict (R305-R307); 9822: flowRead replaces buyerFlow (9814); 9811: caseNearest; 9792: slimRows; was 9765
     external fun abi(): Int
     /** ABI 9866: encode at most 512 public addresses, 4 BE words per address. The output
      * stride is 45 bytes: length 32..44 and ASCII base58. No private keys, price or trading decisions. */
@@ -51,6 +51,10 @@ object NativeCore9765 {
                           table: IntArray, firstBuy: ByteArray, out: DoubleArray): Int
     /** Exact V3 coin window. Input rows: clock offset, price bits, SOL bits, side. Caller-owned scratch/output. */
     external fun coinWindow(input: LongArray, n: Int, sizes: DoubleArray, out: DoubleArray): Int
+    /** V5.0.9958 (R618) — the Cortex's read of one coin straight from its run in TradeRing9958's [ring] (a direct block): [count]
+     *  trades at word [base], those at or after [from] read as [coinRead] reads its rows; the verdict, -1 bad input, -2 not direct. */
+    external fun ringRead(ring: ByteBuffer, base: Int, count: Int, from: Long, now: Long, keys: LongArray, table: IntArray,
+                          firstBuy: ByteArray, out: DoubleArray): Int
     /** One tree of TreeRanker8737, grown in the caller's buffers; the node count, or -1. */
     external fun growTree(d: ByteBuffer, ix: ByteBuffer, bins: ByteBuffer): Int
 

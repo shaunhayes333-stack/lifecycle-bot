@@ -4,6 +4,7 @@ import com.lifecyclebot.engine.truth.CoinCortex9926
 import com.lifecyclebot.engine.truth.CoinRecord9909
 import com.lifecyclebot.engine.truth.CoinTrades9914
 import com.lifecyclebot.engine.truth.NativeCore9765
+import com.lifecyclebot.engine.truth.TradeRing9958
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,7 +42,7 @@ class Aate9926CoinCortexTest {
         (0 until 20).map { i -> row(t0 + i * 1_000L, 1e-8 * (1.0 + i * 0.05), 1.0, true, 10 + i) } +
             (0 until 40).map { i -> row(t0 + 400_000L + i * 5_000L, 2e-8 * (1.0 - i * 0.01), 1.0, buy = i % 4 == 0, w = if (i % 4 == 0) 500 + i else 10 + (i % 20)) })
 
-    @After fun reset() { CoinCortex9926.resetForTest9926(); CoinRecord9909.resetForTest9909(); com.lifecyclebot.engine.truth.CoinTrades9914.source9914 = null }
+    @After fun reset() { TradeRing9958.clearForTest9958(); CoinCortex9926.resetForTest9926(); CoinRecord9909.resetForTest9909(); com.lifecyclebot.engine.truth.CoinTrades9914.source9914 = null }
 
     @Test fun aCoinItsOwnBuyersCarryReadsBuilding() {
         val x = building()
@@ -111,17 +112,8 @@ class Aate9926CoinCortexTest {
         // the coin doubles after the read and then gives half back
         val after = listOf(row(x.t.last() + 120_000L, x.p.last() * 2.0, 1.0, true, 900), row(x.t.last() + 600_000L, x.p.last() * 1.5, 1.0, false, 901))
         val all = tape((0 until x.n).map { row(x.t[it], x.p[it], x.sol[it], x.buy[it].toInt() == 1, x.wid[it]) } + after)
-        CoinTrades9914.source9914 = { m, from, rows ->
-            if (m != mint) 0 else {
-                val idx = (0 until all.n).filter { all.t[it] >= from }.takeLast(rows.cap)
-                idx.forEachIndexed { k, i ->
-                    rows.t[k] = all.t[i]; rows.p[k] = all.p[i]; rows.sol[k] = all.sol[i]; rows.buy[k] = all.buy[i].toInt() == 1
-                    rows.wallet[k] = "W${all.wid[i]}"
-                }
-                rows.n = idx.size
-                idx.size
-            }
-        }
+        // V5.0.9958 (R618) — the Cortex reads the coin's run in TradeRing9958, which LaunchHour8628.trade feeds
+        for (i in 0 until all.n) TradeRing9958.add9958(mint, all.t[i], all.p[i], all.sol[i], all.buy[i].toInt() == 1, "W${all.wid[i]}", "sig9926-$i")
         val readAt = x.t.last() + 1_000L
         CoinCortex9926.oldForTest9926(mint, "SOME_RULE")          // what the old Cortex would have refused, kept with the read
         CoinCortex9926.runForTest9926(mint, readAt)

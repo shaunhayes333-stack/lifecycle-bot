@@ -1,12 +1,16 @@
 {
-  "version": "5.0.9957",
-  "baseline": "0efb3fa6208a746c2b14ee6d817031c101417485",
+  "version": "5.0.9958",
+  "baseline": "2df9488598cc6f7252ede6ba68ec54dffb83224d",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The filter ledger's record restored from its own compact file removes the research file parse at every start (1,202 MB own, 3,039 MB process on 5.0.9955) without changing any decision.",
-  "authority": "Shauno 31 Dec 2026: 'the fucking memory issues were worked on all night', 'flip the processes to newer smarter faster better code'.",
+  "hypothesis": "The Cortex's reads stop making objects: the collector walks less and holds the threads less.",
+  "authority": {
+    "entry": "No gate changes; the Cortex reads the same trades from another store.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "A ledger file from a crash may miss up to a minute of rows; those coins are counted again only if their rows are filed again.",
-    "A corrupt file is discarded and the research file is read once, as before."
+    "A coin with more than 16,384 trades in 6 h reads its newest 16,384, not its newest 20,000",
+    "After a restart a coin's older trades come from one table read per run"
   ],
   "metrics": {
     "discovery": {
@@ -34,10 +38,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No runtime change.",
-      "measure": "The tape's 5 m change on bundled launches against their own trades.",
-      "acceptance": "No bundled launch reads its create slot as momentum.",
-      "missing": "No phone run of 5.0.9951 exists."
+      "mechanism": "Trades held in shared memory, read in place by Rust; no SQLite query and no row objects per Cortex read.",
+      "measure": "allocatedMB and gc9246 blockedSinceStart on the phone against 5.0.9955.",
+      "acceptance": "The Cortex's frames leave the hot list and the per-minute allocation falls.",
+      "missing": "No phone run of 5.0.9958 exists. JVM: a 5,000-trade read 240 microseconds, nothing made per read."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -53,12 +57,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreLive8733.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchScan9385.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt",
+    "lifecycle_apk/native/aate_core/src/coin_read.rs"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -69,46 +70,28 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9947YoungChangeBaseTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9948OneWalletDropTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8083CortexLiveEntryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9919CoreVotersWaitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9932ChainGapTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8343RunnerGrabTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8861RunnerModelTest.kt",
-    "ci/test_unit_regression_delta.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateMemeRecheckTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9852ThinAtTopTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9933LifeWaitsForTheGapTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9730NothingNewTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8934LanePocketTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8946FloorBandTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8874AgreementPocketTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8895SelectionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8961PocketDiscoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9449OneReadForEveryPocketTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8904BasePocketTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9077LaneGradeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8939CarefulCohortTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8929TapeDownTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9110MarketBooksTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9926CoinCortexTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FilterLedger9078.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9110MarketBooksTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HashedKeys9218.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9110MarketBooksTest.kt"
+      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
+      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCortex9926.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchHour8628.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeRing9958.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9958TradeRingTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "64014480ae19ee5b87c235b085afef3afd720d8287c755ae60e25f0612113e8e",
+    "tested_change": "7c1fc29a538704da7e1db11332ac3b35a16393264b425269e86efb72f20b7fed",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9955 report 185234: jobCost8813 researchScan9385 runs1 allocMB=3039 own=1202MB in 21,878 ms; GC blocking 728,656 ms of 1,281 s.",
-    "No phone run of 5.0.9957 exists."
+    "5.0.9955: 24.9 GB in 21 min, 57 % blocked in collection.",
+    "No phone run of 5.0.9958 exists."
   ]
 }

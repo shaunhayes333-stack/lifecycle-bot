@@ -13695,3 +13695,15 @@ Before: the pockets were read as admitting evidence (CandidateAdmission8136 mark
 ## 5.0.9957. The filter ledger keeps its own record; no research file parse at start
 - FilterLedger9078 writes its two books (each lane's passed coins and each rule's refused coins: time and net) and its counted-coin hashes to filter_ledger_9957.bin beside the research file, at most once a minute and when a full read ends, through a temp file on its own low-priority thread. At start it reads that file back (a few MB) instead of parsing the research file. On 5.0.9955 that parse was the last reader in ResearchScan9385: own 1,202 MB, 3,039 MB process, in the first two minutes. The first start of this build reads the research file once and writes the file. The one-time coin grade import (CoinGrades9286.importRetained) runs on the file path too. Decisions are unchanged: the same record, the same reads.
 - HashedKeys9218.toArray9957: every hash held, for that file.
+
+## 5.0.9958. Every coin's trades live outside the Java heap and the Cortex reads them there, in Rust (R618)
+
+Owner, 31 December 2026 (Brisbane): "the fucking memory issues were worked on all night. wtf"; "I fucking told you to flip the processes to newer smarter fsster better code type".
+
+What was wrong. 5.0.9955 on the phone made 24.9 GB of objects in 21 minutes and the collector held the threads 57 % of the time. One maker: CoinCortex9926 asked LaunchHour8628's SQLite table for the coin's last 6 h of trades (up to 20,000 rows, a String per wallet, a cursor window per query) on every read, and a young coin is read once a second (CoinTrades9914.readStore9914, 3.2 % of the hot frames, plus the cursor windows).
+
+Replaced code. engine/truth/TradeRing9958.kt holds every coin's executed trades in NativeMemory9729 blocks (Android shared memory, outside the heap), four longs a trade (chain ms, price, SOL with the wallet's 31-bit id and side, the trade's signature-and-side key). LaunchHour8628.trade, the one call every heard, backfilled and gap-read trade passes, feeds it; duplicates (signature and side, the table's key) are held once. A coin moves up through runs of 64, 512, 4,096 and 16,384 trades; a full class gives the slot of the coin that traded longest ago; a coin past 16,384 keeps its newest. The Rust core (coin_read.rs ring_read, ABI 9958) reads the coin straight from its block, sorted by chain time, the same read coinRead makes. CoinCortex9926.readNow and gradeDue no longer call CoinTrades9914.read9914; their 20,000-row buffers and the per-read wallet map are gone. A coin's trades from before this run of the app are read from the table once per run (none for a coin born in this run).
+
+Measured (JVM, x86_64 library): a 5,000-trade coin read in place in 240 microseconds, nothing made per read.
+
+Checked: Aate9958TradeRingTest, Aate9926CoinCortexTest. No phone run of 5.0.9958 exists.
