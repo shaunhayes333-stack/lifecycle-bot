@@ -86,6 +86,60 @@
       "source": "aate_pipeline_20261229_044641.txt, the first live trade (build 5.0.9842)",
       "replayable": false,
       "missing": "the buy decision's read (state, short and long change, tape, share, wave) is not in the report rows for this coin"
+    },
+    {
+      "mint": "Ho6Q8Q4emqnyRyC5c6ETV2d1Wdiv6trsERqnCrpazpks",
+      "lane": "CORE",
+      "setup": "HOLDER_SURGE",
+      "netPct": 14.3,
+      "exit": "COINEXIT_9452_STOP_FLOOR_TRAIL",
+      "source": "aate_pipeline_20270101_000123.txt (5.0.9969 LIVE, owner 1 Jan: \"much improvement\"), BUY row",
+      "replayable": true,
+      "read": {
+        "state": "GREEN",
+        "shortPct": 10.4,
+        "longPct": 14.1,
+        "tape": 45,
+        "share": 1.0,
+        "direction": null,
+        "wave": {
+          "buys": 8,
+          "buySol": 8.07,
+          "sellSol": 3.91
+        }
+      },
+      "expected": null,
+      "stage": "BASE_START",
+      "launchPhase": null,
+      "stageWaits": false,
+      "locked9971": "Known-good on 9969: BASE_START, its own tape, 8 buys 8.07 SOL against 3.91 sold; +14.3 %."
+    },
+    {
+      "mint": "GSdYrkMkX1aWVTXiiqQjVcYjEdaaLSNFBnDZxCD2pump",
+      "lane": "CORE",
+      "setup": "BUYERS_DOMINATING",
+      "netPct": 4.5,
+      "exit": "COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR",
+      "source": "aate_pipeline_20270101_000123.txt (5.0.9969 LIVE, owner 1 Jan: \"much improvement\"), BUY row",
+      "replayable": true,
+      "read": {
+        "state": "GREEN",
+        "shortPct": 5.7,
+        "longPct": 15.0,
+        "tape": 46,
+        "share": 0.87,
+        "direction": null,
+        "wave": {
+          "buys": 3,
+          "buySol": 20.1,
+          "sellSol": 10.83
+        }
+      },
+      "expected": null,
+      "stage": "BASE_START",
+      "launchPhase": null,
+      "stageWaits": false,
+      "locked9971": "Known-good on 9969: BASE_START, its own tape, 3 buys 20.10 SOL against 10.83 sold; +4.5 %."
     }
   ],
   "losers": [
@@ -154,11 +208,12 @@
           "sellSol": 0.0
         }
       },
-      "expected": null,
+      "expected": "CHART_NOT_GREEN_9607_NO_BUYERS_9735",
       "stage": "UNKNOWN",
       "launchPhase": null,
       "stageWaits": true,
-      "released9952": "5.0.9952 (R954, owner 31 Dec: \"9793 and 9771 ... I want whats here now but the good behaviour and trading found\"): 5.0.9793's chart rule again; one buy in its wave is a buyer (5.0.9793 bought it, -0.3 %)."
+      "released9952": "5.0.9952 (R954, owner 31 Dec: \"9793 and 9771 ... I want whats here now but the good behaviour and trading found\"): 5.0.9793's chart rule again; one buy in its wave is a buyer (5.0.9793 bought it, -0.3 %).",
+      "released9971": "5.0.9971 (R954 amended, owner 1 Jan on 5.0.9969: lock what works, fix the losers): one dust buy (0.01 SOL) is no buyer; it waits again, as Cq9yT3 (0.01 SOL, -7.4 % on 9969) should have."
     },
     {
       "mint": "C44MhqpiZercrFN5j9KBHHgBwn3W4phgHTM1pvZmpump",
@@ -208,6 +263,33 @@
       "stage": "READ_AT_BUY",
       "launchPhase": null,
       "stageWaits": false
+    },
+    {
+      "mint": "Cq9yT3CP7hXbazXVuYG4yV5gsy4Kfv7QDbfGxAjnpump",
+      "lane": "SHITCOIN",
+      "setup": "BREAKOUT_RUNNER",
+      "netPct": -7.4,
+      "exit": "COINEXIT_9452_HARD_STOP",
+      "source": "aate_pipeline_20270101_000123.txt (5.0.9969 LIVE, owner 1 Jan: \"much improvement\"), BUY row",
+      "replayable": true,
+      "read": {
+        "state": "UNREAD",
+        "shortPct": 0.0,
+        "longPct": 0.0,
+        "tape": 5,
+        "share": 1.0,
+        "direction": null,
+        "wave": {
+          "buys": 1,
+          "buySol": 0.01,
+          "sellSol": 0.0
+        }
+      },
+      "expected": "CHART_NOT_GREEN_9607_NO_BUYERS_9735",
+      "stage": "UNKNOWN",
+      "launchPhase": "IGNITION",
+      "stageWaits": false,
+      "locked9971": "Lost on 9969: one dust buy (0.01 SOL) was read as a buyer; it waits from 5.0.9971."
     }
   ],
   "quiet": [

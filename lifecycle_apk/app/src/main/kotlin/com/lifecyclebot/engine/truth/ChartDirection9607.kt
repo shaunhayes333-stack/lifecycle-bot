@@ -1085,9 +1085,18 @@ object ChartDirection9607 {
         else -> null
     }
 
-    /** Pure (R954): did the coin's read wave hold at least one buy? No tape, a failed read or no wave is no buy. */
+    /**
+     * Pure (R954): did the coin's read wave hold a buyer? No tape, a failed read or no wave is no buy.
+     * V5.0.9971 (R954 amended) — owner 1 Jan on 5.0.9969 LIVE ("much improvement"; lock what works, fix the losers): one dust
+     * buy is not a buyer. Every live buy whose wave held only buys under [MIN_BOUGHT_SOL_9971] SOL lost: Cq9yT3 (1 buy, 0.01
+     * SOL, -7.4 % on 9969), 2H3oWM (0.01 SOL, -0.3 % on 9793), CLuLCw (0.00 SOL, -12.7 % and -4.3 % on 9793). The winners held
+     * real buying: CM8HcX (1 buy, 0.98 SOL), 613w3A (3 buys, 0.42 SOL), and on 9969 JDwf31 (15 buys, 14.14 SOL, +85.5 %),
+     * Ho6Q8Q (8 buys, 8.07 SOL, +14.3 %), GSdYrk (3 buys, 20.10 SOL, +4.5 %). A wave with no tape is unchanged (8LfGm2, a
+     * +42.4 % winner, was bought on no tape).
+     */
+    internal const val MIN_BOUGHT_SOL_9971 = 0.10
     internal fun waveBought9952(wave: Wave9735?): Boolean =
-        wave != null && wave !== absentTape && wave !== failedTape && wave.buys > 0
+        wave != null && wave !== absentTape && wave !== failedTape && wave.buys > 0 && wave.buySol >= MIN_BOUGHT_SOL_9971
 
     /**
      * Pure (R930): were the coin's own trades seen? Yes when SOL traded on its tape in the window; and yes when nothing traded

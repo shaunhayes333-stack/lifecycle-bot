@@ -1,15 +1,11 @@
 {
-  "version": "5.0.9970",
-  "baseline": "3e7e91ea747a2f7f35b85892c8e0b91a1f0ee2ac",
+  "version": "5.0.9971",
+  "baseline": "7cfdf036a6d9a60371f44b191fd681d3b9d4ecc1",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "9969's two GitHub test failures are fixed, and the corpus writer costs a fraction of 9969's CPU.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "One dust buy in the coin's wave is not its buyers: waiting until its buys total 0.10 SOL keeps Cq9yT3-like buys out while every winner of 9793 and 9969 with a read wave still buys.",
+  "authority": "Shauno 1 Jan 2027: 'much improvement' on 5.0.9969 LIVE; coordinator: lock what works, fix the losers; R954 amended.",
   "regression_risks": [
-    "The table's backlog of quiet coins takes several sweeps to write"
+    "A coin whose only early buys are small waits for 0.10 SOL of buying; no tape is unchanged."
   ],
   "metrics": {
     "discovery": {
@@ -69,21 +65,24 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9922OwnTradesStageAndMoveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9805ProtectedReplayTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinCorpus9968.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9968CoinCorpusTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4a4acbbcacf147775a130ac2533c220b8148f75d11301698ca34f419683794f1",
+    "tested_change": "6274f01414abc05abaaeb0a0d1721ac28b17d7322c0532a7dc6fb3329bd2dadb",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "5.0.9969 GitHub: 2 failed tests; phone: coin-corpus thread 2.6 % of CPU stacks.",
-    "No phone run of 5.0.9970 exists."
+    "5.0.9969 report 000123: Cq9yT3 wave 1b/0.01/0.00 SOL read=NO_BUYERS, bought, -7.4%; JDwf31 15b/14.14/9.01 +85.5%; Ho6Q8Q 8b/8.07/3.91 +14.3%; GSdYrk 3b/20.10/10.83 +4.5%.",
+    "5.0.9793 reports 20261228_191114/224754: 2H3oWM 1b/0.01 -0.3%; CLuLCw 1b/0.00 -12.7%/-4.3%; CM8HcX 1b/0.98 +0.5%.",
+    "No phone run of 5.0.9971 exists."
   ]
 }

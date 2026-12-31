@@ -13835,6 +13835,10 @@
         {
           "file": "ci/protected_winners_9805.json",
           "contains": "\"released9952\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "wave.buys > 0 && wave.buySol >= MIN_BOUGHT_SOL_9971"
         }
       ],
       "history": [
@@ -13843,6 +13847,12 @@
           "change": "Added.",
           "datamap": "## 5.0.9952. The live chart wait is 5.0.9793's again: launch probation, a fall nobody reclaims, nobody buying, thin at its own high (R954)",
           "approval": "Owner 31 Dec 2026 (relayed): \"9793 and 9771 / I want whats here now but the good behaviour and trading found\"; \"it doesn't need helius access you need to fix the code\"."
+        },
+        {
+          "version": "5.0.9971",
+          "change": "A wave is bought only when its buys total 0.10 SOL or more (Cq9yT3 0.01 SOL -7.4% on 9969; 2H3oWM, CLuLCw on 9793). 9969 winners Ho6Q8Q, GSdYrk locked as replay rows.",
+          "datamap": "5.0.9971",
+          "approval": "Shauno 1 Jan: 'much improvement' (5.0.9969 LIVE); lock what works"
         }
       ]
     },

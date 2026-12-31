@@ -54,7 +54,7 @@ object ChartDirection9607 {
     var reclaim = false   // V5.0.9891 (R930): did the coin's own buyers reclaim in the wave
     var buys = 0   // V5.0.9952 (R954): buys in the coin's read wave
     class WaveStub(val observedSol9878: Boolean, val buys: Int)
-    class Wave9735(val buys: Int)
+    class Wave9735(val buys: Int, val buySol: Double = 1.0)   // V5.0.9971: waveBought9952 reads the SOL bought too
     private val absentTape = Wave9735(0)
     private val failedTape = Wave9735(0)
     private fun waveBought9952(w: WaveStub) = w.buys > 0
