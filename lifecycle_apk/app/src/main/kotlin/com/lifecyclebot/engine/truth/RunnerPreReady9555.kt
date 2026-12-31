@@ -112,20 +112,38 @@ internal object RunnerPreReady9555 {
             "paired=${b.paired} observed4x=${b.observed4x} fullAttempts=${b.fullAttempts}"
     }
 
-    @Synchronized fun section(): String = buildString {
-        appendLine(line())
-        for ((lane, book) in lanes) {
-            fun show(row: Held, terminal: String, finishAt: Long) {
+    /**
+     * V5.0.9982 (R631) — the rows are copied under this object's lock and written after it is released. The text was built
+     * while holding the lock that onPublished / observe / activeMints (the lanes' calls) wait on; since 5.0.9979 the report
+     * builds at background priority, so a lane could wait behind a descheduled report. Same text.
+     */
+    private class Shown9982(val lane: String, val mint: String, val stage: String, val source: String, val nominatedAt: Long,
+                            val nativeAt: Long, val terminal: String, val finishAt: Long, val marks: Int,
+                            val first: LabelMark8386?, val peak: LabelMark8386?, val lastAt: Long, val reason: String)
+
+    fun section(): String {
+        val head: String
+        val rows = ArrayList<Shown9982>()
+        synchronized(this) {
+            head = line()
+            for ((lane, book) in lanes) {
+                fun take(row: Held, terminal: String, finishAt: Long) = rows.add(Shown9982(lane, row.mint, row.stage, row.source,
+                    row.nominatedAt, row.nativeAt, terminal, finishAt, row.marks, row.first, row.peak, row.lastAt, row.reason))
+                book.live.values.forEach { take(it, "OBSERVING", 0L) }
+                book.recent.values.forEach { take(it.row, it.reason, it.finishAt) }
+            }
+        }
+        return buildString {
+            appendLine(head)
+            for (row in rows) {
                 val first = row.first
                 val peak = row.peak?.takeIf { row.marks >= 2 }
-                appendLine("PRE_READY_MARK_9555 lane=$lane mint=${row.mint} stage=${row.stage} source=${row.source} " +
-                    "nominated=${row.nominatedAt} qualified=${row.nativeAt} state=$terminal finished=$finishAt " +
+                appendLine("PRE_READY_MARK_9555 lane=${row.lane} mint=${row.mint} stage=${row.stage} source=${row.source} " +
+                    "nominated=${row.nominatedAt} qualified=${row.nativeAt} state=${row.terminal} finished=${row.finishAt} " +
                     "marks=${row.marks} firstMs=${first?.observedAtMs ?: 0L} firstUsd=${first?.usd ?: "-"} " +
                     "firstSource=${first?.source ?: "-"} venue=${first?.venue ?: "-"} peakMs=${peak?.observedAtMs ?: 0L} " +
                     "peakUsd=${peak?.usd ?: "-"} peakSource=${peak?.source ?: "-"} lastMs=${row.lastAt} reason=${row.reason}")
             }
-            book.live.values.forEach { show(it, "OBSERVING", 0L) }
-            book.recent.values.forEach { show(it.row, it.reason, it.finishAt) }
         }
     }
 

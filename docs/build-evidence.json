@@ -1,15 +1,15 @@
 {
-  "version": "5.0.9981",
-  "baseline": "b281d8c6456aa032a6deab997010008f152e77a3",
+  "version": "5.0.9982",
+  "baseline": "d029739f9fdf8da70ac183119c01dfab2ffda0be",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A live coin is never stopped or trailed at a width that is not its own.",
+  "hypothesis": "A lane never waits on the report: the two sections that wrote inside the lanes' locks copy under them and write outside.",
   "authority": {
     "entry": "No change.",
-    "exit": "SellOptimizationAI's live stop and trail read the coin's own lines.",
+    "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A live coin with no CoinExit9452 state gets no stop from SellOptimizationAI; the scheduler's latched stop and the catastrophe backstop still sell it."
+    "A row that changes between the copy and the write prints as copied (as a report is a moment's read)"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "GrowthAccounting9528 join kept per input; lot line kept per contents.",
-      "measure": "reportBuild9979 build ms and the Copy/Save time on the phone.",
-      "acceptance": "Report build and save time fall against 5.0.9979.",
-      "missing": "No phone run of 5.0.9980 exists."
+      "mechanism": "Lock hold time of the two sections cut to array copies.",
+      "measure": "Lane wait while the report builds (reportBuild9979 and the lanes' cycle times during a Copy).",
+      "acceptance": "No lane stall during a Copy.",
+      "missing": "No phone run of 5.0.9982 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,8 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SellOptimizationAI.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerPreReady9555.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -68,22 +68,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9981SellOptOwnLineTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9982ReportOutsideLocksTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9582SurvivorFollowTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SellOptimizationAI.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9981SellOptOwnLineTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9981SellOptOwnLineTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerPreReady9555.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9982ReportOutsideLocksTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9982ReportOutsideLocksTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "302a3860f4a0b24a3c4f7b4ce2a8dbf678590f4a658c2ddbc009984f0fa3a8ee",
+    "tested_change": "f521a5cba7b7a4cf0f6aa29338972f01599ff99406088728ee3a5f36059281f8",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "FUSE 9973 live: stopped at -7 % by the learned width; now its own line decides.",
-    "No phone run of 5.0.9981 exists."
+    "Byte diff on fixed fixtures: identical.",
+    "No phone run of 5.0.9982 exists."
   ]
 }

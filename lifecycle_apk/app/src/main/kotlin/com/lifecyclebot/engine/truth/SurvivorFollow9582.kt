@@ -381,17 +381,34 @@ object SurvivorFollow9582 {
             "rule=re-look at ${TRIGGER_X_9582}x the last look on the coin's own venue; shadow half +50 half +200 stop 15; shadow is a record, not an order}"
     }
 
-    @Synchronized fun section(): String = buildString {
-        appendLine(line())
-        for (i in 0 until CAP_9582) {
-            val m = mints[i] ?: continue
-            if (shState[i].toInt() == 0 && reLooks[i] == 0) continue
-            appendLine("SURVIVOR_FOLLOW_9582 mint=$m firstQualifiedMs=${firstQualMs[i]} firstPx=${firstPx[i]} lastLookPx=${lastLookPx[i]} " +
-                "highPx=${highPx[i]} lastPx=${lastPx[i]} lastMarkMs=${lastMarkMs[i]} venue=${venueOf[i] ?: "-"} reLooks=${reLooks[i]} " +
-                "firstVerdictAfterReLook=${verdict[i] ?: "NONE_RECORDED"} shadow=${when (shState[i].toInt()) { 1 -> "OPEN"; 2 -> "OPEN_HALF_SOLD"; else -> "NONE" }}" +
-                (if (shState[i].toInt() != 0) " fillPx=${shEntryPx[i]} nowPct=${f1((lastPx[i] / shEntryPx[i] - 1.0) * 100.0)}" else ""))
+    /**
+     * V5.0.9982 (R631) — the rows are copied under this object's lock (a few array copies) and written after it is released.
+     * Building 70 KB of text inside the lock held the lanes' calls (earlyStepFor9589, onPublished, noteAdmission, inScope9595)
+     * for the whole write; since 5.0.9979 the report builds at background priority, so they could wait behind it. Same text.
+     */
+    fun section(): String {
+        val head: String; val m: Array<String?>; val q: LongArray; val fp: DoubleArray; val ll: DoubleArray; val hp: DoubleArray
+        val lp: DoubleArray; val lm: LongArray; val vo: Array<String?>; val rl: IntArray; val vd: Array<String?>; val st: ByteArray
+        val ep: DoubleArray; val rc = ArrayList<String>(RECENT)
+        synchronized(this) {
+            head = line()
+            m = mints.copyOf(); q = firstQualMs.copyOf(); fp = firstPx.copyOf(); ll = lastLookPx.copyOf(); hp = highPx.copyOf()
+            lp = lastPx.copyOf(); lm = lastMarkMs.copyOf(); vo = venueOf.copyOf(); rl = reLooks.copyOf(); vd = verdict.copyOf()
+            st = shState.copyOf(); ep = shEntryPx.copyOf()
+            for (k in 0 until RECENT) recent[(recentAt + k) % RECENT]?.let { rc.add(it) }
         }
-        for (k in 0 until RECENT) recent[(recentAt + k) % RECENT]?.let { appendLine(it) }
+        return buildString {
+            appendLine(head)
+            for (i in 0 until CAP_9582) {
+                val mint = m[i] ?: continue
+                if (st[i].toInt() == 0 && rl[i] == 0) continue
+                appendLine("SURVIVOR_FOLLOW_9582 mint=$mint firstQualifiedMs=${q[i]} firstPx=${fp[i]} lastLookPx=${ll[i]} " +
+                    "highPx=${hp[i]} lastPx=${lp[i]} lastMarkMs=${lm[i]} venue=${vo[i] ?: "-"} reLooks=${rl[i]} " +
+                    "firstVerdictAfterReLook=${vd[i] ?: "NONE_RECORDED"} shadow=${when (st[i].toInt()) { 1 -> "OPEN"; 2 -> "OPEN_HALF_SOLD"; else -> "NONE" }}" +
+                    (if (st[i].toInt() != 0) " fillPx=${ep[i]} nowPct=${f1((lp[i] / ep[i] - 1.0) * 100.0)}" else ""))
+            }
+            for (line in rc) appendLine(line)
+        }
     }
 
     /** Restart: the follow rows as text, one coin per line (open shadow buys are not carried: their tape is broken). */

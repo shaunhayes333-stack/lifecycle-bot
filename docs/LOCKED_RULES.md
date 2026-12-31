@@ -1900,3 +1900,6 @@ GrowthAccounting9528.read returns its kept join for the same rows and the same e
 Owner 1 Jan 2027 (Brisbane) 3:33 AM screens of 5.0.9973 live, sent with the 9973 report; 29 Dec 2026 02:23: "they need to move fluidly with each coin" (stops, trails); 23 Dec: no aggregate data.
 
 Before: SellOptimizationAI sold a live coin at one learned stop width (-6 % to -10 %) and a trail at a learned share of its peak, whenever the per-coin exit had no fresh mark to hold it. After: on a live coin it stops at the coin's own line (minus its own R) and trails at its own trail line; with no own state it sends neither. Coins: FUSE (MOONSHOT, 9973 live) stopped at -7 %, closed -10.1 %. Paper unchanged.
+
+## R631. A report section never writes text inside a lock the lanes wait on (5.0.9982)
+SurvivorFollow9582.section and RunnerPreReady9555.section copy their rows under the lock and write after releasing it. Coordinator, 1 Jan: report generation off the bot; text and every field unchanged, proved with a byte diff on a fixed fixture. Test: Aate9982ReportOutsideLocksTest.

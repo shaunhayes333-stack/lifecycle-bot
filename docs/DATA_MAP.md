@@ -13878,3 +13878,13 @@ Checked: Aate9528GrowthAccountingTest (same inputs joined once; the audit text f
 ## 5.0.9981. A live coin's stop and trail in the sell optimizer are its own lines (R514)
 
 Replaced: v3/scoring/SellOptimizationAI signal 1 (live stop: learned lerp(-6,-10) → CoinExit9452.ownStop9981) and signal 2 (live trail: learned share of peak → CoinExit9452.ownTrail9974). engine/CoinExit9452: ownStop9981. No phone run exists.
+
+## 5.0.9982. The survivor and pre-ready report sections stop holding the lanes' locks while they write (R631)
+
+Owner, 1 January 2027 (Brisbane): "definitely chokes out still.the report generation kills the bot completely  move it to rust". Coordinator, 1 Jan: report generation off the bot; text and every field unchanged, proved with a byte diff on a fixed fixture.
+
+What was wrong. SurvivorFollow9582.section (70 KB on 5.0.9973) and RunnerPreReady9555.section (49 KB) were @Synchronized: they wrote every row's text while holding the object lock that the lanes' own calls wait on (SurvivorFollow9582.earlyStepFor9589, onPublished, noteAdmission, inScope9595; RunnerPreReady9555.onPublished, observe, activeMints). Since 5.0.9979 the report builds at background priority, so a lane could wait behind a descheduled report for the whole write.
+
+Replaced code. Both sections copy what they print under the lock (array copies; for the pre-ready rows, one small value per row) and build the text after releasing it. Same rows, same order, same text.
+
+Checked: byte diff of each section's text, before and after, on the same fixed sequence of events (40 followed coins with marks on two venues and admissions; 36 pre-ready coins across three lanes with marks, READY and expiry): identical (4,600 and 6,837 bytes). Aate9982ReportOutsideLocksTest, Aate9582SurvivorFollowTest. No phone run of 5.0.9982 exists.

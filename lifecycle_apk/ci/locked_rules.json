@@ -14476,6 +14476,31 @@
           "change": "Added."
         }
       ]
+    },
+    {
+      "id": "R631_A_REPORT_SECTION_WRITES_OUTSIDE_THE_LANES_LOCKS_9982",
+      "rule": "SurvivorFollow9582.section and RunnerPreReady9555.section copy their rows under the lock and write the text after releasing it.",
+      "owner": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\"",
+      "evidence": "Both sections were @Synchronized while writing 70 KB and 49 KB on 5.0.9973.",
+      "datamap": "## 5.0.9982. The survivor and pre-ready report sections stop holding the lanes' locks while they write (R631)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SurvivorFollow9582.kt",
+          "contains": "m = mints.copyOf(); q = firstQualMs.copyOf();"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerPreReady9555.kt",
+          "contains": "private class Shown9982("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9982",
+          "change": "Added.",
+          "datamap": "## 5.0.9982. The survivor and pre-ready report sections stop holding the lanes' locks while they write (R631)",
+          "approval": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\" Coordinator, 1 Jan: report generation off the bot; text and every field unchanged, proved with a byte diff on a fixed fixture."
+        }
+      ]
     }
   ]
 }
