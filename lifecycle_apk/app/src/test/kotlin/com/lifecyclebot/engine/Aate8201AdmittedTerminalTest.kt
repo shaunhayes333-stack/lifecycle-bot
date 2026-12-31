@@ -24,7 +24,7 @@ class Aate8201AdmittedTerminalTest {
         assertEquals(1, gate.split("val admittedJudged8201 = candidateSpecificAdmission8136").size - 1)
         // hard safety and realised live-close evidence stay ahead of it
         assertTrue(gate.indexOf("earlyLaunchRefusal8048(ts)") < gate.indexOf("val admittedJudged8201"))
-        assertTrue(gate.indexOf("LiveTruth8064.setupRefusal8083(l8059, setup8083, nowMs)") < gate.indexOf("val admittedJudged8201"))
+        assertTrue(gate.indexOf("V5.0.9989 (R410)") in 0 until gate.indexOf("val admittedJudged8201"))   // the setup refusal's place
         val judgement = gate.indexOf("val admittedJudged8201")
         val chaseCall = gate.indexOf("if (snap8065 != null) chaseRefusal8397(")
         assertTrue("the captured judgement precedes the canonical chase decision", judgement in 0 until chaseCall)

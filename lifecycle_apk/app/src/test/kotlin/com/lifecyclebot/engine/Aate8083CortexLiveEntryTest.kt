@@ -15,31 +15,31 @@ class Aate8083CortexLiveEntryTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
     private val losing = listOf(-12.0, -5.0, -20.0, 4.0, -7.0, -13.0, -6.0, -9.0)
 
-    @Test fun losingLaneIsABoundedPriorNotARefusal() {
-        assertEquals(LiveTruth8064.LOSING_LANE_SIZE_FACTOR_8083, LiveTruth8064.priorSizeFactor8083(losing), 0.0)
-        assertTrue(LiveTruth8064.LOSING_LANE_SIZE_FACTOR_8083 > 0.0)
-        assertEquals(1.0, LiveTruth8064.priorSizeFactor8083(listOf(-5.0, 3.0)), 0.0)   // immature: no prior
+    @Test fun aLosingLaneNeitherRefusesNorShrinks() {
+        // V5.0.9989 (R410): no lane prior, no setup refusal; the coin's own look-alikes decide at the final gate (R409).
         val t = src("engine/truth/LiveTruth8064.kt")
         assertFalse(t.contains("fun refusal8064("))
+        assertFalse(t.contains("fun lanePrior8083("))
+        assertFalse(t.contains("fun setupRefusal8083("))
+        assertFalse(t.contains("LOSING_LANE_SIZE_FACTOR_8083"))
     }
 
     @Test fun negativeLaneWithPositiveCandidateEvidenceIsStillAssessed() {
         val g = src("engine/truth/LiveEdgeGate7877.kt")
         val body = g.substringAfter("fun liveRefusal(ts: TokenState, lane: String, paper: Boolean").substringBefore("private val measuredEdgeAdmitted8060")
         // no early lane-wide return before the candidate's own evidence is read
-        assertTrue(body.indexOf("LiveTruth8064.lanePrior8083(l8059, nowMs)") < body.indexOf("LanePlaybook7907.provenSetup8056(ts, l8059, nowMs)"))
+        assertTrue(body.contains("LanePlaybook7907.provenSetup8056(ts, l8059, nowMs)"))
         assertFalse(body.contains("refusal8064"))
-        // the candidate's own losing setup still refuses, before any admission door
-        assertTrue(body.indexOf("LiveTruth8064.setupRefusal8083(l8059, setup8083, nowMs)") < body.indexOf("LanePlaybook7907.provenSetup8056(ts, l8059, nowMs)"))
+        // V5.0.9989 (R410): no setup average refuses here; the coin's own look-alikes do (WinnerMemory9987)
+        assertFalse(body.contains("LiveTruth8064.setupRefusal8083("))
         // superseded (8480, owner directive "no evidence is not proven bad"): the proven-only door is removed
         assertFalse(body.contains("return \"LIVE_PROVEN_SETUP_ONLY_8059\""))
         assertTrue(g.contains("if (!paper && final == null) LiveTruth8064.noteLiveAdmit8083"))
     }
 
-    @Test fun negativeCandidateSetupRefusesOnItsOwnBookOnly() {
-        assertNull(LiveTruth8064.setupRefusal8083("SHITCOIN_8083T", null))
-        assertNull(LiveTruth8064.setupRefusal8083("SHITCOIN_8083T", "NEVER_TRADED_SETUP_8083"))
-        assertTrue(LiveTruth8064.provenLosing8064(losing))
+    @Test fun aSetupsOwnMoneyIsStillRead() {
+        assertNull(LiveTruth8064.setupRealised8365("SHITCOIN_8083T", null))
+        assertNull(LiveTruth8064.setupRealised8365("SHITCOIN_8083T", "NEVER_TRADED_SETUP_8083"))
     }
 
     @Test fun partialCortexAuthorityIsBoundedAndNeverFull() {
@@ -89,10 +89,10 @@ class Aate8083CortexLiveEntryTest {
         assertTrue(pb.contains("setup == NO_TRIGGER && st != null && provenLosing(st, runner) ->"))
     }
 
-    @Test fun lanePriorReachesTheOneSizeAuthority() {
+    @Test fun noLanePriorReachesTheSize() {
         val fdg = src("engine/FinalDecisionGate.kt")
-        assertTrue(fdg.contains("LiveEdgeGate7877.sizeFactor8083(ts.mint,"))
-        assertTrue(fdg.contains("val prior8083 = if (config.paperMode) 1.0 else"))
+        assertFalse(fdg.contains("LiveEdgeGate7877.sizeFactor8083(ts.mint,"))
+        assertFalse(fdg.contains("val prior8083 = if (config.paperMode) 1.0 else"))
     }
 
     @Test fun poisonedPeakHealsOnAnyBasisRejectAndCrossAssetPartialsCommit() {

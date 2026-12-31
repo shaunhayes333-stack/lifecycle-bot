@@ -1925,3 +1925,7 @@ Before: the case book (R257) compared a buy to three earlier coins of its setup 
 
 ## R632. The readable Copy is made in Rust and is the Kotlin's text (5.0.9988)
 ReportBudget8176.forCopy8176 asks ReportCopy9988 (native report_copy.rs) first; forCopyKotlin8176 stays the reference, runs when Rust cannot, and is compared on the first Copy of each native build. Coordinator, 1 Jan: report generation in Rust; report text and every field unchanged, proved with a byte diff. Test: Aate9988ReportCopyTest.
+
+## R410 (5.0.9989). A coin is ordered, refused and sized by its own look-alikes, never by a 6-hour average
+Owner, 31 Dec 2026: "yeah dude wtf" (to: it only learned from losses, on a 6-hour average, by setup name); "turn it on but the tokens still go to probation or the watchlist like normal to ensure we actually buy into winners"; HARD RULE 23 Dec: never grade or build on aggregate data.
+Before: a lane + setup whose last 6 hours of live closes averaged below zero (n >= 5, mean + SE < 0) refused every coin of that setup, and a losing lane sized every coin at 0.6x. After: neither exists; the watchlist puts a coin with winning look-alikes first (+30 / +60) and one with two losing look-alikes later (-30), order only; the final gate refuses or sizes by look-alike coins (R409).

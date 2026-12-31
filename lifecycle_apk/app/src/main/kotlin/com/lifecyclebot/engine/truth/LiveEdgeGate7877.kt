@@ -461,16 +461,15 @@ object LiveEdgeGate7877 {
     /** Immutable: the single live entry decision for one candidate (mint + lane + setup), read by FDG / sizing / plan. */
     data class Assessment8083(
         val mint: String, val lane: String, val setup: String, val verdict: Verdict8083, val reason: String,
-        val sizeFactor: Double, val lanePriorLosing: Boolean, val atMs: Long, val paper8392: Boolean = false,
+        val atMs: Long, val paper8392: Boolean = false,
     )
 
     private val assessments8083 = ConcurrentHashMap<String, Assessment8083>()
     private val verdictCounts8083 = ConcurrentHashMap<String, AtomicLong>()
     private const val ASSESSMENT_TTL_MS_8083 = 120_000L
 
-    internal fun recordAssessment8083(ts: TokenState, lane: String, setup: String?, verdict: Verdict8083, reason: String, sizeFactor: Double, nowMs: Long, paper: Boolean = entryContext8392.get()?.paper ?: com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) {
-        val losing = sizeFactor < 1.0
-        val a = Assessment8083(ts.mint, lane, setup ?: "UNCLASSIFIED", verdict, reason, sizeFactor.coerceIn(LiveTruth8064.LOSING_LANE_SIZE_FACTOR_8083, 1.0), losing, nowMs, paper)
+    internal fun recordAssessment8083(ts: TokenState, lane: String, setup: String?, verdict: Verdict8083, reason: String, nowMs: Long, paper: Boolean = entryContext8392.get()?.paper ?: com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) {
+        val a = Assessment8083(ts.mint, lane, setup ?: "UNCLASSIFIED", verdict, reason, nowMs, paper)
         entryContext8392.get()?.let { it.assessment = a; return }
         assessments8083["${ts.mint}|$lane|$paper"] = a
         if (assessments8083.size > 3_000) assessments8083.entries.removeIf { nowMs - it.value.atMs > ASSESSMENT_TTL_MS_8083 }
@@ -488,10 +487,6 @@ object LiveEdgeGate7877 {
         entryContext8392.get()?.assessment?.takeIf { it.mint==mint && it.lane==l && it.paper8392==paper }?.let { return it }
         return assessments8083["$mint|$l|$paper"]?.takeIf { nowMs - it.atMs in 0L..ASSESSMENT_TTL_MS_8083 }
     }
-
-    /** V5.0.8083 — the size factor of an ADMITTED live assessment (bounded lane negative prior), 1.0 otherwise. */
-    fun sizeFactor8083(mint: String, lane: String, nowMs: Long = System.currentTimeMillis()): Double =
-        assessment8083(mint, lane, nowMs)?.takeIf { it.verdict == Verdict8083.ADMIT }?.sizeFactor ?: 1.0
 
     fun assessmentLine8083(): String = "verdicts=" + verdictCounts8083.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "none" }
 
@@ -645,7 +640,7 @@ object LiveEdgeGate7877 {
             else -> Verdict8083.REFUSE }
         recordAssessment8083(ts, l, provisional?.setup ?: candidateAdmission?.chosenSetup, verdict,
             final ?: (if (advisory8577) "${LaneAuthority8577.REASON_8577}:$doors8577" else candidateAdmission?.reason ?: "CANONICAL_ADMIT_8392"),
-            provisional?.sizeFactor ?: 1.0, nowMs, paper)
+            nowMs, paper)
         if (!paper && final == null) LiveTruth8064.noteLiveAdmit8083(ts.mint, l,
             provisional?.setup ?: candidateAdmission?.chosenSetup, nowMs)
         // V5.0.8428 — a shut lane's probe slot is claimed by the coin the FDG ADMITS, not by every coin it evaluates.
@@ -806,7 +801,7 @@ object LiveEdgeGate7877 {
             // V5.0.8083 §NO_LANE_WIDE_DEADLOCK (replaces the 8064 lane-wide refusal and its 8078 full-authority-only escape).
             // The lane's live book is a bounded NEGATIVE PRIOR: it shapes size and demands this candidate's OWN validated
             // positive evidence below, but never refuses every token, setup and strategy of the lane on its own. Only the
-            // candidate's own setup proven losing on live closes refuses (LiveTruth8064.setupRefusal8083).
+            // candidate's own look-alike coins decide at the final gate (WinnerMemory9987, R409).
             // V5.0.8161 — this is the canonical live admission, not a telemetry-only read. Its exact verdict is reused by
             // FDG's generic floor when candidate evidence is unchanged. Specific loss / safety / economics refusals are
             // terminal here; missing inputs remain a bounded data deferral; only a candidate-specific ADMIT clears a
@@ -823,7 +818,7 @@ object LiveEdgeGate7877 {
             val liveMeme9746 = !paper && MemePaperTrader8544.memeLane8544(l8059)
             if (liveMeme9746) liveNo9746(admission8136)?.let { no ->
                 try { PipelineHealthCollector.labelInc("LIVE_NO_OBEYED_9746_${no.removePrefix("CANDIDATE_ADMISSION_8136_")}") } catch (_: Throwable) {}
-                recordAssessment8083(ts, l8059, admission8136?.chosenSetup, if (admission8136 == null) Verdict8083.DEFER else Verdict8083.REFUSE, no, 1.0, nowMs)
+                recordAssessment8083(ts, l8059, admission8136?.chosenSetup, if (admission8136 == null) Verdict8083.DEFER else Verdict8083.REFUSE, no, nowMs)
                 observeTail7996(ts, lane, no, nowMs)
                 return no
             }
@@ -871,7 +866,7 @@ object LiveEdgeGate7877 {
                     // V5.0.8435 — a condition wait keeps its own name: a spent window is not a data failure of the coin.
                     val reason8418 = if (conditionWait8435) CandidateAdmission8136.FALLING_HOUR_DEFER_8418
                         else CandidateAdmission8136.deferTerminal8418(budgetOpen8204, unanswered8204, missing) ?: reason
-                    recordAssessment8083(ts, l8059, d.chosenSetup, terminal, reason8418, 1.0, nowMs)
+                    recordAssessment8083(ts, l8059, d.chosenSetup, terminal, reason8418, nowMs)
                     observeTail7996(ts, lane, reason8418, nowMs)
                     return reason8418
                 }
@@ -879,7 +874,7 @@ object LiveEdgeGate7877 {
                     val d = admission8136
                     if (d != null && d.specific) {
                         val reason = "CANDIDATE_ADMISSION_8136_${d.reason}"
-                        recordAssessment8083(ts, l8059, d.chosenSetup, Verdict8083.REFUSE, reason, 1.0, nowMs)
+                        recordAssessment8083(ts, l8059, d.chosenSetup, Verdict8083.REFUSE, reason, nowMs)
                         observeTail7996(ts, lane, reason, nowMs)
                         return reason
                     }
@@ -890,11 +885,8 @@ object LiveEdgeGate7877 {
             // V5.0.8094 — the setup this candidate trades as (multi-strategy selection), so refusals and assessments are
             // filed under the strategy actually traded.
             val setup8083 = admittedSetup(admission8136) { try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, l8059, nowMs) } catch (_: Throwable) { null } }
-            (try { LiveTruth8064.setupRefusal8083(l8059, setup8083, nowMs) } catch (_: Throwable) { null })?.let { r8083 ->
-                recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, r8083, 1.0, nowMs)
-                if (candidateSpecificAdmission8136) admittedTerminal8201(ts, lane, r8083, candidateVersion)
-                observeTail7996(ts, lane, r8083, nowMs); return r8083
-            }
+            // V5.0.9989 (R410) — LiveTruth8064's 6-hour lane + setup average no longer refuses a coin: the coin's own look-alikes do
+            // (WinnerMemory9987 at the final gate, R409).
             // V5.0.8094 — timing: the picked setup's record AT THIS POINT OF THE MOVE (pullback / mid / extended / peak) is
             // losing — wait for a band where it pays (graded at the executable price).
             // (a token whose own cell / kind is proven has already paid for its timing: the labels start at the fill latency)
@@ -915,10 +907,9 @@ object LiveEdgeGate7877 {
                 if (!Rehearsal8339.doorBindsNow8342(r8094, l8059)) return@let
                 val binding = bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, at) ?: return@let
                 try { PipelineHealthCollector.labelInc("${r8094}_${l8059}_$at") } catch (_: Throwable) {}
-                recordAssessment8083(ts, l8059, setup8083, Verdict8083.DEFER, binding, 1.0, nowMs)
+                recordAssessment8083(ts, l8059, setup8083, Verdict8083.DEFER, binding, nowMs)
                 observeTail7996(ts, lane, binding, nowMs); return binding
             }
-            val prior8083 = try { LiveTruth8064.lanePrior8083(l8059, nowMs) } catch (_: Throwable) { null }
             val proven8059 = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.provenSetup8056(ts, l8059, nowMs) } catch (_: Throwable) { null }
             // V5.0.8094 — no fired setup is proven and the classified setup's own label record is losing (12+ labels,
             // mean + SE < 0, no runner-tail exemption): refused. A proven fired setup is the strategy instead (multi-strategy).
@@ -927,7 +918,7 @@ object LiveEdgeGate7877 {
                 if (!Rehearsal8339.doorBindsNow8342(r8094, l8059)) return@let
                 val binding = bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, neg) ?: return@let
                 try { PipelineHealthCollector.labelInc("${r8094}_${l8059}_$neg") } catch (_: Throwable) {}
-                recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, 1.0, nowMs)
+                recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, nowMs)
                 observeTail7996(ts, lane, binding, nowMs); return binding
             }
             // V5.0.8094 — the tactic this coin would trade as has a losing realised record in this lane: only a proven setup
@@ -945,7 +936,7 @@ object LiveEdgeGate7877 {
                 if (!Rehearsal8339.doorBindsNow8342(r8094, l8059)) return@let
                 val binding = bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, t) ?: return@let
                 try { PipelineHealthCollector.labelInc("${r8094}_${l8059}_$t") } catch (_: Throwable) {}
-                recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, 1.0, nowMs)
+                recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, nowMs)
                 observeTail7996(ts, lane, binding, nowMs); return binding
             }
             // V5.0.8060 — any MEASURED edge counts, not only a named setup: 5.0.8059 refused 4,879 vs 145 admitted and
@@ -960,7 +951,7 @@ object LiveEdgeGate7877 {
             if (candidateSpecificAdmission8136) try { PipelineHealthCollector.labelInc("LIVE_CANDIDATE_ADMISSION_CLEARED_PROVEN_ONLY_8161_$l8059") } catch (_: Throwable) {}
             if (genericNative8211) try { PipelineHealthCollector.labelInc("LIVE_GENERIC_NATIVE_ECONOMIC_ADMIT_8211_$l8059") } catch (_: Throwable) {}
             provenOnlyAdmitted8059.incrementAndGet()
-            SelectionDoors8310.admitRefusal8310(ts, l8059, setup8083, nowMs)?.let { r8310 -> recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, r8310, 1.0, nowMs); observeTail7996(ts, lane, r8310, nowMs); return r8310 }  // V5.0.8310
+            SelectionDoors8310.admitRefusal8310(ts, l8059, setup8083, nowMs)?.let { r8310 -> recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, r8310, nowMs); observeTail7996(ts, lane, r8310, nowMs); return r8310 }  // V5.0.8310
             // V5.0.8065 — no buying the top of a spike: 5.0.8063 filled at $300-700k caps right after the rip and was
             // stopped out within a minute (FdZRSo -22% in 11 s). A coin up 80%+ off its recent low and still within
             // 12% of its high, or up 100%+ in 5 minutes, waits for its pullback / base.
@@ -999,8 +990,7 @@ object LiveEdgeGate7877 {
             val l8083 = CanonicalLaneIdentity6506.canonical(lane).uppercase().ifBlank { lane.trim().uppercase() }
             // V5.0.8094 — the strategy the trade is admitted and executed as (selected), so the close files under it.
             val setupAt = admittedSetup(resolvedAdmission) { try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, l8083, nowMs) } catch (_: Throwable) { null } }
-            val factor = if (why == null) (try { LiveTruth8064.lanePrior8083(l8083, nowMs).sizeFactor } catch (_: Throwable) { 1.0 }) else 1.0
-            recordAssessment8083(ts, l8083, setupAt, if (why == null) Verdict8083.ADMIT else Verdict8083.REFUSE, why ?: "ADMIT", factor, nowMs)
+            recordAssessment8083(ts, l8083, setupAt, if (why == null) Verdict8083.ADMIT else Verdict8083.REFUSE, why ?: "ADMIT", nowMs)
             // Real live admission is recorded only after the final hold/niche/timing verdict below.
         } catch (_: Throwable) {}
         // V5.0.7970 — a live admit in a proven runner cell is held like a runner.

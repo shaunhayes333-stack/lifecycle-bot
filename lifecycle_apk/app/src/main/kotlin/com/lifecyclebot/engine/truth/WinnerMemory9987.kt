@@ -429,6 +429,29 @@ object WinnerMemory9987 {
         return d
     }
 
+    /**
+     * V5.0.9989 (R410) — order only: where a watched coin's look-alikes put it in the watchlist's queue. One winning look-alike
+     * adds [RANK_POINTS_9989], two add twice that, two losing look-alikes take [RANK_POINTS_9989] off; nothing is refused or
+     * skipped here, and a coin's probation and every door still read it. Answered from the packed memory, at most once per
+     * [RANK_TTL_MS_9989] a coin, and never before the memory has loaded (the first LIVE buy loads it).
+     */
+    internal const val RANK_POINTS_9989 = 30.0
+    private const val RANK_TTL_MS_9989 = 30_000L
+    private val ranks9989 = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Double>>()
+
+    /** Pure: the queue points of a match verdict. */
+    internal fun points9989(verdict: Int): Double = when (verdict) { 2 -> 2.0 * RANK_POINTS_9989; 1 -> RANK_POINTS_9989; 3 -> -RANK_POINTS_9989; else -> 0.0 }
+
+    fun rank9989(ts: TokenState?, nowMs: Long = System.currentTimeMillis()): Double {
+        if (ts == null || !loaded) return 0.0
+        ranks9989[ts.mint]?.let { (at, pts) -> if (nowMs - at in 0L until RANK_TTL_MS_9989) return pts }
+        val p = pack
+        val pts = if (p.coins.isEmpty()) 0.0 else points9989(matchNow(p, printNow9987(ts, nowMs).v, key9987(ts.mint), nowMs)[0])
+        if (ranks9989.size > 4_096) ranks9989.clear()
+        ranks9989[ts.mint] = nowMs to pts
+        return pts
+    }
+
     /** The exits' hand-off: what the winners this coin was bought on did in their holds (null when it matched none). */
     fun plan9987(mint: String): Plan9987? = plans[mint]
 
@@ -446,6 +469,6 @@ object WinnerMemory9987 {
             "last=[$last] top=[${won.take(8).joinToString(",") { it.name }}]}"
     }
 
-    internal fun resetForTest9987() { coins.clear(); loaded = true; refreshedAtMs = 0L; pack = Pack9987(emptyList(), DoubleArray(0)); plans.clear(); last = "-" }
+    internal fun resetForTest9987() { coins.clear(); loaded = true; refreshedAtMs = 0L; pack = Pack9987(emptyList(), DoubleArray(0)); plans.clear(); ranks9989.clear(); last = "-" }
     internal fun addForTest9987(c: Coin9987) { coins.add(c); repack() }
 }

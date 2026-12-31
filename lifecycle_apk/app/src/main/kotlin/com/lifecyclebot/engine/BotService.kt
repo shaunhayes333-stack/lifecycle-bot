@@ -19587,7 +19587,9 @@ class BotService : Service() {
         val liqPts = if (liq <= 0.0) 0.0
             else (kotlin.math.ln(1.0 + liq / 1_000.0) * 8.0).coerceIn(0.0, 40.0)
         val affinity = ((entry?.laneAffinity?.size ?: 0) + (entry?.toolAffinity?.size ?: 0)).toDouble()
-        score + (conf * 0.5) + liqPts + (affinity * 4.0)
+        // V5.0.9989 (R410) — the coin's own look-alikes in the winner memory move it up (or down) the queue; order only.
+        val memory9989 = try { com.lifecyclebot.engine.truth.WinnerMemory9987.rank9989(ts) } catch (_: Throwable) { 0.0 }
+        score + (conf * 0.5) + liqPts + (affinity * 4.0) + memory9989
     } catch (_: Throwable) { 0.0 }
 
     private fun sourceBalancedWatchlistOrder(

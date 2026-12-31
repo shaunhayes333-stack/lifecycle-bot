@@ -23,12 +23,15 @@ import java.util.concurrent.atomic.AtomicLong
  * filed under the exact playbook setup it was bought on (noteLiveAdmit8083 at the live admit, persisted across restarts),
  * and only a candidate whose OWN setup's live closes are proven losing (n >= MIN_N, mean + SE < 0, net of fees) is
  * refused (setupRefusal8083). A losing lane still admits a candidate carrying its own validated positive evidence.
+ *
+ * V5.0.9989 §NO_AVERAGE_REFUSES_OR_SHRINKS (R410) — owner, 31 Dec 2026: "yeah dude wtf" to a bot that only learned from losses,
+ * on a 6-hour average, by setup name. The lane prior (a 0.6x size on a losing lane) and the setup refusal (n >= 5, mean + SE < 0)
+ * are removed: what refuses or sizes a coin is its own look-alike coins (WinnerMemory9987, R409). This book still files each live
+ * close under the setup it was bought on, for [setupRealised8365] (a label door is stood down when the setup's own money wins)
+ * and the status line.
  */
 object LiveTruth8064 {
     private const val WINDOW_MS = 6L * 60L * 60_000L
-    // V5.0.8103 — 8 -> 5. 5.0.8098: CASHGEN 6 live closes, 20% WR, mean -18.5%, one near-total loss, and the book was
-    // still "immature", so neither the lane prior nor the setup refusal saw it. mean + SE < 0 still has to hold.
-    private const val MIN_N = 5
     private const val MAX_PER_LANE = 60
     // V5.0.8070 — a fresh book: the 8064 book was filled from the boot replay with closes made before the honest era.
     private const val KEY = "LIVE_TRUTH_8070"
@@ -44,22 +47,9 @@ object LiveTruth8064 {
     private const val SETUP_KEY_8083 = "LIVE_TRUTH_SETUP_8083"
     private const val PENDING_TTL_MS_8083 = 72L * 60L * 60_000L
     const val UNATTRIBUTED_SETUP_8083 = "UNATTRIBUTED"
-    /** Bounded negative-prior size factor for a proven-losing lane (never 0, never a block). */
-    const val LOSING_LANE_SIZE_FACTOR_8083 = 0.6
-    private val setupRefused8083 = AtomicLong(0)
-    private val priorShaped8083 = AtomicLong(0)
     private val subscribed = AtomicBoolean(false)
     @Volatile private var loaded = false
     private val recorded = AtomicLong(0)
-
-    /** Pure: is a book of live net returns [pcts] proven losing (n >= MIN_N, mean + SE < 0)? */
-    fun provenLosing8064(pcts: List<Double>): Boolean {
-        val xs = pcts.filter { it.isFinite() }
-        if (xs.size < MIN_N) return false
-        val mean = xs.average()
-        val variance = xs.sumOf { (it - mean) * (it - mean) } / (xs.size - 1)
-        return mean + kotlin.math.sqrt(variance / xs.size) < 0.0
-    }
 
     /** Pure (V5.0.8070): was a close produced by an honest-era build (5.0.8064 or later)? Unknown builds do not count. */
     fun honestEra8070(version: String?): Boolean {
@@ -142,48 +132,12 @@ object LiveTruth8064 {
         byLane[lane]?.filter { nowMs - it[0].toLong() in 0L..WINDOW_MS }?.map { it[1] }.orEmpty()
     }
 
-    /** Pure (V5.0.8083): the bounded negative prior of a lane book — 1.0 unless proven losing, then [LOSING_LANE_SIZE_FACTOR_8083]. */
-    fun priorSizeFactor8083(pcts: List<Double>): Double = if (provenLosing8064(pcts)) LOSING_LANE_SIZE_FACTOR_8083 else 1.0
-
-    data class LanePrior8083(val lane: String, val n: Int, val meanPct: Double, val losing: Boolean, val sizeFactor: Double)
-
-    /**
-     * V5.0.8083 — the lane's recent live book as a NEGATIVE PRIOR, never a refusal. LiveEdgeGate7877 requires a
-     * candidate in a losing lane to carry its OWN validated positive evidence and shapes its size by [sizeFactor].
-     */
-    fun lanePrior8083(lane: String, nowMs: Long = System.currentTimeMillis()): LanePrior8083 {
-        ensure()
-        val l = laneOf(lane)
-        val xs = recent(l, nowMs)
-        val losing = provenLosing8064(xs)
-        if (losing) {
-            priorShaped8083.incrementAndGet()
-            try { PipelineHealthCollector.labelInc("LIVE_LANE_NEGATIVE_PRIOR_8083_$l") } catch (_: Throwable) {}
-        }
-        return LanePrior8083(l, xs.size, if (xs.isEmpty()) Double.NaN else xs.average(), losing, priorSizeFactor8083(xs))
-    }
-
     private fun setupKey8083(lane: String, setup: String?): String =
         "${laneOf(lane)}|${setup?.trim()?.uppercase()?.ifBlank { null } ?: UNATTRIBUTED_SETUP_8083}"
 
     /**
-     * V5.0.8083 — binding ONLY on the candidate's own setup: the live closes bought on this exact lane + setup are
-     * proven losing (n >= [MIN_N], mean + SE < 0, net of fees). The unattributed bucket never refuses anything.
-     */
-    fun setupRefusal8083(lane: String, setup: String?, nowMs: Long = System.currentTimeMillis()): String? {
-        ensure()
-        if (setup.isNullOrBlank()) return null
-        val key = setupKey8083(lane, setup)
-        val xs = synchronized(this) { bySetup8083[key]?.filter { nowMs - it[0].toLong() in 0L..WINDOW_MS }?.map { it[1] }.orEmpty() }
-        if (!provenLosing8064(xs)) return null
-        setupRefused8083.incrementAndGet()
-        try { PipelineHealthCollector.labelInc("LIVE_SETUP_LOSING_8083_$key") } catch (_: Throwable) {}
-        return "LIVE_SETUP_LOSING_8083"
-    }
-
-    /**
      * V5.0.8365 — [n, mean %] of the realised live closes bought on [lane] + [setup] inside the window (the record
-     * [setupRefusal8083] judges); null when there are none or the setup is unattributed. FdgGate8365 reads it so a label
+     * the setup refusal judged until 5.0.9989); null when there are none or the setup is unattributed. FdgGate8365 reads it so a label
      * "setup losing" door does not outrank the setup's own realised money.
      */
     fun setupRealised8365(lane: String, setup: String?, nowMs: Long = System.currentTimeMillis()): DoubleArray? {
@@ -255,16 +209,16 @@ object LiveTruth8064 {
         val now = System.currentTimeMillis()
         val lanes = byLane.keys.sorted().mapNotNull { l ->
             val xs = recent(l, now)
-            if (xs.isEmpty()) null else "$l[n=${xs.size} mean=${"%+.1f".format(xs.average())}%${if (provenLosing8064(xs)) " HELD" else ""}]"
+            if (xs.isEmpty()) null else "$l[n=${xs.size} mean=${"%+.1f".format(xs.average())}%]"
         }
         val setups = synchronized(this) { bySetup8083.keys.sorted() }.mapNotNull { k ->
             val xs = synchronized(this) { bySetup8083[k]?.filter { now - it[0].toLong() in 0L..WINDOW_MS }?.map { it[1] }.orEmpty() }
-            if (xs.isEmpty()) null else "$k[n=${xs.size} mean=${"%+.1f".format(xs.average())}%${if (provenLosing8064(xs)) " REFUSED" else ""}]"
+            if (xs.isEmpty()) null else "$k[n=${xs.size} mean=${"%+.1f".format(xs.average())}%]"
         }
         val checkpoint9497 = synchronized(this) {
             "setupWrites9497[captures=${setupImage9497.captures} rebuilt=${setupImage9497.rebuilds} pending=${setupImage9497.latest.get()!=null}]"
         }
-        return "recorded=${recorded.get()} $checkpoint9497 lanePriorShaped=${priorShaped8083.get()} setupRefused=${setupRefused8083.get()} window=6h bar=n>=$MIN_N,mean+SE<0 " +
-            "lanes(prior,size x$LOSING_LANE_SIZE_FACTOR_8083 when HELD)=${lanes.joinToString(" · ").ifBlank { "none" }} setups=${setups.joinToString(" · ").ifBlank { "none" }}"
+        return "recorded=${recorded.get()} $checkpoint9497 window=6h refusesNothing=R410 " +
+            "lanes=${lanes.joinToString(" · ").ifBlank { "none" }} setups=${setups.joinToString(" · ").ifBlank { "none" }}"
     }
 }

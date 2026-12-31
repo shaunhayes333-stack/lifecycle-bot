@@ -34,12 +34,11 @@ class Aate8064HonestLabelsTest {
         assertTrue(src("engine/truth/HiveEdge8000.kt").contains("\"hive_edge_8076\""))
     }
 
-    @Test fun liveBookLosingHoldsTheLane() {
-        assertTrue(LiveTruth8064.provenLosing8064(listOf(-12.0, -5.0, -20.0, 4.0, -7.0, -13.0, -6.0, -9.0)))
-        assertFalse(LiveTruth8064.provenLosing8064(listOf(-12.0, -5.0, -20.0)))                       // too few
-        assertFalse(LiveTruth8064.provenLosing8064(listOf(-12.0, 80.0, -20.0, 4.0, -7.0, 60.0, -6.0, -9.0)))  // runners pay
+    @Test fun noLaneAverageHoldsOrShrinksALane() {
+        // V5.0.9989 (R410): the 6-hour lane prior and setup refusal are removed; the coin's own look-alikes decide (R409).
         val g = src("engine/truth/LiveEdgeGate7877.kt")
-        assertTrue(g.contains("LiveTruth8064.lanePrior8083(l8059, nowMs)"))   // V5.0.8083: prior, not a lane-wide hold
+        assertFalse(g.contains("LiveTruth8064.lanePrior8083("))
+        assertFalse(g.contains("LiveTruth8064.setupRefusal8083("))
         assertFalse(g.contains("TailHunter7996.ticket7996(ts, lane, nowMs) } catch (_: Throwable) { false }) ||"))
     }
 }

@@ -14665,6 +14665,39 @@
           "approval": "Owner 1 Jan 2027: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\" Coordinator, 1 Jan: report generation in Rust; report text and every field unchanged, proved with a byte diff."
         }
       ]
+    },
+    {
+      "id": "R410_NO_AVERAGE_REFUSES_OR_SHRINKS_A_COIN_9989",
+      "rule": "No lane or setup average refuses a coin or shrinks its size (LiveTruth8064's 6-hour setup refusal and 0.6x lane prior are removed). The watchlist order adds the coin's winner-memory points: +30 for one winning look-alike, +60 for two, -30 for two losing look-alikes; order only, nothing skipped, probation and every door unchanged.",
+      "owner": "Owner 31 Dec 2026: 'yeah dude wtf'; 'turn it on but the tokens still go to probation or the watchlist like normal to ensure we actually buy into winners'; HARD RULE 23 Dec 2026: no grading or building on aggregate data",
+      "evidence": "The 6-hour book judged setup names across coins (mean + SE < 0 over n >= 5), the averaged reading the owner banned; the winner memory (R409) answers per coin with named look-alikes.",
+      "datamap": "## 5.0.9989. The winner memory orders the watchlist; no 6-hour average refuses or shrinks a coin",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "score + (conf * 0.5) + liqPts + (affinity * 4.0) + memory9989"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "internal fun points9989(verdict: Int): Double = when (verdict) { 2 -> 2.0 * RANK_POINTS_9989; 1 -> RANK_POINTS_9989; 3 -> -RANK_POINTS_9989; else -> 0.0 }"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt",
+          "contains": "assertFalse(gate.contains(\"LiveTruth8064.setupRefusal8083(\"))"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt",
+          "contains": "assertFalse(book.contains(\"LOSING_LANE_SIZE_FACTOR_8083\"))"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9989",
+          "change": "New rule: winner memory orders the watchlist; LiveTruth8064's setup refusal and lane size prior removed.",
+          "datamap": "5.0.9989",
+          "approval": "Owner 31 Dec 2026: 'yeah dude wtf'; 'turn it on but the tokens still go to probation or the watchlist like normal to ensure we actually buy into winners'; HARD RULE 23 Dec 2026: no grading or building on aggregate data"
+        }
+      ]
     }
   ]
 }

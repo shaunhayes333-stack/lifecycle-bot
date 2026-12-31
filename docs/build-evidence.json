@@ -1,15 +1,12 @@
 {
-  "version": "5.0.9988",
-  "baseline": "8c6eb7129152b664adc996eaf64081d056e092d6",
+  "version": "5.0.9989",
+  "baseline": "e2c14322bced62c1420f1ed5aa05245003c17a87",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A Copy no longer floods the trading heap: the readable copy is made in Rust outside the collector's reach, as the same text.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "A coin's place in the watchlist and its refusal or size follow its own look-alike coins, not a 6-hour average of its setup name: coins with winning look-alikes are looked at first, and no setup is refused or shrunk wholesale because other coins of that name lost.",
+  "authority": "Owner 31 Dec 2026: 'yeah dude wtf'; 'turn it on but the tokens still go to probation or the watchlist like normal'; HARD RULE 23 Dec against aggregate data. New R410.",
   "regression_risks": [
-    "A text rule that parts from the phone's Kotlin: the first Copy of each build compares and keeps the Kotlin on any difference"
+    "A setup that kept losing over 6 hours is no longer refused wholesale; its coins are refused only on two losing look-alikes (R409).",
+    "Watchlist order only: no candidate is skipped or removed."
   ],
   "metrics": {
     "discovery": {
@@ -71,27 +68,26 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8176ReportBudgetTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198CompleteReportTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8198CompleteReportTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/jniLibs/arm64-v8a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/armeabi-v7a/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
-      "lifecycle_apk/app/src/main/jniLibs/x86_64/libaate_core.so": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportBudget8176.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ReportCopy9988.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeCore9765.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9988ReportCopyTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveTruth8064.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9989MemoryOrdersTheWatchlistTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "64ac1b086057fdbb031479b52a48b0979f5e01414969e0808fe9026a9505fe69",
+    "tested_change": "6b949693fa8e26942403d5571129c8722a50bf7941367d5c7f7b8a203e66f22a",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "25 saved reports and 1,050 mixed reports: identical text.",
-    "No phone run of 5.0.9988 exists."
+    "Aate9989MemoryOrdersTheWatchlistTest: two winning look-alikes +60, two losing -30.",
+    "No phone run of 5.0.9989 exists."
   ]
 }

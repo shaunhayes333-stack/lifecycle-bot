@@ -23,7 +23,7 @@ class Aate8078CortexToExecutionTest {
         val c = src("engine/cortex/Cortex7885.kt")
         // V5.0.8083 — the lane-wide book is a prior now; full authority still guards the candidate's own proven-losing setup.
         assertFalse(g.contains("LiveTruth8064.refusal8064("))
-        assertTrue(g.contains("LiveTruth8064.setupRefusal8083(l8059, setup8083, nowMs)"))
+        assertFalse(g.contains("LiveTruth8064.setupRefusal8083("))   // V5.0.9989 (R410)
         // V5.0.9923 (R609) — the full-authority overrule read the lane's pooled STRONG record and is removed
         assertFalse(g.contains("fullAuthorityOverrules8078") || c.contains("fun fullAuthorityOverrules8078("))
     }

@@ -81,7 +81,7 @@ internal object HistoricalSourceContracts9330 {
         val p = section(gate, "if (proven8059 == null && !admittedJudged8201 && !cellOrKindProven8094(ts, l8059, nowMs))", "if (candidateSpecificAdmission8136) try { PipelineHealthCollector.labelInc(\"LIVE_CANDIDATE_ADMISSION_CLEARED_PROVEN_ONLY_8161_")
         has(p, "TacticSwitcher.losingTacticFor8094(ts, l8059, setup8083)")
         has(p, "val binding = bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, t) ?: return@let")
-        before(p, "bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, t)", "recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, 1.0, nowMs)")
+        before(p, "bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, t)", "recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, nowMs)")
         has(p, "observeTail7996(ts, lane, binding, nowMs); return binding")
     }
 

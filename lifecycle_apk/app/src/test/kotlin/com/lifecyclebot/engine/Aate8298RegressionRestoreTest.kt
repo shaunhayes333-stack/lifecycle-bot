@@ -64,7 +64,7 @@ class Aate8298RegressionRestoreTest {
         val cell = gate.substringAfter("if (why == \"WATCH_FIRST_7994_CELL_NEGATIVE\") {").substringBefore("return \"SUPPORTED_SETUP_8256\"")
         assertTrue(cell.contains("!RegressionRestore8298.specificStandDownEarned8298(lane, nowMs)"))
         // the live-close setup refusal and hard safety still run before any admission judgement
-        assertTrue(gate.indexOf("LiveTruth8064.setupRefusal8083(l8059, setup8083, nowMs)") < gate.indexOf("val admittedJudged8201"))
+        assertTrue(gate.indexOf("V5.0.9989 (R410)") in 0 until gate.indexOf("val admittedJudged8201"))   // the setup refusal's place
     }
 
     @Test fun fdgLearnedRefusalsStandDownOnlyOnTheEarnedRecordOutsideEvaluate() {

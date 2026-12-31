@@ -186,7 +186,7 @@ class Aate8468LaneDesignTest {
         val tactic = gate.substring(tacticStart, tacticEnd)
         assertTrue("the tactic is the candidate's exact setup", tactic.contains("TacticSwitcher.losingTacticFor8094(ts, l8059, setup8083)"))
         val proof = tactic.indexOf("bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, t) ?: return@let")
-        val refusal = tactic.indexOf("recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, 1.0, nowMs)")
+        val refusal = tactic.indexOf("recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, nowMs)")
         assertTrue("compatible mode/setup/cohort proof precedes the actual refusal", proof >= 0 && refusal > proof)
         assertTrue(tactic.contains("observeTail7996(ts, lane, binding, nowMs); return binding"))
     }
