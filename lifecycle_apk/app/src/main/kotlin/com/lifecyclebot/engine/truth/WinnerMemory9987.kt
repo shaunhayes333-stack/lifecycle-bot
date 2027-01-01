@@ -539,6 +539,48 @@ object WinnerMemory9987 {
         return bar
     }
 
+    // ── V5.0.10016 (R419) — the minimum buying at a coin's top is per coin. Owner, 1 Jan 19:00: "shouldn't it be fluid per coin".
+    //    The 5 SOL he set is the most it ever asks. A coin whose size has live winners bought on less is held to the least of
+    //    those instead, so a buy like a recorded winner of its size is never held. Size is the market cap at the buy; "its size"
+    //    is from half to twice it. No winner of that size on record, or no cap read: 5 SOL. ──
+    internal const val SIZE_BAND_10016 = 2.0
+    private const val SAME_BUY_MS_10016 = 600_000L
+
+    /** Pure: (market cap at the buy in $, SOL bought in its flow window) of each live winner that has both. */
+    internal fun winnerBuys10016(all: List<Coin9987>): List<Pair<Double, Double>> {
+        fun cap(c: Coin9987) = Math.expm1(c.print.v[12]) * 1_000.0
+        val sized = all.filter { !it.paper && cap(it) > 0.0 }.groupBy { it.mint }
+        return all.mapNotNull { c ->
+            if (!c.closed || c.paper || !(c.netPct > 0.0)) return@mapNotNull null
+            val bought = Math.expm1(c.print.v[4])
+            if (!(bought > 0.0)) return@mapNotNull null
+            // The journal's row may hold the cap and the saved report's row the wave, for the same buy.
+            val capUsd = cap(c).takeIf { it > 0.0 }
+                ?: sized[c.mint]?.firstOrNull { kotlin.math.abs(it.atMs - c.atMs) <= SAME_BUY_MS_10016 }?.let { cap(it) }
+            if (capUsd == null) null else capUsd to bought
+        }
+    }
+
+    /** Pure: the SOL a coin of [mcapUsd] must show at its top: [ceiling], or less where a winner of its size had less. */
+    internal fun sizeBar10016(winners: List<Pair<Double, Double>>, mcapUsd: Double, ceiling: Double): Double {
+        if (!(mcapUsd > 0.0)) return ceiling
+        val least = winners.filter { it.first >= mcapUsd / SIZE_BAND_10016 && it.first <= mcapUsd * SIZE_BAND_10016 }
+            .minOfOrNull { it.second } ?: return ceiling
+        return minOf(ceiling, least * (1.0 - 1e-9))
+    }
+
+    @Volatile private var winners10016: Pair<Long, List<Pair<Double, Double>>> = 0L to emptyList()
+
+    /** The bar for a coin of [mcapUsd] now (winners re-read at most once a minute, only from a loaded memory). */
+    fun topBar10016(mcapUsd: Double, ceiling: Double, nowMs: Long = System.currentTimeMillis()): Double {
+        var held = winners10016
+        if (loaded && nowMs - held.first !in 0L until 60_000L) {
+            held = nowMs to winnerBuys10016(synchronized(coins) { coins.toList() })
+            winners10016 = held
+        }
+        return sizeBar10016(held.second, mcapUsd, ceiling)
+    }
+
     // ── V5.0.10012 (R416) — the SHITCOIN lane's wait on a new coin, learned from its own closes. Owner, 1 Jan: "the wait is what
     //    is making us money!!!!", answering whether SHITCOIN waits until a coin is 90 seconds old. The wait starts at
     //    [SHIT_WAIT_START_S_10012] s of the coin's life and moves with every LIVE SHITCOIN close whose age at the buy was read: it sits
@@ -574,6 +616,6 @@ object WinnerMemory9987 {
         return w
     }
 
-    internal fun resetForTest9987() { coins.clear(); loaded = true; bar10008 = 0L to CORE_BAR_START_10008; wait10012 = 0L to SHIT_WAIT_START_S_10012; refreshedAtMs = 0L; pack = Pack9987(emptyList(), DoubleArray(0)); plans.clear(); ranks9989.clear(); last = "-" }
+    internal fun resetForTest9987() { winners10016 = 0L to emptyList(); coins.clear(); loaded = true; bar10008 = 0L to CORE_BAR_START_10008; wait10012 = 0L to SHIT_WAIT_START_S_10012; refreshedAtMs = 0L; pack = Pack9987(emptyList(), DoubleArray(0)); plans.clear(); ranks9989.clear(); last = "-" }
     internal fun addForTest9987(c: Coin9987) { coins.add(c); repack() }
 }

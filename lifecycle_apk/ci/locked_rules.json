@@ -15398,7 +15398,7 @@
     },
     {
       "id": "R419_A_COIN_AT_ITS_TOP_NEEDS_FIVE_SOL_OF_BUYING_10015",
-      "rule": "A LIVE SHITCOIN or EXPRESS buy at any age, or a CORE buy of a coin 10 minutes or older, at 0.95+ of the coin's own high waits until its read flow window holds 5 SOL bought. Young CORE keeps R415. MOONSHOT is not held. An unread or absent wave is not thin buying.",
+      "rule": "A LIVE SHITCOIN or EXPRESS buy at any age, or a CORE buy of a coin 10 minutes or older, at 0.95+ of the coin's own high waits until its read flow window holds the coin's bar of SOL bought: 5 SOL at most, and the least any live winner of its size (half to twice its market cap) was bought on when that is less. Young CORE keeps R415. MOONSHOT is not held. An unread or absent wave is not thin buying.",
       "owner": "Owner 1 Jan 2027 18:52: '5 sol. it really should apply where ever it makes sense' (on the SOL minimum at a coin's top)",
       "evidence": "On the saved buy reads: UXK6kw (1.22 SOL, -2.1 %) newly waits; CM8HcX (0.98 SOL, +0.5 %) waits as the cost. MOONSHOT is left out because Bg91dS +7.3 % (4.75 SOL) and 8pyD4T +3.3 % (2.41 SOL) would have waited.",
       "datamap": "## 5.0.10015. A coin at its own top needs 5 SOL of buying",
@@ -15409,7 +15409,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "!(wave.buySol >= TOP_BAR_SOL_10015) -> THIN_TOP_REASON_10015"
+          "contains": "!(wave.buySol >= bar) -> THIN_TOP_REASON_10015"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -15418,6 +15418,14 @@
         {
           "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10015ThinTopTest.kt",
           "contains": "@Test fun thinCoinsAtTheirTopWait()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "return minOf(ceiling, least * (1.0 - 1e-9))"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10016PerCoinBarTest.kt",
+          "contains": "@Test fun aCoinIsAskedForNoMoreThanAWinnerOfItsSizeHad()"
         }
       ],
       "history": [
@@ -15426,6 +15434,12 @@
           "change": "New rule.",
           "datamap": "5.0.10015",
           "approval": "Owner 1 Jan 2027 18:52: '5 sol. it really should apply where ever it makes sense' (on the SOL minimum at a coin's top)"
+        },
+        {
+          "version": "5.0.10016",
+          "change": "The flat 5 SOL becomes the ceiling of a per-coin bar, lowered by live winners of the coin's size.",
+          "datamap": "5.0.10016",
+          "approval": "Owner 1 Jan 2027 19:00: 'shouldn't it be fluid per coin' and 19:02 'theres plenty of data in the chast history'"
         }
       ]
     }

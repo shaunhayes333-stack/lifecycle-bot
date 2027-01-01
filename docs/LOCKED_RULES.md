@@ -2020,3 +2020,7 @@ Owner, 1 Jan 2027 18:52: "5 sol. it really should apply where ever it makes sens
 Before: only young CORE coins at their top needed a SOL minimum (R415). After: SHITCOIN and EXPRESS at any age, and CORE from 10 minutes, also wait at 0.95+ of their own high until the read flow window holds 5 SOL bought. MOONSHOT is not held.
 Coins: UXK6kw -2.1 % waits; cost CM8HcX +0.5 % waits. Not stopped by it: 9X9pqJ -3.5 % (5.18 SOL), GWsQFU -10.3 % (7.89 SOL).
 Unproven downside: zCATS +18.3 % (1.52 SOL), FGynw1 +15.8 % (0.34), Axon CORE +6.1 % (0.15), FPmKgo +1.8 % (0.24) were bought on under 5 SOL; their heights and lanes are not all recorded, so any that was at its top in a held lane would wait.
+
+## R419 amended (5.0.10016). The minimum buying at a coin's top is per coin
+Owner, 1 Jan 2027 19:00: "shouldn't it be fluid per coin".
+Before: a flat 5 SOL. After: 5 SOL at most; a coin whose size (market cap, half to twice) has live winners bought on less is held to the least of those. No winner of its size, or no cap read: 5 SOL.

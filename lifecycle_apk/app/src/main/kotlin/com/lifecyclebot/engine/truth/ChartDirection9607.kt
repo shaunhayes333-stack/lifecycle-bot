@@ -1105,13 +1105,19 @@ object ChartDirection9607 {
     const val THIN_TOP_REASON_10015 = "${REASON_9607}_THIN_TOP_10015"
     internal const val TOP_BAR_SOL_10015 = 5.0
 
-    /** Pure (R419): does a buy in [lane] of a coin [ageMs] old at [share] of its own high, with [wave] read, wait? */
-    internal fun thinTopWait10015(lane: String, ageMs: Long?, share: Double, wave: Wave9735?): String? = when {
+    // V5.0.10016 — owner, 1 Jan 19:00: "shouldn't it be fluid per coin". 5 SOL is the most asked; a coin of a size whose live
+    // winners were bought on less is asked for that much only ([WinnerMemory9987.topBar10016]).
+    @Volatile internal var topBar10016: (Double) -> Double = { cap ->
+        try { WinnerMemory9987.topBar10016(cap, TOP_BAR_SOL_10015) } catch (_: Throwable) { TOP_BAR_SOL_10015 }
+    }
+
+    /** Pure (R419): does a buy in [lane] of a coin [ageMs] old at [share] of its own high, with [wave] read, wait under [bar]? */
+    internal fun thinTopWait10015(lane: String, ageMs: Long?, share: Double, wave: Wave9735?, bar: Double = TOP_BAR_SOL_10015): String? = when {
         !thinTopLane10015(lane) -> null
         lane.equals("CORE", ignoreCase = true) && (ageMs == null || ageMs < YOUNG_MS_10008) -> null
         !(share.isFinite() && share >= TOP_SHARE_9735) -> null
         wave == null || wave === absentTape || wave === failedTape || missingWave9878(wave) -> null
-        !(wave.buySol >= TOP_BAR_SOL_10015) -> THIN_TOP_REASON_10015
+        !(wave.buySol >= bar) -> THIN_TOP_REASON_10015
         else -> null
     }
 
@@ -1324,8 +1330,9 @@ object ChartDirection9607 {
         val youngWait10012 = coreWait10008 ?: shitcoinYoungWait10012(lane, shitAge10012, shitWaitS10012)
         // V5.0.10015 (R419) — the 5 SOL minimum at a coin's top, on the same wave the row prints.
         val top10015 = early == null && youngWait10012 == null && thinTopLane10015(lane) && share >= TOP_SHARE_9735
+        val bar10016 = if (top10015) topBar10016(ts.lastMcap) else TOP_BAR_SOL_10015
         val thinWait10015 = if (!top10015) null else thinTopWait10015(lane, age10008, share,
-            wave ?: try { waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) } catch (_: Throwable) { null })
+            wave ?: try { waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) } catch (_: Throwable) { null }, bar10016)
         val note = Note(nowMs, "${read.compact} high=${if (share.isFinite()) "%.2f".format(java.util.Locale.US, share) else "?"}" +
             (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
@@ -1333,7 +1340,7 @@ object ChartDirection9607 {
             (if (reason != null) " ${if (executionWait9884(reason, share, observed10001, reclaims9816(wave), waveBought9952(wave), hold10001) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else "") +
             (if (coreWait10008 != null) " waited=CORE_THIN_YOUNG_TOP_10008 bar=${"%.1f".format(java.util.Locale.US, bar10008)}SOL" else "") +
             (if (coreWait10008 == null && youngWait10012 != null) " waited=SHITCOIN_TOO_YOUNG_10012 wait=${"%.0f".format(java.util.Locale.US, shitWaitS10012)}s" else "") +
-            (if (thinWait10015 != null) " waited=THIN_TOP_10015 bar=5.0SOL" else ""), reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001, youngWait10012 ?: thinWait10015)
+            (if (thinWait10015 != null) " waited=THIN_TOP_10015 bar=${"%.2f".format(java.util.Locale.US, bar10016)}SOL" else ""), reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001, youngWait10012 ?: thinWait10015)
         note.needsFlowRead9874 = reason == NO_BUYERS_REASON_9735 &&
             (missingWave9878(wave) || unheardMove9760(read))
         notes[ts.mint] = note

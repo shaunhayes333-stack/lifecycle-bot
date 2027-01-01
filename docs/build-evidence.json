@@ -1,13 +1,13 @@
 {
-  "version": "5.0.10015",
-  "baseline": "77129cc7bf49c561f07008b524155b8fb771c369",
+  "version": "5.0.10016",
+  "baseline": "475b079efa64f180e5ab36049fe85f8976e9936b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A live buy at a coin's own top with under 5 SOL bought in its flow window is held in SHITCOIN, EXPRESS and older CORE. The saved reads show little direct effect on recent losers; no performance gain is claimed.",
-  "authority": "Owner 1 Jan 2027 18:52: '5 sol. it really should apply where ever it makes sense' (on the SOL minimum at a coin's top). New R419.",
+  "hypothesis": "The top-of-coin minimum becomes per coin: never stricter than 5.0.10015, looser for coins whose size has live winners bought on less. No performance gain is claimed.",
+  "authority": "Owner 1 Jan 2027 19:00: 'shouldn't it be fluid per coin' and 19:02 'theres plenty of data in the chast history'. R419 amended.",
   "regression_risks": [
-    "A winner bought on thin buying at its top in a held lane now waits (1 Jan morning winners had 0.15 to 1.52 SOL; heights not all recorded).",
-    "5697cV +41.1 % and Cx6gJ9wo +30.2 % have no saved wave; effect unknown.",
-    "MOONSHOT, young CORE and unread waves are unchanged."
+    "A single very thin winner takes the bar for its size close to nothing, so the wait then does little there.",
+    "Memory not yet loaded, cap unread or no winner of the size: 5 SOL, as 5.0.10015.",
+    "Winners counted come from every lane's live closes."
   ],
   "metrics": {
     "discovery": {
@@ -17,10 +17,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buys": {
-      "mechanism": "thinTopWait10015 adds one LIVE execution wait at a coin's own top; the coin stays watched.",
-      "measure": "waited=THIN_TOP_10015 rows per mint, each followed on its own later path.",
-      "acceptance": "Each held mint is graded on its own path; protected winners replay unchanged.",
-      "missing": "No phone run of 5.0.10015; FAXTtQ's buy-time wave is not recorded."
+      "mechanism": "thinTopWait10015 under a per-coin bar from the phone's own live winners; never above 5 SOL.",
+      "measure": "waited=THIN_TOP_10015 bar=... rows per mint, each followed on its own later path.",
+      "acceptance": "Each held mint is graded on its own path; no buy like a recorded winner of its size is held.",
+      "missing": "No phone run of 5.0.10016."
     },
     "decision_delay": {
       "mechanism": "Retain first heard, watched, qualified, ticketed and deferred clocks. No new buy delay.",
@@ -35,9 +35,9 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "No speed change; the wave read is the one already taken for the row.",
+      "mechanism": "The winners list is rebuilt at most once a minute, only when a coin is at its top in a held lane.",
       "measure": "No new job.",
-      "acceptance": "No new allocation in the report's meter.",
+      "acceptance": "No new allocation of note in the report's meter.",
       "missing": "No phone run."
     },
     "profit_capture": {
@@ -54,7 +54,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,21 +68,23 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333LabelTickExitsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10015ThinTopTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10016PerCoinBarTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10015ThinTopTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10016PerCoinBarTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10016PerCoinBarTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "2d0852302313513c6a47023faa9599f91284529fe4c1eaf650101ded8a920993",
+    "tested_change": "e03a7173159e29244922317441f24f797c6464bb6f444808f8f8a6a97f554239",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate10015ThinTopTest: the coins on their own saved reads.",
-    "No phone run of 5.0.10015 exists."
+    "Aate10016PerCoinBarTest: each coin on its own size and buying.",
+    "No phone run of 5.0.10016 exists."
   ]
 }
