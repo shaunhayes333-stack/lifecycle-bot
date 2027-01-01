@@ -1,15 +1,15 @@
 {
-  "version": "5.0.10010",
-  "baseline": "a6401b0b79b2d36a36ee31dceb3d6fded0e6bf2e",
+  "version": "5.0.10011",
+  "baseline": "77aedbf1426df4876a1dfba45296c53a0cde5748",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A start reads only the seen rows appended since the last one, with the same seen records.",
+  "hypothesis": "The report names which part of the label grader's PRE section makes its 5.4 MB a tick.",
   "authority": {
     "entry": "No change.",
     "exit": "No change.",
     "accounting": "No change."
   },
   "regression_risks": [
-    "A row's acceptance that depends on something the checkpoint key omits: the key holds the build version and the model, venue and learning epochs, and the checks read no clock"
+    "None: meter reads only"
   ],
   "metrics": {
     "discovery": {
@@ -37,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Checkpointed seen seed; only appended rows parsed.",
-      "measure": "jobCost8813 edgeSeenSeed9204 own MB and ms; seenAuthority9204 checkpoint10010 state.",
-      "acceptance": "After the first start on the build, edgeSeenSeed9204 own MB falls to the appended rows' share.",
-      "missing": "No phone run of 5.0.10010 exists."
+      "mechanism": "Measurement only.",
+      "measure": "allocMeter9261 jobs LABELER_PRE_*.",
+      "acceptance": "Each PRE part has its bytes in the next report.",
+      "missing": "No phone run of 5.0.10011 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -56,7 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,23 +67,20 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10010SeenSeedCheckpointTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9448SeenSeedReadsWhatItUsesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8863StartupLoadTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333LabelTickExitsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10010SeenSeedCheckpointTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333LabelTickExitsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "a138810595d708722cdc5c8f30eb6c2a1d04641b5b8d63e74242eab488ece122",
+    "tested_change": "08622bea36c1e90aba6a14fe57ce782ada6b9169841f5eb1b5a4a23627f2a944",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Desktop: 3,000 random files, 46,654 marked lines, split reads equal to whole reads.",
-    "No phone run of 5.0.10010 exists."
+    "No phone run of 5.0.10011 exists."
   ]
 }

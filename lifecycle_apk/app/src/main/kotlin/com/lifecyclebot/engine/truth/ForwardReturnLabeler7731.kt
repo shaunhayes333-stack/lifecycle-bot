@@ -4427,6 +4427,10 @@ object ForwardReturnLabeler7731 {
 
     private fun tickOnce8442(priceFor0: (String) -> Double?, nowMs: Long) {
         val sec9366 = Sec9366()
+        // V5.0.10011 — measurement of the PRE section's parts (1 Jan 13:57 report, 5.0.10004: PRE=201ms/5419KB a tick, the
+        // largest of the four; LABELER_7731 12 MB a run). Each part's own-thread bytes go to the allocation meter by name.
+        var pre10011 = com.lifecyclebot.engine.AllocMeter9261.begin9263()
+        fun preMark10011(part: String) { com.lifecyclebot.engine.AllocMeter9261.end9263(part, pre10011); pre10011 = com.lifecyclebot.engine.AllocMeter9261.begin9263() }
         if (pendingRestoreBlocked9313) retryPendingRestore9313()
         // V5.0.9465 — bounded I/O on this existing background label worker, even after the original Obs has retired.
         // A failed restore never publishes authority from a partial checkpoint. ACK follows the atomic gate receipt.
@@ -4458,6 +4462,7 @@ object ForwardReturnLabeler7731 {
             pairedRestore8401 = null
             pairedRestoreSinceMs8418 = 0L
         }
+        preMark10011("LABELER_PRE_HOUSEKEEPING_10011")
         // V5.0.7931 — crypto-universe and Markets identities are priced by their own feeds.
         val priceFor: (String) -> Double? = { m -> priceFor0(m) ?: com.lifecyclebot.engine.cortex.CrossAssetCortex7931.priceFor(m, nowMs) }
         val marksByMint = HashMap<String, LabelMark8386?>()
@@ -4492,6 +4497,7 @@ object ForwardReturnLabeler7731 {
         } catch (_: Throwable) {
             try { PipelineHealthCollector.labelInc("RUNNER_STUDY_TICK_FAILED_8852") } catch (_: Throwable) {}
         }
+        preMark10011("LABELER_PRE_RUNNER_STUDY_10011")
         // Separate from READY study and quote sidecar: existing marks only, with no refresh requests.
         try {
             RunnerPreReady9555.expire(nowMs)
@@ -4503,6 +4509,7 @@ object ForwardReturnLabeler7731 {
         } catch (_: Throwable) {
             try { PipelineHealthCollector.labelInc("PRE_READY_RUNNER_TICK_FAILED_9555") } catch (_: Throwable) {}
         }
+        preMark10011("LABELER_PRE_PRE_READY_10011")
         // V5.0.9582 — followed coins are marked from evidence existing work already collected: no provider call, no refresh.
         try {
             SurvivorFollow9582.expire(nowMs)
@@ -4515,13 +4522,17 @@ object ForwardReturnLabeler7731 {
         } catch (_: Throwable) {
             try { PipelineHealthCollector.labelInc("SURVIVOR_FOLLOW_TICK_FAILED_9582") } catch (_: Throwable) {}
         }
+        preMark10011("LABELER_PRE_SURVIVOR_10011")
         // Dedicated capped quote witness. Missing provider capacity never interrupts the price/metric study.
         try { RunnerRouteQuotes8853.tick(nowMs) }
         catch (_: Throwable) { try { PipelineHealthCollector.labelInc("RUNNER_ROUTE_TICK_FAILED_8853") } catch (_: Throwable) {} }
+        preMark10011("LABELER_PRE_ROUTE_QUOTES_10011")
         startHorizonPricer8583()   // V5.0.8583 — idempotent; every open label window is priced on its own thread
         val freshUnpriced7737 = try { FreshLaunchSelector7737.tickMarks9308({ m -> markForTick(m) }, nowMs) } catch (_: Throwable) { emptyList() }
+        preMark10011("LABELER_PRE_FRESH_10011")
         drainTerminals8395()
         try { DowntimeRecovery8430.drain8430(nowMs) } catch (_: Throwable) {}   // V5.0.8430 — one bounded candle fetch when the provider is idle
+        preMark10011("LABELER_PRE_TERMINALS_DOWNTIME_10011")
         if (pending.isEmpty() && freshUnpriced7737.isEmpty() && shadowWanted8442.isEmpty()) return
         sec9366(sec9366, 0)
         val totalPending9678 = pending.size

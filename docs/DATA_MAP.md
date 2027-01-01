@@ -14051,3 +14051,11 @@ What was wrong. 1 Jan 13:57 report (5.0.10004, 762 s up): edgeSeenSeed9204's own
 Replaced code. While the whole dataset is the seed's window (at most DATASET_MAX_LINES lines, so nothing is skipped), EdgeModel8537.seedSeen9204 keeps the seen records and the observation book built from the rows up to the file's last complete line in seen_seed_10010.bin (DatasetSeedCheckpoint9043: the file's prefix digest, this build's version, the model, venue and learning epochs), and a start restores them and reads only the rows appended since (forEachMarkedLineRange10010, the same line splitting and decode as forEachMarkedLine9448), then the in-progress last line as before. The same rows reach the same checks in the same order. A trimmed file (its prefix changes), a file longer than the window, another build, or a checkpoint that fails any check reads the whole file as before. writeSeen10010 / readSeen10010 carry every field of each record (the refusal, kept and conviction-tier sums) and the book in their order.
 
 Checked: Aate10010SeenSeedCheckpointTest (a read split at any line start hands over the same lines on 400 random files with LF, CRLF and CR endings, long lines and an unfinished last line; records and book round trip byte for byte); on a desktop copy, 3,000 such files and 46,654 marked lines the same. Aate9448's pin follows the one row function. No phone run of 5.0.10010 exists.
+
+## 5.0.10011. The label grader's PRE section is measured part by part
+
+Owner, 31 December 2026 (Brisbane): "what other memory and CPU heavy processes should be flipped?"
+
+What was unknown. 1 Jan 13:57 report (5.0.10004): the label grader's tick (ForwardReturnLabeler7731.tickOnce8442) is the largest steady allocator the meter names (LABELER_7731 460 MB over 39 metered runs, 12 MB a run; 353 ticks in 762 s), and its PRE section is the largest of its four (sections9366 PRE=201ms/5419KB a tick); nothing says which of PRE's seven parts (housekeeping and restores, the 256-mint runner study, pre-READY runners, followed survivors, route quotes, fresh launches, terminals and downtime recovery) makes it.
+
+Change. Each part's own-thread bytes go to the allocation meter under its own name (LABELER_PRE_*_10011), read in the report's allocMeter9261 jobs. Measurement only: no label, window, booking or decision changes. The next report names the part to rewrite.
