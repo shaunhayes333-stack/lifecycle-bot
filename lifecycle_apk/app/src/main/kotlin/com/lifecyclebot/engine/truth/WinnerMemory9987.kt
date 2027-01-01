@@ -504,6 +504,41 @@ object WinnerMemory9987 {
             "last=[$last] top=[${won.take(8).joinToString(",") { it.name }}]} " + ChainBackfill9991.line9991()
     }
 
-    internal fun resetForTest9987() { coins.clear(); loaded = true; refreshedAtMs = 0L; pack = Pack9987(emptyList(), DoubleArray(0)); plans.clear(); ranks9989.clear(); last = "-" }
+    // ── V5.0.10008 (R415) — the CORE lane's bar for a young coin at its top, learned from its own closes. Owner, 1 Jan, "build
+    //    bith": the bar starts at [CORE_BAR_START_10008] SOL bought in the coin's flow minute and moves with every LIVE CORE close
+    //    of a coin under 10 minutes old bought at 0.95+ of its own high: it sits halfway between the least-bought winner and the
+    //    most-bought loser under it, and never above the least-bought winner (a recorded winner is never held by it). ──
+    internal const val CORE_BAR_START_10008 = 8.0
+
+    /** Pure: the bar from (SOL bought in the flow minute, won) of each such close. */
+    internal fun learnedBar10008(samples: List<Pair<Double, Boolean>>, start: Double = CORE_BAR_START_10008): Double {
+        val won = samples.filter { it.second && it.first.isFinite() }.map { it.first }
+        if (won.isEmpty()) return start
+        val least = won.min()
+        val under = samples.filter { !it.second && it.first.isFinite() && it.first < least }.map { it.first }
+        val bar = if (under.isEmpty()) minOf(start, least) else (under.max() + least) / 2.0
+        return bar.coerceIn(1.0, 20.0)
+    }
+
+    /** Pure: the (SOL bought, won) of each LIVE CORE close bought under 10 minutes old at 0.95+ of its own high. */
+    internal fun coreSamples10008(all: List<Coin9987>): List<Pair<Double, Boolean>> = all.mapNotNull { c ->
+        if (!c.closed || c.paper || !c.lane.equals("CORE", ignoreCase = true)) return@mapNotNull null
+        val v = c.print.v
+        val age = Math.expm1(v[7]); val high = v[2]; val bought = Math.expm1(v[4])
+        if (age.isFinite() && age >= 0.0 && age < 10.0 && high.isFinite() && high >= -0.5 && bought.isFinite()) bought to (c.netPct > 0.0) else null
+    }
+
+    @Volatile private var bar10008: Pair<Long, Double> = 0L to CORE_BAR_START_10008
+
+    /** The learned bar now (recomputed at most once a minute, only from a loaded memory). */
+    fun coreBar10008(nowMs: Long = System.currentTimeMillis()): Double {
+        val held = bar10008
+        if (nowMs - held.first in 0L until 60_000L) return held.second
+        val bar = if (loaded) learnedBar10008(coreSamples10008(synchronized(coins) { coins.toList() })) else CORE_BAR_START_10008
+        bar10008 = nowMs to bar
+        return bar
+    }
+
+    internal fun resetForTest9987() { coins.clear(); loaded = true; bar10008 = 0L to CORE_BAR_START_10008; refreshedAtMs = 0L; pack = Pack9987(emptyList(), DoubleArray(0)); plans.clear(); ranks9989.clear(); last = "-" }
     internal fun addForTest9987(c: Coin9987) { coins.add(c); repack() }
 }

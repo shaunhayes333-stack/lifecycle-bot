@@ -1,11 +1,12 @@
 {
-  "version": "5.0.10007",
-  "baseline": "92f16430f5c7189932f7efafc17149f0de25ba9e",
+  "version": "5.0.10008",
+  "baseline": "90f0786aeef066e5705af72b6f0d9e2ac77a2754",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.10005's only CI failure is four baseline test names that 5.0.9989 replaced; naming their replacements makes the release check pass with no code change.",
-  "authority": "Owner 28 Dec 2026: 'ensure we dont carry forward errors add the fix to the next build if not done already'.",
+  "hypothesis": "CORE stops buying coins minutes old at their own top on thin buying (EcWZCR, 6QQwDT) and keeps buying the ones that had real buying (JDwf31, Ho6Q8Q), on a bar that learns from CORE's own closes.",
+  "authority": "Owner 1 Jan 2027: 'build bith' (answering the CORE check question: an 8 SOL bar and a per-coin bar); 'its slipped backwards' on 5.0.10004. New R415.",
   "regression_risks": [
-    "CI only; each replacement must still run and pass."
+    "A young CORE coin at its top with under the bar bought in its minute waits; if its buying comes it is bought on a later look.",
+    "Ho6Q8Q cleared the 8 SOL start by 0.07 SOL; the learned bar on the four named closes is 6.8 SOL."
   ],
   "metrics": {
     "discovery": {
@@ -65,18 +66,23 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10006FloorRoomTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10008CoreYoungTopTest.kt"
   ],
   "non_regression": {
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10008CoreYoungTopTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10008CoreYoungTopTest.kt"
+    },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "bbe4ef5f601ccf97b0437d57df3e6a2747174a5cd6b3bbb3b428c17893cd9ce6",
+    "tested_change": "1cf6a2563a65d0c4d6a720ebef990a6fce8dc62e1ec8a8e8d8d9ff4199e2c69d",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Run 53085911348 (5.0.10005): 15,837 tests, 0 failures, 4 missing, exactly these four."
+    "Aate10008CoreYoungTopTest: the six coins on their own buy reads, the bar's learning, the samples it reads.",
+    "No phone run of 5.0.10008 exists."
   ]
 }

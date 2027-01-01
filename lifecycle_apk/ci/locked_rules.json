@@ -8716,7 +8716,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)"
+          "contains": "val wait: String? get() = coreWait10008 ?: executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
@@ -8785,6 +8785,12 @@
           "change": "Pinned line follows R414: an unread live coin is held while its own trades are fetched (20 s grace), then this rule decides on them as before.",
           "datamap": "5.0.10002",
           "approval": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; R414"
+        },
+        {
+          "version": "5.0.10008",
+          "change": "Pinned line follows R415: CORE's wait on a young coin at its top bought thin reaches the admission; nothing else in this rule changes.",
+          "datamap": "5.0.10008",
+          "approval": "Owner 1 Jan 2027: 'build bith' (the CORE check on young coins at their top)"
         }
       ]
     },
@@ -10120,7 +10126,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 }"
         }
       ],
       "history": [
@@ -10171,6 +10177,12 @@
           "change": "Pinned line follows R414: an unread live coin is held while its own trades are fetched (20 s grace), then this rule decides on them as before.",
           "datamap": "5.0.10002",
           "approval": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; R414"
+        },
+        {
+          "version": "5.0.10008",
+          "change": "Pinned line follows R415: CORE's wait on a young coin at its top bought thin reaches the admission; nothing else in this rule changes.",
+          "datamap": "5.0.10008",
+          "approval": "Owner 1 Jan 2027: 'build bith' (the CORE check on young coins at their top)"
         }
       ]
     },
@@ -12633,7 +12645,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 }"
         }
       ],
       "history": [
@@ -12654,6 +12666,12 @@
           "change": "Pinned line follows R414: an unread live coin is held while its own trades are fetched (20 s grace), then this rule decides on them as before.",
           "datamap": "5.0.10002",
           "approval": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; R414"
+        },
+        {
+          "version": "5.0.10008",
+          "change": "Pinned line follows R415: CORE's wait on a young coin at its top bought thin reaches the admission; nothing else in this rule changes.",
+          "datamap": "5.0.10008",
+          "approval": "Owner 1 Jan 2027: 'build bith' (the CORE check on young coins at their top)"
         }
       ]
     },
@@ -13922,7 +13940,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 }"
         },
         {
           "file": "ci/protected_winners_9805.json",
@@ -13945,6 +13963,12 @@
           "change": "A wave is bought only when its buys total 0.10 SOL or more (Cq9yT3 0.01 SOL -7.4% on 9969; 2H3oWM, CLuLCw on 9793). 9969 winners Ho6Q8Q, GSdYrk locked as replay rows.",
           "datamap": "5.0.9971",
           "approval": "Shauno 1 Jan: 'much improvement' (5.0.9969 LIVE); lock what works"
+        },
+        {
+          "version": "5.0.10008",
+          "change": "Pinned line follows R415: CORE's wait on a young coin at its top bought thin reaches the admission; nothing else in this rule changes.",
+          "datamap": "5.0.10008",
+          "approval": "Owner 1 Jan 2027: 'build bith' (the CORE check on young coins at their top)"
         }
       ]
     },
@@ -15135,6 +15159,43 @@
           "approval": "Owner 1 Jan 2027 13:58 (Brisbane), with the 1:57 PM report: \"its slipped backwards\"; 31 Dec 05:53: \"id rather it miss a little than keep buying losers\"; Dec 28: \"smaller losses bigger wins is the obvious target\".",
           "datamap": "## 5.0.10006. A profit lock arms only with room for the coin's own move (R518)",
           "change": "Added."
+        }
+      ]
+    },
+    {
+      "id": "R415_CORE_YOUNG_COIN_AT_ITS_TOP_NEEDS_REAL_BUYING_10008",
+      "rule": "A LIVE CORE buy of a coin under 10 minutes old at 0.95+ of its own high, with its flow minute read, waits while the SOL bought in that minute is under the bar learned from CORE's own LIVE closes of such coins (8 SOL to start; halfway between the least-bought winner and the most-bought loser under it; never above the least-bought winner).",
+      "owner": "Owner 1 Jan 2027: 'build bith' (answering the CORE check question: an 8 SOL bar and a per-coin bar); 'its slipped backwards' on 5.0.10004",
+      "evidence": "1 Jan: EcWZCR (0 min, 2.38 SOL, -7.0 %) and 6QQwDT (6 min, 5.53 SOL, -21.6 %) wait; JDwf31 (3 min, 14.14 SOL, +85.5 %) and Ho6Q8Q (7 min, 8.07 SOL, +14.3 %) buy.",
+      "datamap": "## 5.0.10008. CORE waits on a young coin at its top until real buying comes, on a bar it learns",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "!(wave.buySol >= bar) -> CORE_THIN_YOUNG_TOP_REASON_10008"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val coreWait10008 = coreYoungTopWait10008(lane, age10008, share, wave10008, bar10008)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "val bar = if (under.isEmpty()) minOf(start, least) else (under.max() + least) / 2.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "internal const val CORE_BAR_START_10008 = 8.0"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10008CoreYoungTopTest.kt",
+          "contains": "@Test fun theProtectedWinnersBuyAndTheThinYoungLosersWait()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10008",
+          "change": "New rule.",
+          "datamap": "5.0.10008",
+          "approval": "Owner 1 Jan 2027: 'build bith' (answering the CORE check question: an 8 SOL bar and a per-coin bar); 'its slipped backwards' on 5.0.10004"
         }
       ]
     }

@@ -1988,3 +1988,8 @@ Every Cortex snapshot writes the staged shadow, training, forward and observatio
 Owner 1 Jan 2027 13:58 (Brisbane), with the 1:57 PM report: "its slipped backwards"; 31 Dec 05:53: "id rather it miss a little than keep buying losers"; Dec 28: "smaller losses bigger wins is the obvious target".
 
 Before: under +20 % a live coin's floor sat at net break even plus 0.5 (R229) and armed on any green peak, so a sale's own seconds on chain carried it under entry: TaPQ4u -7.4 %, 9BjfPi flat, AE2i9N -13.4 %. After: the floor sits one of the coin's own 10 s moves above that and arms only with one more move of room; without room the coin's own stop and trail sell it. Coins: GSdYrk (protected) still sells where it did; floors from +20 % unchanged. R229 amended.
+
+## R415 (5.0.10008). CORE waits on a young coin at its top until real buying comes, on a bar it learns
+Owner, 1 Jan 2027: "build bith" (the 8 SOL check and a bar set from each coin's own history), after "its slipped backwards".
+Before: CORE bought a coin minutes old at its own top on any buying; R311 could not judge a coin with no pace of its own. After: it waits until the coin's flow minute holds the learned bar of SOL bought (8 SOL to start).
+Coins: wait EcWZCR -7.0 %, 6QQwDT -21.6 %; buy JDwf31 +85.5 %, Ho6Q8Q +14.3 %.

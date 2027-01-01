@@ -1031,8 +1031,10 @@ object ChartDirection9607 {
                         /** V5.0.9952 (R954) — did the read wave hold a buy ([waveBought9952])? */
                         val bought9952: Boolean = true,
                         /** V5.0.10001 (R414) — a live coin with its trades unread, held while they are fetched ([holdUnread10001]). */
-                        val unreadHold10001: Boolean = false) {
-        val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)
+                        val unreadHold10001: Boolean = false,
+                        /** V5.0.10008 (R415) — CORE's wait on a young coin at its top bought thin ([coreYoungTopWait10008]). */
+                        val coreWait10008: String? = null) {
+        val wait: String? get() = coreWait10008 ?: executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)
         // Set before publishing the note: unread trade flow is not observed thin demand.
         internal var needsFlowRead9874 = false
     }
@@ -1053,7 +1055,29 @@ object ChartDirection9607 {
     internal fun bindingWait9762(reason: String?): String? = executionWait9884(reason, Double.NaN, false)
 
     /** The values a live buy can wait on (R954): the admission refuses only these, whatever [Note.wait] it was handed. */
-    internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 }
+    internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 }
+
+    // ── V5.0.10008 §A_YOUNG_COIN_AT_ITS_TOP_NEEDS_REAL_BUYING_IN_CORE (R415) — owner, 1 Jan, "build bith", on 5.0.10004 LIVE ("its
+    //    slipped backwards"): 7 of the lane's 9 CORE buys since 6:13 AM lost, the young ones bought at their own top on thin
+    //    buying. R311 ([thinAtTop9852]) reads a coin's buying against its OWN pace, but a coin a few minutes old has no pace of
+    //    its own yet: its whole life is the window. For those, CORE waits until the coin's flow minute holds the bar of SOL
+    //    bought, learned from CORE's own closes of such coins ([WinnerMemory9987.coreBar10008], starting at 8 SOL). On the
+    //    coins' own reads: EcWZCR (0 min, 2.38 SOL, -7.0 %) and 6QQwDT (6 min, 5.53 SOL, -21.6 %) wait; JDwf31 (3 min, 14.14
+    //    SOL, +85.5 %) and Ho6Q8Q (7 min, 8.07 SOL, +14.3 %) are bought. A coin of unread birth or height, an unread wave (R414
+    //    owns it), an older coin and every other lane are unchanged. ──
+    const val CORE_THIN_YOUNG_TOP_REASON_10008 = "${REASON_9607}_CORE_THIN_YOUNG_TOP_10008"
+    internal const val YOUNG_MS_10008 = 600_000L
+    @Volatile internal var coreBar10008: () -> Double = { try { WinnerMemory9987.coreBar10008() } catch (_: Throwable) { WinnerMemory9987.CORE_BAR_START_10008 } }
+
+    /** Pure (R415): does a CORE buy of a coin [ageMs] old at [share] of its own high, with [wave] read, wait under [bar]? */
+    internal fun coreYoungTopWait10008(lane: String, ageMs: Long?, share: Double, wave: Wave9735?, bar: Double): String? = when {
+        !lane.equals("CORE", ignoreCase = true) -> null
+        ageMs == null || ageMs < 0L || ageMs >= YOUNG_MS_10008 -> null
+        !(share.isFinite() && share >= TOP_SHARE_9735) -> null
+        wave == null || wave === absentTape || wave === failedTape -> null
+        !(wave.buySol >= bar) -> CORE_THIN_YOUNG_TOP_REASON_10008
+        else -> null
+    }
 
     // ── V5.0.10001 §A_LIVE_BUY_READS_ITS_OWN_TRADES_FIRST (R414, amends R954 and R930) — owner, 1 Jan, on 5.0.9986 LIVE ("id
     //    rather it miss a little than keep buying losers"; coordinator: fix what admitted the losers, coin by coin). Every live
@@ -1249,11 +1273,18 @@ object ChartDirection9607 {
         if (notes.size >= CAP_9607) notes.clear()
         val observed10001 = observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD)
         val hold10001 = reason != null && !observed10001 && reason.startsWith(NO_BUYERS_REASON_9735) && holdUnread10001(ts.mint, nowMs)
+        val core10008 = lane.equals("CORE", ignoreCase = true) && early == null
+        val age10008 = if (core10008) (try { CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs) } catch (_: Throwable) { null }) else null
+        val wave10008 = if (core10008 && age10008 != null && age10008 in 0L until YOUNG_MS_10008)
+            (wave ?: try { waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) } catch (_: Throwable) { null }) else null
+        val bar10008 = if (wave10008 != null) coreBar10008() else WinnerMemory9987.CORE_BAR_START_10008
+        val coreWait10008 = coreYoungTopWait10008(lane, age10008, share, wave10008, bar10008)
         val note = Note(nowMs, "${read.compact} high=${if (share.isFinite()) "%.2f".format(java.util.Locale.US, share) else "?"}" +
             (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
             (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
-            (if (reason != null) " ${if (executionWait9884(reason, share, observed10001, reclaims9816(wave), waveBought9952(wave), hold10001) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else ""), reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001)
+            (if (reason != null) " ${if (executionWait9884(reason, share, observed10001, reclaims9816(wave), waveBought9952(wave), hold10001) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else "") +
+            (if (coreWait10008 != null) " waited=CORE_THIN_YOUNG_TOP_10008 bar=${"%.1f".format(java.util.Locale.US, bar10008)}SOL" else ""), reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001, coreWait10008)
         note.needsFlowRead9874 = reason == NO_BUYERS_REASON_9735 &&
             (missingWave9878(wave) || unheardMove9760(read))
         notes[ts.mint] = note
