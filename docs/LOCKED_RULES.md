@@ -2014,3 +2014,9 @@ Coins: the 9973 run (JDwf31, Ho6Q8Q, GSdYrk, 3d2rAL) bought on the cold floors; 
 Owner, 1 Jan 2027: "the data issues were just meant to be fixed", "no patches dude. rewrite the code and siblings".
 Before: the entry advisors asked outside providers for holders and liquidity and stamped "cascade blind" when they were dry; the rug check counted that label as 2 of its 3 blocking points. After: one holder record and one liquidity record on the phone; an unread one is asked for a fresh read and scores nothing; read facts score as before.
 Coins: EYeqDo +511 %, FAXTtQ +303 % (held by the rug check on 5.0.10013).
+
+## R419 (5.0.10015). A coin at its own top needs 5 SOL of buying
+Owner, 1 Jan 2027 18:52: "5 sol. it really should apply where ever it makes sense".
+Before: only young CORE coins at their top needed a SOL minimum (R415). After: SHITCOIN and EXPRESS at any age, and CORE from 10 minutes, also wait at 0.95+ of their own high until the read flow window holds 5 SOL bought. MOONSHOT is not held.
+Coins: UXK6kw -2.1 % waits; cost CM8HcX +0.5 % waits. Not stopped by it: 9X9pqJ -3.5 % (5.18 SOL), GWsQFU -10.3 % (7.89 SOL).
+Unproven downside: zCATS +18.3 % (1.52 SOL), FGynw1 +15.8 % (0.34), Axon CORE +6.1 % (0.15), FPmKgo +1.8 % (0.24) were bought on under 5 SOL; their heights and lanes are not all recorded, so any that was at its top in a held lane would wait.

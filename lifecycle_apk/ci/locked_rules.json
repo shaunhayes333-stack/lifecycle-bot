@@ -10126,7 +10126,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 || it == SHITCOIN_TOO_YOUNG_REASON_10012 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 || it == SHITCOIN_TOO_YOUNG_REASON_10012 || it == THIN_TOP_REASON_10015 }"
         }
       ],
       "history": [
@@ -10189,6 +10189,12 @@
           "change": "Pinned line follows R416: SHITCOIN's wait on a new coin reaches the admission; nothing else in this rule changes.",
           "datamap": "5.0.10012",
           "approval": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!'"
+        },
+        {
+          "version": "5.0.10015",
+          "change": "Pinned line follows R419: the 5 SOL wait at a coin's top reaches the admission; nothing else in this rule changes.",
+          "datamap": "5.0.10015",
+          "approval": "Owner 1 Jan 2027 18:52: '5 sol. it really should apply where ever it makes sense' (on the SOL minimum at a coin's top)"
         }
       ]
     },
@@ -12651,7 +12657,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 || it == SHITCOIN_TOO_YOUNG_REASON_10012 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 || it == SHITCOIN_TOO_YOUNG_REASON_10012 || it == THIN_TOP_REASON_10015 }"
         }
       ],
       "history": [
@@ -12684,6 +12690,12 @@
           "change": "Pinned line follows R416: SHITCOIN's wait on a new coin reaches the admission; nothing else in this rule changes.",
           "datamap": "5.0.10012",
           "approval": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!'"
+        },
+        {
+          "version": "5.0.10015",
+          "change": "Pinned line follows R419: the 5 SOL wait at a coin's top reaches the admission; nothing else in this rule changes.",
+          "datamap": "5.0.10015",
+          "approval": "Owner 1 Jan 2027 18:52: '5 sol. it really should apply where ever it makes sense' (on the SOL minimum at a coin's top)"
         }
       ]
     },
@@ -13952,7 +13964,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 || it == SHITCOIN_TOO_YOUNG_REASON_10012 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 || it == SHITCOIN_TOO_YOUNG_REASON_10012 || it == THIN_TOP_REASON_10015 }"
         },
         {
           "file": "ci/protected_winners_9805.json",
@@ -13987,6 +13999,12 @@
           "change": "Pinned line follows R416: SHITCOIN's wait on a new coin reaches the admission; nothing else in this rule changes.",
           "datamap": "5.0.10012",
           "approval": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!'"
+        },
+        {
+          "version": "5.0.10015",
+          "change": "Pinned line follows R419: the 5 SOL wait at a coin's top reaches the admission; nothing else in this rule changes.",
+          "datamap": "5.0.10015",
+          "approval": "Owner 1 Jan 2027 18:52: '5 sol. it really should apply where ever it makes sense' (on the SOL minimum at a coin's top)"
         }
       ]
     },
@@ -15375,6 +15393,39 @@
           "change": "New rule.",
           "datamap": "5.0.10014",
           "approval": "Owner 1 Jan 2027: 'the data issues were just meant to be fixed. again' and 'no patches dude. rewrite the code and siblings'"
+        }
+      ]
+    },
+    {
+      "id": "R419_A_COIN_AT_ITS_TOP_NEEDS_FIVE_SOL_OF_BUYING_10015",
+      "rule": "A LIVE SHITCOIN or EXPRESS buy at any age, or a CORE buy of a coin 10 minutes or older, at 0.95+ of the coin's own high waits until its read flow window holds 5 SOL bought. Young CORE keeps R415. MOONSHOT is not held. An unread or absent wave is not thin buying.",
+      "owner": "Owner 1 Jan 2027 18:52: '5 sol. it really should apply where ever it makes sense' (on the SOL minimum at a coin's top)",
+      "evidence": "On the saved buy reads: UXK6kw (1.22 SOL, -2.1 %) newly waits; CM8HcX (0.98 SOL, +0.5 %) waits as the cost. MOONSHOT is left out because Bg91dS +7.3 % (4.75 SOL) and 8pyD4T +3.3 % (2.41 SOL) would have waited.",
+      "datamap": "## 5.0.10015. A coin at its own top needs 5 SOL of buying",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "internal const val TOP_BAR_SOL_10015 = 5.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "!(wave.buySol >= TOP_BAR_SOL_10015) -> THIN_TOP_REASON_10015"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "youngWait10012 ?: thinWait10015)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10015ThinTopTest.kt",
+          "contains": "@Test fun thinCoinsAtTheirTopWait()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10015",
+          "change": "New rule.",
+          "datamap": "5.0.10015",
+          "approval": "Owner 1 Jan 2027 18:52: '5 sol. it really should apply where ever it makes sense' (on the SOL minimum at a coin's top)"
         }
       ]
     }

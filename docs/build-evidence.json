@@ -1,12 +1,13 @@
 {
-  "version": "5.0.10014",
-  "baseline": "f450072a2b13af1c7afab193801128c43ce768ac",
+  "version": "5.0.10015",
+  "baseline": "77129cc7bf49c561f07008b524155b8fb771c369",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A live buy is no longer refused because outside providers were dry while the phone's own record held the coin's holders and liquidity; read facts still refuse.",
-  "authority": "Owner 1 Jan 2027: 'the data issues were just meant to be fixed. again' and 'no patches dude. rewrite the code and siblings'. New R418.",
+  "hypothesis": "A live buy at a coin's own top with under 5 SOL bought in its flow window is held in SHITCOIN, EXPRESS and older CORE. The saved reads show little direct effect on recent losers; no performance gain is claimed.",
+  "authority": "Owner 1 Jan 2027 18:52: '5 sol. it really should apply where ever it makes sense' (on the SOL minimum at a coin's top). New R419.",
   "regression_risks": [
-    "A coin with no holder reading on the phone is no longer sized down or scored by the rug check for it; the admission's HOLDER_DATA waits still hold it until read.",
-    "The rug check's read facts (authority, rugcheck floor, top holder, liquidity, observed sell pressure, momentum avoid) are unchanged."
+    "A winner bought on thin buying at its top in a held lane now waits (1 Jan morning winners had 0.15 to 1.52 SOL; heights not all recorded).",
+    "5697cV +41.1 % and Cx6gJ9wo +30.2 % have no saved wave; effect unknown.",
+    "MOONSHOT, young CORE and unread waves are unchanged."
   ],
   "metrics": {
     "discovery": {
@@ -16,10 +17,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "buys": {
-      "mechanism": "No pooled pocket admits a coin; startup no longer parses 213k research rows for them.",
-      "measure": "researchScan9385 linesRead/parsedOnce and jobCost8813 own MB, HEAP LOG GC, BOUGHT BY THE BOT rows per mint on the next report.",
-      "acceptance": "Startup research scan parses only the filter ledger's rows; buys still come through the coin's own qualification.",
-      "missing": "No phone run of 5.0.9955 yet."
+      "mechanism": "thinTopWait10015 adds one LIVE execution wait at a coin's own top; the coin stays watched.",
+      "measure": "waited=THIN_TOP_10015 rows per mint, each followed on its own later path.",
+      "acceptance": "Each held mint is graded on its own path; protected winners replay unchanged.",
+      "missing": "No phone run of 5.0.10015; FAXTtQ's buy-time wave is not recorded."
     },
     "decision_delay": {
       "mechanism": "Retain first heard, watched, qualified, ticketed and deferred clocks. No new buy delay.",
@@ -34,10 +35,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Measurement only.",
-      "measure": "allocMeter9261 jobs LABELER_PRE_*.",
-      "acceptance": "Each PRE part has its bytes in the next report.",
-      "missing": "No phone run of 5.0.10011 exists."
+      "mechanism": "No speed change; the wave read is the one already taken for the row.",
+      "measure": "No new job.",
+      "acceptance": "No new allocation in the report's meter.",
+      "missing": "No phone run."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -53,7 +54,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -65,27 +66,22 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333LabelTickExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10012ShitcoinWaitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10013ColdUntilLaneLearnsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10015ThinTopTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ImmediateCollapseGuard.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveEntrySafetyHold.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRugRiskGate6405.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10015ThinTopTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "3294bae7eb8708cda264ecf1c0f6de8adc05a33beaa9a7671c9f3acee465fcb2",
+    "tested_change": "2d0852302313513c6a47023faa9599f91284529fe4c1eaf650101ded8a920993",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate10014OneHolderRecordTest and Bundle6405LiveRugRiskGateTest: the record reads, a blank scores 0, read facts still block, the removed walk.",
-    "1 Jan 18:17 report (5.0.10013). No phone run of 5.0.10014 exists."
+    "Aate10015ThinTopTest: the coins on their own saved reads.",
+    "No phone run of 5.0.10015 exists."
   ]
 }
