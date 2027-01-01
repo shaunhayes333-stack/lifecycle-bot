@@ -1335,7 +1335,7 @@ object ChartDirection9607 {
     }
 
     internal fun resetForTest9607() {
-        cleared.clear(); notes.clear(); waited.clear(); waits.clear(); signedReading9762.clear(); reads.set(0L); greens.set(0L); coreGreens9608.set(0L)
+        cleared.clear(); notes.clear(); waited.clear(); waits.clear(); signedReading9762.clear(); asked10001.clear(); reads.set(0L); greens.set(0L); coreGreens9608.set(0L)
         tapeReads.set(0L); polledReads.set(0L); unreadReads.set(0L); heldClear.set(0L); sameRunWaits9744.set(0L); firstWavePasses9744.set(0L); resetPasses9744.set(0L); greenFirstPasses9609.set(0L); greenFirstCoins9609.set(0L)
     }
 }

@@ -349,7 +349,7 @@ object ChainBackfill9991 {
             if (done.has(p.firstBuySig)) continue
             val j = bySig[p.firstBuySig]
             val solUsd = j?.let { solUsdOf9992(it) }?.takeIf { it.isFinite() } ?: solUsdNear9992(journal, p.buyAtSec * 1000L)
-            val f = if (p.mint.endsWith("pump")) try { print9991(p, solUsd) } catch (_: Throwable) { null } else null
+            val f = if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(p.mint)) try { print9991(p, solUsd) } catch (_: Throwable) { null } else null
             if (f != null && f.chart.length > "CHAIN".length) printed.incrementAndGet()
             val cap = j?.entryMcapUsd?.takeIf { it > 0.0 } ?: f?.mcapUsd ?: Double.NaN
             val src = (if (p.wallet.isBlank() || p.wallet == wallet) "CHAIN" else "CHAIN_OLD_WALLET_${p.wallet.take(6)}") +

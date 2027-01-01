@@ -35,11 +35,16 @@ class Aate9762ChartGateRemovedTest {
         val coin = TokenState(mint = mint)
         val note = cd.liveWait9607(coin, "MOONSHOT", t)
         assertEquals("still recorded", cd.NO_BUYERS_REASON_9735, note.reason)
-        assertNull("read is advisory", note.wait)
-        assertNull("and at the send", cd.demandBeforeSigning(coin, t))
-        val report = cd.section(t)
+        // V5.0.10002 (R414): unread, it waits while its own trades are fetched, and no longer than the grace
+        assertEquals(cd.UNREAD_REASON_10001, note.wait)
+        val later = t + cd.READ_GRACE_MS_10001
+        val after = cd.liveWait9607(coin, "MOONSHOT", later)
+        assertEquals("still recorded", cd.NO_BUYERS_REASON_9735, after.reason)
+        assertNull("read is advisory once the grace ends", after.wait)
+        assertNull("and at the send", cd.demandBeforeSigning(coin, later))
+        val report = cd.section(later)
         assertTrue(report, "GATE REMOVED (9762, owner)" in report && "signed{NO_BUYERS_9735=1}" in report)
-        assertTrue("the row says it read", "read=NO_BUYERS_9735" in note.compact)
+        assertTrue("the row says it read", "read=NO_BUYERS_9735" in after.compact)
     }
 
     @Test fun aLaunchWithoutMoneyStillWaitsInProbationAtApprovalAndAtTheSend() {

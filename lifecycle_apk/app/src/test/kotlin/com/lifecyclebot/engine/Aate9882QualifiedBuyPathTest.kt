@@ -36,7 +36,10 @@ class Aate9882QualifiedBuyPathTest {
                 assertEquals("$observation ${admission.trace}", Admission.Terminal8136.ADMIT, admission.terminal)
                 assertNull(observation, LiveEdgeGate7877.liveNo9746(admission))
                 assertTrue(observation, fdgOwnSetupClears(admission))
-                assertNull("actual signing chart boundary", Chart.demandBeforeSigning(TokenState(mint = mint), System.currentTimeMillis()))
+                // V5.0.10002 (R414): unread, the send waits while the coin's trades are fetched, then the boundary clears
+                val now = System.currentTimeMillis()
+                assertEquals("read first", Chart.UNREAD_REASON_10001, Chart.demandBeforeSigning(TokenState(mint = mint), now))
+                assertNull("actual signing chart boundary", Chart.demandBeforeSigning(TokenState(mint = mint), now + Chart.READ_GRACE_MS_10001))
                 // Exercise the production ticket constructor and authorization transition.
                 // No network, no injected signature, and no synthetic confirmed trade.
                 val ticket = Tickets.create("test-wallet", mint, "TEST", c.lane, "BUY", "9882-$i", true)

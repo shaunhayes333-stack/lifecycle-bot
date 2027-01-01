@@ -17,6 +17,6 @@ class Aate9925FloorClockTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt").readText()
         assertTrue(src.contains("} + \"}\" + bankMarkLine(l) + floorClock9925(l) else \"\") +"))
         val lock = File("src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt").readText()
-        assertTrue(lock.contains("clocks9925[ts.mint] = FloorClock9925(firstRed9925 ?: 0L, prevFresh9513 ?: 0L, p.markAtMs, now)"))
+        assertTrue(lock.contains("noteClock10001(ts.mint, FloorClock9925(firstRed9925 ?: 0L, prevFresh9513 ?: 0L, p.markAtMs, now))"))   // V5.0.10001 keeps each sale's clock
     }
 }

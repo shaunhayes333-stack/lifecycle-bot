@@ -1,15 +1,12 @@
 {
-  "version": "5.0.10004",
-  "baseline": "07c0b3d033a08ed625251aab64e66782b01c6427",
+  "version": "5.0.10005",
+  "baseline": "71c0cb64ad6977131ccedbce4d881f46177374a4",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The Cortex stops encoding its whole graph for shadow receipts a snapshot already wrote: about 25 fewer whole-graph encodes in a 13-minute session.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "The five unit test failures of 5.0.10003 and 5.0.10004 (runs 53059383191, 53060111697) are pins and one suffix test; fixing them makes main pass with no behaviour change.",
+  "authority": "Owner 28 Dec 2026: 'ensure we dont carry forward errors add the fix to the next build if not done already'.",
   "regression_risks": [
-    "A staged receipt retired by a snapshot that did not contain its learned state: staging happens after grading, both under the Cortex lock the encoder takes"
+    "ChainBackfill9991 now also reads a suffix-less pump.fun coin the program vouched for (PumpMints9105); nothing else changes.",
+    "ChartDirection9607.resetForTest9607 also clears the read-first asks (tests only)."
   ],
   "metrics": {
     "discovery": {
@@ -71,20 +68,23 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8372ShadowLearningTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8403CheckpointProgressTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9031RunningCodeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9407FewerWholeWritesTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9407FewerWholeWritesTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9105SuffixlessPumpTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10004CheckpointRetiresStagedTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainBackfill9991.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9105SuffixlessPumpTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d414a08702724d465a832387583fad999609b59ea95c8cb7b15d467182e3116f",
+    "tested_change": "082ce62362ad64f63d6f7ea1bd176badb85f6da78295d1b71d7ed0305c4f8253",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "No phone run of 5.0.10004 exists."
+    "Runs 53059383191 and 53060111697: exactly five failures, Aate9762, Aate9882, Aate9884, Aate9105, Aate9925; each fixed here."
   ]
 }

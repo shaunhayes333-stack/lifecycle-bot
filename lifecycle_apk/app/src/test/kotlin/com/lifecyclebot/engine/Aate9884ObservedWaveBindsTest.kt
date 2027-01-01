@@ -73,7 +73,7 @@ class Aate9884ObservedWaveBindsTest {
 
     @Test fun approvalAndSigningUseTheOneRule() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt").readText()
-        assertTrue(src.contains("val wait: String? get() = val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)"))
+        assertTrue(src.contains("val wait: String? get() = executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)"))
         assertTrue(src.contains("return early ?: executionWait9884(wait, share, seen9884, reclaim9891, bought9952, hold10001).also { noteAtTop9805(it) }"))
         for (r in listOf(cd.EARLY_REASON_9751, cd.NO_BUYERS_REASON_9735, cd.QUIET_REASON_9771, cd.THIN_AT_TOP_REASON_9852))
             assertEquals("the admission keeps the bound value", r, cd.executionChartWait9882(cd.executionWait9884(r, .98, true, bought = false)))
@@ -82,6 +82,7 @@ class Aate9884ObservedWaveBindsTest {
         assertEquals("R933: a held fall reaches the admission", cd.RED_REASON_9607, cd.executionChartWait9882(cd.RED_REASON_9607))
         assertNull(cd.executionChartWait9882("CHART_RED_60S_9607"))
         assertTrue(src.contains("wave == null || wave === failedTape -> false"))
-        assertTrue(src.contains("observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD), waveBought9952(wave))"))   // V5.0.9952 (R954)
+        assertTrue(src.contains("val observed10001 = observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD)"))   // V5.0.9952 (R954); V5.0.10002 names it
+        assertTrue(src.contains("reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001)"))
     }
 }
