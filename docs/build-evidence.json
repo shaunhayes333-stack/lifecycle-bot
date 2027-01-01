@@ -1,13 +1,12 @@
 {
-  "version": "5.0.10016",
-  "baseline": "475b079efa64f180e5ab36049fe85f8976e9936b",
+  "version": "5.0.10017",
+  "baseline": "6d32ed81ad0e1b59ba5709b31e703716cda553a9",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The top-of-coin minimum becomes per coin: never stricter than 5.0.10015, looser for coins whose size has live winners bought on less. No performance gain is claimed.",
-  "authority": "Owner 1 Jan 2027 19:00: 'shouldn't it be fluid per coin' and 19:02 'theres plenty of data in the chast history'. R419 amended.",
+  "hypothesis": "The trade tape stays whole when the free node runs late, because Helius's own program stream carries it first; charts, chart waits, the runner hunter and paired quote prices get their trades.",
+  "authority": "Owner 1 Jan 2027: 'Use Helius when late' (answering whether Helius carries the trade stream when the free node runs late), then 'helius is the core'. R198 amended.",
   "regression_risks": [
-    "A single very thin winner takes the bar for its size close to nothing, so the wait then does little there.",
-    "Memory not yet loaded, cap unread or no winner of the size: 5 SOL, as 5.0.10015.",
-    "Winners counted come from every lane's live closes."
+    "Helius credits and bytes are spent whenever its budgets allow, also while the free node delivers; the byte governor, the credit share and the 4 GB a day pace still bound it.",
+    "Both streams' frames are parsed while both run; a trade both brought is read once."
   ],
   "metrics": {
     "discovery": {
@@ -69,22 +68,22 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333LabelTickExitsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10015ThinTopTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10016PerCoinBarTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10016PerCoinBarTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10017HeliusIsTheCoreTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10016PerCoinBarTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10016PerCoinBarTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10017HeliusIsTheCoreTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "e03a7173159e29244922317441f24f797c6464bb6f444808f8f8a6a97f554239",
+    "tested_change": "d51e07b950958478487b5d1177650ee45e243cf6f187335010eabf2f46417cff",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate10016PerCoinBarTest: each coin on its own size and buying.",
-    "No phone run of 5.0.10016 exists."
+    "Aate10017HeliusIsTheCoreTest, Aate9725FreeTapeTest, Aate9757FeedHealthTest, Aate9813WholeStreamMobileTest.",
+    "1 Jan reports 03:20, 13:57, 16:07, 16:36, 18:17. No phone run of 5.0.10017 exists."
   ]
 }

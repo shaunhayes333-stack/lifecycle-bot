@@ -154,8 +154,9 @@ class Aate9757FeedHealthTest {
 
     @Test fun the_wiring_holds() {
         val sync = src("network/HeliusCurveTape8354.kt").substringAfter("fun sync8354(").substringBefore("private fun apply(")
-        assertTrue(sync.indexOf("FreeTape9725.carries(nowMs)") in 1 until sync.indexOf("FreeTape9725.overloaded(nowMs)"))
-        assertTrue(sync.indexOf("FreeTape9725.overloaded(nowMs)") < sync.indexOf("decide8354("))
+        // V5.0.10017 (R198 amended): a late free node no longer switches Helius off; Helius is decided first, the free node backs it
+        assertFalse(sync.contains("FreeTape9725.overloaded(nowMs)"))
+        assertTrue(sync.indexOf("decide8354(") < sync.indexOf("FreeTape9725.carries(nowMs)"))
         val feed = src("network/SolanaOhlcvFeed6916.kt")
         assertTrue("trades newer than the ask are kept", feed.contains("recvMs = answeredAt9757)"))
         val chart = src("engine/truth/ChartDirection9607.kt")

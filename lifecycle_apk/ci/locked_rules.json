@@ -7315,14 +7315,14 @@
     },
     {
       "id": "R198_FREE_TAPE_FIRST_REPLACED_WHEN_BEHIND_9725",
-      "rule": "Every pump.fun trade is read from the free node on its own compressed socket, spending no Helius credits; while it has delivered a trade within 15 s, Helius is not asked for the same stream. A connection whose trades arrive more than 4 s later than it began, for 3 s, gets a successor, and is closed only after it has delivered every trade up to the successor's first one; a trade both brought is read once. When it does not deliver, Helius, PumpPortal and the per-coin streams carry the tape as before. Since 5.0.9757 delivering means on time and without holes: of the last 30 chain seconds, three quarters must each have brought a trade within 8 s of the best delay seen, and it stops when under half did. Since 5.0.9760 the stream is never switched off for being late. A link that answers but stays short for 30 s (doubling to 2 minutes while it stays short) has its connection ended, which drops the backlog, and one fresh one opened in the same tick; it never holds a second full stream meanwhile. Its late trades are filed as before, and the per-coin streams and PumpPortal run beside it. Helius's uncompressed copy is not opened beside it. A silent node is still replaced by Helius. From 5.0.9813 (R274): on mobile data with the owner's Settings switch off, no transport carries the whole program stream; the held and near-decision coins keep their own streams.",
+      "rule": "Since 5.0.10017 Helius's program stream is the core of the trade tape: it carries every pump.fun trade whenever its own budgets allow (its byte governor, its credit share and the day's 4 GB pace). The free node reads the same stream on its own compressed socket beside it, as backup and cross-check, and carries the tape only while Helius has no transport. A free-node connection whose trades arrive more than 4 s later than it began, for 3 s, gets a successor, and is closed only after it has delivered every trade up to the successor's first one; a trade both brought is read once. The free node delivers while, of the last 30 chain seconds, three quarters brought a trade within 8 s of the best delay; a late free node is renewed, never a reason to stop Helius.",
       "owner": "Owner, 24 December 2026: \"keep working on the late picks while it builds\"; \"build our own free data streams\"; \"don't delete the old streams use the new ones and keep all functional\"; \"use them in combination to reduce costs to users\".",
       "evidence": "Phone reports 23 and 24 December: median trade 15, 30 and 30 s behind the chain on the runs with 13, 15 and 10 connections dropped for a missed pong, under 5 s on the run with none; Helius sends the stream uncompressed (wireDeflate=off). This class with OkHttp 4.12 on the free node from a Linux client, 24 December, 8 minutes: 27,090 trades, first copy 1.9 s behind the chain at the median and 6.3 s at the 95th percentile, 54 over 15 s; none of the 20,977 trades an independent two-connection reference saw was missing; 121 MB on the wire. Not measured on the phone. Aate9725FreeTapeTest.",
       "datamap": "## 5.0.9725. Every pump.fun trade from the free node, compressed (R06, R198, R199)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
-          "contains": "if (FreeTape9725.carries(nowMs)) {"
+          "contains": "val (src, tr) = feedOf10017(helius, FreeTape9725.carries(nowMs))"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
@@ -7338,7 +7338,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
-          "contains": "if (FreeTape9725.overloaded(nowMs)) {"
+          "contains": "if (helius.second == Transport8354.NONE && freeCarries) Source8354.HELIUS_PROGRAM to Transport8354.FREE_NODE else helius"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
@@ -7351,6 +7351,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/FreeTape9725.kt",
           "contains": "if (wanted && links.isEmpty() && nowMs >= notBeforeMs) open(nowMs)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10017HeliusIsTheCoreTest.kt",
+          "contains": "@Test fun theFreeNodeCarriesOnlyWhileHeliusHasNoTransport()"
         }
       ],
       "history": [
@@ -7377,6 +7381,12 @@
           "change": "Amended for R274: the whole stream runs on mobile data only with the owner's switch on.",
           "datamap": "## 5.0.9813. A Settings switch for the whole pump.fun stream on mobile data (R274); the smoke test on API 35",
           "approval": "Owner 28 Dec 2026 00:24 (Brisbane): \"A switch in Settings\" (answering: the whole pump.fun trade stream on mobile data); 28 Dec: \"its fine extremely mobile data heavy again. over 50 gig in 48 hours\"."
+        },
+        {
+          "version": "5.0.10017",
+          "change": "Helius's program stream carries the tape first; the free node is its backup. Removed 9725's stand-down of Helius and 9757's switch-off of Helius while the free node ran late.",
+          "datamap": "5.0.10017",
+          "approval": "Owner 1 Jan 2027: 'Use Helius when late' (answering whether Helius carries the trade stream when the free node runs late), then 'helius is the core'"
         }
       ]
     },

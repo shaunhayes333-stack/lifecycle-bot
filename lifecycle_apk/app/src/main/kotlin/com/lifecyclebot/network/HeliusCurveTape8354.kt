@@ -143,6 +143,16 @@ object HeliusCurveTape8354 {
         else -> Source8354.HELIUS_PER_MINT to Transport8354.NONE
     }
 
+    /** V5.0.10017 — the status line's reason while the free node carries because Helius has no transport. */
+    internal const val FREE_NODE_BACKUP_10017 = "HELIUS_NONE_FREE_NODE_BACKUP_10017"
+
+    /**
+     * Pure (V5.0.10017, R198): the tape's feed this tick. Helius's choice ([helius], from [decide8354]) carries it whenever it
+     * has a transport; the free node carries it only while Helius has none and the free node delivers on time and whole.
+     */
+    internal fun feedOf10017(helius: Pair<Source8354, Transport8354>, freeCarries: Boolean): Pair<Source8354, Transport8354> =
+        if (helius.second == Transport8354.NONE && freeCarries) Source8354.HELIUS_PROGRAM to Transport8354.FREE_NODE else helius
+
     /** Pure: the status line's fallback reason. */
     internal fun fallbackWhy8354(src: Source8354, pumpPortalOn: Boolean, inHold: Boolean, affordable: Boolean, overBudget: Boolean, level: Int, transport: Transport8354): String = when {
         // 8509: PumpPortal may be live *while* the Helius program feed is shut off by the byte governor. The old
@@ -386,28 +396,14 @@ object HeliusCurveTape8354 {
             heldSet = held.toSet(); nearSet = near.toSet(); watch = watchlist; perMint = perMintAsk
             installShare()
             rollClocks(nowMs)
-            // V5.0.9725 — while the free node delivers every pump.fun trade, Helius is not asked for the same stream: no credits, no
-            // byte governor. The moment it does not, the choice below is made as before.
+            // V5.0.10017 (R198 amended) — the free node's own socket is kept open and renewed here, as the backup and cross-check
+            // of Helius's stream, never as a reason to stand Helius down.
             FreeTape9725.tick(nowMs)
             try { HeldTape9726.sync(held, nowMs) } catch (_: Throwable) {}   // V5.0.9726
             // V5.0.9813 (R274) — on mobile data with the owner's switch off, neither the free node nor Helius carries the whole
             // program stream: the held and near-decision coins keep their own streams, as on an overloaded link.
             if (!FreeTape9725.applyMobile9813(nowMs)) {
                 why = "MOBILE_WHOLE_STREAM_OFF_9813"
-                apply(Source8354.HELIUS_PER_MINT, Transport8354.NONE, nowMs)
-                rehomePending8751(nowMs)
-                return
-            }
-            if (FreeTape9725.carries(nowMs)) {
-                why = "-"
-                apply(Source8354.HELIUS_PROGRAM, Transport8354.FREE_NODE, nowMs)
-                rehomePending8751(nowMs)
-                return
-            }
-            // V5.0.9757 — a link that cannot carry the compressed stream cannot carry Helius's uncompressed copy of it: the coins being
-            // decided keep their own streams and PumpPortal's trades stay as they are.
-            if (FreeTape9725.overloaded(nowMs)) {
-                why = "LINK_OVERLOADED_9757"
                 apply(Source8354.HELIUS_PER_MINT, Transport8354.NONE, nowMs)
                 rehomePending8751(nowMs)
                 return
@@ -428,8 +424,15 @@ object HeliusCurveTape8354 {
             val enhancedOk = try { HeliusEnhancedWS.enhancedOk8354() } catch (_: Throwable) { false }
             // V5.0.9723 — every pump.fun trade is 21 MB a minute: on the free node the tape stays per coin (its trades are complete there).
             val sharedUp = !OwnFeed9723.coinSocketFree && sharedLogsEligible8509(HeliusSocketShare8191.attached8191(), logsRefusedUntilMs8509, nowMs)
-            val (src, tr) = decide8354(pumpPortalOn, level, inHold, affordable, enhancedOk, sharedUp)
-            why = fallbackWhy8354(src, pumpPortalOn, inHold, affordable, over, level, tr)
+            // V5.0.10017 (R198 amended; owner 1 Jan 2027: "Use Helius when late", "helius is the core") — Helius's program stream
+            // is the trade tape, under its byte governor, its credit budget and the day's 4 GB pace (apply). The free node runs
+            // beside it on its own socket, and carries the tape only while Helius has no transport. Removed: 9725's stand-down of
+            // Helius while the free node delivered, and 9757's switch-off of Helius while the free node ran late (LINK_OVERLOADED_9757:
+            // on 1 Jan from 1:57 PM the free node was late while Helius's own trades came in under a second, and the tape fell to
+            // 709 trades in 5.6 min, against 72,534 in 14.5 min at 3:21 AM).
+            val helius = decide8354(pumpPortalOn, level, inHold, affordable, enhancedOk, sharedUp)
+            val (src, tr) = feedOf10017(helius, FreeTape9725.carries(nowMs))
+            why = if (tr == Transport8354.FREE_NODE) FREE_NODE_BACKUP_10017 else fallbackWhy8354(src, pumpPortalOn, inHold, affordable, over, level, tr)
             apply(src, tr, nowMs)
             rehomePending8751(nowMs)
         } catch (_: Throwable) {}

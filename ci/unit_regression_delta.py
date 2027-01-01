@@ -17,6 +17,9 @@ import xml.etree.ElementTree as ET
 RENAMED_TESTS = {
     # 9989 (R410, owner 31 Dec "bro every winner the bot ever made needs to go in the l8st"): no 6-hour lane or setup average
     # refuses or shrinks a coin; the four tests that pinned the old refusal and the old size prior are replaced by their opposites.
+    # 10017 (R198 amended, owner 1 Jan "helius is the core"): Helius carries the tape first; the free node is its backup.
+    ('com.lifecyclebot.engine.Aate9725FreeTapeTest', 'the_free_node_is_asked_first_and_spends_no_credits'):
+        ('com.lifecyclebot.engine.Aate9725FreeTapeTest', 'helius_is_the_core_and_the_free_node_its_backup'),
     # 10014: a blank is never a red flag; the rug check scores the coin's one holder record, the "cascade blind" label scores 0.
     ('com.lifecyclebot.engine.truth.Bundle6405LiveRugRiskGateTest', 'rugcheck_plus_cascade_blind_blocks'):
         ('com.lifecyclebot.engine.truth.Bundle6405LiveRugRiskGateTest', 'rugcheck_plus_read_top_holder_blocks'),

@@ -2024,3 +2024,7 @@ Unproven downside: zCATS +18.3 % (1.52 SOL), FGynw1 +15.8 % (0.34), Axon CORE +6
 ## R419 amended (5.0.10016). The minimum buying at a coin's top is per coin
 Owner, 1 Jan 2027 19:00: "shouldn't it be fluid per coin".
 Before: a flat 5 SOL. After: 5 SOL at most; a coin whose size (market cap, half to twice) has live winners bought on less is held to the least of those. No winner of its size, or no cap read: 5 SOL.
+
+**10017 amendment (R198).** Owner, 1 January 2027: "Use Helius when late", then "helius is the core".
+Before: while the free node delivered, Helius's program stream stood down; while the free node ran late (9757), Helius's stream was switched off too and only held coins kept their own streams. After: Helius's program stream carries the trade tape whenever its own budgets allow (byte governor, credit share, 4 GB a day); the free node runs beside it as backup and carries the tape only while Helius has no transport.
+Coins: 2Qdssq priced on 436 of 620 paired trades at 4:36 PM and 0 of 13 at 6:17 PM, when the tape had 709 trades in 5.6 min.

@@ -143,11 +143,13 @@ class Aate9725FreeTapeTest {
         assertFalse(d.needsPerMint8751(HeliusCurveTape8354.Transport8354.FREE_NODE, 60_000L, true, 100L))
     }
 
-    @Test fun the_free_node_is_asked_first_and_spends_no_credits() {
+    /** V5.0.10017 (R198 amended, owner 1 Jan 2027: "helius is the core") — Helius first; the free node is its backup. */
+    @Test fun helius_is_the_core_and_the_free_node_its_backup() {
         val f = listOf("src/main/kotlin/com/lifecyclebot", "app/src/main/kotlin/com/lifecyclebot", "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot")
             .map { File(it, "network/HeliusCurveTape8354.kt") }.first { it.isFile }.readText()
         val sync = f.substringAfter("fun sync8354(").substringBefore("private fun apply(")
-        assertTrue(sync.indexOf("FreeTape9725.carries(nowMs)") in 1 until sync.indexOf("decide8354("))
+        assertTrue(sync.indexOf("decide8354(") in 1 until sync.indexOf("feedOf10017(helius, FreeTape9725.carries(nowMs))"))
+        assertFalse(sync.contains("FreeTape9725.overloaded(nowMs)"))
         assertFalse(f.substringAfter("internal fun onFreeFrame9725(").substringBefore("\n").contains("noteBytes8354"))
     }
 }

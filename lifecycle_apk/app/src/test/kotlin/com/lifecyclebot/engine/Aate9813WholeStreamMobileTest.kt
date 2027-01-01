@@ -18,7 +18,7 @@ class Aate9813WholeStreamMobileTest {
     @Test fun offOnMobileTheCoinsKeepTheirOwnStreams() {
         val tape = File("src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt").readText()
         val i = tape.indexOf("if (!FreeTape9725.applyMobile9813(nowMs)) {")
-        assertTrue(i > 0 && i < tape.indexOf("if (FreeTape9725.carries(nowMs)) {"))
+        assertTrue(i > 0 && i < tape.indexOf("feedOf10017(helius, FreeTape9725.carries(nowMs))"))   // V5.0.10017
         assertTrue(tape.substring(i, i + 400).contains("apply(Source8354.HELIUS_PER_MINT, Transport8354.NONE, nowMs)"))
     }
 
