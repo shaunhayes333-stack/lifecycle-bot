@@ -1,15 +1,11 @@
 {
-  "version": "5.0.10006",
-  "baseline": "1f6cf662d236dfd144117616f84505f25e095ec9",
+  "version": "5.0.10007",
+  "baseline": "92f16430f5c7189932f7efafc17149f0de25ba9e",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "No live sale under the profit-lock name lands under entry.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "The live profit floor's level and arming read the coin's own move.",
-    "accounting": "No change."
-  },
+  "hypothesis": "5.0.10005's only CI failure is four baseline test names that 5.0.9989 replaced; naming their replacements makes the release check pass with no code change.",
+  "authority": "Owner 28 Dec 2026: 'ensure we dont carry forward errors add the fix to the next build if not done already'.",
   "regression_risks": [
-    "A coin with a small peak against its own swing gets no profit lock and may be sold lower by its own stop."
+    "CI only; each replacement must still run and pass."
   ],
   "metrics": {
     "discovery": {
@@ -72,19 +68,15 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt"
   ],
   "non_regression": {
-    "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10006FloorRoomTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10006FloorRoomTest.kt"
-    },
+    "coverage": {},
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "5551a101ca40b1f724dcaa6a0e6a38e98618ace36eff112a4eb2be6a03a291da",
+    "tested_change": "bbe4ef5f601ccf97b0437d57df3e6a2747174a5cd6b3bbb3b428c17893cd9ce6",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "1:57 PM report: TaPQ4u, 9BjfPi, AE2i9N sold at or under entry by the floor on 5.0.9998.",
-    "No phone run of 5.0.10006 exists."
+    "Run 53085911348 (5.0.10005): 15,837 tests, 0 failures, 4 missing, exactly these four."
   ]
 }

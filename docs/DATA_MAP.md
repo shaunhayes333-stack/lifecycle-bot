@@ -14024,3 +14024,6 @@ Checked: Aate10004CheckpointRetiresStagedTest. Not done here: the store still re
 ## 5.0.10006. A profit lock arms only with room for the coin's own move (R518)
 
 Replaced: engine/LiveProfitLock9499 (candidate9593 through roomFloor10006); engine/CoinExit9452 (ownMove10006). Test pin Aate9593LossRecoveryTest follows the room check. No phone run exists.
+
+## 5.0.10007. The four tests 5.0.9989 replaced are named as replaced
+- ci/unit_regression_delta.py RENAMED_TESTS: Aate8064 liveBookLosingHoldsTheLane -> noLaneAverageHoldsOrShrinksALane; Aate8083 lanePriorReachesTheOneSizeAuthority -> noLanePriorReachesTheSize, losingLaneIsABoundedPriorNotARefusal -> aLosingLaneNeitherRefusesNorShrinks, negativeCandidateSetupRefusesOnItsOwnBookOnly -> aSetupsOwnMoneyIsStillRead (R410). 5.0.10005 ran 15,837 tests with 0 failures and failed only on these four absent baseline names.

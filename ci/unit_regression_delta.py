@@ -15,6 +15,16 @@ import xml.etree.ElementTree as ET
 # 8090 replaces two source-contract tests with assertions for the repaired
 # attribution and HOLD semantics. Both replacements are mandatory release tests.
 RENAMED_TESTS = {
+    # 9989 (R410, owner 31 Dec "bro every winner the bot ever made needs to go in the l8st"): no 6-hour lane or setup average
+    # refuses or shrinks a coin; the four tests that pinned the old refusal and the old size prior are replaced by their opposites.
+    ('com.lifecyclebot.engine.Aate8064HonestLabelsTest', 'liveBookLosingHoldsTheLane'):
+        ('com.lifecyclebot.engine.Aate8064HonestLabelsTest', 'noLaneAverageHoldsOrShrinksALane'),
+    ('com.lifecyclebot.engine.Aate8083CortexLiveEntryTest', 'lanePriorReachesTheOneSizeAuthority'):
+        ('com.lifecyclebot.engine.Aate8083CortexLiveEntryTest', 'noLanePriorReachesTheSize'),
+    ('com.lifecyclebot.engine.Aate8083CortexLiveEntryTest', 'losingLaneIsABoundedPriorNotARefusal'):
+        ('com.lifecyclebot.engine.Aate8083CortexLiveEntryTest', 'aLosingLaneNeitherRefusesNorShrinks'),
+    ('com.lifecyclebot.engine.Aate8083CortexLiveEntryTest', 'negativeCandidateSetupRefusesOnItsOwnBookOnly'):
+        ('com.lifecyclebot.engine.Aate8083CortexLiveEntryTest', 'aSetupsOwnMoneyIsStillRead'),
     # 9977 (R513, owner 1 Jan "fix it"): the advisors move no setting by themselves and ask no LLM; the tests that pinned the
     # autonomous apply and the LLM re-rank are replaced by the tests that pin their removal.
     ('com.lifecyclebot.engine.Aate7814AutonomousSelfHealingFromTradeOneTest', 'autonomousAdvisorAppliesInLiveWithoutOperatorApproval'):
