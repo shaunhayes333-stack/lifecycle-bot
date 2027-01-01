@@ -14777,7 +14777,7 @@ class BotService : Service() {
         //
         // Never raises a floor; only ever lowers one, and only while cold.
         val coldStartFloor6984 = try {
-            if (com.lifecyclebot.engine.ColdStartPriors.isColdStart()) {
+            if (com.lifecyclebot.engine.ColdStartPriors.isColdStart(lane)) {   // V5.0.10013 — until the lane's own head learns
                 com.lifecyclebot.engine.ColdStartPriors.coldStartScoreFloor(lane).toDouble()
             } else Double.NaN
         } catch (_: Throwable) { Double.NaN }
@@ -14790,6 +14790,7 @@ class BotService : Service() {
                         "lane=$lane tuned=${"%.1f".format(entryScoreTightenedFloor4591Tuned6984)} " +
                             "coldStart=${"%.1f".format(coldStartFloor6984)} " +
                             "threshold=${com.lifecyclebot.engine.ColdStartPriors.COLD_START_TRADE_THRESHOLD} " +
+                            "why=${com.lifecyclebot.engine.ColdStartPriors.coldWhy10013(lane)} " +
                             "action=use_permissive_prior_until_evidence_exists",
                     )
                 } catch (_: Throwable) {}

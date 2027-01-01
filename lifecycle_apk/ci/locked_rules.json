@@ -15311,6 +15311,39 @@
           "approval": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!' (answering whether SHITCOIN waits until a coin is 90 seconds old)"
         }
       ]
+    },
+    {
+      "id": "R417_A_LANE_STAYS_COLD_UNTIL_ITS_OWN_HEAD_LEARNS_10013",
+      "rule": "A lane keeps its cold-start score and liquidity floors while the store holds under 30 trades or its own entry head is still BOOTSTRAP; it graduates on its own head, never on the phone's trade count. The cold floor is only ever the lower of the two.",
+      "owner": "Owner 1 Jan 2027: 'changes we make are meant to be additive and tested to prove they dont send it backwards' (0 live buys on 10011 and 10012; the coordinator's fix-forward request)",
+      "evidence": "1 Jan: cold floor on every cycle at 3:21 AM and 6:14 AM (5.0.9973 winners); absent from 1:57 PM with every lane head BOOTSTRAP (CORE 27, QUALITY 67, EXPRESS 25); tickets fell from 25 in 14.5 min to 8 in 18 min (10011).",
+      "datamap": "## 5.0.10013. A lane keeps its cold-start floors until its own head has learned",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ColdStartPriors.kt",
+          "contains": "storeCold || laneTier == com.lifecyclebot.engine.UnifiedPolicyHead.AuthorityTier.BOOTSTRAP"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ColdStartPriors.kt",
+          "contains": "return if (isColdStart(lane)) minOf(learnedFloor, coldStartLiquidityFloor(lane))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "if (com.lifecyclebot.engine.ColdStartPriors.isColdStart(lane)) {"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10013ColdUntilLaneLearnsTest.kt",
+          "contains": "fun aLaneWhoseOwnHeadHasNotLearnedStaysCold()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10013",
+          "change": "New rule.",
+          "datamap": "5.0.10013",
+          "approval": "Owner 1 Jan 2027: 'changes we make are meant to be additive and tested to prove they dont send it backwards' (0 live buys on 10011 and 10012; the coordinator's fix-forward request)"
+        }
+      ]
     }
   ]
 }

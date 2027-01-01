@@ -51,6 +51,38 @@ object ColdStartPriors {
     }
 
     /**
+     * V5.0.10013 — a lane keeps its cold-start priors until its OWN entry head has learned.
+     *
+     * The phone's 30th stored trade used to graduate every lane at once: the 3:21 AM and 6:14 AM reports of
+     * 1 Jan (5.0.9973, the run the owner called "exactly the improvements") show COLD_START_SCORE_FLOOR_APPLIED_6984
+     * on every cycle (EXPRESS tuned 25, cold 20), and from the 1:57 PM report on it never appears: the 30th trade
+     * had been stored. Every lane then took the BOOTSTRAP formula floor (CORE 45-18=27, QUALITY 85-18=67, EXPRESS
+     * at least 25) while each lane's own head was still BOOTSTRAP, with no learned outcome behind the raise: the
+     * exact case 6984 was written for. Thirty trades across all lanes are not a lane's own evidence.
+     *
+     * So a lane is cold while the store holds under 30 trades OR its own policy head is still BOOTSTRAP. A lane
+     * graduates on its own, when its head reaches ADVISORY or better, and the others stay where they are. Never
+     * raises a floor; the callers only ever take the lower of the two.
+     */
+    fun isColdStart(lane: String): Boolean {
+        val tier = try {
+            com.lifecyclebot.engine.UnifiedPolicyHead.currentAuthority(lane)
+        } catch (_: Throwable) { com.lifecyclebot.engine.UnifiedPolicyHead.AuthorityTier.BOOTSTRAP }
+        return coldFor10013(isColdStart(), tier)
+    }
+
+    /** V5.0.10013 — cold while the store is young or the lane's own head has not learned. */
+    internal fun coldFor10013(storeCold: Boolean, laneTier: com.lifecyclebot.engine.UnifiedPolicyHead.AuthorityTier): Boolean =
+        storeCold || laneTier == com.lifecyclebot.engine.UnifiedPolicyHead.AuthorityTier.BOOTSTRAP
+
+    /** V5.0.10013 — why the lane is cold, for the log line. */
+    fun coldWhy10013(lane: String): String = when {
+        isColdStart() -> "STORED_UNDER_$COLD_START_TRADE_THRESHOLD"
+        isColdStart(lane) -> "LANE_HEAD_BOOTSTRAP"
+        else -> "GRADUATED"
+    }
+
+    /**
      * Cold-start liquidity floor (USD) per lane. MOONSHOT-style permissive
      * defaults that let winners flow in. Once >=30 trades accumulated, each
      * lane's normal learned floor takes over.
@@ -89,7 +121,7 @@ object ColdStartPriors {
      * the caller's learned floor as-is.
      */
     fun applyLiquidityFloor(lane: String, learnedFloor: Double): Double {
-        return if (isColdStart()) minOf(learnedFloor, coldStartLiquidityFloor(lane))
+        return if (isColdStart(lane)) minOf(learnedFloor, coldStartLiquidityFloor(lane))   // V5.0.10013 — per lane
         else learnedFloor
     }
 

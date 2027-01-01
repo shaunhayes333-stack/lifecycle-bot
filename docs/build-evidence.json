@@ -1,12 +1,12 @@
 {
-  "version": "5.0.10012",
-  "baseline": "622dcf60ea10afe593ff4c590b7e1282185b20c3",
+  "version": "5.0.10013",
+  "baseline": "83a24cc18d7e3a599361998786e76e88c147b87b",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "SHITCOIN stops buying coins in their first seconds (every such buy lost) and keeps its later winners (5697cV at 119 s), on a wait that learns from its own closes.",
-  "authority": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!' (answering whether SHITCOIN waits until a coin is 90 seconds old). New R416.",
+  "hypothesis": "Each lane runs on the same cold-start floors the 9973 run bought its winners on until its own entry head has learned, so the 30th stored trade no longer raises every lane's floor at once.",
+  "authority": "Owner 1 Jan 2027: 'changes we make are meant to be additive and tested to prove they dont send it backwards' (0 live buys on 10011 and 10012; the coordinator's fix-forward request). New R417.",
   "regression_risks": [
-    "A SHITCOIN coin under the wait is not bought until it has lived it; it stays watched.",
-    "A non-pump coin whose birth is unread is unchanged."
+    "A lane whose head is BOOTSTRAP keeps the lower cold floor after 30 stored trades; more coins reach the later gates, all of which still bind (chart waits, R415, R416, safety, size).",
+    "A lane whose head is ADVISORY or better is unchanged."
   ],
   "metrics": {
     "discovery": {
@@ -65,22 +65,23 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333LabelTickExitsTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10012ShitcoinWaitTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10012ShitcoinWaitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10013ColdUntilLaneLearnsTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10012ShitcoinWaitTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10012ShitcoinWaitTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10013ColdUntilLaneLearnsTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ColdStartPriors.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10013ColdUntilLaneLearnsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "4f69602da20f14d4e86ae3354f57c073e4a39d5268abb315c4fc3f66cab40b45",
+    "tested_change": "b3babb19bc9e959b7c0855cc8abeb6be518ff25dff0dd6a565729978918dc424",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate10012ShitcoinWaitTest: the seven coins at their own ages, the wait's learning, the samples it reads.",
-    "No phone run of 5.0.10012 exists."
+    "Aate10013ColdUntilLaneLearnsTest: the per-lane cold read, the 9973 floors, the two call sites.",
+    "Reports 1 Jan 03:20, 06:14 (cold floor applied) against 13:57, 15:02, 16:07, 16:36 (absent). No phone run of 5.0.10013 exists."
   ]
 }
