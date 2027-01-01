@@ -860,7 +860,11 @@ object HeliusCurveTape8354 {
         val due = try { PumpSwapTape8307.duePaired9515(nowMs) } catch (_: Throwable) { emptyList() }
         for ((rate, kept) in due) for (p in kept) try {
             val ev = ChainLaunchFeed8179.decodeTradeEvent8952(p.bytes, replay9515 = true) { rate } ?: continue
-            if (historyPrint9515(ev, p.sig, p.receivedMs, nowMs)) PumpSwapTape8307.notePairedReplayed9515()
+            // V5.0.10018 (R420) — a kept paired trade priced within the quote rate's own 60 s of its chain second is a live trade,
+            //    taped by the one live path at its true lateness; only an older one is history
+            val live = PumpSwapTape8307.replayLive10018(PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs), nowMs)
+            val taped = if (live) onTradeEvent8354(ev, p.sig, nowMs) else historyPrint9515(ev, p.sig, p.receivedMs, nowMs)
+            if (taped) PumpSwapTape8307.notePairedReplayed9515(live)
         } catch (_: Throwable) { /* one malformed kept trade cannot stop the others */ }
     }
 

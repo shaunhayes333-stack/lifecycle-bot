@@ -1,12 +1,12 @@
 {
-  "version": "5.0.10017",
-  "baseline": "6d32ed81ad0e1b59ba5709b31e703716cda553a9",
+  "version": "5.0.10018",
+  "baseline": "1cc7fa6238f6f880bd3552a3410aaa14ebf123bc",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The trade tape stays whole when the free node runs late, because Helius's own program stream carries it first; charts, chart waits, the runner hunter and paired quote prices get their trades.",
-  "authority": "Owner 1 Jan 2027: 'Use Helius when late' (answering whether Helius carries the trade stream when the free node runs late), then 'helius is the core'. R198 amended.",
+  "hypothesis": "A paired pump.fun coin's buys, priced seconds late because its quote coin's rate lapsed, now count as live buyers, so the chart waits see them.",
+  "authority": "Owner 1 Jan 2027: 'still doesn't trade the paired tokens on pump either'. New R420.",
   "regression_risks": [
-    "Helius credits and bytes are spent whenever its budgets allow, also while the free node delivers; the byte governor, the credit share and the 4 GB a day pace still bound it.",
-    "Both streams' frames are parsed while both run; a trade both brought is read once."
+    "A replayed paired trade now writes the curve's reserves and the live tape; reserves are written only when nothing later is known (9729) and signatures dedupe (8285/8841).",
+    "Trades older than 60 s at replay stay history as before."
   ],
   "metrics": {
     "discovery": {
@@ -69,21 +69,23 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10015ThinTopTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10016PerCoinBarTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10017HeliusIsTheCoreTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10017HeliusIsTheCoreTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018PairedTradePricedLateIsLiveTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10017HeliusIsTheCoreTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018PairedTradePricedLateIsLiveTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018PairedTradePricedLateIsLiveTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "d51e07b950958478487b5d1177650ee45e243cf6f187335010eabf2f46417cff",
+    "tested_change": "3de7ec7099accbd4c5fbbf2e9c5e0c30976e7db60b61da177b4b80ff28ebb74d",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate10017HeliusIsTheCoreTest, Aate9725FreeTapeTest, Aate9757FeedHealthTest, Aate9813WholeStreamMobileTest.",
-    "1 Jan reports 03:20, 13:57, 16:07, 16:36, 18:17. No phone run of 5.0.10017 exists."
+    "Aate10018PairedTradePricedLateIsLiveTest: the 60 s bound, unstamped trades, the one live path, the report count.",
+    "1 Jan 03:20 report (5.0.9973), coin 6gFGsR. No phone run of 5.0.10018 exists."
   ]
 }

@@ -322,12 +322,28 @@ object PumpSwapTape8307 {
         return out
     }
 
-    internal fun notePairedReplayed9515() { pairedReplayed9515.incrementAndGet() }
+    internal fun notePairedReplayed9515(live10018: Boolean = false) {
+        pairedReplayed9515.incrementAndGet()
+        if (live10018) pairedReplayedLive10018.incrementAndGet()
+    }
+
+    // ── V5.0.10018 (R420) §A_PAIRED_TRADE_PRICED_LATE_IS_STILL_A_LIVE_TRADE — owner, 1 Jan: "still doesn't trade the paired
+    //    tokens on pump either". A paired trade whose quote had no rate the second it arrived was kept and, once the rate was
+    //    read, replayed as history only (9515), so its buyer never counted. 6gFGsR (quote D7UmaK, 172 of its quote's trades
+    //    unpriced) ran x12.2 while every look refused it as "nobody bought". None of 187 paired coins in the reports was ever
+    //    bought. A live print is priced with a quote rate up to 60 s old (quoteRate9100); a kept trade replayed within the
+    //    same 60 s of its own chain second is as current as that, so it now goes through the one live path, lateness counted
+    //    from its chain second. Older than that, or with no chain second, it stays history. ──
+    internal const val REPLAY_LIVE_MS_10018 = 60_000L
+    private val pairedReplayedLive10018 = AtomicLong()
+
+    /** Pure (R420): a kept paired trade of chain time [eventMs], priced now, is taped live. */
+    internal fun replayLive10018(eventMs: Long, nowMs: Long): Boolean = eventMs > 0L && nowMs - eventMs in 0L..REPLAY_LIVE_MS_10018
 
     /** Report: which source priced each paired quote read, and the kept / replayed / expired unpriced paired trades. */
     internal fun pairedLine9515(): String = "quoteRateBy9515{" +
         rateBy9515.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-        "} pairedKept9515{quotes=${synchronized(pairedLock9515) { pairedPrints9515.size }},buffered=${pairedBuffered9515.get()}," +
+        "} pairedKept9515{quotes=${synchronized(pairedLock9515) { pairedPrints9515.size }},buffered=${pairedBuffered9515.get()},replayedLive10018=${pairedReplayedLive10018.get()}," +
         "replayed=${pairedReplayed9515.get()},expired=${pairedExpired9515.get()}} warmQuotes9726{inUse=${asked9726.size},reads=${warmReads9726.get()},listedWarmed9890=${listedWarmed9890.get()}}" +
         " " + QuoteRouteRate9744.statusLine9744()
 

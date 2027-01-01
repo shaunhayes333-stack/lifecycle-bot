@@ -15452,6 +15452,35 @@
           "approval": "Owner 1 Jan 2027 19:00: 'shouldn't it be fluid per coin' and 19:02 'theres plenty of data in the chast history'"
         }
       ]
+    },
+    {
+      "id": "R420_A_PAIRED_TRADE_PRICED_LATE_IS_LIVE_10018",
+      "rule": "A paired pump.fun trade kept while its quote had no rate, once priced within 60 s of its own chain second, is taped by the one live path (onTradeEvent8354) so its buyer counts; older or unstamped stays history.",
+      "owner": "Owner 1 Jan 2027: 'still doesn't trade the paired tokens on pump either'",
+      "evidence": "1 Jan 03:20 (5.0.9973): 1,689 kept paired trades replayed as history only; 6gFGsR (quote D7UmaK) ran x12.2 refused as no buyers; 0 of 187 paired coins bought.",
+      "datamap": "## 5.0.10018. A paired trade priced a few seconds late is a live trade",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt",
+          "contains": "internal fun replayLive10018(eventMs: Long, nowMs: Long): Boolean = eventMs > 0L && nowMs - eventMs in 0L..REPLAY_LIVE_MS_10018"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "val taped = if (live) onTradeEvent8354(ev, p.sig, nowMs) else historyPrint9515(ev, p.sig, p.receivedMs, nowMs)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10018PairedTradePricedLateIsLiveTest.kt",
+          "contains": "fun a_trade_priced_seconds_late_is_live()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10018",
+          "change": "New rule.",
+          "datamap": "5.0.10018",
+          "approval": "Owner 1 Jan 2027: 'still doesn't trade the paired tokens on pump either'"
+        }
+      ]
     }
   ]
 }

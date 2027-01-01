@@ -2028,3 +2028,9 @@ Before: a flat 5 SOL. After: 5 SOL at most; a coin whose size (market cap, half 
 **10017 amendment (R198).** Owner, 1 January 2027: "Use Helius when late", then "helius is the core".
 Before: while the free node delivered, Helius's program stream stood down; while the free node ran late (9757), Helius's stream was switched off too and only held coins kept their own streams. After: Helius's program stream carries the trade tape whenever its own budgets allow (byte governor, credit share, 4 GB a day); the free node runs beside it as backup and carries the tape only while Helius has no transport.
 Coins: 2Qdssq priced on 436 of 620 paired trades at 4:36 PM and 0 of 13 at 6:17 PM, when the tape had 709 trades in 5.6 min.
+
+## R420 (5.0.10018). A paired trade priced a few seconds late is a live trade
+Owner, 1 Jan 2027: "still doesn't trade the paired tokens on pump either".
+Before: a paired pump.fun trade whose quote coin had no rate the second it arrived was kept and, once priced, taped as history only, so its buyer never counted as live.
+After: priced within 60 s of its own chain second (the quote rate's own freshness), it is taped by the live path at its true lateness; older stays history.
+Coins: 6gFGsR (quote D7UmaK) ran x12.2 while refused as "nobody bought"; none of 187 paired coins in the reports was bought.
