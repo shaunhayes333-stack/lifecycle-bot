@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicLong
  * as the read numbers them). A launch the run no longer visits leaves the store with the run.
  */
 internal object ReplayLaunches9999 {
-    private class Entry(val at: Long, val len: Int, val count: Int, val maxRow: Long, val n: Int)
+    internal class Entry(val at: Long, val len: Int, val count: Int, val maxRow: Long, val n: Int)   // V5.0.10003 — internal: Run (internal) carries it
 
     private var arena: NativeBytes9729? = null
     private var index = HashMap<String, Entry>()

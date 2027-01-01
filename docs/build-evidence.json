@@ -1,12 +1,11 @@
 {
-  "version": "5.0.10002",
-  "baseline": "abf740d9cee0b4ed68a28bcc71138ac3dc9dca8b",
+  "version": "5.0.10003",
+  "baseline": "e4590bf7d88d043aa95a89df1eac5098c5a20295",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A live buy that waits up to 20 s for its own trades before R954 decides stops the losers bought on an unread wave with nobody buying (Axon SHITCOIN, CQs48C on 1 Jan) and keeps the winners whose minute held real buying (zCATS, FGynw1, Axon CORE, FPmKgo).",
-  "authority": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; 1 Jan: 'now we just need to repeat those k8nda of winning trades hundreds of times'; coordinator 1 Jan: fix what admitted the losers, coin by coin. New R414; amends R954 R930.",
+  "hypothesis": "5.0.9999's ReplayLaunches9999 compiles once its Entry class is internal; every build from 5.0.9999 failed compileReleaseKotlin on it alone.",
+  "authority": "Owner 28 Dec 2026: 'ensure we dont carry forward errors add the fix to the next build if not done already'. R635 unchanged.",
   "regression_risks": [
-    "A coin whose trades the phone cannot fetch is bought up to 20 s later than before.",
-    "A coin whose fetched wave shows nobody buying (or only dust) now waits under R954, as a read coin always did."
+    "Visibility only; no behaviour changes."
   ],
   "metrics": {
     "discovery": {
@@ -69,21 +68,21 @@
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10001FloorVenueReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10002ReadTradesFirstTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10002ReadTradesFirstTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10002ReadTradesFirstTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReplayLaunches9999.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "ade01136a15944a54b33500b2664fac93b88736755d8a7efbeed9578960a2ee3",
+    "tested_change": "9be7e84181fb9f848c112bfb75287eb7269627c3176678488644afd228057c9b",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate10002ReadTradesFirstTest: the hold, its grace and episode, and the six 1 Jan coins on their chain-read minute.",
-    "Not checked: 8LfGm2 (+42.8 %, bought unread on 28 Dec); its trades before the buy were too deep in its history for the free node (over 80,000 transactions since)."
+    "CI run 53036021142 (5.0.10002): the only compile errors are ReplayLaunches9999.kt:31 and :33, both Entry."
   ]
 }
