@@ -57,7 +57,9 @@ class Aate9448SeenSeedReadsWhatItUsesTest {
 
     @Test fun theWiring() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt").readText()
-        assertTrue(s.contains("forEachMarkedLine9448(file, skip9448, SEEN_MARK_9448) row@{ line ->"))
+        // V5.0.10010 (R638): the same reader takes the rows as one function, on the whole file or from the seen checkpoint on
+        assertTrue(s.contains("} else forEachMarkedLine9448(file, skip9448, SEEN_MARK_9448, row)"))
+        assertTrue(s.contains("lines += forEachMarkedLineRange10010(file, from, end, 0, SEEN_MARK_9448, row)"))
         assertTrue(s.contains("val o = seenRow9448(line) ?: org.json.JSONObject(line)"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt").readText().contains("decisionEvidence8397 || decisionAsk9448 || mint in pinnedMints7807()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9448."))

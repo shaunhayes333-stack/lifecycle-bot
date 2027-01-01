@@ -15227,6 +15227,35 @@
           "approval": "Owner 31 Dec 2026: \"what other memory and CPU heavy processes should be flipped?\""
         }
       ]
+    },
+    {
+      "id": "R638_THE_SEEN_SEED_READS_ITS_TAIL_10010",
+      "rule": "While the dataset is within DATASET_MAX_LINES, seedSeen9204 restores its records and book from a checkpoint bound to the file prefix digest, build and epochs, and reads only the rows after it, in order; otherwise the whole file as before.",
+      "owner": "Owner 31 Dec 2026: \"what other memory and CPU heavy processes should be flipped?\"",
+      "evidence": "5.0.10004 report: edgeSeenSeed9204 own 360 MB, 21.7 s inside the model load, growing with the file.",
+      "datamap": "## 5.0.10010. The edge model's seen seed reads only the rows appended since its checkpoint (R638)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt",
+          "contains": "val c = DatasetSeedCheckpoint9043.restore(ckpt, file, policy) { input -> readSeen10010(input, buckets, seed) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt",
+          "contains": "lines += forEachMarkedLineRange10010(file, from, end, 0, SEEN_MARK_9448, row)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt",
+          "contains": "} else forEachMarkedLine9448(file, skip9448, SEEN_MARK_9448, row)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10010",
+          "change": "Added.",
+          "datamap": "## 5.0.10010. The edge model's seen seed reads only the rows appended since its checkpoint (R638)",
+          "approval": "Owner 31 Dec 2026: \"what other memory and CPU heavy processes should be flipped?\""
+        }
+      ]
     }
   ]
 }

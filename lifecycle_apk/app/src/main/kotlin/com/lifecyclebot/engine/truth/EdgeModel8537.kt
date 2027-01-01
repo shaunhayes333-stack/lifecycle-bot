@@ -1382,7 +1382,7 @@ object EdgeModel8537 {
         //    checks read (seenRow9448; a line the light reader cannot read whole falls back to the full parse).
         val total9448 = countLines8863(file)
         val skip9448 = (total9448 - DATASET_MAX_LINES).coerceAtLeast(0)
-        forEachMarkedLine9448(file, skip9448, SEEN_MARK_9448) row@{ line ->
+        val row: (String) -> Unit = row@{ line ->
             try {
                 if (refusedUnparsed8863(line)) return@row
                 val o = seenRow9448(line) ?: org.json.JSONObject(line)
@@ -1392,13 +1392,78 @@ object EdgeModel8537 {
                 }
             } catch (_: Throwable) {}
         }
+        // V5.0.10010 (R638) — while the whole file is the window (at most DATASET_MAX_LINES lines: no skip), the seed of the
+        // rows up to the last complete line is kept beside the dataset (DatasetSeedCheckpoint9043: the file's prefix digest,
+        // this build's version and the epochs), and a start reads only the rows appended since: the same rows through the
+        // same checks in the same order. A trimmed or longer file, another build or a failed check reads it all as before.
+        // 1 Jan 13:57 report (5.0.10004): edgeSeenSeed9204 own=360 MB, 21.7 s, inside the model load.
+        var state10010 = "cold"
+        if (skip9448 == 0) {
+            val ckpt = File(file.parentFile, SEEN_CHECKPOINT_10010)
+            val policy = seenPolicy10010()
+            var from = 0L; var lines = 0L
+            try {
+                val c = DatasetSeedCheckpoint9043.restore(ckpt, file, policy) { input -> readSeen10010(input, buckets, seed) }
+                if (c != null && c.lines <= DATASET_MAX_LINES) { from = c.offset; lines = c.lines; used = c.accepted.toInt(); state10010 = "restored" }
+                else { buckets.clear(); seed.clear() }
+            } catch (e: Throwable) {
+                buckets.clear(); seed.clear(); used = 0; from = 0L; lines = 0L; state10010 = "rebuild"
+                if (e is InterruptedException) { Thread.currentThread().interrupt(); throw e }
+            }
+            val end = DatasetSeedCheckpoint9043.completePrefix(file)
+            lines += forEachMarkedLineRange10010(file, from, end, 0, SEEN_MARK_9448, row)
+            if (end > from && lines <= DATASET_MAX_LINES) try {
+                DatasetSeedCheckpoint9043.save(ckpt, file, policy, DatasetSeedCheckpoint9043.Cursor(end, lines, 0L, used.toLong(), used.toLong())) { out ->
+                    writeSeen10010(out, buckets, seed)
+                }
+                state10010 += "/saved"
+            } catch (e: Throwable) {
+                state10010 += "/saveFailed:${e.javaClass.simpleName}"
+                if (e is InterruptedException) { Thread.currentThread().interrupt(); throw e }
+            }
+            forEachMarkedLineRange10010(file, end, Long.MAX_VALUE, 0, SEEN_MARK_9448, row)   // an in-progress last line, as before
+        } else forEachMarkedLine9448(file, skip9448, SEEN_MARK_9448, row)
         val seen = total9448
         synchronized(this) {
             seen9204.clear()
             seen9204.putAll(buckets)
         }
-        seenSeed9204 = "seeded:$used/$seen"
+        seenSeed9204 = "seeded:$used/$seen checkpoint10010=$state10010"
     }
+
+    private const val SEEN_CHECKPOINT_10010 = "seen_seed_10010.bin"
+    private fun seenPolicy10010(): String = "seen=10010;build=${try { com.lifecyclebot.BuildConfig.VERSION_NAME } catch (_: Throwable) { "?" }};" +
+        "edge=$MODEL_EPOCH_8642;venue=$VENUE_SCOPE_EPOCH_8660;epoch=${LearningEpoch8164.epochMs8164()};max=$DATASET_MAX_LINES"
+
+    /** V5.0.10010 — every field of each seen record and the observation book, in their iteration order. */
+    internal fun writeSeen10010(out: java.io.DataOutputStream, buckets: Map<String, Oos>, seed: EdgeObservationBook9645) {
+        out.writeInt(buckets.size)
+        for ((k, o) in buckets) {
+            out.writeUTF(k)
+            out.writeInt(o.selN); out.writeDouble(o.selSum); out.writeDouble(o.selSq); out.writeInt(o.selWin)
+            out.writeInt(o.allN); out.writeDouble(o.allSum); out.writeInt(o.negN); out.writeDouble(o.negSum)
+            out.writeInt(o.refN); out.writeDouble(o.refSum); out.writeDouble(o.refSq)
+            out.writeInt(o.keepN); out.writeDouble(o.keepSum); out.writeDouble(o.keepSq)
+            out.writeInt(o.tierN.size); for (t in o.tierN.indices) { out.writeInt(o.tierN[t]); out.writeDouble(o.tierSum[t]); out.writeDouble(o.tierSq[t]) }
+        }
+        seed.write(out)
+    }
+
+    internal fun readSeen10010(input: java.io.DataInputStream, buckets: MutableMap<String, Oos>, seed: EdgeObservationBook9645) {
+        buckets.clear()
+        repeat(DatasetSeedCheckpoint9043.count(input)) {
+            val k = input.readUTF(); val o = Oos()
+            o.selN = input.readInt(); o.selSum = input.readDouble(); o.selSq = input.readDouble(); o.selWin = input.readInt()
+            o.allN = input.readInt(); o.allSum = input.readDouble(); o.negN = input.readInt(); o.negSum = input.readDouble()
+            o.refN = input.readInt(); o.refSum = input.readDouble(); o.refSq = input.readDouble()
+            o.keepN = input.readInt(); o.keepSum = input.readDouble(); o.keepSq = input.readDouble()
+            require(input.readInt() == o.tierN.size) { "seen tiers changed" }
+            for (t in o.tierN.indices) { o.tierN[t] = input.readInt(); o.tierSum[t] = input.readDouble(); o.tierSq[t] = input.readDouble() }
+            buckets[k] = o
+        }
+        seed.restore(input)
+    }
+
     // ── V5.0.9448 §THE_SEEN_SEED_READS_ONLY_WHAT_IT_USES ──
     /** The seen marker's bytes (ASCII): a line without them is not decoded. */
     internal val SEEN_MARK_9448: ByteArray = ("\"" + LabelSight9204.FIELD_9204 + "\":true").toByteArray(Charsets.US_ASCII)
@@ -1486,17 +1551,28 @@ object EdgeModel8537 {
      * last unterminated line counts), decoded (UTF-8) and handed to [consume] only when their bytes hold [mark].
      */
     internal fun forEachMarkedLine9448(file: File, skip: Int, mark: ByteArray, consume: (String) -> Unit) {
+        forEachMarkedLineRange10010(file, 0L, Long.MAX_VALUE, skip, mark, consume)
+    }
+
+    /**
+     * V5.0.10010 — [forEachMarkedLine9448] over the bytes from [fromByte] (a line start) up to [toByte]: the same line
+     * splitting and the same decode; answers the lines it passed (skipped or not).
+     */
+    internal fun forEachMarkedLineRange10010(file: File, fromByte: Long, toByte: Long, skip: Int, mark: ByteArray, consume: (String) -> Unit): Long {
         var line = ByteArray(8_192); var len = 0
-        var index = 0; var afterCr = false; var partial = false
+        var index = 0L; var afterCr = false; var partial = false
         fun emit() {
             if (index++ >= skip && holds9448(line, 0, len, mark)) consume(String(line, 0, len, Charsets.UTF_8))
             len = 0; partial = false
         }
         val buf = ByteArray(1 shl 16)
-        file.inputStream().use { input ->
-            while (true) {
-                val r = input.read(buf)
+        java.io.FileInputStream(file).use { input ->
+            if (fromByte > 0L) input.channel.position(fromByte)
+            var remaining = if (toByte == Long.MAX_VALUE) Long.MAX_VALUE else (toByte - fromByte).coerceAtLeast(0L)
+            while (remaining > 0L) {
+                val r = input.read(buf, 0, minOf(buf.size.toLong(), remaining).toInt())
                 if (r < 0) break
+                if (remaining != Long.MAX_VALUE) remaining -= r
                 for (k in 0 until r) {
                     val b = buf[k]
                     if (b == 10.toByte()) { if (!afterCr) emit(); afterCr = false; continue }
@@ -1508,6 +1584,7 @@ object EdgeModel8537 {
             }
         }
         if (partial) emit()
+        return index
     }
 
     internal fun seenLine9204(): String {

@@ -1996,3 +1996,6 @@ Coins: wait EcWZCR -7.0 %, 6QQwDT -21.6 %; buy JDwf31 +85.5 %, Ho6Q8Q +14.3 %.
 
 ## R637. The launch replay grades its exits without an object per exit (5.0.10009)
 LaunchReplay8744 grades every rule through exitNetRaw10009 and stats10009 on unboxed arrays, answer for answer and in order the same as exitNet8754 and stats8748 before it. Owner, 31 Dec 2026: "what other memory and CPU heavy processes should be flipped?" Test: Aate10009UnboxedExitsTest.
+
+## R638. The edge model's seen seed reads only the rows appended since its checkpoint (5.0.10010)
+While the labelled dataset is within DATASET_MAX_LINES, EdgeModel8537.seedSeen9204 restores the seen records and observation book of its last complete line from a checkpoint bound to the file's prefix digest, the build and the epochs, and reads only the rows after it, in order; anything else reads the whole file as before. Owner, 31 Dec 2026: "what other memory and CPU heavy processes should be flipped?" Test: Aate10010SeenSeedCheckpointTest.
