@@ -1,12 +1,15 @@
 {
-  "version": "5.0.10008",
-  "baseline": "90f0786aeef066e5705af72b6f0d9e2ac77a2754",
+  "version": "5.0.10009",
+  "baseline": "4d3abd91bd2ea6824090214e838851b3eaa34e60",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "CORE stops buying coins minutes old at their own top on thin buying (EcWZCR, 6QQwDT) and keeps buying the ones that had real buying (JDwf31, Ho6Q8Q), on a bar that learns from CORE's own closes.",
-  "authority": "Owner 1 Jan 2027: 'build bith' (answering the CORE check question: an 8 SOL bar and a per-coin bar); 'its slipped backwards' on 5.0.10004. New R415.",
+  "hypothesis": "The launch replay's own allocation falls by the exits' and stats' boxing, with the same results.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "A young CORE coin at its top with under the bar bought in its minute waits; if its buying comes it is bought on a later look.",
-    "Ho6Q8Q cleared the 8 SOL start by 0.07 SOL; the learned bar on the four named closes is 6.8 SOL."
+    "A result order change between rules that tie: the values go into the same kind of map in the same order"
   ],
   "metrics": {
     "discovery": {
@@ -34,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Staged receipts ride with the next checkpoint; the shadow checkpoint keeps 9407's distance.",
-      "measure": "cortexCloseCommit runs and allocMB; closeCommits8818 encoded; CORTEX_STAGED_RETIRED_10004; CORTEX_SHADOW_HELD_FOR_GAP_10004; GC blocking.",
-      "acceptance": "cortexCloseCommit runs fall from ~28 to a few per 13 minutes; allocMB falls in proportion.",
-      "missing": "No phone run of 5.0.10004 exists."
+      "mechanism": "Unboxed exits and stats in the replay's grading.",
+      "measure": "jobCost8813 launchReplay own MB and wall ms.",
+      "acceptance": "launchReplay own MB falls by a few hundred MB per run.",
+      "missing": "No phone run of 5.0.10009 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -53,8 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -65,24 +67,25 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10006FloorRoomTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10008CoreYoungTopTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10009UnboxedExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8748HonestReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8756SmartMoneyAndFastExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8854LifecycleExitReplayTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8754BaseFamilyTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10008CoreYoungTopTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10008CoreYoungTopTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10009UnboxedExitsTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "1cf6a2563a65d0c4d6a720ebef990a6fce8dc62e1ec8a8e8d8d9ff4199e2c69d",
+    "tested_change": "17cc069ff1a2c776073e9eca4cb52929fbe2c0de0087af131e85cd92d30ccc87",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate10008CoreYoungTopTest: the six coins on their own buy reads, the bar's learning, the samples it reads.",
-    "No phone run of 5.0.10008 exists."
+    "Desktop: 360,000 exits and 5,000 stats lists bit-identical; 4.8 MB per 36,000 exits before, none after.",
+    "No phone run of 5.0.10009 exists."
   ]
 }

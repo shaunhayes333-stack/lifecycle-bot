@@ -15198,6 +15198,35 @@
           "approval": "Owner 1 Jan 2027: 'build bith' (answering the CORE check question: an 8 SOL bar and a per-coin bar); 'its slipped backwards' on 5.0.10004"
         }
       ]
+    },
+    {
+      "id": "R637_THE_REPLAY_GRADES_UNBOXED_10009",
+      "rule": "LaunchReplay8744 grades every rule through exitNetRaw and stats on unboxed arrays, answer for answer and in order the same as exitNet8754 and stats8748 before it.",
+      "owner": "Owner 31 Dec 2026: \"what other memory and CPU heavy processes should be flipped?\"",
+      "evidence": "5.0.10004 report: launchReplay own 749 MB a run; desktop: 133 bytes an exit before, none after; 360,000 exits and 5,000 stats lists bit-identical.",
+      "datamap": "## 5.0.10009. The launch replay grades its exits without an object per exit (R637)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "val v = runRaw10009(x, i, rules[ri], costPct)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "return merged.mapNotNull { (r, v) -> stats10009(r, v) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "exitNetRaw10009(x, e, ladder, takeX, stopPx, timeStopMs, costPct).takeUnless { it.isNaN() && !(x.p[e] > 0.0) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10009",
+          "change": "Added.",
+          "datamap": "## 5.0.10009. The launch replay grades its exits without an object per exit (R637)",
+          "approval": "Owner 31 Dec 2026: \"what other memory and CPU heavy processes should be flipped?\""
+        }
+      ]
     }
   ]
 }

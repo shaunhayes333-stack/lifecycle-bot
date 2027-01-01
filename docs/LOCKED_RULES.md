@@ -1993,3 +1993,6 @@ Before: under +20 % a live coin's floor sat at net break even plus 0.5 (R229) an
 Owner, 1 Jan 2027: "build bith" (the 8 SOL check and a bar set from each coin's own history), after "its slipped backwards".
 Before: CORE bought a coin minutes old at its own top on any buying; R311 could not judge a coin with no pace of its own. After: it waits until the coin's flow minute holds the learned bar of SOL bought (8 SOL to start).
 Coins: wait EcWZCR -7.0 %, 6QQwDT -21.6 %; buy JDwf31 +85.5 %, Ho6Q8Q +14.3 %.
+
+## R637. The launch replay grades its exits without an object per exit (5.0.10009)
+LaunchReplay8744 grades every rule through exitNetRaw10009 and stats10009 on unboxed arrays, answer for answer and in order the same as exitNet8754 and stats8748 before it. Owner, 31 Dec 2026: "what other memory and CPU heavy processes should be flipped?" Test: Aate10009UnboxedExitsTest.

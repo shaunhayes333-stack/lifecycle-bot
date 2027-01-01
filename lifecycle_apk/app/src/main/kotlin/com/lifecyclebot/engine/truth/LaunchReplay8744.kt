@@ -227,6 +227,14 @@ object LaunchReplay8744 {
         return exitNet8754(x, e, rule.ladder, rule.takeX, entry * (1.0 - rule.stopPct / 100.0), TIME_STOP_MS, costPct)
     }
 
+    /** V5.0.10009 — [run8748] unboxed: NaN where it answers null (the entry print had no price). */
+    private fun runRaw10009(x: Path8748, trig: Int, rule: Rule, costPct: Double): Double {
+        val e = stateAt(x.t, trig, x.t[trig] + rule.delayMs)
+        val entry = x.p[e]
+        if (!(entry > 0.0)) return Double.NaN
+        return exitNetRaw10009(x, e, rule.ladder, rule.takeX, entry * (1.0 - rule.stopPct / 100.0), TIME_STOP_MS, costPct)
+    }
+
     /** V5.0.8755 — StrategyLab8755: one launch rule (any parameters, not only the grid's) on one path, or null when it never fired. */
     internal fun simulateRule8755(x: Path8748, rule: Rule, solUsd: Double, costPct: Double): Double? {
         if (x.t.isEmpty()) return null
@@ -294,7 +302,72 @@ object LaunchReplay8744 {
         peakMult >= 1.0 + com.lifecyclebot.engine.RunnerDoctrine8584.TRAIL_ARM_PEAK_PCT_8630 / 100.0 &&
             pxMult <= com.lifecyclebot.engine.RunnerDoctrine8584.lineWithStop8719(peakMult, stopPct)
 
-    internal fun exitNet8754(x: Path8748, e: Int, ladder: Ladder, takeX: Double, stopPx: Double, timeStopMs: Long, costPct: Double): Double? {
+    internal fun exitNet8754(x: Path8748, e: Int, ladder: Ladder, takeX: Double, stopPx: Double, timeStopMs: Long, costPct: Double): Double? =
+        exitNetRaw10009(x, e, ladder, takeX, stopPx, timeStopMs, costPct).takeUnless { it.isNaN() && !(x.p[e] > 0.0) }
+
+    /** V5.0.10009 — a ladder's rungs as two unboxed arrays, built once per tier list (DOCTRINE, R10_LINE, LIFECYCLE, SCALE_OUT). */
+    private class Rungs10009(val src: Any, val mult: DoubleArray, val frac: DoubleArray)
+    @Volatile private var doctrineRungs10009: Rungs10009? = null
+    private val scaleOutRungs10009 = Rungs10009(Unit, doubleArrayOf(3.0, 6.0, 12.0), doubleArrayOf(0.25, 0.25, 0.25))
+    private val lifecycleRungs10009: Rungs10009 by lazy {
+        Rungs10009(LIFECYCLE_RUNGS_8854, DoubleArray(LIFECYCLE_RUNGS_8854.size) { LIFECYCLE_RUNGS_8854[it].first },
+            DoubleArray(LIFECYCLE_RUNGS_8854.size) { LIFECYCLE_RUNGS_8854[it].second })
+    }
+    private fun doctrineArrays10009(): Rungs10009 {
+        val rungs = doctrineRungs8873()
+        doctrineRungs10009?.let { if (it.src === rungs) return it }
+        return Rungs10009(rungs, DoubleArray(rungs.size) { rungs[it].first }, DoubleArray(rungs.size) { rungs[it].second }).also { doctrineRungs10009 = it }
+    }
+
+    /**
+     * V5.0.10009 (R637) — [exitNet8754] without an object per exit: the same walk, the same arithmetic in the same order, the
+     * rungs read from unboxed arrays (HALF_TRAIL and MOONBAG take [takeX] in place), and NaN where the old one answered null.
+     * The launch replay grades about 1.7 million exits a run (1 Jan 13:57 report: launchReplay own 749 MB); each built a rung
+     * list, its pairs and a boxed result. Kept beside it for the test: [exitNet8754Before10009].
+     */
+    internal fun exitNetRaw10009(x: Path8748, e: Int, ladder: Ladder, takeX: Double, stopPx: Double, timeStopMs: Long, costPct: Double): Double {
+        val t = x.t; val p = x.p
+        val entry = p[e]
+        if (!(entry > 0.0)) return Double.NaN
+        val lifecycle = ladder == Ladder.LIFECYCLE
+        val floorPx = if (lifecycle) entry * (1.0 - com.lifecyclebot.engine.LifecycleHold8065.FLOOR_PCT / 100.0) else stopPx
+        val table: Rungs10009? = when (ladder) {
+            Ladder.DOCTRINE, Ladder.R10_LINE -> doctrineArrays10009()
+            Ladder.SCALE_OUT -> scaleOutRungs10009
+            Ladder.LIFECYCLE -> lifecycleRungs10009
+            Ladder.HALF_TRAIL, Ladder.MOONBAG -> null
+        }
+        val nRungs = table?.mult?.size ?: if (ladder == Ladder.HALF_TRAIL) 1 else 2
+        val trailPct = when (ladder) { Ladder.HALF_TRAIL -> TRAIL_PCT; Ladder.DOCTRINE -> 45.0; Ladder.R10_LINE -> 45.0; Ladder.MOONBAG -> 60.0; Ladder.SCALE_OUT -> 50.0; Ladder.LIFECYCLE -> Double.NaN }
+        val r10 = ladder == Ladder.R10_LINE
+        val r10Stop = (1.0 - stopPx / entry) * 100.0
+        var held = 1.0; var banked = 0.0; var peak = entry; var tookFirst = false
+        var nextRung = 0
+        for (k in e + 1 until t.size) {
+            val px = p[k]
+            if (px > peak) peak = px
+            while (nextRung < nRungs) {
+                val mult = if (table != null) table.mult[nextRung] else if (nextRung == 0) takeX else 10.0
+                if (!(px >= entry * mult * (1.0 - 1e-9))) break
+                val frac = if (table != null) table.frac[nextRung] else if (nextRung == 0) 0.5 else 0.3
+                val sell = minOf(frac, held)
+                banked += sell * (p[stateAt(t, k, t[k] + SELL_DELAY_MS_8748)] / entry - 1.0); held -= sell; nextRung++; tookFirst = true
+            }
+            val stopHit = (lifecycle || !tookFirst) && px <= floorPx
+            val trailHit = if (lifecycle) com.lifecyclebot.engine.LifecycleHold8065.peakGiveback8065((peak / entry - 1.0) * 100.0, (px / entry - 1.0) * 100.0)
+                else tookFirst && px <= peak * (1.0 - trailPct / 100.0)
+            val timeHit = !lifecycle && !tookFirst && t[k] - t[e] >= timeStopMs && peak < entry * 1.2
+            val lineHit = r10 && !tookFirst && r10LineHit9360(peak / entry, px / entry, r10Stop)
+            if (stopHit || trailHit || timeHit || lineHit || held <= 1e-9) {
+                if (held > 1e-9) banked += held * (p[stateAt(t, k, t[k] + SELL_DELAY_MS_8748)] / entry - 1.0)
+                held = 0.0; break
+            }
+        }
+        if (held > 0.0) banked += held * (p.last() / entry - 1.0)
+        return banked * 100.0 - (if (costPct.isFinite()) costPct else 0.0)
+    }
+
+    internal fun exitNet8754Before10009(x: Path8748, e: Int, ladder: Ladder, takeX: Double, stopPx: Double, timeStopMs: Long, costPct: Double): Double? {
         val t = x.t; val p = x.p
         val entry = p[e]
         if (!(entry > 0.0)) return null
@@ -346,7 +419,29 @@ object LaunchReplay8744 {
     }
 
     /** Pure: n, mean, SE, median, the mean and SE without the three best, and the win / 2x / 10x / 50x shares. */
-    internal fun stats8748(rule: Rule, v: List<Double>): Result? {
+    internal fun stats8748(rule: Rule, v: List<Double>): Result? = stats10009(rule, v.toDoubleArray())
+
+    /** V5.0.10009 — [stats8748Before10009] on an unboxed array: the same sort order, sums in the same order, the same shares. */
+    internal fun stats10009(rule: Rule, v: DoubleArray): Result? {
+        if (v.size < 2) return null
+        val s = v.copyOf(); java.util.Arrays.sort(s)
+        fun meanSe(n: Int): Pair<Double, Double> {
+            if (n < 2) return Double.NaN to Double.NaN
+            var sum = 0.0; for (q in 0 until n) sum += s[q]
+            val m = sum / n
+            var sq = 0.0; for (q in 0 until n) sq += (s[q] - m) * (s[q] - m)
+            return m to kotlin.math.sqrt(sq / (n - 1)) / kotlin.math.sqrt(n.toDouble())
+        }
+        val (m, se) = meanSe(s.size)
+        val (m3, se3) = meanSe((s.size - 3).coerceAtLeast(0))
+        val med = if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2.0
+        var win = 0; var two = 0; var ten = 0; var fifty = 0
+        for (d in s) { if (d > 0.0) win++; if (d >= 100.0) two++; if (d >= 900.0) ten++; if (d >= 4_900.0) fifty++ }
+        val n = s.size.toDouble()
+        return Result(rule, s.size, m, se, win / n, two / n, ten / n, med, m3, se3, fifty / n)
+    }
+
+    internal fun stats8748Before10009(rule: Rule, v: List<Double>): Result? {
         if (v.size < 2) return null
         val s = v.sorted()
         fun meanSe(x: List<Double>): Pair<Double, Double> {
@@ -402,7 +497,8 @@ object LaunchReplay8744 {
 
     /** Each rule's result over the launches, best first: n >= MIN_N, then the ex-top-3 mean less its SE. */
     private fun evaluate8748(launches: List<Path8748>, solUsd: Double, costPct: Double, rules: List<Rule> = GRID): List<Result> {
-        val values = HashMap<Rule, ArrayList<Double>>()
+        // V5.0.10009 (R637) — each rule's values in its own unboxed array, in the order they were graded
+        val values = arrayOfNulls<DoubleArray>(rules.size); val counts = IntArray(rules.size); val order = IntArray(rules.size); var seen = 0
         val triggers = rules.map { Triple(it.capUsd, it.minBuys, it.totalBuys) }.distinct()
         // V5.0.9361 — each rule's trigger index once, and one IntArray of trigger results per launch: the same triggers and the
         // same results in the same order, without a Triple and a map entry per launch per rule (about 4.2 M per run on 5.0.9352)
@@ -413,11 +509,19 @@ object LaunchReplay8744 {
             for (j in triggers.indices) { val (c, b, tot) = triggers[j]; trig[j] = trigger8748(x, c, b, solUsd, tot) }
             forTriggeredRules9764(ruleTrig9361, trig) { ri, i ->
                 com.lifecyclebot.engine.JobCost8813.cooperate9043()
-                val r = rules[ri]
-                run8748(x, i, r, costPct)?.let { values.getOrPut(r) { ArrayList() }.add(it) }
+                val v = runRaw10009(x, i, rules[ri], costPct)
+                if (!v.isNaN() || x.p[stateAt(x.t, i, x.t[i] + rules[ri].delayMs)] > 0.0) {
+                    var a = values[ri]
+                    if (a == null) { a = DoubleArray(16); values[ri] = a; order[seen++] = ri }
+                    else if (counts[ri] == a.size) { a = a.copyOf(a.size * 2); values[ri] = a }
+                    a[counts[ri]++] = v
+                }
             }
         }
-        return values.mapNotNull { (r, v) -> stats8748(r, v) }
+        // one entry per distinct rule, as the map had (a repeated rule pooled its values under one key)
+        val merged = HashMap<Rule, DoubleArray>()   // the same insertion order into the same kind of map: the same iteration order
+        for (q in 0 until seen) { val ri = order[q]; val part = values[ri]!!.copyOf(counts[ri]); merged[rules[ri]] = merged[rules[ri]]?.let { it + part } ?: part }
+        return merged.mapNotNull { (r, v) -> stats10009(r, v) }
             .sortedWith(compareByDescending<Result> { it.n >= MIN_N }.thenByDescending { (it.exTop3 - it.exTop3Se).takeIf { d -> d.isFinite() } ?: -1e18 })
     }
 
