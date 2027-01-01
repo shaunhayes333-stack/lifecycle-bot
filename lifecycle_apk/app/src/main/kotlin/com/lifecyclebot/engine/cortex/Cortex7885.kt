@@ -2697,6 +2697,10 @@ object Cortex7885 {
         val now8377 = System.currentTimeMillis()
         if (!shadowFlushDue8402(shadowReady8372.values.toList(), observationTerminals8395.size, now8377 - shadowFlushedAtMs8377,
                 forwardLearned8404.size, forwardReady8404.size)) { inc("CORTEX_SHADOW_FLUSH_COALESCED_8377"); return true }
+        // V5.0.10004 — a shadow checkpoint is a whole-graph encode like any other: it keeps 9407's distance from the last one
+        // (the next periodic snapshot or close batch usually carries these receipts first and retires them, retireStaged10004).
+        if (shadowHeldForGap10004(shadowReady8372.size + observationTerminals8395.size + forwardReady8404.size,
+                sinceWholeGraphMs10004())) { inc("CORTEX_SHADOW_HELD_FOR_GAP_10004"); return true }
         if (!loaded || !LearningPersistence.ready()) return false
         // A label/shadow tick must keep observing prices while a multi-MB checkpoint runs.
         // Scheduling is not a durable ACK: producers still consult their exact stored receipt.
@@ -2718,39 +2722,69 @@ object Cortex7885 {
 
     private fun flushShadowOutcomesBlocking8403(): Boolean {
         shadowFlushedAtMs8377 = System.currentTimeMillis()
-            val batch = shadowReady8372.entries.map { it.key to it.value }
-            val unavailable8395 = observationTerminals8395.toMap()
-            val forward8404 = forwardReady8404.toMap()
-            if (batch.isEmpty() && unavailable8395.isEmpty() && forward8404.isEmpty()) return true
-            val receipts = HashMap<String, String>(unavailable8395)
-            receipts.putAll(forward8404)
-            val trained = HashMap<String, String>()
-            for ((id, terminal) in batch) {
-                receipts["CORTEX_SHADOW_RECEIPT_8372|$id"] = "{\"committed\":true}"
-                if (terminal.learned) {
-                    listOf(terminal.shadowId, terminal.labelId, terminal.trainedId).filter { it.isNotBlank() }.forEach { trained[it] = "SHADOW_EXIT" }
-                } else if (terminal.trainedId.isNotBlank()) trained[terminal.trainedId] = "FORWARD"
+        if (shadowReady8372.isEmpty() && observationTerminals8395.isEmpty() && forwardReady8404.isEmpty()) return true
+        // V5.0.10004 — the snapshot encoder writes every staged shadow, training, forward and observation receipt
+        // (staged10004) in the checkpoint's own transaction, and the commit retires exactly what it captured.
+        val started = System.nanoTime()
+        val durable = durableCloseCommit8198("CORTEX_SHADOW_BATCH_8372|${java.util.UUID.randomUUID()}")
+        if (!durable) return false
+        val duration8386 = (System.nanoTime() - started) / 1_000_000L
+        counters.computeIfAbsent("SHADOW_CHECKPOINT_MS_8372") { AtomicLong(0) }.set(duration8386)
+        counters.computeIfAbsent("SHADOW_CHECKPOINT_MAX_MS_8386") { AtomicLong(0) }.updateAndGet { maxOf(it, duration8386) }
+        return true
+    }
+
+    // ── V5.0.10004 §A_CHECKPOINT_RETIRES_WHAT_IT_CARRIED — 1 Jan 06:14 report (5.0.9986, 784 s up): 28 whole-graph encodes
+    //    (cortexCloseCommit runs=28, 5,656 MB allocated, up to 93 s each; books 4.5 MB + pending 7.4 MB + grades 1.3 MB of
+    //    text per encode), 25 of them shadow checkpoints (closeCommits8818 encoded=25, batches9031=3): the shadow batch went
+    //    through the close commit, which keeps no distance from the last encode (9407's five minutes covered periodic
+    //    snapshots and close batches only), and SHADOW_CHECKPOINT_MAX_MS_8386 reached 140 s. Every snapshot already wrote the
+    //    shadow and forward receipts staged at its capture, yet nothing retired them, so the shadow flush encoded the whole
+    //    graph again to write them a second time. Now the encoder also writes the staged observation terminals, every
+    //    committed checkpoint (periodic, close batch, shadow) retires exactly the staged entries it captured, and a shadow
+    //    checkpoint waits [WRITE_GAP_MIN_MS_9407] after the last whole-graph encode unless [SHADOW_GAP_BYPASS_10004] are
+    //    staged. Nothing is acknowledged before its receipt is durable; outcomes wait in the producers' durable outboxes. ──
+    internal const val SHADOW_GAP_BYPASS_10004 = 4096
+
+    /** Pure: does a shadow checkpoint with [staged] receipts wait, [sinceLastEncodeMs] after the last whole-graph encode (<0: none yet)? */
+    internal fun shadowHeldForGap10004(staged: Int, sinceLastEncodeMs: Long): Boolean =
+        staged < SHADOW_GAP_BYPASS_10004 && sinceLastEncodeMs in 0L until WRITE_GAP_MIN_MS_9407
+
+    private fun sinceWholeGraphMs10004(nowNanos: Long = System.nanoTime()): Long {
+        val ended = lastFullEncodeEndNanos9045
+        return if (ended == 0L) -1L else ((nowNanos - ended) / 1_000_000L).coerceAtLeast(0L)
+    }
+
+    /** The staged receipts one encoder captured under the Cortex lock; read by its committer under [persistLock8325]. */
+    internal class Staged10004(val shadow: List<Pair<String, CortexOutcomeBook8372.Terminal8372>>,
+                               val observation: Map<String, String>, val forward: Map<String, String>)
+    @Volatile private var staged10004: Staged10004? = null
+
+    /** Pure: the training receipts a staged shadow batch owns (id -> kind), as the shadow checkpoint wrote them. */
+    internal fun trainedOf10004(shadow: List<Pair<String, CortexOutcomeBook8372.Terminal8372>>): Map<String, String> {
+        val trained = LinkedHashMap<String, String>()
+        for ((_, terminal) in shadow) {
+            if (terminal.learned) listOf(terminal.shadowId, terminal.labelId, terminal.trainedId).filter { it.isNotBlank() }.forEach { trained[it] = "SHADOW_EXIT" }
+            else if (terminal.trainedId.isNotBlank()) trained[terminal.trainedId] = "FORWARD"
+        }
+        return trained
+    }
+
+    /** After a committed checkpoint: retire exactly the staged entries its encoder captured (an entry changed since stays). */
+    private fun retireStaged10004(staged: Staged10004?) {
+        if (staged == null) return
+        staged.observation.forEach { (key, value) -> observationTerminals8395.remove(key, value) }
+        staged.forward.forEach { (key, value) -> if (forwardReady8404.remove(key, value)) forwardLearned8404.remove(key) }
+        val trained = trainedOf10004(staged.shadow)
+        if (durableTraining8372.size + trained.size >= 16_000) durableTraining8372.clear()
+        durableTraining8372.putAll(trained)
+        if (staged.shadow.isNotEmpty()) synchronized(this) {
+            for ((id, terminal) in staged.shadow) if (shadowReady8372.remove(id, terminal)) {
+                shadowPending8372.remove(id); shadowCtx8372.remove(id)
+                outcomeBook8372.retireAcknowledged8372(id, trainingOwnershipDurable = true)
             }
-            trained.forEach { (id, kind) -> receipts[TRAINING_RECEIPT_8372 + id] = org.json.JSONObject().put("kind", kind).toString() }
-            val started = System.nanoTime()
-            val durable = durableCloseCommit8198("CORTEX_SHADOW_BATCH_8372|${java.util.UUID.randomUUID()}", receipts)
-            if (!durable) return false
-            unavailable8395.forEach { (key,value) -> observationTerminals8395.remove(key,value) }
-            forward8404.forEach { (key,value) ->
-                if (forwardReady8404.remove(key,value)) forwardLearned8404.remove(key)
-            }
-            val duration8386 = (System.nanoTime() - started) / 1_000_000L
-            counters.computeIfAbsent("SHADOW_CHECKPOINT_MS_8372") { AtomicLong(0) }.set(duration8386)
-            counters.computeIfAbsent("SHADOW_CHECKPOINT_MAX_MS_8386") { AtomicLong(0) }.updateAndGet { maxOf(it, duration8386) }
-            if (durableTraining8372.size + trained.size >= 16_000) durableTraining8372.clear()
-            durableTraining8372.putAll(trained)
-            synchronized(this) {
-                for ((id, terminal) in batch) if (shadowReady8372.remove(id, terminal)) {
-                    shadowPending8372.remove(id); shadowCtx8372.remove(id)
-                    outcomeBook8372.retireAcknowledged8372(id, trainingOwnershipDurable = true)
-                }
-            }
-            return true
+        }
+        if (staged.shadow.isNotEmpty() || staged.observation.isNotEmpty() || staged.forward.isNotEmpty()) inc("CORTEX_STAGED_RETIRED_10004")
     }
 
     /** Caller holds the model lock. All external delivery and checkpoint I/O are outside this section. */
@@ -2964,6 +2998,7 @@ object Cortex7885 {
             return false
         }
         synchronized(this) { for (id in capturedIds9045) { closeReceipts8198.add(id); uncommittedCloseGrades8198.remove(id); batchCommitted9031.add(id) } }
+        if (committed == LearningPersistence.Commit8090.COMMITTED) retireStaged10004(staged10004)   // V5.0.10004
         if (batchCommitted9031.size > 4096) batchCommitted9031.clear()
         closeBatches9031++; closesInBatches9031 += capturedIds9045.size
         inc("CORTEX_CLOSE_BATCH_COMMITTED_9031")
@@ -2998,9 +3033,12 @@ object Cortex7885 {
             val gradesEncoded8418: String? = if (encodeInLock8418) gradeBook8144.encode() else null
             val grades = if (encodeInLock8418) null else gradeBook8144.detached8386()
             val receipts = HashMap<String, String>()
-            receipts.putAll(forwardReady8404)
+            val staged = Staged10004(shadowReady8372.entries.map { it.key to it.value }, observationTerminals8395.toMap(), forwardReady8404.toMap())
+            staged10004 = staged   // V5.0.10004 — every encoder runs under persistLock8325; its committer retires these
+            receipts.putAll(staged.observation)
+            receipts.putAll(staged.forward)
             uncommittedCloseGrades8198.forEach { receipts[closeReceipt8198(it)] = "{\"committed\":true}" }
-            shadowReady8372.forEach { (id, terminal) ->
+            staged.shadow.forEach { (id, terminal) ->
                 receipts["CORTEX_SHADOW_RECEIPT_8372|$id"] = "{\"committed\":true}"
                 val kind = if (terminal.learned) "SHADOW_EXIT" else "FORWARD"
                 val ids = if (terminal.learned) listOf(terminal.shadowId, terminal.labelId, terminal.trainedId) else listOf(terminal.trainedId)
@@ -3075,6 +3113,7 @@ object Cortex7885 {
         val committed = LearningPersistence.commitOnce8090(receipt, blobs)
         snapshotDbMs8386 = (System.nanoTime() - dbAt) / 1_000_000
         lastFullEncodeEndNanos9045 = System.nanoTime()   // V5.0.9045 — monotonic retry deadline
+        if (committed == LearningPersistence.Commit8090.COMMITTED) retireStaged10004(staged10004)   // V5.0.10004
         return when (committed) {
             LearningPersistence.Commit8090.COMMITTED, LearningPersistence.Commit8090.ALREADY_COMMITTED -> true
             LearningPersistence.Commit8090.RETRY -> { inc("CORTEX_CLOSE_DURABLE_RETRY_8198"); false }
@@ -5632,7 +5671,8 @@ object Cortex7885 {
             val encode = snapshotEncoder8386(periodic = true) ?: return
             val blobs = encode()
             val dbAt = System.nanoTime()
-            if (!LearningPersistence.saveTogetherVerified8386(blobs)) inc("CHECKPOINT_RETRY_8386") else lastPeriodicSnapshotMs8429 = now8429
+            if (!LearningPersistence.saveTogetherVerified8386(blobs)) inc("CHECKPOINT_RETRY_8386")
+            else { lastPeriodicSnapshotMs8429 = now8429; retireStaged10004(staged10004) }   // V5.0.10004
             snapshotDbMs8386 = (System.nanoTime() - dbAt) / 1_000_000
             lastFullEncodeEndNanos9045 = System.nanoTime()   // V5.0.9045
 

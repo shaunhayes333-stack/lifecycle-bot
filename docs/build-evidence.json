@@ -1,11 +1,15 @@
 {
-  "version": "5.0.10003",
-  "baseline": "e4590bf7d88d043aa95a89df1eac5098c5a20295",
+  "version": "5.0.10004",
+  "baseline": "07c0b3d033a08ed625251aab64e66782b01c6427",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "5.0.9999's ReplayLaunches9999 compiles once its Entry class is internal; every build from 5.0.9999 failed compileReleaseKotlin on it alone.",
-  "authority": "Owner 28 Dec 2026: 'ensure we dont carry forward errors add the fix to the next build if not done already'. R635 unchanged.",
+  "hypothesis": "The Cortex stops encoding its whole graph for shadow receipts a snapshot already wrote: about 25 fewer whole-graph encodes in a 13-minute session.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "No change.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "Visibility only; no behaviour changes."
+    "A staged receipt retired by a snapshot that did not contain its learned state: staging happens after grading, both under the Cortex lock the encoder takes"
   ],
   "metrics": {
     "discovery": {
@@ -33,10 +37,10 @@
       "missing": "Full causal device evidence, independent per-mint counterfactual with actual executable quotes, matched fills and after-cost cash remain unavailable; no performance acceptance."
     },
     "speed": {
-      "mechanism": "Finished launches read once and kept outside the heap; spikes read in place.",
-      "measure": "jobCost8813 launchReplay own MB and wall ms; replayLaunches9999 kept against read; GC blocking in the heap log.",
-      "acceptance": "launchReplay own MB falls by most of its 739 MB; kept outnumbers read after the first run.",
-      "missing": "No phone run of 5.0.9999 exists."
+      "mechanism": "Staged receipts ride with the next checkpoint; the shadow checkpoint keeps 9407's distance.",
+      "measure": "cortexCloseCommit runs and allocMB; closeCommits8818 encoded; CORTEX_STAGED_RETIRED_10004; CORTEX_SHADOW_HELD_FOR_GAP_10004; GC blocking.",
+      "acceptance": "cortexCloseCommit runs fall from ~28 to a few per 13 minutes; allocMB falls in proportion.",
+      "missing": "No phone run of 5.0.10004 exists."
     },
     "profit_capture": {
       "mechanism": "No exit change. Per lot: replay each newly admitted big-coin trade against its own exits; protected winners' exits unchanged.",
@@ -52,11 +56,7 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -67,22 +67,24 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10001FloorVenueReadTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10002ReadTradesFirstTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10004CheckpointRetiresStagedTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8372ShadowLearningTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8403CheckpointProgressTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9031RunningCodeTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9407FewerWholeWritesTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReplayLaunches9999.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9999ReplayLaunchesTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10004CheckpointRetiresStagedTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "9be7e84181fb9f848c112bfb75287eb7269627c3176678488644afd228057c9b",
+    "tested_change": "d414a08702724d465a832387583fad999609b59ea95c8cb7b15d467182e3116f",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "CI run 53036021142 (5.0.10002): the only compile errors are ReplayLaunches9999.kt:31 and :33, both Entry."
+    "No phone run of 5.0.10004 exists."
   ]
 }

@@ -15069,6 +15069,39 @@
           "approval": "Owner 31 Dec 2026: 'id rather it miss a little than keep buying losers'; 1 Jan: 'now we just need to repeat those k8nda of winning trades hundreds of times'; coordinator 1 Jan: fix what admitted the losers, coin by coin"
         }
       ]
+    },
+    {
+      "id": "R636_A_CHECKPOINT_RETIRES_WHAT_IT_CARRIED_10004",
+      "rule": "Every Cortex snapshot writes the staged shadow, training, forward and observation receipts it captured; every committed checkpoint retires exactly those; a shadow checkpoint waits WRITE_GAP_MIN_MS_9407 after the last whole-graph encode unless SHADOW_GAP_BYPASS_10004 are staged.",
+      "owner": "Owner 31 Dec 2026: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\"",
+      "evidence": "5.0.9986 report: 28 whole-graph encodes in 784 s (5,656 MB), 25 of them shadow checkpoints; SHADOW_CHECKPOINT_MAX_MS_8386 140 s.",
+      "datamap": "## 5.0.10004. A Cortex checkpoint retires the staged receipts it carried, and a shadow checkpoint keeps five minutes from the last (R636)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "contains": "receipts.putAll(staged.observation)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "contains": "if (committed == LearningPersistence.Commit8090.COMMITTED) retireStaged10004(staged10004)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "contains": "else { lastPeriodicSnapshotMs8429 = now8429; retireStaged10004(staged10004) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "contains": "staged < SHADOW_GAP_BYPASS_10004 && sinceLastEncodeMs in 0L until WRITE_GAP_MIN_MS_9407"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10004",
+          "change": "Added.",
+          "datamap": "## 5.0.10004. A Cortex checkpoint retires the staged receipts it carried, and a shadow checkpoint keeps five minutes from the last (R636)",
+          "approval": "Owner 31 Dec 2026: \"definitely chokes out still.the report generation kills the bot completely  move it to rust\"; \"what other memory and CPU heavy processes should be flipped?\" Coordinator, 1 Jan: the Cortex save writes only what changed and no coin decision waits on it."
+        }
+      ]
     }
   ]
 }

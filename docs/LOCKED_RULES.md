@@ -1979,3 +1979,6 @@ Before: the profit floor sold only on its held exit quote, read every 15 s, so A
 Owner, 31 Dec 2026: "id rather it miss a little than keep buying losers"; 1 Jan: repeat the winning trades across the meme trader.
 Before (R954/R930): a coin whose own trades were unread was never held; its trades were asked for and it was bought on the polled price. After: it waits up to 20 s while its trades are fetched, then R954 decides on them (unchanged); still unread after 20 s, it is bought as before.
 Coins (1 Jan, read from the chain): held once read: Axon SHITCOIN -3.4 %, CQs48C -3.9 %. Bought once read: zCATS +18.3 %, FGynw1 +15.8 %, Axon CORE +6.1 %, FPmKgo +1.8 %.
+
+## R636. A Cortex checkpoint retires the staged receipts it carried; a shadow checkpoint keeps five minutes from the last whole-graph encode (5.0.10004)
+Every Cortex snapshot writes the staged shadow, training, forward and observation receipts it captured, and every committed checkpoint retires exactly those; a shadow checkpoint runs only WRITE_GAP_MIN_MS_9407 after the last whole-graph encode, unless SHADOW_GAP_BYPASS_10004 receipts are staged. Coordinator, 1 Jan: the Cortex save writes only what changed and no coin decision waits on it. Test: Aate10004CheckpointRetiresStagedTest.
