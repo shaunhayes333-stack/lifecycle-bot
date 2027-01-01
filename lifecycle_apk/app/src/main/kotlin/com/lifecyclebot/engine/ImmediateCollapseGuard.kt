@@ -5,7 +5,7 @@ package com.lifecyclebot.engine
  *
  * Score a live-entry candidate for immediate post-entry collapse risk
  * BEFORE dispatching the actual buy. Existing advisor signals like
- * PROVIDER_PROOF_HOLDER_CASCADE_BLIND / BRAIN_RUGCHECK_FLOOR /
+ * BRAIN_RUGCHECK_FLOOR /
  * MOMENTUM_AVOID now soft-shape size, floor, and probe requirement —
  * they are no longer telemetry-only.
  *
@@ -74,9 +74,8 @@ object ImmediateCollapseGuard {
         if (s.staleScannerEvent) { reasons += "STALE_SCANNER_EVENT"; sizeMult *= 0.75; floorAdj += 2.0 }
         if (!s.tokenMapComplete) { reasons += "TOKEN_MAP_INCOMPLETE"; sizeMult *= 0.65; floorAdj += 3.0; probe = true }
 
-        // Advisor label soft-shape (spec: PROVIDER_PROOF_HOLDER_CASCADE_BLIND / BRAIN_RUGCHECK_FLOOR / MOMENTUM_AVOID)
+        // Advisor label soft-shape (spec: BRAIN_RUGCHECK_FLOOR / MOMENTUM_AVOID; V5.0.10014 removed the unread-holder label)
         val labels = s.advisorLabels.map { it.uppercase() }
-        if (labels.any { it.contains("PROVIDER_PROOF_HOLDER_CASCADE_BLIND") }) { reasons += "ADVISOR_CASCADE_BLIND"; sizeMult *= 0.55; floorAdj += 4.0; probe = true }
         if (labels.any { it.contains("BRAIN_RUGCHECK_FLOOR") }) { reasons += "ADVISOR_RUGCHECK_FLOOR"; sizeMult *= 0.65; floorAdj += 3.0; probe = true }
         if (labels.any { it.contains("MOMENTUM_AVOID") }) { reasons += "ADVISOR_MOMENTUM_AVOID"; sizeMult *= 0.60; floorAdj += 3.0; probe = true }
 

@@ -42,7 +42,6 @@ import java.util.concurrent.atomic.AtomicLong
  *      - LANE_WAIT_OVERRIDE_ZERO_SIGNAL_DUST_PROBE_4164
  *      - SMART_SIZER_V3_DUST_PROMOTED_6271
  *      - PRETRADE_PENDING_PROOF_PENALTY_ALLOW
- *      - PROVIDER_PROOF_HOLDER_CASCADE_BLIND
  *      - BRAIN_RUGCHECK_FLOOR
  *      - INTAKE_PROBATION_ONLY
  *      - NO_PAIR_NO_FALLBACK
@@ -178,7 +177,7 @@ object LiveEntrySafetyHold {
     // treated every advisor-attached soft-shape label as a hard
     // disqualifier, which produced 616 daily rejections after 6332
     // cleared the sticky hold. Advisor labels like
-    // PROVIDER_PROOF_HOLDER_CASCADE_BLIND and BRAIN_RUGCHECK_FLOOR are
+    // BRAIN_RUGCHECK_FLOOR (and, before 5.0.10014, the unread-holder label) are
     // MEANT to shrink size (they already do so via BrainConsensusBridge
     // and the collapse guard); denylisting them a second time double-
     // filtered and starved the bot of trades. Operator directive:
@@ -211,7 +210,6 @@ object LiveEntrySafetyHold {
         "LANE_WAIT_OVERRIDE_ZERO_SIGNAL_DUST_PROBE_4164",
         "SMART_SIZER_V3_DUST_PROMOTED_6271",
         "PRETRADE_PENDING_PROOF_PENALTY_ALLOW",
-        "PROVIDER_PROOF_HOLDER_CASCADE_BLIND",
         "BRAIN_RUGCHECK_FLOOR",
     )
 

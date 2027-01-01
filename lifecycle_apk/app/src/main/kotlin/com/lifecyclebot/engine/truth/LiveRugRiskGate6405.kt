@@ -35,7 +35,8 @@ import com.lifecyclebot.engine.PipelineHealthCollector
  * Red flag                            | points
  * ------------------------------------|-------
  * BRAIN_RUGCHECK_FLOOR advisor label  |   2
- * PROVIDER_PROOF_HOLDER_CASCADE_BLIND |   2
+ * (V5.0.10014: the "holder cascade blind" label is gone; the top holder is the coin's one holder record, and a
+ *  field no store has read scores nothing: topHolder / liquidity null add no points, sell pressure is the observed one)
  * topHolderConcentrationPct >= 50     |   2
  * liquidityUsd < 3 000                |   2
  * lastSellPressurePct >= 65           |   1
@@ -82,10 +83,6 @@ object LiveRugRiskGate6405 {
         if (labels.any { it.contains("BRAIN_RUGCHECK_FLOOR") }) {
             score += 2
             flags += "BRAIN_RUGCHECK_FLOOR"
-        }
-        if (labels.any { it.contains("PROVIDER_PROOF_HOLDER_CASCADE_BLIND") }) {
-            score += 2
-            flags += "PROVIDER_PROOF_HOLDER_CASCADE_BLIND"
         }
         if (labels.any { it.contains("MOMENTUM_AVOID") }) {
             score += 1

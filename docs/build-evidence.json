@@ -1,12 +1,12 @@
 {
-  "version": "5.0.10013",
-  "baseline": "83a24cc18d7e3a599361998786e76e88c147b87b",
+  "version": "5.0.10014",
+  "baseline": "f450072a2b13af1c7afab193801128c43ce768ac",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "Each lane runs on the same cold-start floors the 9973 run bought its winners on until its own entry head has learned, so the 30th stored trade no longer raises every lane's floor at once.",
-  "authority": "Owner 1 Jan 2027: 'changes we make are meant to be additive and tested to prove they dont send it backwards' (0 live buys on 10011 and 10012; the coordinator's fix-forward request). New R417.",
+  "hypothesis": "A live buy is no longer refused because outside providers were dry while the phone's own record held the coin's holders and liquidity; read facts still refuse.",
+  "authority": "Owner 1 Jan 2027: 'the data issues were just meant to be fixed. again' and 'no patches dude. rewrite the code and siblings'. New R418.",
   "regression_risks": [
-    "A lane whose head is BOOTSTRAP keeps the lower cold floor after 30 stored trades; more coins reach the later gates, all of which still bind (chart waits, R415, R416, safety, size).",
-    "A lane whose head is ADVISORY or better is unchanged."
+    "A coin with no holder reading on the phone is no longer sized down or scored by the rug check for it; the admission's HOLDER_DATA waits still hold it until read.",
+    "The rug check's read facts (authority, rugcheck floor, top holder, liquidity, observed sell pressure, momentum avoid) are unchanged."
   ],
   "metrics": {
     "discovery": {
@@ -66,22 +66,26 @@
     "lifecycle_apk/ci/cortex-jvm/run.sh",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333LabelTickExitsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10012ShitcoinWaitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10013ColdUntilLaneLearnsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10013ColdUntilLaneLearnsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10013ColdUntilLaneLearnsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ColdStartPriors.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10013ColdUntilLaneLearnsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ImmediateCollapseGuard.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveEntrySafetyHold.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRugRiskGate6405.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "b3babb19bc9e959b7c0855cc8abeb6be518ff25dff0dd6a565729978918dc424",
+    "tested_change": "3294bae7eb8708cda264ecf1c0f6de8adc05a33beaa9a7671c9f3acee465fcb2",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Aate10013ColdUntilLaneLearnsTest: the per-lane cold read, the 9973 floors, the two call sites.",
-    "Reports 1 Jan 03:20, 06:14 (cold floor applied) against 13:57, 15:02, 16:07, 16:36 (absent). No phone run of 5.0.10013 exists."
+    "Aate10014OneHolderRecordTest and Bundle6405LiveRugRiskGateTest: the record reads, a blank scores 0, read facts still block, the removed walk.",
+    "1 Jan 18:17 report (5.0.10013). No phone run of 5.0.10014 exists."
   ]
 }

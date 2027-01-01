@@ -254,6 +254,29 @@ object PreTradeHardGate {
     }
 
     /**
+     * V5.0.10014 — the coin's ONE holder record, as every live-buy check reads it: the freshest dated reading
+     * ([holderProof8960]: fact, safety report, chain top-10), else the worst undated reading any of those stores holds.
+     * Null only when no store on the phone holds a reading; the live buy then asks the chain for a fresh read.
+     * Replaces the entry advisors' private outside-provider walk (ProviderProofWalker, 403 / throttled), which scored a
+     * coin "holder cascade blind" while its own RPC top-10 read sat in its safety report: 1 Jan 18:17 (5.0.10013),
+     * EYeqDo +511 % and FAXTtQ +303 % held by LIVE_RUG_RISK_HARD_BLOCK_6405.
+     */
+    internal fun holderRecord10014(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Double? {
+        val proof = try { holderProof8960(ts, ts.safety, nowMs) } catch (_: Throwable) { null }
+        proof?.freshPct?.let { return maxOf(it, proof.adversePct) }
+        return listOfNotNull(
+            try { com.lifecyclebot.engine.truth.TokenFacts.topHolderPct(ts) } catch (_: Throwable) { null },
+            ts.safety.topHolderPct.takeIf { it >= 0.0 },
+            try { com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.top10Pct(ts.mint) } catch (_: Throwable) { null },
+        ).filter { it in 0.0..100.0 }.maxOrNull()
+    }
+
+    /** V5.0.10014 — the coin's ONE liquidity record (the fact slot, then the pool / curve read); null when unread. */
+    internal fun liquidityRecord10014(ts: TokenState): Double? =
+        (try { com.lifecyclebot.engine.truth.TokenFacts.snapshotFact(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.LIQUIDITY_USD)?.value } catch (_: Throwable) { null }
+            ?: ts.tokenMap.liquidityUsd ?: ts.lastLiquidityUsd).takeIf { it > 0.0 }
+
+    /**
      * V5.0.8684 — the buy door's confirmed top-holder hard block, readable BEFORE a ticket is spent (CandidateAdmission8136).
      * 8680: PRETRADE_HARD_BLOCK_TOP_HOLDER_CONCENTRATION=24 — candidates admitted, FDG-allowed and ticketed, then refused here,
      * each one a dropped ticket and a lease backoff (BUY_LEASE_BACKOFF_ENDS_TICKET_8545). Same proof, same threshold.

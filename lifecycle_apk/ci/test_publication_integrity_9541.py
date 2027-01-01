@@ -46,9 +46,10 @@ EXECUTOR = ROOT / "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt"
 # Refreshed V5.0.9947 for 9946's chase ticket floor on LaunchFacts8840.launchBaseSol9946 (R940; +57 bytes, +0 lines), its one Executor hunk read against ccd270296.
 # Refreshed V5.0.9984 for 9983's curve buy slippage (R956): costPumpBuySlip8151's two returns read DecisionWindow9145.MAX_CURVE_BUY_SLIP_PCT_9983 (+43 bytes, +0 lines); the parent 6e37e0ffd..c54a5644e matched the old pin byte for byte.
 # Refreshed V5.0.9986: R515, a live coin's sweep take deferred to its own and no take stamped at its buy (+410 bytes, +4 lines).
-EXPECTED_BYTES = 2_262_096
-EXPECTED_LINES = 34_065
-EXPECTED_SHA256 = 'b00d1de4596c65a1848e30c3c7a5cb52106d9100419590aec6592ffaa81dcdd8'
+# Refreshed V5.0.10014: R418, the entry advisors' outside-provider holder and liquidity walks and the cascade-blind label with its 4595 / 6042 bypasses removed; holder and liquidity read from the coin's one record (-9095 bytes, -127 lines).
+EXPECTED_BYTES = 2_253_001
+EXPECTED_LINES = 33_938
+EXPECTED_SHA256 = 'e6c7c2cd768800b55766124f7ef5eedeca49ac9a60ff7d481bf87bc34b9b776f'
 
 
 def main() -> None:

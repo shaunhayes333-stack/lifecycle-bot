@@ -2009,3 +2009,8 @@ Coins: wait AdAE71 -27.3 %, Cq9yT3 -7.4 %, FnyVCx -16.6 %, AUuaD5 -24.8 %, 83Vvv
 Owner, 1 Jan 2027: "changes we make are meant to be additive and tested to prove they dont send it backwards" (0 live buys on 10011 and 10012).
 Before: the phone's 30th stored trade moved every lane off its cold-start score and liquidity floors at once. After: each lane leaves them only when its own entry head has learned (ADVISORY or better); under 30 stored trades every lane is cold, as before.
 Coins: the 9973 run (JDwf31, Ho6Q8Q, GSdYrk, 3d2rAL) bought on the cold floors; from the 1:57 PM report they were gone with every lane head still BOOTSTRAP.
+
+## R418 (5.0.10014). The live buy reads holders and liquidity from the coin's one record; a blank never scores
+Owner, 1 Jan 2027: "the data issues were just meant to be fixed", "no patches dude. rewrite the code and siblings".
+Before: the entry advisors asked outside providers for holders and liquidity and stamped "cascade blind" when they were dry; the rug check counted that label as 2 of its 3 blocking points. After: one holder record and one liquidity record on the phone; an unread one is asked for a fresh read and scores nothing; read facts score as before.
+Coins: EYeqDo +511 %, FAXTtQ +303 % (held by the rug check on 5.0.10013).

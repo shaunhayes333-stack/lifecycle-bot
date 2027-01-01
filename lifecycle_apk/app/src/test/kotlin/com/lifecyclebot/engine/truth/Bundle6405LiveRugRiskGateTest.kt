@@ -55,15 +55,23 @@ class Bundle6405LiveRugRiskGateTest {
         assertTrue(v.flags.any { it == "MINT_OR_FREEZE_AUTHORITY_LIVE" })
     }
 
-    @Test fun rugcheck_plus_cascade_blind_blocks() {
-        // 2 + 2 = 4 >= 3 threshold
+    @Test fun rugcheck_plus_read_top_holder_blocks() {
+        // V5.0.10014 — 2 (rugcheck) + 1 (a read top holder of 45 %) = 3 >= 3 threshold
         val v = LiveRugRiskGate6405.evaluate(
             "M", "SYM", "STANDARD",
-            signals(
-                advisor = listOf("BRAIN_RUGCHECK_FLOOR", "PROVIDER_PROOF_HOLDER_CASCADE_BLIND"),
-            ),
+            signals(advisor = listOf("BRAIN_RUGCHECK_FLOOR"), topHolder = 45.0),
         )
         assertTrue(v.block)
+    }
+
+    @Test fun an_unread_holder_label_scores_nothing() {
+        // V5.0.10014 — a blank is never a red flag: the old "cascade blind" label adds no points
+        val v = LiveRugRiskGate6405.evaluate(
+            "M", "SYM", "STANDARD",
+            signals(advisor = listOf("BRAIN_RUGCHECK_FLOOR", "PROVIDER_PROOF_HOLDER_CASCADE_BLIND")),
+        )
+        assertFalse(v.block)
+        assertEquals(2, v.score)
     }
 
     @Test fun rugcheck_alone_below_threshold() {

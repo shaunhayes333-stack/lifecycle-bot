@@ -15344,6 +15344,39 @@
           "approval": "Owner 1 Jan 2027: 'changes we make are meant to be additive and tested to prove they dont send it backwards' (0 live buys on 10011 and 10012; the coordinator's fix-forward request)"
         }
       ]
+    },
+    {
+      "id": "R418_ONE_HOLDER_AND_LIQUIDITY_RECORD_A_BLANK_NEVER_SCORES_10014",
+      "rule": "The live buy's entry advisors and rug check read the coin's top holder and liquidity only from its one on-phone record (fact slot, safety report's RPC top-10, chain read; pool / curve read). An unread record asks for a fresh chain read and adds no red flag; a read fact scores as before.",
+      "owner": "Owner 1 Jan 2027: 'the data issues were just meant to be fixed. again' and 'no patches dude. rewrite the code and siblings'",
+      "evidence": "1 Jan 18:17 (5.0.10013): LIVE_RUG_RISK_HARD_BLOCK_6405 held EYeqDo +511 % and FAXTtQ +303 %; the 'cascade blind' label came from outside providers while the safety report held the RPC top-10.",
+      "datamap": "## 5.0.10014. The live buy reads holders and liquidity from the coin's one record; a blank never scores",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+          "contains": "internal fun holderRecord10014(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Double? {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "topHolderConcentrationPct = PreTradeHardGate.holderRecord10014(ts),"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "liquidityUsd = PreTradeHardGate.liquidityRecord10014(ts),"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10014OneHolderRecordTest.kt",
+          "contains": "@Test fun anUnreadCoinHasNoHolderRecordAndScoresNothing()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10014",
+          "change": "New rule.",
+          "datamap": "5.0.10014",
+          "approval": "Owner 1 Jan 2027: 'the data issues were just meant to be fixed. again' and 'no patches dude. rewrite the code and siblings'"
+        }
+      ]
     }
   ]
 }

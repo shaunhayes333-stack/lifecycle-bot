@@ -18981,29 +18981,8 @@ class Executor(
                     return false to "RUG_PREFILTER_HARD_FAIL:${rugFilter.reason ?: "unknown"}"
                 }
             } catch (_: Throwable) {}
-            // V5.0.3929 — PROVIDER PROOF CASCADE. Operator P0 mandate:
-            // "theres more than enough free data apis providing g data live
-            // it should never have an issue with trading or data flow ...
-            // use the whole api stack as its intended for". The walker now
-            // iterates the FULL free-API cascade (geckoterminal first,
-            // birdeye demoted below pumpportal) and consults EfficiencyLayer
-            // snapshot history before declaring UNKNOWN — a single throttled
-            // provider can no longer silence the bot. When *every* provider
-            // in the cascade is dry we skip the token silently rather than
-            // panic-blocking, per operator instruction.
-            try {
-                val liqProof = com.lifecyclebot.engine.ProviderProofWalker.getBestAvailableProof(
-                    ts, com.lifecyclebot.engine.ProviderProofWalker.Field.LIQUIDITY_USD
-                )
-                if (!liqProof.ok && !isPaperMode) {
-                    val walked = liqProof.attempted.size
-                    try {
-                        ForensicLogger.exec("LIVE_BUY_PREATTEMPT_SUPPRESSED", ts.symbol, "mint=${ts.mint.take(10)} reason=PROVIDER_PROOF_LIQUIDITY_CASCADE_BLIND quality=${liqProof.quality.name} source=${liqProof.source} walked=$walked")
-                        PipelineHealthCollector.labelInc("LIVE_BUY_PREATTEMPT_PROVIDER_PROOF_BLIND")
-                    } catch (_: Throwable) {}
-                    softAdvisor("PROVIDER_PROOF_LIQUIDITY_CASCADE_BLIND", "quality=${liqProof.quality.name} source=${liqProof.source} walked=$walked")
-                }
-            } catch (_: Throwable) {}
+            // V5.0.10014 — liquidity is read once, from the coin's own record (PreTradeHardGate.liquidityRecord10014), by the
+            // rug check below; the outside-provider liquidity walk (PROVIDER_PROOF_LIQUIDITY_CASCADE_BLIND) is removed.
             // MomentumPredictor: shouldAvoid() returns false when there's no
             // data for this mint, so this won't fire on fresh launches.
             if (com.lifecyclebot.engine.MomentumPredictorAI.shouldAvoid(mint)) {
@@ -19035,121 +19014,15 @@ class Executor(
                     if (ts.meta.pressScore > 0.0 && ts.meta.pressScore < b.learnedMinBuyPressure) {
                         softAdvisor("BRAIN_BUY_PRESSURE_FLOOR", "press=${ts.meta.pressScore}<${b.learnedMinBuyPressure}")
                     }
-                    // V5.0.3927 — TOP-HOLDER POLARITY-AGNOSTIC GATE. Operator
-                    // dump V5.0.3930 showed RICHTROLL bought live despite a
-                    // SolanaTrack-style risk page flagging '4 critical
-                    // risks: top10 holders >70%, single holder ownership,
-                    // unverified, low liquidity'. Internal rugcheckScore=61
-                    // (rugcheck.xyz feed) said safe → BRAIN_RUGCHECK_FLOOR
-                    // didn't fire. The pre-3927 guard also required
-                    // topHolderPct > 0.0 — meaning if Birdeye/Helius hadn't
-                    // populated the holder field yet (Birdeye in EMERGENCY
-                    // CONSERVATION = 1 call/day), the check SILENTLY skipped
-                    // and the token slipped through.
-                    //
-                    // New semantics: the live BUY chokepoint REQUIRES a
-                    // populated topHolderPct value AND that value below the
-                    // brain's learned ceiling. UNKNOWN holder concentration
-                    // is itself a block reason per doctrine ('live entry
-                    // must block or probe-only if holder proof is unknown').
-                    // Paper still passes (learning value); the
-                    // ProviderProofWalker holder-concentration field will
-                    // walk Birdeye → Helius for fallback once per-provider
-                    // snapshot provenance lands in a future commit.
-                    // V5.0.3929 — HOLDER cascade via ProviderProofWalker.
-                    // Walks helius → geckoterminal → dexscreener → birdeye
-                    // and cross-checks SafetyReport.topHolderPct (rugcheck.xyz
-                    // canonical) so birdeye throttling never silences the bot.
-                    val holderProof = try {
-                        com.lifecyclebot.engine.ProviderProofWalker.getBestAvailableProof(
-                            ts, com.lifecyclebot.engine.ProviderProofWalker.Field.HOLDER_CONCENTRATION_PCT
-                        )
-                    } catch (_: Throwable) { null }
-                    val holderPct = when {
-                        holderProof != null && holderProof.ok    -> holderProof.value
-                        ts.safety.topHolderPct >= 0.0            -> ts.safety.topHolderPct
-                        (ts.topHolderPct ?: -1.0) >= 0.0         -> ts.topHolderPct ?: -1.0
-                        else                                      -> -1.0
-                    }
-                    if (holderPct <= 0.0) {
-                        // Full cascade blind → live blocks (real-money risk
-                        // demands holder proof), paper learning still passes
-                        // through this single gate so the learning loop is
-                        // not silenced by data-pipeline gaps (rug pre-filter,
-                        // momentum, brain pattern suppression, fluid floor,
-                        // and intel still fire — paper isn't poisoned).
-                        // V5.0.4595 — HOLDER-CASCADE-BLIND RELAX for proven-
-                        // profitable lanes (STANDARD 66%WR, MOONSHOT 56%WR).
-                        // If the token has strong liquidity (>= $5K) AND
-                        // the lane is a proven winner, don't fire the soft-
-                        // advisor. Reason: holder-concentration data is a
-                        // *supporting* signal, and strong liq already
-                        // implies healthy distribution. Blocking winner
-                        // lanes on pipeline gaps was costing 34 trades/sess.
-                        val provenWinnerHolderRelax4595 = try {
-                            val laneName4595 = when {
-                                layerTag.uppercase().contains("STANDARD") -> "STANDARD"
-                                layerTag.uppercase().contains("MOONSHOT") -> "MOONSHOT"
-                                else -> ""
-                            }
-                            if (laneName4595.isNotEmpty() && ts.lastLiquidityUsd >= 5_000.0) {
-                                val snap = com.lifecyclebot.engine.LiveProbabilityEngine.laneSnapshots().firstOrNull { it.lane == laneName4595 }
-                                snap != null && snap.sample >= 5 && snap.wrPct >= 50.0
-                            } else false
-                        } catch (_: Throwable) { false }
-                        // V5.0.6042 — API_LAYER_DEGRADED holder-cascade fail-open.
-                        // Operator report 2026-07-03 05:16 showed 21x
-                        // PROVIDER_PROOF_HOLDER_CASCADE_BLIND advisor blocks
-                        // dominating the funnel when Doctor state=DEGRADED
-                        // subsystem=api/providers. Holder-proof data is a
-                        // *supporting* signal — when the providers themselves
-                        // are down (not the token being manipulated), blocking
-                        // every buy is a false-positive choke that starves the
-                        // memetrader/crypto lane of volume. Fail-open when:
-                        //   (a) Doctor state = DEGRADED api/providers, AND
-                        //   (b) liquidity >= $5K (real pool, not a rug shell)
-                        // Safety fallback: other gates (LP-lock hard block,
-                        // RUGCHECK_FLOOR, PATTERN_SUPPRESSED, EXEC_GATE
-                        // reentry-lockout) still enforce live-trade safety.
-                        // V5.0.6288 — LIVE ORACLE MODE: liq threshold $5K → $1.5K.
-                        // Fresh pump.fun / raydium launches typically seed at $2K-4K liq.
-                        // The $5K floor from V5.0.6042 was gating out ~75% of legitimate
-                        // fresh-pool intake when providers are DEGRADED (birdeye 0%,
-                        // helius 0%, coingecko 57%). Op report V5.0.6287:
-                        // PROVIDER_PROOF_HOLDER_CASCADE_BLIND=75 dominating the funnel.
-                        // Lowering to $1.5K unlocks the pump.fun oracle intake while
-                        // rug pre-filter + LP-lock + RUGCHECK_FLOOR still enforce safety.
-                        val apiDegradedHolderBypass6042 = try {
-                            if (isPaperMode) false
-                            else if (ts.lastLiquidityUsd < 1_500.0) false
-                            else {
-                                val diag = com.lifecyclebot.engine.RuntimeDoctor.currentDiagnosis()
-                                diag != null && diag.subsystem == "api/providers" &&
-                                    (diag.state == "DEGRADED" || diag.faultCode == "DEGRADED")
-                            }
-                        } catch (_: Throwable) { false }
-                        if (!isPaperMode && !provenWinnerHolderRelax4595 && !apiDegradedHolderBypass6042) {
-                            val walked = holderProof?.attempted?.size ?: 0
-                            softAdvisor("PROVIDER_PROOF_HOLDER_CASCADE_BLIND", "no_data walked=$walked")
-                        } else if (provenWinnerHolderRelax4595) {
-                            try {
-                                com.lifecyclebot.engine.ForensicLogger.lifecycle(
-                                    "HOLDER_CASCADE_BLIND_WINNER_BYPASS_4595",
-                                    "mint=${ts.mint.take(10)} sym=${ts.symbol} liq=${ts.lastLiquidityUsd.toInt()} tag=$layerTag — proven-winner lane bypass",
-                                )
-                                com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HOLDER_CASCADE_BLIND_WINNER_BYPASS_4595")
-                            } catch (_: Throwable) {}
-                        } else if (apiDegradedHolderBypass6042) {
-                            try {
-                                com.lifecyclebot.engine.ForensicLogger.lifecycle(
-                                    "HOLDER_CASCADE_BLIND_API_DEGRADED_BYPASS_6042",
-                                    "mint=${ts.mint.take(10)} sym=${ts.symbol} liq=${ts.lastLiquidityUsd.toInt()} tag=$layerTag — api providers degraded, holder proof fail-open (liq gate + downstream safety still enforced)",
-                                )
-                                com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HOLDER_CASCADE_BLIND_API_DEGRADED_BYPASS_6042")
-                            } catch (_: Throwable) {}
-                        }
-                    } else if (holderPct > b.learnedMaxTopHolder) {
-                        softAdvisor("BRAIN_TOP_HOLDER_CEILING", "top=${holderPct}>${b.learnedMaxTopHolder}")
+                    // V5.0.10014 — the top holder is the coin's one holder record (fact, safety report's RPC top-10, chain
+                    // read); an unread record is asked for a fresh read there and raises nothing here. Removed: the
+                    // outside-provider walk, the "cascade blind" label and its two bypasses (4595 proven lane, 6042 API degraded).
+                    val holderPct10014 = PreTradeHardGate.holderRecord10014(ts)
+                    if (holderPct10014 == null) try {
+                        com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.requestFresh(ts.mint, 120_000L)   // the safety gate's fresh window
+                    } catch (_: Throwable) {}
+                    if (holderPct10014 != null && holderPct10014 > b.learnedMaxTopHolder) {
+                        softAdvisor("BRAIN_TOP_HOLDER_CEILING", "top=${holderPct10014}>${b.learnedMaxTopHolder}")
                     }
                     if (ts.lastLiquidityUsd > 0.0 && ts.lastLiquidityUsd < b.learnedMinLiquidity) {
                         softAdvisor("BRAIN_LIQUIDITY_FLOOR", "liq=${ts.lastLiquidityUsd}<${b.learnedMinLiquidity}")
@@ -19484,10 +19357,10 @@ class Executor(
                         lane = layerTag,
                         s = com.lifecyclebot.engine.truth.LiveRugRiskGate6405.Signals(
                             advisorLabels = advisorLabels6405,
-                            topHolderConcentrationPct = com.lifecyclebot.engine.truth.TokenFacts.topHolderPct(ts),   // V5.0.8553 D3
-                            liquidityUsd = ts.tokenMap.liquidityUsd
-                                ?: ts.lastLiquidityUsd.takeIf { it > 0.0 },
-                            lastSellPressurePct = ts.lastSellPressurePct,
+                            topHolderConcentrationPct = PreTradeHardGate.holderRecord10014(ts),   // V5.0.10014 — the coin's one record
+                            liquidityUsd = PreTradeHardGate.liquidityRecord10014(ts),
+                            lastSellPressurePct = com.lifecyclebot.engine.truth.TokenFacts.snapshotFact(ts,
+                                com.lifecyclebot.engine.truth.TokenFacts.Field.SELL_PRESSURE_PCT)?.value ?: 0.0,   // observed only
                             mintAuthorityLive = ts.safety.mintAuthorityDisabled == false,  // V5.0.8551 D7
                             freezeAuthorityLive = ts.safety.freezeAuthorityDisabled == false,
                             isPaper = false,
