@@ -539,6 +539,41 @@ object WinnerMemory9987 {
         return bar
     }
 
-    internal fun resetForTest9987() { coins.clear(); loaded = true; bar10008 = 0L to CORE_BAR_START_10008; refreshedAtMs = 0L; pack = Pack9987(emptyList(), DoubleArray(0)); plans.clear(); ranks9989.clear(); last = "-" }
+    // ── V5.0.10012 (R416) — the SHITCOIN lane's wait on a new coin, learned from its own closes. Owner, 1 Jan: "the wait is what
+    //    is making us money!!!!", answering whether SHITCOIN waits until a coin is 90 seconds old. The wait starts at
+    //    [SHIT_WAIT_START_S_10012] s of the coin's life and moves with every LIVE SHITCOIN close whose age at the buy was read: it sits
+    //    halfway between the youngest winner and the oldest loser younger than it, and never past the youngest winner (a recorded
+    //    winner is never held by it), 30 s to 300 s. ──
+    internal const val SHIT_WAIT_START_S_10012 = 90.0
+
+    /** Pure: the wait in seconds from (age at the buy in seconds, won) of each LIVE SHITCOIN close. */
+    internal fun learnedWait10012(samples: List<Pair<Double, Boolean>>, start: Double = SHIT_WAIT_START_S_10012): Double {
+        val won = samples.filter { it.second && it.first.isFinite() }.map { it.first }
+        if (won.isEmpty()) return start.coerceIn(30.0, 300.0)
+        val youngest = won.min()
+        val before = samples.filter { !it.second && it.first.isFinite() && it.first < youngest }.map { it.first }
+        val wait = if (before.isEmpty()) minOf(start, youngest) else (before.max() + youngest) / 2.0
+        return wait.coerceIn(30.0, 300.0)
+    }
+
+    /** Pure: (age at the buy in seconds, won) of each LIVE SHITCOIN close whose age was read. */
+    internal fun shitSamples10012(all: List<Coin9987>): List<Pair<Double, Boolean>> = all.mapNotNull { c ->
+        if (!c.closed || c.paper || !c.lane.equals("SHITCOIN", ignoreCase = true)) return@mapNotNull null
+        val ageMin = Math.expm1(c.print.v[7])
+        if (ageMin.isFinite() && ageMin >= 0.0) ageMin * 60.0 to (c.netPct > 0.0) else null
+    }
+
+    @Volatile private var wait10012: Pair<Long, Double> = 0L to SHIT_WAIT_START_S_10012
+
+    /** The learned wait now, in seconds (recomputed at most once a minute, only from a loaded memory). */
+    fun shitWait10012(nowMs: Long = System.currentTimeMillis()): Double {
+        val held = wait10012
+        if (nowMs - held.first in 0L until 60_000L) return held.second
+        val w = if (loaded) learnedWait10012(shitSamples10012(synchronized(coins) { coins.toList() })) else SHIT_WAIT_START_S_10012
+        wait10012 = nowMs to w
+        return w
+    }
+
+    internal fun resetForTest9987() { coins.clear(); loaded = true; bar10008 = 0L to CORE_BAR_START_10008; wait10012 = 0L to SHIT_WAIT_START_S_10012; refreshedAtMs = 0L; pack = Pack9987(emptyList(), DoubleArray(0)); plans.clear(); ranks9989.clear(); last = "-" }
     internal fun addForTest9987(c: Coin9987) { coins.add(c); repack() }
 }

@@ -1,15 +1,12 @@
 {
-  "version": "5.0.10011",
-  "baseline": "77aedbf1426df4876a1dfba45296c53a0cde5748",
+  "version": "5.0.10012",
+  "baseline": "622dcf60ea10afe593ff4c590b7e1282185b20c3",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The report names which part of the label grader's PRE section makes its 5.4 MB a tick.",
-  "authority": {
-    "entry": "No change.",
-    "exit": "No change.",
-    "accounting": "No change."
-  },
+  "hypothesis": "SHITCOIN stops buying coins in their first seconds (every such buy lost) and keeps its later winners (5697cV at 119 s), on a wait that learns from its own closes.",
+  "authority": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!' (answering whether SHITCOIN waits until a coin is 90 seconds old). New R416.",
   "regression_risks": [
-    "None: meter reads only"
+    "A SHITCOIN coin under the wait is not bought until it has lived it; it stays watched.",
+    "A non-pump coin whose birth is unread is unchanged."
   ],
   "metrics": {
     "discovery": {
@@ -67,20 +64,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333LabelTickExitsTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333LabelTickExitsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10012ShitcoinWaitTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9333LabelTickExitsTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10012ShitcoinWaitTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10012ShitcoinWaitTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "08622bea36c1e90aba6a14fe57ce782ada6b9169841f5eb1b5a4a23627f2a944",
+    "tested_change": "4f69602da20f14d4e86ae3354f57c073e4a39d5268abb315c4fc3f66cab40b45",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "No phone run of 5.0.10011 exists."
+    "Aate10012ShitcoinWaitTest: the seven coins at their own ages, the wait's learning, the samples it reads.",
+    "No phone run of 5.0.10012 exists."
   ]
 }

@@ -1999,3 +1999,8 @@ LaunchReplay8744 grades every rule through exitNetRaw10009 and stats10009 on unb
 
 ## R638. The edge model's seen seed reads only the rows appended since its checkpoint (5.0.10010)
 While the labelled dataset is within DATASET_MAX_LINES, EdgeModel8537.seedSeen9204 restores the seen records and observation book of its last complete line from a checkpoint bound to the file's prefix digest, the build and the epochs, and reads only the rows after it, in order; anything else reads the whole file as before. Owner, 31 Dec 2026: "what other memory and CPU heavy processes should be flipped?" Test: Aate10010SeenSeedCheckpointTest.
+
+## R416 (5.0.10012). SHITCOIN waits for a new coin to live, on a wait it learns
+Owner, 1 Jan 2027: "the wait is what is making us money!!!!" (answering whether SHITCOIN waits until a coin is 90 seconds old).
+Before: SHITCOIN bought a coin in its first seconds. After: it waits until the coin has lived the learned wait (90 s to start).
+Coins: wait AdAE71 -27.3 %, Cq9yT3 -7.4 %, FnyVCx -16.6 %, AUuaD5 -24.8 %, 83Vvvw -24.9 %, BcqP39 -10.1 %; buy 5697cV +41.1 %.

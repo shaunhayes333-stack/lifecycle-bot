@@ -29,7 +29,7 @@ def main():
     constants = []
     for n in ("EARLY_REASON_9751", "REASON_9607", "NO_BUYERS_REASON_9735",
               "RED_REASON_9607", "HIGH_REASON_9607", "TOP_REASON_9735",
-              "SELLERS_REASON_9735", "TURN_WAIT_9750", "QUIET_REASON_9771", "THIN_AT_TOP_REASON_9852", "SAME_RUN_REASON_9744", "UNREAD_REASON_10001", "CORE_THIN_YOUNG_TOP_REASON_10008"):
+              "SELLERS_REASON_9735", "TURN_WAIT_9750", "QUIET_REASON_9771", "THIN_AT_TOP_REASON_9852", "SAME_RUN_REASON_9744", "UNREAD_REASON_10001", "CORE_THIN_YOUNG_TOP_REASON_10008", "SHITCOIN_TOO_YOUNG_REASON_10012"):
         constants.append(re.search(r"(?m)^\s*(?:internal )?const val " + n + r" = [^\n]+", src).group())
     with tempfile.TemporaryDirectory(prefix="aate-buy-9882-") as td:
         wd = Path(td)

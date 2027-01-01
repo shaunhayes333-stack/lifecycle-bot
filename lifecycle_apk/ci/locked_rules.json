@@ -10126,7 +10126,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 || it == SHITCOIN_TOO_YOUNG_REASON_10012 }"
         }
       ],
       "history": [
@@ -10183,6 +10183,12 @@
           "change": "Pinned line follows R415: CORE's wait on a young coin at its top bought thin reaches the admission; nothing else in this rule changes.",
           "datamap": "5.0.10008",
           "approval": "Owner 1 Jan 2027: 'build bith' (the CORE check on young coins at their top)"
+        },
+        {
+          "version": "5.0.10012",
+          "change": "Pinned line follows R416: SHITCOIN's wait on a new coin reaches the admission; nothing else in this rule changes.",
+          "datamap": "5.0.10012",
+          "approval": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!'"
         }
       ]
     },
@@ -12645,7 +12651,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 || it == SHITCOIN_TOO_YOUNG_REASON_10012 }"
         }
       ],
       "history": [
@@ -12672,6 +12678,12 @@
           "change": "Pinned line follows R415: CORE's wait on a young coin at its top bought thin reaches the admission; nothing else in this rule changes.",
           "datamap": "5.0.10008",
           "approval": "Owner 1 Jan 2027: 'build bith' (the CORE check on young coins at their top)"
+        },
+        {
+          "version": "5.0.10012",
+          "change": "Pinned line follows R416: SHITCOIN's wait on a new coin reaches the admission; nothing else in this rule changes.",
+          "datamap": "5.0.10012",
+          "approval": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!'"
         }
       ]
     },
@@ -13940,7 +13952,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 }"
+          "contains": "internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 || it == SHITCOIN_TOO_YOUNG_REASON_10012 }"
         },
         {
           "file": "ci/protected_winners_9805.json",
@@ -13969,6 +13981,12 @@
           "change": "Pinned line follows R415: CORE's wait on a young coin at its top bought thin reaches the admission; nothing else in this rule changes.",
           "datamap": "5.0.10008",
           "approval": "Owner 1 Jan 2027: 'build bith' (the CORE check on young coins at their top)"
+        },
+        {
+          "version": "5.0.10012",
+          "change": "Pinned line follows R416: SHITCOIN's wait on a new coin reaches the admission; nothing else in this rule changes.",
+          "datamap": "5.0.10012",
+          "approval": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!'"
         }
       ]
     },
@@ -15254,6 +15272,43 @@
           "change": "Added.",
           "datamap": "## 5.0.10010. The edge model's seen seed reads only the rows appended since its checkpoint (R638)",
           "approval": "Owner 31 Dec 2026: \"what other memory and CPU heavy processes should be flipped?\""
+        }
+      ]
+    },
+    {
+      "id": "R416_SHITCOIN_WAITS_FOR_A_NEW_COIN_TO_LIVE_10012",
+      "rule": "A LIVE SHITCOIN buy of a coin whose birth is read waits until the coin's own life reaches the wait learned from the lane's LIVE closes (90 s to start; halfway between the youngest winner and the oldest loser younger than it; never past the youngest winner; 30 to 300 s).",
+      "owner": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!' (answering whether SHITCOIN waits until a coin is 90 seconds old)",
+      "evidence": "Every LIVE SHITCOIN buy under 90 s lost (AdAE71, Cq9yT3, FnyVCx, AUuaD5, 83Vvvw, BcqP39); its youngest winner 5697cV +41.1 % was bought at 119 s.",
+      "datamap": "## 5.0.10012. SHITCOIN waits for a new coin to live, on a wait it learns",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "ageMs < (waitS * 1_000.0).toLong() -> SHITCOIN_TOO_YOUNG_REASON_10012"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
+          "contains": "val youngWait10012 = coreWait10008 ?: shitcoinYoungWait10012(lane, shitAge10012, shitWaitS10012)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "val wait = if (before.isEmpty()) minOf(start, youngest) else (before.max() + youngest) / 2.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+          "contains": "internal const val SHIT_WAIT_START_S_10012 = 90.0"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate10012ShitcoinWaitTest.kt",
+          "contains": "@Test fun theEarlyLosersWaitAndTheWinnerBuys()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.10012",
+          "change": "New rule.",
+          "datamap": "5.0.10012",
+          "approval": "Owner 1 Jan 2027: 'the wait is what is making us money!!!!' (answering whether SHITCOIN waits until a coin is 90 seconds old)"
         }
       ]
     }

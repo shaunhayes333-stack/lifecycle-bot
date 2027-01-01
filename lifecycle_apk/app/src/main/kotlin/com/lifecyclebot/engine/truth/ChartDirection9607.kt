@@ -1032,7 +1032,7 @@ object ChartDirection9607 {
                         val bought9952: Boolean = true,
                         /** V5.0.10001 (R414) — a live coin with its trades unread, held while they are fetched ([holdUnread10001]). */
                         val unreadHold10001: Boolean = false,
-                        /** V5.0.10008 (R415) — CORE's wait on a young coin at its top bought thin ([coreYoungTopWait10008]). */
+                        /** V5.0.10008 (R415) — CORE's wait on a young coin at its top bought thin ([coreYoungTopWait10008]); V5.0.10012 (R416) also SHITCOIN's wait on a new coin ([shitcoinYoungWait10012]). */
                         val coreWait10008: String? = null) {
         val wait: String? get() = coreWait10008 ?: executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)
         // Set before publishing the note: unread trade flow is not observed thin demand.
@@ -1055,7 +1055,7 @@ object ChartDirection9607 {
     internal fun bindingWait9762(reason: String?): String? = executionWait9884(reason, Double.NaN, false)
 
     /** The values a live buy can wait on (R954): the admission refuses only these, whatever [Note.wait] it was handed. */
-    internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 }
+    internal fun executionChartWait9882(reason: String?): String? = reason?.takeIf { it == EARLY_REASON_9751 || it == RED_REASON_9607 || it.startsWith(NO_BUYERS_REASON_9735) || it == THIN_AT_TOP_REASON_9852 || it == CORE_THIN_YOUNG_TOP_REASON_10008 || it == SHITCOIN_TOO_YOUNG_REASON_10012 }
 
     // ── V5.0.10008 §A_YOUNG_COIN_AT_ITS_TOP_NEEDS_REAL_BUYING_IN_CORE (R415) — owner, 1 Jan, "build bith", on 5.0.10004 LIVE ("its
     //    slipped backwards"): 7 of the lane's 9 CORE buys since 6:13 AM lost, the young ones bought at their own top on thin
@@ -1065,6 +1065,23 @@ object ChartDirection9607 {
     //    coins' own reads: EcWZCR (0 min, 2.38 SOL, -7.0 %) and 6QQwDT (6 min, 5.53 SOL, -21.6 %) wait; JDwf31 (3 min, 14.14
     //    SOL, +85.5 %) and Ho6Q8Q (7 min, 8.07 SOL, +14.3 %) are bought. A coin of unread birth or height, an unread wave (R414
     //    owns it), an older coin and every other lane are unchanged. ──
+    // ── V5.0.10012 §A_SHITCOIN_BUY_WAITS_FOR_THE_COIN_TO_LIVE (R416) — owner, 1 Jan: "the wait is what is making us money!!!!",
+    //    answering whether SHITCOIN waits until a coin is 90 seconds old. Every LIVE SHITCOIN buy of a coin under 90 s old lost:
+    //    AdAE71 -27.3 % (22 s), Cq9yT3 -7.4 % (30 s), FnyVCx -16.6 % (46 s), AUuaD5 -24.8 % (47 s), 83Vvvw -24.9 % (52 s), BcqP39
+    //    -10.1 % (0 min, 1 Jan); its youngest winner, 5697cV +41.1 %, was bought at 119 s. SHITCOIN now waits until the coin's
+    //    own life reaches the wait learned from the lane's closes ([WinnerMemory9987.shitWait10012], 90 s to start). A coin of
+    //    unread birth and every other lane are unchanged; the coin stays watched and is bought on a later look. ──
+    const val SHITCOIN_TOO_YOUNG_REASON_10012 = "${REASON_9607}_SHITCOIN_TOO_YOUNG_10012"
+    @Volatile internal var shitWait10012: () -> Double = { try { WinnerMemory9987.shitWait10012() } catch (_: Throwable) { WinnerMemory9987.SHIT_WAIT_START_S_10012 } }
+
+    /** Pure (R416): does a SHITCOIN buy of a coin [ageMs] old wait under [waitS] seconds? */
+    internal fun shitcoinYoungWait10012(lane: String, ageMs: Long?, waitS: Double): String? = when {
+        !lane.equals("SHITCOIN", ignoreCase = true) -> null
+        ageMs == null || ageMs < 0L || !waitS.isFinite() -> null
+        ageMs < (waitS * 1_000.0).toLong() -> SHITCOIN_TOO_YOUNG_REASON_10012
+        else -> null
+    }
+
     const val CORE_THIN_YOUNG_TOP_REASON_10008 = "${REASON_9607}_CORE_THIN_YOUNG_TOP_10008"
     internal const val YOUNG_MS_10008 = 600_000L
     @Volatile internal var coreBar10008: () -> Double = { try { WinnerMemory9987.coreBar10008() } catch (_: Throwable) { WinnerMemory9987.CORE_BAR_START_10008 } }
@@ -1279,12 +1296,17 @@ object ChartDirection9607 {
             (wave ?: try { waveOfCoin9735(ts.mint, nowMs, pastHour9735, share) } catch (_: Throwable) { null }) else null
         val bar10008 = if (wave10008 != null) coreBar10008() else WinnerMemory9987.CORE_BAR_START_10008
         val coreWait10008 = coreYoungTopWait10008(lane, age10008, share, wave10008, bar10008)
+        val shit10012 = lane.equals("SHITCOIN", ignoreCase = true) && early == null
+        val shitAge10012 = if (shit10012) (try { CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs) } catch (_: Throwable) { null }) else null
+        val shitWaitS10012 = if (shitAge10012 != null) shitWait10012() else WinnerMemory9987.SHIT_WAIT_START_S_10012
+        val youngWait10012 = coreWait10008 ?: shitcoinYoungWait10012(lane, shitAge10012, shitWaitS10012)
         val note = Note(nowMs, "${read.compact} high=${if (share.isFinite()) "%.2f".format(java.util.Locale.US, share) else "?"}" +
             (if (wave == null) "" else if (wave === absentTape) " wave9735=NO_TAPE"
              else if (wave === failedTape) " wave9735=READ_FAILED" else " wave9735=${wave.buys}b/${"%.2f".format(java.util.Locale.US, wave.buySol)}/${"%.2f".format(java.util.Locale.US, wave.sellSol)}SOL") +
             (if (run == null) "" else " run9744=${if (run.thirdBuyAtMs > 0L) "${(nowMs - run.thirdBuyAtMs) / 1000L}s" else "?"}/${run.swingHighs}h/${if (run.reset) "RESET" else "SAME_RUN"}") +
             (if (reason != null) " ${if (executionWait9884(reason, share, observed10001, reclaims9816(wave), waveBought9952(wave), hold10001) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else "") +
-            (if (coreWait10008 != null) " waited=CORE_THIN_YOUNG_TOP_10008 bar=${"%.1f".format(java.util.Locale.US, bar10008)}SOL" else ""), reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001, coreWait10008)
+            (if (coreWait10008 != null) " waited=CORE_THIN_YOUNG_TOP_10008 bar=${"%.1f".format(java.util.Locale.US, bar10008)}SOL" else "") +
+            (if (coreWait10008 == null && youngWait10012 != null) " waited=SHITCOIN_TOO_YOUNG_10012 wait=${"%.0f".format(java.util.Locale.US, shitWaitS10012)}s" else ""), reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001, youngWait10012)
         note.needsFlowRead9874 = reason == NO_BUYERS_REASON_9735 &&
             (missingWave9878(wave) || unheardMove9760(read))
         notes[ts.mint] = note

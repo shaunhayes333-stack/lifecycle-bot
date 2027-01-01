@@ -83,6 +83,6 @@ class Aate9884ObservedWaveBindsTest {
         assertNull(cd.executionChartWait9882("CHART_RED_60S_9607"))
         assertTrue(src.contains("wave == null || wave === failedTape -> false"))
         assertTrue(src.contains("val observed10001 = observed9884(wave, unheardMove9760(read), read.state != State9607.UNREAD)"))   // V5.0.9952 (R954); V5.0.10002 names it
-        assertTrue(src.contains("reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001, coreWait10008)"))
+        assertTrue(src.contains("reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001, youngWait10012)"))
     }
 }
