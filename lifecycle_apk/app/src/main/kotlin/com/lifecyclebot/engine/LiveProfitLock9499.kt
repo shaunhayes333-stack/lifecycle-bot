@@ -88,6 +88,23 @@ internal object LiveProfitLock9499 {
         return if (covered.isFinite()) maxOf(base, covered) else base
     }
 
+    /**
+     * V5.0.10006 §R518_A_PROFIT_LOCK_ARMS_ONLY_WITH_ROOM_FOR_THE_COINS_OWN_MOVE — 5.0.9998 live, 1 Jan 08:12-08:34 (Brisbane): the
+     * green floor sold TaPQ4u at -7.4 % (trigger at -0.5 % gross, a failed first send, 8.0 s to confirm), 9BjfPi flat (-0.01 %) and,
+     * earlier, AE2i9N at -13.4 %. Under +20 % the floor sat at net break even plus 0.5 (R229), so the sale's own time on chain, one
+     * of the coin's own moves, carried it under entry. The floor now sits at least one of the coin's own 10 s moves above break even
+     * and arms only once the peak has cleared it by one more of those moves: a coin that never had that room has no profit lock and
+     * is sold by its own stop and trail, under their own names. A coin with no moves of its own yet keeps the floor as it was.
+     */
+    private const val BE_MARGIN_10006 = 0.5
+
+    /** Pure: the floor [candidate] (net %) of a coin at [peak] (net %) with entry fee [feePct] and its own move [move]; NaN = not armed. */
+    internal fun roomFloor10006(candidate: Double, peak: Double, feePct: Double, move: Double): Double {
+        if (!candidate.isFinite() || !move.isFinite() || move <= 0.0 || !peak.isFinite()) return candidate
+        val floor = maxOf(candidate, BE_MARGIN_10006 + (if (feePct.isFinite() && feePct > 0.0) feePct else 0.0) + move)
+        return if (peak >= floor + move) floor else Double.NaN
+    }
+
     internal fun aboveEntry9880(pnlPct: Double, entryFeePct: Double): Boolean =
         pnlPct.isFinite() && entryFeePct.isFinite() && pnlPct > maxOf(0.0, entryFeePct)
 
@@ -211,10 +228,13 @@ internal object LiveProfitLock9499 {
         if (ts.position !== lot) return
         // Retain the policy return separately from the candidate level.
         val candidate9593 = if (newPositiveMark) LossRecovery9593.floorFor9593(candidate, p.peakPct, lot.costSol) else candidate
+        // V5.0.10006 (R518) — the floor arms only with room for the coin's own move
+        val candidate10006 = if (newPositiveMark) roomFloor10006(candidate9593, p.peakPct, fee,
+            try { CoinExit9452.ownMove10006(ts) } catch (_: Throwable) { null } ?: Double.NaN) else candidate9593
         // V5.0.9897 (R229 restored) — the runner floor is the one GreenFloor8363 floor: break-even under +20 %. superseded:
         // 9886's sustained level (fee + 0.65 of a sub-20 % peak after 10 s above it, read by this lock only) sold the protected
         // exits CBXQ4k, 7zkB5M, 4wDAvK at the first pullback before their +20 % tier.
-        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate9593, CoinExit9452.SELL_RETRY_MS_9452,
+        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate10006, CoinExit9452.SELL_RETRY_MS_9452,
             heldQuote = p.heldQuote?.observedAtMs == p.markAtMs)
         val floor = book.saved(key) ?: return
         // Save the unchanged sliding calculation on the normal position checkpoint.

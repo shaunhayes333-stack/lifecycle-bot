@@ -1,12 +1,15 @@
 {
-  "version": "5.0.10005",
-  "baseline": "71c0cb64ad6977131ccedbce4d881f46177374a4",
+  "version": "5.0.10006",
+  "baseline": "1f6cf662d236dfd144117616f84505f25e095ec9",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "The five unit test failures of 5.0.10003 and 5.0.10004 (runs 53059383191, 53060111697) are pins and one suffix test; fixing them makes main pass with no behaviour change.",
-  "authority": "Owner 28 Dec 2026: 'ensure we dont carry forward errors add the fix to the next build if not done already'.",
+  "hypothesis": "No live sale under the profit-lock name lands under entry.",
+  "authority": {
+    "entry": "No change.",
+    "exit": "The live profit floor's level and arming read the coin's own move.",
+    "accounting": "No change."
+  },
   "regression_risks": [
-    "ChainBackfill9991 now also reads a suffix-less pump.fun coin the program vouched for (PumpMints9105); nothing else changes.",
-    "ChartDirection9607.resetForTest9607 also clears the read-first asks (tests only)."
+    "A coin with a small peak against its own swing gets no profit lock and may be sold lower by its own stop."
   ],
   "metrics": {
     "discovery": {
@@ -53,7 +56,8 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -64,27 +68,23 @@
     "tools/build_evidence.py",
     "tools/paired_evidence.py",
     "lifecycle_apk/ci/cortex-jvm/run.sh",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10004CheckpointRetiresStagedTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8372ShadowLearningTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8403CheckpointProgressTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9031RunningCodeTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9407FewerWholeWritesTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9105SuffixlessPumpTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10006FloorRoomTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9593LossRecoveryTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainBackfill9991.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9105SuffixlessPumpTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9762ChartGateRemovedTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10006FloorRoomTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10006FloorRoomTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "082ce62362ad64f63d6f7ea1bd176badb85f6da78295d1b71d7ed0305c4f8253",
+    "tested_change": "5551a101ca40b1f724dcaa6a0e6a38e98618ace36eff112a4eb2be6a03a291da",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],
     "phone_status": "unproven"
   },
   "controlled_comparison": [
-    "Runs 53059383191 and 53060111697: exactly five failures, Aate9762, Aate9882, Aate9884, Aate9105, Aate9925; each fixed here."
+    "1:57 PM report: TaPQ4u, 9BjfPi, AE2i9N sold at or under entry by the floor on 5.0.9998.",
+    "No phone run of 5.0.10006 exists."
   ]
 }

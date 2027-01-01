@@ -39,7 +39,9 @@ class Aate9593LossRecoveryTest {
         fun src(rel: String) = File("src/main/kotlin/com/lifecyclebot/engine/$rel").readText()
         val lock = src("LiveProfitLock9499.kt")
         assertTrue(lock.contains("val candidate9593 = if (newPositiveMark) LossRecovery9593.floorFor9593(candidate, p.peakPct, lot.costSol) else candidate"))
-        assertTrue(lock.contains("book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate9593, CoinExit9452.SELL_RETRY_MS_9452,"))
+        // V5.0.10006 (R518): the loss-recovery floor then passes the coin's own room check before the book sees it
+        assertTrue(lock.contains("roomFloor10006(candidate9593, p.peakPct, fee,"))
+        assertTrue(lock.contains("book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate10006, CoinExit9452.SELL_RETRY_MS_9452,"))
         assertTrue(lock.contains("heldQuote = p.heldQuote?.observedAtMs == p.markAtMs"))
         val m = src("LossRecovery9593.kt")
         assertTrue(m.contains("if (!env.terminal || !env.mode.equals(\"live\", true) || !env.realizedPnlSol.isFinite()) return"))

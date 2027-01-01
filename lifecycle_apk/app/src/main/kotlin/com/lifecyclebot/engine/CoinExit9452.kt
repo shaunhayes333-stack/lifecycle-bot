@@ -313,6 +313,12 @@ object CoinExit9452 {
         return synchronized(st) { st.r.takeIf { it.isFinite() && it > 0.0 }?.let { -it } }
     }
 
+    /** V5.0.10006 (R518) — [ts]'s open lot's own typical move between its 10 s closes (%); null before it has a swing of its own. */
+    fun ownMove10006(ts: TokenState): Double? {
+        val st = states[key(ts)] ?: return null
+        return synchronized(st) { medianSwing9452(st.closes.toList()) }?.takeIf { it.isFinite() && it > 0.0 }
+    }
+
     // Preserve the line separately from the observed loss, even on fractional swings.
     private fun lossReason9751(r: Double, g: Double): String {
         val line = if (r == r.toInt().toDouble()) r.toInt().toString() else r.toString()

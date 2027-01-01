@@ -14020,3 +14020,7 @@ Checked: Aate10004CheckpointRetiresStagedTest. Not done here: the store still re
 - ChainBackfill9991 asks PumpCurveKeys7269.isPumpMint8658 whether a coin is pump.fun, the one question every file asks (Aate9105SuffixlessPumpTest), in place of its own suffix test.
 - Tests follow R414 (5.0.10002): an unread coin waits at admission and at the send while its trades are fetched and clears after READ_GRACE_MS_10001 (Aate9762ChartGateRemovedTest, Aate9882QualifiedBuyPathTest); Aate9884's pins name the 10002 lines.
 - Aate9925FloorClockTest pins 5.0.10001's noteClock10001 line (the floor's clock is kept per sale).
+
+## 5.0.10006. A profit lock arms only with room for the coin's own move (R518)
+
+Replaced: engine/LiveProfitLock9499 (candidate9593 through roomFloor10006); engine/CoinExit9452 (ownMove10006). Test pin Aate9593LossRecoveryTest follows the room check. No phone run exists.

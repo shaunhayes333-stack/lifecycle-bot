@@ -1982,3 +1982,9 @@ Coins (1 Jan, read from the chain): held once read: Axon SHITCOIN -3.4 %, CQs48C
 
 ## R636. A Cortex checkpoint retires the staged receipts it carried; a shadow checkpoint keeps five minutes from the last whole-graph encode (5.0.10004)
 Every Cortex snapshot writes the staged shadow, training, forward and observation receipts it captured, and every committed checkpoint retires exactly those; a shadow checkpoint runs only WRITE_GAP_MIN_MS_9407 after the last whole-graph encode, unless SHADOW_GAP_BYPASS_10004 receipts are staged. Coordinator, 1 Jan: the Cortex save writes only what changed and no coin decision waits on it. Test: Aate10004CheckpointRetiresStagedTest.
+
+## R518. A profit lock arms only with room for the coin's own move (5.0.10006)
+
+Owner 1 Jan 2027 13:58 (Brisbane), with the 1:57 PM report: "its slipped backwards"; 31 Dec 05:53: "id rather it miss a little than keep buying losers"; Dec 28: "smaller losses bigger wins is the obvious target".
+
+Before: under +20 % a live coin's floor sat at net break even plus 0.5 (R229) and armed on any green peak, so a sale's own seconds on chain carried it under entry: TaPQ4u -7.4 %, 9BjfPi flat, AE2i9N -13.4 %. After: the floor sits one of the coin's own 10 s moves above that and arms only with one more move of room; without room the coin's own stop and trail sell it. Coins: GSdYrk (protected) still sells where it did; floors from +20 % unchanged. R229 amended.
