@@ -1,8 +1,8 @@
 {
-  "version": "5.0.10018",
-  "baseline": "1cc7fa6238f6f880bd3552a3410aaa14ebf123bc",
+  "version": "5.0.10019",
+  "baseline": "d1a31055399fa1992e1567926bc80f6722d2df64",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A paired pump.fun coin's buys, priced seconds late because its quote coin's rate lapsed, now count as live buyers, so the chart waits see them.",
+  "hypothesis": "Restore main's green APK build: 5.0.10018 failed two unit tests. Executor's impact-liquidity fallback now reads the coin's single liquidity record (PreTradeHardGate.liquidityRecord10014) instead of a provider walk, and the data-bundle guard checks the current top-holder reader. No trading gate is changed by this build.",
   "authority": "Owner 1 Jan 2027: 'still doesn't trade the paired tokens on pump either'. New R420.",
   "regression_risks": [
     "A replayed paired trade now writes the curve's reserves and the live tape; reserves are written only when nothing later is known (9729) and signatures dedupe (8285/8841).",
@@ -53,6 +53,8 @@
     }
   },
   "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8553DataBundleTest.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt"
   ],
