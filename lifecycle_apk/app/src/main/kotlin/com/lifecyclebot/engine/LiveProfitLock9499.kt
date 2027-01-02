@@ -105,6 +105,32 @@ internal object LiveProfitLock9499 {
         return if (peak >= floor + move) floor else Double.NaN
     }
 
+    /** V5.0.10018 — the green floor arms only from a +8.0 % net peak (the 2.50 % round-trip curve fee is cleared with room to spare; was +1 %). */
+    const val GREEN_FLOOR_ARM_NET_PCT_10018 = 8.0
+    const val MOONBAG_SELL_AT_PCT_10018 = 80.0
+    const val MOONBAG_SELL_FRACTION_10018 = 0.5
+
+    /** Pure: the moonbag trail (share of the peak PRICE given back) at net peak [peakPct]; NaN under +10 %. */
+    internal fun moonbagTrail10018(peakPct: Double): Double = when {
+        !peakPct.isFinite() || peakPct < 10.0 -> Double.NaN
+        peakPct < 25.0 -> 0.12
+        peakPct < MOONBAG_SELL_AT_PCT_10018 -> 0.18
+        else -> 0.25
+    }
+
+    /** Pure: the net % floor of that trail at [peakPct]; NaN while it is not armed. */
+    internal fun moonbagFloor10018(peakPct: Double): Double {
+        val t = moonbagTrail10018(peakPct)
+        return if (t.isFinite()) ((1.0 + peakPct / 100.0) * (1.0 - t) - 1.0) * 100.0 else Double.NaN
+    }
+
+    /** Pure: the floor candidate [candidate] at [peakPct]: NaN under the +8 % arm, else raised to the moonbag trail floor. */
+    internal fun armed10018(candidate: Double, peakPct: Double): Double {
+        if (!peakPct.isFinite() || peakPct < GREEN_FLOOR_ARM_NET_PCT_10018) return Double.NaN
+        val trail = moonbagFloor10018(peakPct)
+        return if (candidate.isFinite() && trail.isFinite()) maxOf(candidate, trail) else candidate
+    }
+
     internal fun aboveEntry9880(pnlPct: Double, entryFeePct: Double): Boolean =
         pnlPct.isFinite() && entryFeePct.isFinite() && pnlPct > maxOf(0.0, entryFeePct)
 
@@ -231,10 +257,11 @@ internal object LiveProfitLock9499 {
         // V5.0.10006 (R518) — the floor arms only with room for the coin's own move
         val candidate10006 = if (newPositiveMark) roomFloor10006(candidate9593, p.peakPct, fee,
             try { CoinExit9452.ownMove10006(ts) } catch (_: Throwable) { null } ?: Double.NaN) else candidate9593
+        val candidate10018 = if (newPositiveMark) armed10018(candidate10006, p.peakPct) else candidate10006
         // V5.0.9897 (R229 restored) — the runner floor is the one GreenFloor8363 floor: break-even under +20 %. superseded:
         // 9886's sustained level (fee + 0.65 of a sub-20 % peak after 10 s above it, read by this lock only) sold the protected
         // exits CBXQ4k, 7zkB5M, 4wDAvK at the first pullback before their +20 % tier.
-        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate10006, CoinExit9452.SELL_RETRY_MS_9452,
+        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate10018, CoinExit9452.SELL_RETRY_MS_9452,
             heldQuote = p.heldQuote?.observedAtMs == p.markAtMs)
         val floor = book.saved(key) ?: return
         // Save the unchanged sliding calculation on the normal position checkpoint.

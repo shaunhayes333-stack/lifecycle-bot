@@ -4727,6 +4727,9 @@ object FinalDecisionGate {
                         // wr45 % run25 %; this cannot fire before that record is long enough.
                         if (consensusVetoRetired8690(mode == TradeMode.LIVE, report.objections, specialistLane ?: modeTag)) {
                             tags.add("bcg_hard_block_retired_by_record_8690")
+                        } else if (mode == TradeMode.LIVE && com.lifecyclebot.engine.truth.RunnerHunter9230.fastPath10018(
+                                ts.mint, "BRAIN_CONSENSUS_VETO", ts.safety.tier != SafetyTier.HARD_BLOCK, objections = report.objections)) {
+                            tags.add("bcg_hard_block_runner_fast_path_10018")
                         } else {
                             shouldTradeFinal = false
                             blockReasonFinal = consensusVetoReason8690(report.objections)
