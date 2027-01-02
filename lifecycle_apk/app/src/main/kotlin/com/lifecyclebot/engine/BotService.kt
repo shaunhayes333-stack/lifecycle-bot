@@ -1699,6 +1699,9 @@ class BotService : Service() {
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val learningTickDispatcher9678 = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(1)
+    // V5.0.10019 — shadow books are not decisions; they stay off the decision dispatcher.
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val shadowEvidenceDispatcher10019 = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(2)
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val prefetchDispatcher9678 = kotlinx.coroutines.Dispatchers.IO.limitedParallelism(4)
     private val prefetchInFlight9678 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -1798,7 +1801,7 @@ class BotService : Service() {
         try {
             // LAZY installs the completion handler before execution. A worker
             // cancelled before its body starts must release the lease too.
-            val job = scope.launch(Dispatchers.Default + CoroutineName("shadow-evidence-ticks-8372"), start = CoroutineStart.LAZY) {
+            val job = scope.launch(shadowEvidenceDispatcher10019 + CoroutineName("shadow-evidence-ticks-8372"), start = CoroutineStart.LAZY) {
                 val t0 = System.currentTimeMillis()
                 val a9263: AllocMeter9261.Mark9263? = AllocMeter9261.begin9263()   // V5.0.9263
                 try {

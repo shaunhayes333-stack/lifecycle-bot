@@ -21226,20 +21226,10 @@ class Executor(
         val liqForImpact: Double = if (tsLiq > 0.0 && !tsLiq.isNaN() && !tsLiq.isInfinite()) {
             tsLiq
         } else {
+            // V5.0.10019 — the coin's one liquidity record (PreTradeHardGate.liquidityRecord10014), not a provider walk.
             try {
-                val proof = com.lifecyclebot.engine.ProviderProofWalker.getBestAvailableProof(
-                    ts, com.lifecyclebot.engine.ProviderProofWalker.Field.LIQUIDITY_USD
-                )
-                val v = proof.value
-                if (v > 0.0 && !v.isNaN() && !v.isInfinite()) {
-                    try {
-                        ForensicLogger.lifecycle(
-                            "LIVE_IMPACT_LIQ_CASCADE_RESOLVED",
-                            "mint=${ts.mint.take(10)} symbol=${ts.symbol} tsLiq=$tsLiq cascadeLiq=$v source=${proof.source} quality=${proof.quality.name} walked=${proof.attempted.size}"
-                        )
-                    } catch (_: Throwable) {}
-                    v
-                } else 0.0
+                val v = PreTradeHardGate.liquidityRecord10014(ts) ?: 0.0
+                if (v > 0.0 && !v.isNaN() && !v.isInfinite()) v else 0.0
             } catch (_: Throwable) { 0.0 }
         }
         val impactPct = if (liqForImpact > 0.0) ((sol * assumedSolUsd) / liqForImpact) * 100.0 else 999.0
@@ -28632,6 +28622,11 @@ class Executor(
             // An absent row or competing reservation proves no sale. The caller releases
             // only its own execution lock in finally. Leave any other verifier intact.
             sellWait9265(ts.mint, "WAIT_RESERVE_$reserveResultLive6455")
+            // V5.0.10019 — a held coin with no lot id is adopted now, so the next exit pass can reserve it. The
+            //    reservation is never skipped: selling without one can sell the same lot twice.
+            if (reserveResultLive6455 == com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.REJECTED_BLANK_ID) {
+                try { LiveCanonicalRecovery6686.requestAdoptionAsync7718(listOf(ts.mint)) } catch (_: Exception) {}
+            }
             return FullExitRefusal9510.result(ts, liveReserveRefusal9489(reserveResultLive6455), "RESERVATION_${reserveResultLive6455.name}")
         }
         liveSellReservedPid7317.set(terminalPidLive6455)

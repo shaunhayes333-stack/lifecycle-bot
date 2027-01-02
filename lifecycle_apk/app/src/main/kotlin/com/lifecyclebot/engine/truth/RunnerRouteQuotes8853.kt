@@ -29,6 +29,10 @@ internal object RunnerRouteQuotes8853 {
     private const val MAX_REQUESTS_PER_SIDE = 2
     private const val MAX_RECENT = 48
     private const val LAMPORTS_PER_SOL = 1_000_000_000.0
+    private const val CURVE_TOKEN_UNITS_10019 = 1_000_000.0
+    private const val CURVE_FEE_10019 = 0.0125
+    private const val CURVE_READ_MAX_AGE_MS_10019 = 60_000L
+    internal const val CURVE_ROUTER_10019 = "PUMP_CURVE_LOCAL_10019"
     private val SOL_MINT = JupiterApi.SOL_MINT
     private val SOLANA_MINT = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
 
@@ -151,6 +155,8 @@ internal object RunnerRouteQuotes8853 {
         val amount = if (exit) p.buy?.outRaw ?: return else
             if (entrySol.isFinite() && entrySol > 0.0) (entrySol * LAMPORTS_PER_SOL).roundToLong() else 0L
         if (amount <= 0L) { failRequest(p, "AMOUNT_UNAVAILABLE"); return }
+        // V5.0.10019 — a coin still on its pump.fun curve is priced from its own reserves; Jupiter is never asked.
+        if (NetEdge8030.activeSolCurve9459(p.mint)) { curveRequest10019(p, exit, amount, solUsd); return }
         val askedAt = System.currentTimeMillis()
         val q = try {
             if (exit) jupiter.getQuote(p.mint, SOL_MINT, amount, 500)
@@ -162,6 +168,26 @@ internal object RunnerRouteQuotes8853 {
         val leg = QuoteLeg(askedAt, receivedAt, amount, q.outAmount, solUsd, q.router.take(48),
             pool, q.priceImpactPct)
         if (exit) acceptExit(p.mint, p.selectedAtMs, leg) else acceptEntry(p.mint, p.selectedAtMs, leg)
+    }
+
+    private fun curveRequest10019(p: Episode, exit: Boolean, amount: Long, solUsd: Double) {
+        val askedAt = System.currentTimeMillis()
+        val r = CurveReserves7951.activeExitObservation(p.mint, askedAt, CURVE_READ_MAX_AGE_MS_10019)
+        val out = r?.let { curveQuote10019(exit, amount, it.virtualSol, it.virtualTokens) }
+        if (out == null) { failRequest(p, "CURVE_RESERVES_UNREAD_10019"); return }
+        val leg = QuoteLeg(askedAt, System.currentTimeMillis(), amount, out.first, solUsd, CURVE_ROUTER_10019, "", out.second)
+        if (exit) acceptExit(p.mint, p.selectedAtMs, leg) else acceptEntry(p.mint, p.selectedAtMs, leg)
+    }
+
+    /** Pure: constant-product quote on virtual reserves (SOL, whole tokens) after the curve fee: (raw out, impact %). */
+    internal fun curveQuote10019(sell: Boolean, amountRaw: Long, vSol: Double, vTok: Double): Pair<Long, Double>? {
+        if (amountRaw <= 0L || !(vSol > 0.0) || !(vTok > 0.0) || !vSol.isFinite() || !vTok.isFinite()) return null
+        val input = if (sell) amountRaw / CURVE_TOKEN_UNITS_10019 else amountRaw / LAMPORTS_PER_SOL * (1.0 - CURVE_FEE_10019)
+        val side = if (sell) vTok else vSol
+        val other = if (sell) vSol else vTok
+        val out = other * input / (side + input)
+        val raw = if (sell) (out * (1.0 - CURVE_FEE_10019) * LAMPORTS_PER_SOL).toLong() else (out * CURVE_TOKEN_UNITS_10019).toLong()
+        return if (raw > 0L) raw to input / (side + input) * 100.0 else null
     }
 
     @Synchronized private fun failRequest(p: Episode, reason: String) {

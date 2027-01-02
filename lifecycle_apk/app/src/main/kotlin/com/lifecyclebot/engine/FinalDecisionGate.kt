@@ -6603,6 +6603,15 @@ object FinalDecisionGate {
             if (memory9987.refuse) return TicketExec8304.fdgSizeZero8304(lane, memory9987.reason)
             riskSized = com.lifecyclebot.engine.truth.WinnerMemory9987.sized9987(riskSized, memory9987, minOf(depthCap, curveCap))
         }
+        // V5.0.10019 — the small-wallet floor. Never revives a zero size (unknown depth) and never beats pool/curve depth.
+        if (!config.paperMode && riskSized > 0.0) {
+            val floor10019 = com.lifecyclebot.engine.truth.BalanceStake9725.smallWalletFloor10019(
+                com.lifecyclebot.engine.truth.LiveRiskPolicy7807.liveEquitySol(cash), minimum,
+                try { com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions().count {
+                    it.mode.equals("live", true) && !com.lifecyclebot.engine.TailBag8034.isTailMint8034(it.mint) } } catch (_: Exception) { 2 },
+                !com.lifecyclebot.engine.truth.AdmissionEdge8180.proof8198("LIVE", ts.mint, lane, candidateVersion8198)?.chosenSetup.isNullOrBlank())
+            riskSized = maxOf(riskSized, minOf(floor10019, depthCap, curveCap))
+        }
         // V5.0.9725 (R200) — R142's lane stake and R190's setup multiplier are recorded beside the order and no longer size it.
         val laneStake9725 = if (config.paperMode) riskSized else com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,
             com.lifecyclebot.engine.truth.LiveSizeTarget8094.sealedCostViableMinimum8269(minimum, risk8094?.reason, risk8094?.sizeSol ?: 0.0), cash)

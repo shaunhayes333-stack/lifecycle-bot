@@ -121,7 +121,7 @@ class Aate8553DataBundleTest {
     // D3 — one top-holder reader
     @Test fun oneTopHolderReader() {
         assertTrue(src("engine/Executor.kt").contains("val topHolderPct6326 = (com.lifecyclebot.engine.truth.TokenFacts.topHolderPct(ts) ?: 0.0)"))
-        assertTrue(src("engine/Executor.kt").contains("topHolderConcentrationPct = com.lifecyclebot.engine.truth.TokenFacts.topHolderPct(ts),"))
+        assertTrue(src("engine/Executor.kt").contains("topHolderConcentrationPct = topHolderPct6326,"))
         assertTrue(src("engine/truth/AdaptiveEntryWitness8527.kt").contains("put(\"holderConc\", TokenFacts.topHolderPct(ts)) { it in 0.0..100.0 }"))
         assertTrue(src("engine/CanonicalFeaturesBuilder.kt").contains("com.lifecyclebot.engine.truth.TokenFacts.topHolderPct(ts) ?: ts.safety.topHolderPct.takeIf { it >= 0.0 }"))
     }
