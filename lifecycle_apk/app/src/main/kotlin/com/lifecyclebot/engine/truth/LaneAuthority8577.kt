@@ -280,7 +280,7 @@ object LaneAuthority8577 {
         //    94gHQf (stage UNKNOWN, -16.6 %) and 2H3oWMkN (UNKNOWN, -0.3 %) blind of it. A launch whose stage is not read yet is
         //    read by its launch phase (LanePlaybook7907.features), the reading 9590 was missing for 63hc4n3M at 3 s old; with
         //    neither read, a LIVE buy waits. Downside, owner-chosen: CM8HcX49 (+0.5 %, stage UNKNOWN) waits.
-        if (stageRefuses9806(stage, f?.launchPhase)) {
+        if (stageRefuses9806(stage, f?.launchPhase) && !tapeActive10019(ts.mint, nowMs)) {
             stageUnreadRefused9806.incrementAndGet()
             return LIVE_STAGE_UNREAD_8711
         }
@@ -326,6 +326,22 @@ object LaneAuthority8577 {
 
     /** Pure (V5.0.9806, R267): does a LIVE meme buy wait for its stage? Neither the stage nor a launch's launch phase is read. */
     internal fun stageRefuses9806(stage: String?, launchPhase: String?): Boolean = stageUnread8711(stage) && stageUnread8711(launchPhase)
+
+    // V5.0.10019 — owner: a coin printing live (5+ trades in 30 s) has a readable stage of its own tape; it is not held unread.
+    internal const val LIVE_PRINTS_10019 = 5
+    private const val LIVE_WINDOW_MS_10019 = 30_000L
+
+    private fun tapeActive10019(mint: String, nowMs: Long): Boolean = try {
+        var n = 0
+        TradeTape8100.onTape9737(mint) { q ->
+            var k = q.size - 1
+            while (k >= 0 && n < LIVE_PRINTS_10019) {
+                if (!q.isPriceOnlyAt(k) && nowMs - q.atMsAt(k) in 0L..LIVE_WINDOW_MS_10019) n++
+                k--
+            }
+        }
+        n >= LIVE_PRINTS_10019
+    } catch (_: Throwable) { false }
 
     /** Pure: is [stage] unread (absent or the UNKNOWN placeholder)? */
     fun stageUnread8711(stage: String?): Boolean = stage.isNullOrBlank() || stage.trim().equals("UNKNOWN", ignoreCase = true)

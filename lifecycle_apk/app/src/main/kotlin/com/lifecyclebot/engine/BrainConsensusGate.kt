@@ -84,6 +84,11 @@ object BrainConsensusGate {
     }
 
     private const val MIN_MATURE_SAMPLES_6782 = 8L
+    /** V5.0.10019 — the forward component alone needs a wider sample before it objects (it was objecting at n=13-17). */
+    internal const val MIN_FORWARD_SAMPLES_10019 = 30L
+
+    internal fun forwardObjects10019(n: Long, pWin: Double, expectedPnl: Double): Boolean =
+        n >= MIN_FORWARD_SAMPLES_10019 && pWin < REJECT_PWIN_6782 && expectedPnl < 0.0
     private const val MIN_STRONG_SAMPLES_6782 = 15L
     private const val REJECT_PWIN_6782 = 0.30
     private const val CATASTROPHIC_PWIN_6782 = 0.18
@@ -166,8 +171,7 @@ object BrainConsensusGate {
         // V5.0.7403 — ForwardOutcomeModel is already an input to
         // LiveProbabilityEngine, so fwd+live is NOT independent confirmation.
         // Use realised LIVE terminal history as the independent leg instead.
-        val fwdMatureNegative = fwdN >= MIN_MATURE_SAMPLES_6782 &&
-            fwdP < REJECT_PWIN_6782 && fwdE < 0.0
+        val fwdMatureNegative = forwardObjects10019(fwdN, fwdP, fwdE)
         val liveMatureNegative = liveN >= MIN_MATURE_SAMPLES_6782 &&
             liveP < REJECT_PWIN_6782 && liveE < 0.0
         val realisedLive7403 = try {

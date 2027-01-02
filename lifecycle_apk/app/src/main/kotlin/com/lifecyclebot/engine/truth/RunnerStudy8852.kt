@@ -20,7 +20,8 @@ internal object RunnerStudy8852 {
     const val SIX_HOURS_MS = 6L * 3_600_000L
     const val ENTRY_WINDOW_MS = 90_000L
     const val EXIT_GRACE_MS = 5L * 60_000L
-    const val MAX_ACTIVE = 256
+    /** V5.0.10019 — 15 studies at once (256 held 158 live and starved the dispatchers on the phone). */
+    const val MAX_ACTIVE = 15
     private const val REAWAKEN_COOLDOWN_MS = 30L * 60_000L
     private const val MAX_GAP_MS = 5L * 60_000L
     private const val MAX_RECENT = 48

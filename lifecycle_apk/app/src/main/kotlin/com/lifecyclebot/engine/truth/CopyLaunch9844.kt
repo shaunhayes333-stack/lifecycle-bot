@@ -128,6 +128,11 @@ object CopyLaunch9844 {
         val v = verdict9844(ts.mint)
         synchronized(counts) { if (v in counts.indices) counts[v]++ }
         val line = "copyLaunch9844 verdict=${name9844(v)}" + if (d.admitted) "" else " was=${d.reason.take(48)}"
+        // V5.0.10019 — owner: on pump.fun copy tickers are normal; a NEWDEV / FAST35 launch is not held for the copy verdict.
+        if (try { RunnerHunter9230.launchSignal10019(ts.mint) } catch (_: Throwable) { false }) {
+            inc("SOFT_LAUNCH_SIGNAL_10019_${c.lane}")
+            return d.copy(trace = d.trace + "$line softTieBreak10019")
+        }
         return when (v) {
             // V5.0.9897 §A_COPY_IS_READ_ON_ITS_OWN_BUYERS (R306/R307, owner 30 Dec "fix it all") — 9844 refused every farm copy
             //    from the third and every war follower outright, on what other copies of the ticker did. Hedwig 4tEE3K (a war

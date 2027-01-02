@@ -166,7 +166,7 @@ object EdgeTruth9248 {
             if (nowMs < pathEnd9308(p.atMs)) { keep.add(p); continue }
             pendingN.decrementAndGet()
             val path = try { prints(p.mint, p.atMs, pathEnd9308(p.atMs)) } catch (_: Throwable) { null }
-            val replay = if (path.isNullOrEmpty()) null else replay9308(path, p.atMs)
+            val replay = if (path.isNullOrEmpty()) null else gradedReplay10019(path, p.atMs)
             val status = replay?.status ?: if (path.isNullOrEmpty()) "NO_TAPE" else "UNFILLED"
             val k = p.key
             traces.append(listOf(k.mint,k.lane,k.setup,k.mode,k.model,p.atMs,p.pred,nowMs,status,
@@ -267,6 +267,17 @@ object EdgeTruth9248 {
             i = j
         }
         return result(null, "OPEN")
+    }
+
+    /**
+     * V5.0.10019 — a tie at the entry instant on a well-witnessed path (10+ prints) left every such row ungradeable
+     * (AMBIGUOUS_TIME, maxGap 0). Fill at the highest of the tied prices (the worst buy) and replay; all else unchanged.
+     */
+    internal fun gradedReplay10019(prints: List<Pair<Long, Double>>, atMs: Long): Replay9308? {
+        val replay = replay9308(prints, atMs) ?: return null
+        if (replay.status != "AMBIGUOUS_TIME" || replay.entryPrice != null || replay.maxGapMs != 0L || prints.size < 10) return replay
+        val worst = prints.filter { it.first == replay.entryMs }.maxOf { it.second }
+        return replay9308(prints.map { if (it.first == replay.entryMs) it.first to worst else it }, atMs)
     }
 
     /** Completed modeled return by default; explicit false is a diagnostic mark and carries no completion authority. */

@@ -342,11 +342,19 @@ object LaneAgeLiquidityTruth8140 {
         mint.isNotBlank() && com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(mint, nowMs) != null
     } catch (_: Throwable) { false }
 
+    private fun curveFrameUsd10019(mint: String): Double? = try {
+        val sol = com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(mint, System.currentTimeMillis())
+        val px = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+        if (sol != null && sol > 0.0 && px.isFinite() && px > 0.0) sol * px else null
+    } catch (_: Throwable) { null }
+
     /** V5.0.8319 — [laneLiquidityRefusal8140] for a launch lane that knows the mint: an exit-safe active curve passes. */
     fun laneLiquidityRefusal8140(lane: String, liquidityUsd: Double, laneFloorUsd: Double, mint: String): String? {
         val l = LaneAgeLiquidityScope8140.canonical8140(lane)
         if (l in CURVE_FLOOR_LANES_8319 && activeCurveExitSafe8319(mint)) { count8140("LANE_LIQ_CURVE_EXIT_SAFE_8319_$l"); return null }
-        val refusal9591 = laneLiquidityRefusal8140(lane, liquidityUsd, laneFloorUsd)
+        // V5.0.10019 — a lane handed no liquidity yet reads the coin's latest curve frame before deferring.
+        val known10019 = if (liquidityUsd.isFinite() && liquidityUsd > 0.0) liquidityUsd else curveFrameUsd10019(mint) ?: liquidityUsd
+        val refusal9591 = laneLiquidityRefusal8140(lane, known10019, laneFloorUsd)
         // V5.0.9591 — an ungraduated pump.fun coin's liquidity is its curve's reserves. A curve reading older than 30 s
         // (CurveReserves7951 serves one for up to an hour, often the create frame) is not a current reading of this coin:
         // it waits for a fresh read instead of refusing the coin as below the floor (17 Dec: a quarter of the 4x runners

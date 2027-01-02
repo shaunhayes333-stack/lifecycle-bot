@@ -1228,6 +1228,12 @@ object RunnerHunter9230 {
     /** Pure (V5.0.9561): a coin's own model score that can carry a live pick (finite and positive, % net of cost). */
     internal fun ownScore9561(score: Double): Boolean = score.isFinite() && score > 0.0
 
+    /** V5.0.10019 — is the coin's launch NEWDEV (its creator's first) or FAST35 (35 SOL of cap inside 30 s)? */
+    fun launchSignal10019(mint: String): Boolean = coins[mint]?.let { c -> synchronized(c) {
+        c.dev?.getOrNull(0)?.toInt() == 0 ||
+            HunterCoins9570.fast35Sec9570(window9470(c.bars, HOUR)).let { it.isFinite() && it <= HunterCoins9570.FAST35_BY_S_9570 }
+    } } == true
+
     /** LaneAuthority8577.fireDecision9025: the pick's expected net (net of cost) inside its window, else null. */
     fun fireRecord9230(mint: String, nowMs: Long = System.currentTimeMillis()): Double? {
         val p = activePick9311(mint, nowMs) ?: return null

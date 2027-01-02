@@ -28,6 +28,10 @@ object BalanceStake9725 {
     fun stakeSol9725(equitySol: Double): Double =
         if (equitySol.isFinite() && equitySol > 0.0) equitySol * SHARE_9725 else 0.0
 
+    /** Pure (V5.0.10019): on a 0.10–0.50 SOL wallet a native-qualified order is not shaped under 0.015 SOL; first two positions only. */
+    fun smallWalletFloor10019(equitySol: Double, minExecutableSol: Double, openLive: Int, nativeQualified: Boolean): Double =
+        if (nativeQualified && openLive in 0 until 2 && equitySol >= 0.10 && equitySol <= 0.50) maxOf(minExecutableSol, 0.015) else 0.0
+
     /** Pure: the wallet share the seal and the executor check, lifted so [stakeSol] fits the free cash; 1.0 at most. */
     fun walletShare9725(configured: Double, stakeSol: Double, cashSol: Double): Double =
         if (!stakeSol.isFinite() || stakeSol <= 0.0 || !cashSol.isFinite() || cashSol <= 0.0) configured

@@ -69,6 +69,10 @@ object MicroCapHolders9138 {
         launchSingle != null && (v == Verdict9138.CONCENTRATED || v == Verdict9138.UNREAD) &&
             com.lifecyclebot.engine.PreTradeHardGate.launchHolderBlock9219(launchSingle) == null
 
+    /** Pure (V5.0.10019): a seen largest non-curve wallet under the launch limit (10 %) answers an unread holder list. */
+    fun tapeWalletAnswers10019(largestPct: Double): Boolean =
+        largestPct.isFinite() && largestPct > 0.0 && largestPct < com.lifecyclebot.engine.PreTradeHardGate.LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219
+
     /** Pure: does the rule bind [lane]? */
     fun binds9138(lane: String): Boolean = lane.trim().uppercase() in MEME_LANES_9138
 
@@ -97,6 +101,13 @@ object MicroCapHolders9138 {
         if (curveThinMoot9358(v, try { com.lifecyclebot.engine.PreTradeHardGate.onCurve9358(ts.mint) } catch (_: Throwable) { false })) {
             curveDepth9358.incrementAndGet()
             return d.copy(trace = d.trace + "$line curveDepthAnswers9358")
+        }
+        // V5.0.10019 — owner: an unread top-10 on a curve coin is answered by the largest non-curve wallet its own tape saw.
+        if (v == Verdict9138.UNREAD && try {
+                com.lifecyclebot.engine.PreTradeHardGate.onCurve9358(ts.mint) && tapeWalletAnswers10019(
+                    com.lifecyclebot.engine.PreTradeHardGate.largestUnnamedPct9445(ts.mint, LaunchFacts8840.snapshot8840(ts.mint)?.first))
+            } catch (_: Throwable) { false }) {
+            return d.copy(trace = d.trace + "$line answeredByTapeWallet10019")
         }
         return when (v) {
             Verdict9138.NOT_MICRO -> d
