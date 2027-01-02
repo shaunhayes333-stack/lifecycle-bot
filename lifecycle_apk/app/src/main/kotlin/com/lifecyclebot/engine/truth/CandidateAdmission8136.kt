@@ -3078,6 +3078,8 @@ object CandidateAdmission8136 {
         var sheetReadSucceeded8323 = false
         val sheetNeutralOrigins8323 = HashMap<String, NeutralOrigin8323>()
         val safetyRefusal8323: String?
+        // V5.0.10018 — a pullback setup is exempt from the chart wait (not from the 60 s extension cap) on a positive 5 min trend and >= 50 % buys in the last 8 prints.
+        val chartWait10018 = try { ChartDirection9607.effectiveWait10018(chart9607, selected, ts.mint) } catch (_: Throwable) { chart9607?.wait }
         return Candidate8136(
             mint = ts.mint,
             lane = lane,
@@ -3139,8 +3141,8 @@ object CandidateAdmission8136 {
             freshTopFading9606 = if (live8290 && !lane.equals("DIP_HUNTER", ignoreCase = true))
                 (try { CoinLife9603.fading9606(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9606
             flatHour9724 = if (live8290) (try { CoinLife9603.flatHour9724(ts.mint, nowMs) } catch (_: Throwable) { null }) else null,   // V5.0.9724
-            chartWait9607 = chart9607?.wait,
-            answersFlow9746 = live8290 && chart9607?.wait == null && (entry?.second == "FLOW_UNOBSERVED" || entry?.second == "STAGE_UNRESOLVED") &&
+            chartWait9607 = chartWait10018,
+            answersFlow9746 = live8290 && chartWait10018 == null && (entry?.second == "FLOW_UNOBSERVED" || entry?.second == "STAGE_UNRESOLVED") &&
                 (try { LiveEdgeGate7877.answersFlow9746(ts, lane, nowMs) } catch (_: Throwable) { false }),
             capUsd9612 = ts.lastMcap,   // V5.0.9612
             liqUsd9612 = try { LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd },   // V5.0.9612

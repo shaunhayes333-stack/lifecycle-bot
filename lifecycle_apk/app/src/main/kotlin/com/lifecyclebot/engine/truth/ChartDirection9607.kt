@@ -1037,6 +1037,8 @@ object ChartDirection9607 {
         val wait: String? get() = coreWait10008 ?: executionWait9884(reason, share, observed9884, reclaim, bought9952, unreadHold10001)
         // Set before publishing the note: unread trade flow is not observed thin demand.
         internal var needsFlowRead9874 = false
+        /** V5.0.10018 — the 5 min move of this read, for the pullback exemption ([effectiveWait10018]). */
+        internal var longPct10018 = Double.NaN
     }
 
     /** Only a live, independently qualified candidate can spend the existing reserved buy-read turns.
@@ -1279,6 +1281,53 @@ object ChartDirection9607 {
     private val heldClear = AtomicLong(0L)
     private val waits = ConcurrentHashMap<String, AtomicLong>()
 
+    // ── V5.0.10018 — hard 60 s extension cap and pullback exemption.
+    const val EXTENDED_REASON_10018 = REASON_9607 + "_EXTENDED_60S_10018"
+    const val EXTENSION_CAP_PCT_10018 = 35.0
+    const val RUNNER_EXEMPT_AGE_MS_10018 = 15_000L
+    const val PULLBACK_BUY_SHARE_10018 = 0.50
+    const val PULLBACK_PRINTS_10018 = 8
+    internal val PULLBACK_SETUPS_10018 = setOf("FIRST_PULLBACK", "HIGHER_LOW_CONTINUATION", "TREND_PULLBACK", "PRE_IGNITION_BASE")
+
+    /** Pure: a live entry is blocked when the coin is already more than +35 % over 60 s, unless an armed runner hunter pick is within 15 s of creation. */
+    internal fun extensionWait10018(chg60sPct: Double, runnerArmed: Boolean, ageMs: Long?): String? = when {
+        !chg60sPct.isFinite() || chg60sPct <= EXTENSION_CAP_PCT_10018 -> null
+        runnerArmed && ageMs != null && ageMs in 0L..RUNNER_EXEMPT_AGE_MS_10018 -> null
+        else -> EXTENDED_REASON_10018
+    }
+
+    /** Pure: buy share of the newest [PULLBACK_PRINTS_10018] prints ([isBuy] oldest first); NaN without any print. */
+    internal fun buyShareLast8(isBuy: List<Boolean>): Double {
+        val last = isBuy.takeLast(PULLBACK_PRINTS_10018)
+        return if (last.isEmpty()) Double.NaN else last.count { it }.toDouble() / last.size
+    }
+
+    /** Pure: a pullback setup is not held on CHART_NOT_GREEN_9607 when the 5 min trend is positive and the last 8 prints are >= 50 % buys. */
+    internal fun pullbackExempt10018(setup: String?, longPct: Double, buyShare8: Double): Boolean =
+        setup != null && setup.trim().uppercase() in PULLBACK_SETUPS_10018 &&
+            longPct.isFinite() && longPct > 0.0 && buyShare8.isFinite() && buyShare8 >= PULLBACK_BUY_SHARE_10018
+
+    /**
+     * Pure: the wait that binds once the chosen [setup] is known. The extension cap is never lifted by a pullback setup; every other
+     * CHART_NOT_GREEN_9607 wait (direction, buyers, top, thin top) is lifted for an exempt pullback.
+     */
+    internal fun effectiveWait10018(wait: String?, setup: String?, longPct: Double, buyShare8: Double): String? = when {
+        wait == null -> null
+        wait == EXTENDED_REASON_10018 -> wait
+        wait.startsWith(REASON_9607) && pullbackExempt10018(setup, longPct, buyShare8) -> null
+        else -> wait
+    }
+
+    /** The wait for [note] once the setup is known; reads the coin's last 8 prints from its own tape. */
+    internal fun effectiveWait10018(note: Note?, setup: String?, mint: String): String? {
+        val wait = note?.wait ?: return null
+        if (wait == EXTENDED_REASON_10018 || setup == null || setup.trim().uppercase() !in PULLBACK_SETUPS_10018) return wait
+        val share = try {
+            TradeTape8100.onTape9737(mint) { q -> buyShareLast8((maxOf(0, q.size - PULLBACK_PRINTS_10018) until q.size).map { q.isBuyAt(it) }) }
+        } catch (_: Throwable) { null } ?: Double.NaN
+        return effectiveWait10018(wait, setup, note.longPct10018, share)
+    }
+
     /**
      * The admission's one call for a LIVE candidate: reads the chart of [ts], keeps the read for the buy leg's row, and
      * returns the wait reason or null. The share of the coin's own high is CoinLife9603's.
@@ -1327,6 +1376,8 @@ object ChartDirection9607 {
         val shit10012 = lane.equals("SHITCOIN", ignoreCase = true) && early == null
         val shitAge10012 = if (shit10012) (try { CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs) } catch (_: Throwable) { null }) else null
         val shitWaitS10012 = if (shitAge10012 != null) shitWait10012() else WinnerMemory9987.SHIT_WAIT_START_S_10012
+        val extWait10018 = extensionWait10018(read.shortPct, try { RunnerHunter9230.earnedFire9727(ts.mint, nowMs) } catch (_: Throwable) { false },
+            try { CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs) } catch (_: Throwable) { null })
         val youngWait10012 = coreWait10008 ?: shitcoinYoungWait10012(lane, shitAge10012, shitWaitS10012)
         // V5.0.10015 (R419) — the 5 SOL minimum at a coin's top, on the same wave the row prints.
         val top10015 = early == null && youngWait10012 == null && thinTopLane10015(lane) && share >= TOP_SHARE_9735
@@ -1340,7 +1391,9 @@ object ChartDirection9607 {
             (if (reason != null) " ${if (executionWait9884(reason, share, observed10001, reclaims9816(wave), waveBought9952(wave), hold10001) != null) "waited" else "read"}=${reason.removePrefix(REASON_9607 + "_")}" else "") +
             (if (coreWait10008 != null) " waited=CORE_THIN_YOUNG_TOP_10008 bar=${"%.1f".format(java.util.Locale.US, bar10008)}SOL" else "") +
             (if (coreWait10008 == null && youngWait10012 != null) " waited=SHITCOIN_TOO_YOUNG_10012 wait=${"%.0f".format(java.util.Locale.US, shitWaitS10012)}s" else "") +
-            (if (thinWait10015 != null) " waited=THIN_TOP_10015 bar=${"%.2f".format(java.util.Locale.US, bar10016)}SOL" else ""), reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001, youngWait10012 ?: thinWait10015)
+            (if (extWait10018 != null) " waited=EXTENDED_60S_10018 chg60s=${"%+.1f".format(java.util.Locale.US, read.shortPct)}%" else "") +
+            (if (thinWait10015 != null) " waited=THIN_TOP_10015 bar=${"%.2f".format(java.util.Locale.US, bar10016)}SOL" else ""), reason, share, reclaims9816(wave), observed10001, waveBought9952(wave), hold10001, extWait10018 ?: youngWait10012 ?: thinWait10015)
+        note.longPct10018 = read.longPct
         note.needsFlowRead9874 = reason == NO_BUYERS_REASON_9735 &&
             (missingWave9878(wave) || unheardMove9760(read))
         notes[ts.mint] = note

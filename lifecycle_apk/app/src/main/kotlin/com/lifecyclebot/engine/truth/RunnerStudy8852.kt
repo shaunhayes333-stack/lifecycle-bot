@@ -20,7 +20,13 @@ internal object RunnerStudy8852 {
     const val SIX_HOURS_MS = 6L * 3_600_000L
     const val ENTRY_WINDOW_MS = 90_000L
     const val EXIT_GRACE_MS = 5L * 60_000L
-    const val MAX_ACTIVE = 256
+    const val MAX_ACTIVE = 15
+    const val MINT_DEBOUNCE_MS = 10_000L
+    const val WITNESS_WRITE_MIN_MS = 15_000L
+    const val CURVE_VENUE = "pump.curve"
+
+    /** A pump.curve coin has no Jupiter route to quote; its cost comes from local curve math (curveOwnCost9459). */
+    fun jupiterQuoteAllowed(venue: String): Boolean = !venue.trim().equals(CURVE_VENUE, ignoreCase = true)
     private const val REAWAKEN_COOLDOWN_MS = 30L * 60_000L
     private const val MAX_GAP_MS = 5L * 60_000L
     private const val MAX_RECENT = 48
@@ -79,6 +85,9 @@ internal object RunnerStudy8852 {
 
     private val active = ConcurrentHashMap<String, Episode>()
     private val finishedAt = ConcurrentHashMap<String, Long>()
+    private val lastAdmission = ConcurrentHashMap<String, Long>()
+    private val lastWitnessWrite = ConcurrentHashMap<String, Long>()
+    private var debounced = 0L
     private val recent = ArrayDeque<Result>()
     /** Append-only on-device evidence, separate from the small restart/UI checkpoint. */
     private const val JOURNAL = "runner_study_8852.jsonl"
@@ -138,6 +147,11 @@ internal object RunnerStudy8852 {
         // A repeating READY on a completed, unchanged coin is not a fresh runner
         // opportunity. A new native READY after a 30m cooldown may re-enrol it.
         if (nowMs - (finishedAt[mint] ?: 0L) in 0L until REAWAKEN_COOLDOWN_MS) return false
+        // Trade prints re-offer the same mint; one admission attempt per window keeps a full book from re-queueing it.
+        val lastTry = lastAdmission[mint]
+        if (lastTry != null && nowMs - lastTry in 0L until MINT_DEBOUNCE_MS) { debounced++; return false }
+        if (lastAdmission.size > 4_096) lastAdmission.entries.removeIf { nowMs - it.value !in 0L until MINT_DEBOUNCE_MS }
+        lastAdmission[mint] = nowMs
         if (active.size >= MAX_ACTIVE) {
             refusedCapacity++
             try { PipelineHealthCollector.labelInc("RUNNER_STUDY_CAPACITY_8852") } catch (_: Throwable) {}
@@ -146,6 +160,7 @@ internal object RunnerStudy8852 {
         active[mint] = Episode(mint, lane, source.take(96), nowMs, conviction, conviction)
         selected++
         byLane.getOrPut(lane) { Cell() }.selected++
+        // Quotes are requested on the first observed mark once its venue is known; see observe().
         try { RunnerRouteQuotes8853.nominate(mint, lane, nowMs) } catch (_: Throwable) {}
         try { PipelineHealthCollector.labelInc("RUNNER_STUDY_READY_8852") } catch (_: Throwable) {}
         return true
@@ -181,6 +196,9 @@ internal object RunnerStudy8852 {
         val e = active[mint] ?: return
         if (mark?.known() != true || nowMs - mark.observedAtMs !in 0L..45_000L ||
             mark.observedAtMs < e.selectedAt) return
+        if (!jupiterQuoteAllowed(mark.venue)) {
+            try { RunnerRouteQuotes8853.dropCurve(mint) } catch (_: Throwable) {}
+        }
         if (e.entry == null) {
             if (mark.observedAtMs - e.selectedAt > ENTRY_WINDOW_MS) return
             e.entry = mark; e.last = mark; e.marks = 1; e.peakAtMs = mark.observedAtMs
@@ -223,8 +241,12 @@ internal object RunnerStudy8852 {
                 e.entryMetricLiquidity.takeIf { it.isFinite() }, e.entryMetricPool)
             if (signal != null) { e.metricExitAt = at; e.metricExitRatio = ratio; e.metricExitReason = signal }
         }
-        if (e.metricsJournalAt == 0L || at - e.metricsJournalAt >= 5L * 60_000L || e.metricExitAt == at) {
+        val exitRow = e.metricExitAt == at
+        val writeGapOk = exitRow || at - (lastWitnessWrite[e.mint] ?: 0L) !in 0L until WITNESS_WRITE_MIN_MS
+        if (writeGapOk && (e.metricsJournalAt == 0L || at - e.metricsJournalAt >= 5L * 60_000L || exitRow)) {
             e.metricsJournalAt = at
+            lastWitnessWrite[e.mint] = at
+            if (lastWitnessWrite.size > 4_096) lastWitnessWrite.clear()
             appendEvidence8853(JSONObject().put("kind", "RUNNER_METRIC_WITNESS_8853")
                 .put("mint", e.mint).put("lane", e.lane).put("selectedMs", e.selectedAt)
                 .put("markMs", at).put("ratio", ratio).put("metrics", w.json())
@@ -363,7 +385,7 @@ internal object RunnerStudy8852 {
         active[mint]?.let { observedAtMs > (it.last?.observedAtMs ?: 0L) } == true
     @Synchronized fun line(): String =
         "runnerStudy8852[ready=$selected active=" + active.size + "/$MAX_ACTIVE complete=$complete" +
-            " missingEntry=$noEntry missingExit=$noExit capacity=$refusedCapacity" +
+            " missingEntry=$noEntry missingExit=$noExit capacity=$refusedCapacity debounced=$debounced" +
             " last=" + (recent.lastOrNull()?.let { it.lane + ":" + it.state.name + ":$" + (it.holdUsd10 ?: "-") } ?: "-") +
             " markedOnly=NO_QUOTES shadowMetrics=NOT_LIVE_EXIT] " + RunnerRouteQuotes8853.line() + " cells=" +
             byLane.entries.sortedByDescending { it.value.complete }.take(8)
@@ -398,7 +420,8 @@ internal object RunnerStudy8852 {
                 .put("complete", complete).put("entryUnavailable", noEntry)
                 .put("exitUnavailable", noExit).put("capacityRefused", refusedCapacity)
                 .put("liveAuthority", false).put("quoteBackedUsd10", false)
-                .put("routeQuoteEvidence", "INDICATIVE_ONLY_8853").toString()
+                .put("routeQuoteEvidence", "INDICATIVE_ONLY_8853")
+                .put("debouncedNominations", debounced).toString()
             val pending = active.values.map { e ->
                 JSONObject().put("kind", "RUNNER_STUDY_PENDING_8852")
                     .put("snapshotMs", nowMs).put("episode", e.encode()).toString()
@@ -498,7 +521,7 @@ internal object RunnerStudy8852 {
 
     @Synchronized internal fun resultsForTest(): List<Result> = recent.toList()
     @Synchronized internal fun resetForTest() {
-        active.clear(); finishedAt.clear(); recent.clear(); byLane.clear()
+        active.clear(); finishedAt.clear(); lastAdmission.clear(); lastWitnessWrite.clear(); recent.clear(); byLane.clear(); debounced = 0L
         selected = 0L; refusedCapacity = 0L; lastNominationSweep9048 = 0L
         complete = 0L; noEntry = 0L; noExit = 0L
     }

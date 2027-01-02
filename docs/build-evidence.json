@@ -1,9 +1,9 @@
 {
   "version": "5.0.10018",
-  "baseline": "1cc7fa6238f6f880bd3552a3410aaa14ebf123bc",
+  "baseline": "d1a31055399fa1992e1567926bc80f6722d2df64",
   "behavioral_baseline": "0bf026832",
-  "hypothesis": "A paired pump.fun coin's buys, priced seconds late because its quote coin's rate lapsed, now count as live buyers, so the chart waits see them.",
-  "authority": "Owner 1 Jan 2027: 'still doesn't trade the paired tokens on pump either'. New R420.",
+  "hypothesis": "Studies, entry waits, runner gates and profit locks read per-coin truth: pump.curve coins are not quoted on Jupiter, a 60 s extension is not chased, an armed runner is not held by copy/stage waits, the green floor arms only from +8 % net and truth deltas need SOL units and a tape.",
+  "authority": "Owner 2 Jan 2027 focused PR: fix RunnerStudy8852, PathCompletion9308, ChartDirection9607, RunnerHunter9230 and the profit lock. Downside: fewer protected small gains, more early scalp stops. Rollback: revert the PR.",
   "regression_risks": [
     "A replayed paired trade now writes the curve's reserves and the live tape; reserves are written only when nothing later is known (9729) and signatures dedupe (8285/8841).",
     "Trades older than 60 s at replay stay history as before."
@@ -54,7 +54,13 @@
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/WinnerMemory9987.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerStudy8852.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerRouteQuotes8853.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PathCompletion9308.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ScalpExit8351.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/EntryReplay9529.kt.inc",
@@ -70,15 +76,27 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9884ObservedWaveBindsTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10016PerCoinBarTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10017HeliusIsTheCoreTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018PairedTradePricedLateIsLiveTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018PairedTradePricedLateIsLiveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt"
   ],
   "non_regression": {
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018PairedTradePricedLateIsLiveTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018PairedTradePricedLateIsLiveTest.kt"
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChartDirection9607.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CopyLaunch9844.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PathCompletion9308.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerRouteQuotes8853.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerStudy8852.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ScalpExit8351.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate10018FocusedOverhaulTest.kt"
     },
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "tested_change": "3de7ec7099accbd4c5fbbf2e9c5e0c30976e7db60b61da177b4b80ff28ebb74d",
+    "tested_change": "69ff83165759b1e816d9f1543076d8ad61799ed871e82adadaf9008e3ded2725",
     "controls": 144,
     "historical_failure_flips": 36,
     "unexplained_changes": [],

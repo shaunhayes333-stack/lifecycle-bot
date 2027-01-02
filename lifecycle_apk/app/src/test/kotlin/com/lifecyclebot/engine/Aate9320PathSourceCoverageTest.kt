@@ -163,13 +163,13 @@ class Aate9320PathSourceCoverageTest {
     }
 
     @Test fun truePathColumnsCarryFullIdentityAndActualSourceDenomination() {
-        val chosen = requireNotNull(PerCoinTruth9256.pathChoice9320(at, until, partial()) { follow() })
+        val chosen = requireNotNull(PerCoinTruth9256.pathChoice9320(at, until, partial(), vaultRead = { follow() }, solUsd = 100.0))
         val columns = TruePathLabel9264.columns9264(chosen, at, "9266")
         val row = JSONObject(TruePathLabel9264.line9266(mint, at, columns))
         assertEquals(mint, row.getString("mint"))
         assertEquals(at, row.getLong("t"))
         assertEquals("VAULT_FOLLOW_9076", row.getString("tpSource9320"))
-        assertEquals("USD_PER_TOKEN", row.getString("tpDenomination9320"))
+        assertEquals("SOL_PER_TOKEN", row.getString("tpDenomination9320"))
         assertEquals("OPEN", row.getString("tpTapeState9320"))
         assertEquals(3.0, row.getDouble("tpNet9266"), 1e-9)
         assertFalse(row.has("realizedWalletPnl"))

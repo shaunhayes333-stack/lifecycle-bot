@@ -280,7 +280,9 @@ object LaneAuthority8577 {
         //    94gHQf (stage UNKNOWN, -16.6 %) and 2H3oWMkN (UNKNOWN, -0.3 %) blind of it. A launch whose stage is not read yet is
         //    read by its launch phase (LanePlaybook7907.features), the reading 9590 was missing for 63hc4n3M at 3 s old; with
         //    neither read, a LIVE buy waits. Downside, owner-chosen: CM8HcX49 (+0.5 %, stage UNKNOWN) waits.
-        if (stageRefuses9806(stage, f?.launchPhase)) {
+        if (stageRefuses9806(stage, f?.launchPhase) &&
+            !RunnerHunter9230.fastPath10018(ts.mint, LIVE_STAGE_UNREAD_8711,
+                ts.safety.tier != com.lifecyclebot.engine.SafetyTier.HARD_BLOCK, nowMs = nowMs)) {
             stageUnreadRefused9806.incrementAndGet()
             return LIVE_STAGE_UNREAD_8711
         }

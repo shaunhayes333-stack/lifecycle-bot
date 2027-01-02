@@ -28,6 +28,10 @@ internal object RunnerRouteQuotes8853 {
     private const val RETRY_GAP_MS = 20_000L
     private const val MAX_REQUESTS_PER_SIDE = 2
     private const val MAX_RECENT = 48
+    const val BREAKER_FAILURES = 3
+    const val BREAKER_PAUSE_MS = 60_000L
+    private var consecutiveFailures = 0
+    private var breakerUntilMs = 0L
     private const val LAMPORTS_PER_SOL = 1_000_000_000.0
     private val SOL_MINT = JupiterApi.SOL_MINT
     private val SOLANA_MINT = Regex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")
@@ -115,6 +119,17 @@ internal object RunnerRouteQuotes8853 {
         return true
     }
 
+    /** pump.curve coins have no routable Jupiter quote; the study keeps its marks and local curve cost. */
+    @Synchronized fun dropCurve(mint: String) { if (active.remove(mint) != null) curveSkipped++ }
+    private var curveSkipped = 0L
+
+    /** Pure breaker: 3 consecutive failures pause new quote requests for 60s. */
+    @Synchronized internal fun recordOutcome(ok: Boolean, nowMs: Long) {
+        if (ok) { consecutiveFailures = 0; return }
+        if (++consecutiveFailures >= BREAKER_FAILURES) { breakerUntilMs = nowMs + BREAKER_PAUSE_MS; consecutiveFailures = 0 }
+    }
+    @Synchronized internal fun breakerOpen(nowMs: Long): Boolean = nowMs < breakerUntilMs
+
     /** Called from the existing label tick; scheduling only, never a synchronous network call. */
     @Synchronized fun tick(nowMs: Long) {
         active.values.toList().forEach { p ->
@@ -124,7 +139,7 @@ internal object RunnerRouteQuotes8853 {
             else if (!p.inFlight && buy != null && nowMs > buy.receivedAtMs + SIX_HOURS_MS + EXIT_GRACE_MS)
                 finish(p, State.EXIT_QUOTE_UNAVAILABLE, "SIX_HOUR_SELL_QUOTE_MISSING")
         }
-        if (AATEApp.appContextOrNull() == null || nowMs - lastEnqueueMs < MIN_REQUEST_GAP_MS) return
+        if (AATEApp.appContextOrNull() == null || nowMs - lastEnqueueMs < MIN_REQUEST_GAP_MS || breakerOpen(nowMs)) return
         val due = active.values.asSequence().filter { p ->
             if (p.inFlight || nowMs - p.lastRequestMs < RETRY_GAP_MS) false
             else if (p.buy == null) p.buyAttempts < MAX_REQUESTS_PER_SIDE && nowMs - p.selectedAtMs in 0L..ENTRY_WINDOW_MS
@@ -157,6 +172,7 @@ internal object RunnerRouteQuotes8853 {
             else jupiter.getQuote(SOL_MINT, p.mint, amount, 300)
         } catch (_: Throwable) { failRequest(p, "PROVIDER_OR_ROUTE_UNAVAILABLE"); return }
         val receivedAt = System.currentTimeMillis()
+        recordOutcome(true, receivedAt)
         val pool = q.raw.optJSONArray("routePlan")?.optJSONObject(0)
             ?.optJSONObject("swapInfo")?.optString("ammKey").orEmpty().take(64)
         val leg = QuoteLeg(askedAt, receivedAt, amount, q.outAmount, solUsd, q.router.take(48),
@@ -166,6 +182,7 @@ internal object RunnerRouteQuotes8853 {
 
     @Synchronized private fun failRequest(p: Episode, reason: String) {
         if (active[p.mint] === p) p.lastError = reason
+        recordOutcome(false, System.currentTimeMillis())
         try { PipelineHealthCollector.labelInc("RUNNER_ROUTE_QUOTE_FAIL_8853") } catch (_: Throwable) {}
     }
 
@@ -255,6 +272,7 @@ internal object RunnerRouteQuotes8853 {
 
     @Synchronized internal fun resultsForTest(): List<Result> = recent.toList()
     @Synchronized internal fun resetForTest() {
+        consecutiveFailures = 0; breakerUntilMs = 0L; curveSkipped = 0L
         active.clear(); recent.clear(); nominated = 0; capacityRefused = 0
         unsupported = 0; paired = 0; entryMissing = 0; exitMissing = 0; lastEnqueueMs = 0
     }

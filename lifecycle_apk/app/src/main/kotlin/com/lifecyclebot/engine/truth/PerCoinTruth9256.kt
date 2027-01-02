@@ -988,6 +988,7 @@ object PerCoinTruth9256 {
     internal fun pathChoice9320(
         fromMs: Long, toMs: Long, prints: List<Pair<Long, Double>>?,
         vaultRead: () -> List<Pair<Long, Double>>?,
+        solUsd: Double = Double.NaN,   // NaN keeps the legacy USD follow; production passes the SOL/USD rate so every path is SOL_PER_TOKEN
     ): ObservedPath9320? {
         if (fromMs < 0L || toMs <= fromMs || fromMs > Long.MAX_VALUE - 3_600_000L) return null
         val hasTape = !prints.isNullOrEmpty()
@@ -1010,12 +1011,23 @@ object PerCoinTruth9256 {
         val replay = EdgeTruth9248.replay9308(vault, fromMs)
         // This bound is for overriding an existing unfinished tape only; it is not the follow's variable-age cadence.
         if (hasTape && (replay?.completedNet == null || replay.maxGapMs > 90_000L)) return tape()
-        return ObservedPath9320(vault, "VAULT_FOLLOW_9076", "USD_PER_TOKEN", tapeState)
+        if (solUsd.isNaN()) return ObservedPath9320(vault, "VAULT_FOLLOW_9076", "USD_PER_TOKEN", tapeState)
+        val sol = PathCompletion9308.toSolPerToken(vault, "USD_PER_TOKEN", solUsd) ?: return tape()
+        return ObservedPath9320(sol, "VAULT_FOLLOW_9076", PathCompletion9308.UNIT, tapeState)
+    }
+
+    /** Collapsed chain times (gap 0) on a >= 10 print launch-hour row are re-read from the tape's receipt times, not aborted as AMBIGUOUS_TIME. */
+    private fun restampCollapsed9308(mint: String, fromMs: Long, prints: List<Pair<Long, Double>>): List<Pair<Long, Double>>? {
+        if (prints.size < PathCompletion9308.MIN_PRINTS_FOR_RESTAMP || prints.map { it.first }.distinct().size != 1) return null
+        val hist = try { LaunchHour8628.history9257(mint, fromMs, prints.size) } catch (_: Throwable) { null } ?: return null
+        return PathCompletion9308.restampFromReceipts(prints, hist.map { it.recvMs })
     }
 
     internal fun pathOf9273(mint: String, fromMs: Long, toMs: Long): List<Pair<Long, Double>>? {
-        val prints = try { LaunchHour8628.prints9248(mint, fromMs, toMs) } catch (_: Throwable) { null }
-        return pathChoice9320(fromMs, toMs, prints) { VaultFollow9076.points9077(mint) }
+        val raw = try { LaunchHour8628.prints9248(mint, fromMs, toMs) } catch (_: Throwable) { null }
+        val prints = raw?.let { restampCollapsed9308(mint, fromMs, it) } ?: raw
+        val solUsd = try { com.lifecyclebot.engine.WalletManager.labelSolPrice8580() } catch (_: Throwable) { 0.0 }
+        return pathChoice9320(fromMs, toMs, prints, { VaultFollow9076.points9077(mint) }, solUsd)
             ?.also { if (it.source9320 == "VAULT_FOLLOW_9076") vaultGraded9273.incrementAndGet() }
     }
     private val vaultGraded9273 = AtomicLong(0L)

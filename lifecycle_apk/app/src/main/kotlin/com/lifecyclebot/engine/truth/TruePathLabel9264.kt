@@ -34,6 +34,9 @@ object TruePathLabel9264 {
     internal fun columns9264(prints: List<Pair<Long, Double>>?, atMs: Long, tag: String = "9264"): String {
         if (prints.isNullOrEmpty()) return ""
         val replay = EdgeTruth9248.replay9308(prints, atMs) ?: return ""
+        (((prints as? QuietCarry9515)?.base9515 ?: prints) as? PerCoinTruth9256.ObservedPath9320)?.let {
+            if (!PathCompletion9308.acceptsDelta(it.tapeState9320, it.denomination9320, replay.maxGapMs)) return ""
+        }
         val after = prints.filter { it.first >= atMs + EdgeTruth9248.ENTRY_DELAY_MS_9248 && it.first <= atMs + SPAN_MS_9264 && it.second.isFinite() && it.second > 0.0 }
         if (after.isEmpty()) return ""
         val entry = replay.entryPrice

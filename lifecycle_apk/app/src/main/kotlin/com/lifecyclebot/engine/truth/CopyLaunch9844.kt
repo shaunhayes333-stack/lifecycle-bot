@@ -126,6 +126,11 @@ object CopyLaunch9844 {
         val born = bornOf9844(ts.mint)
         if (born <= 0L || nowMs - born !in 0L..HOUR_MS_9844) return d
         val v = verdict9844(ts.mint)
+        // V5.0.10018 — an armed runner pick is not held for a copy's own facts or own run; safety and size still bind downstream.
+        if ((v == FARM || v == FOLLOWER || v == WAIT_CAP || v == WAIT_BUYERS) &&
+            RunnerHunter9230.fastPath10018(ts.mint, REASON_WAIT_9844,
+                ts.safety.tier != com.lifecyclebot.engine.SafetyTier.HARD_BLOCK, nowMs = nowMs))
+            return d.copy(trace = d.trace + " copyLaunch9844 runnerFastPath10018")
         synchronized(counts) { if (v in counts.indices) counts[v]++ }
         val line = "copyLaunch9844 verdict=${name9844(v)}" + if (d.admitted) "" else " was=${d.reason.take(48)}"
         return when (v) {

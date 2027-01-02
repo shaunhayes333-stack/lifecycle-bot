@@ -51,10 +51,13 @@ object ScalpExit8351 {
                             val noise1mPct8363: Double = Double.NaN, val chasePct8363: Double = 0.0)
     private val states = ConcurrentHashMap<String, State8351>()
 
+    /** V5.0.10018 — the scalp hard stop never sits wider than -18 %. */
+    const val HARD_STOP_MAX_PCT_10018 = 18.0
+
     /** Pure: the scalp exit for gross [g] at peak [peak] and position age [ageMs]: (fraction of the holding, reason) or null. */
     fun decide8351(g: Double, peak: Double, ageMs: Long, tier: Int, stopPct: Double, costPct: Double): Pair<Double, String>? {
         if (!g.isFinite()) return null
-        val stop = (stopPct * 0.6).coerceAtLeast(4.0)
+        val stop = (stopPct * 0.6).coerceAtLeast(4.0).coerceAtMost(HARD_STOP_MAX_PCT_10018)
         if (g <= -stop) return 1.0 to "SCALP_HARD_STOP_8351"
         if (tier == 0 && g >= TP1_PCT_8351) return 0.5 to "SCALP_TAKE_PROFIT_8351_T1"
         if (tier <= 1 && g >= TP2_PCT_8351) return 1.0 to "SCALP_TAKE_PROFIT_8351_T2"

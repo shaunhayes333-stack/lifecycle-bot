@@ -1175,6 +1175,36 @@ object RunnerHunter9230 {
         return pick.shadow9377 == null && ownScore9561(pick.score)
     }
 
+    // ── V5.0.10018 §RUNNER_FAST_PATH — an armed live-tape runner pick is not held by these three waits; only its hard safety and an executable size bind.
+    const val FAST_PATH_COPY_WAIT_10018 = "COPY_WAIT_OWN_FACTS_9844"
+    const val FAST_PATH_STAGE_UNREAD_10018 = "LIVE_STAGE_UNREAD_8711"
+    const val FAST_PATH_CONSENSUS_10018 = "BRAIN_CONSENSUS_VETO"
+    private const val FAST_PATH_FORWARD_N_MAX_10018 = 30
+    private val FORWARD_N_10018 = Regex("""\bn=(\d+)""")
+
+    /**
+     * Pure. [reason] is the wait or veto; [objections] are the consensus veto's objections. The consensus veto is bypassed only
+     * when every objection is FORWARD_COMPONENT_NEGATIVE read on fewer than 30 closes (an uncalibrated forecast); any other
+     * objection keeps the veto.
+     */
+    internal fun fastPathBypass10018(reason: String?, armed: Boolean, hardSafetyPassed: Boolean, executableSize: Boolean,
+                                     objections: List<String> = emptyList()): Boolean {
+        if (reason == null || !armed || !hardSafetyPassed || !executableSize) return false
+        return when {
+            reason.startsWith(FAST_PATH_COPY_WAIT_10018) || reason.startsWith(FAST_PATH_STAGE_UNREAD_10018) -> true
+            reason.startsWith(FAST_PATH_CONSENSUS_10018) -> objections.isNotEmpty() && objections.all { o ->
+                o.startsWith("FORWARD_COMPONENT_NEGATIVE") &&
+                    (FORWARD_N_10018.find(o)?.groupValues?.get(1)?.toIntOrNull() ?: Int.MAX_VALUE) < FAST_PATH_FORWARD_N_MAX_10018
+            }
+            else -> false
+        }
+    }
+
+    /** The coin is armed on its own live tape velocity (an earned fire inside its window), not on a shadow replay. */
+    internal fun fastPath10018(mint: String, reason: String?, hardSafetyPassed: Boolean, executableSize: Boolean = true,
+                               objections: List<String> = emptyList(), nowMs: Long = System.currentTimeMillis()): Boolean =
+        try { fastPathBypass10018(reason, earnedFire9727(mint, nowMs), hardSafetyPassed, executableSize, objections) } catch (_: Throwable) { false }
+
     private fun activePick9311(mint: String, nowMs: Long): Pick9230? {
         if (!enabled9230) return null
         val pick = picks[mint] ?: return null
